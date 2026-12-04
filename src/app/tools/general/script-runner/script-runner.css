@@ -1,5 +1,11 @@
-﻿.tool-surface-inner {
-  max-width: 100vw;
+﻿:host {
+  container: script-runner / inline-size;
+  min-inline-size: 0;
+}
+
+.tool-surface-inner {
+  max-inline-size: 100%;
+  min-inline-size: 0;
   gap: 20px;
 }
 
@@ -18,8 +24,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  flex: 1;
-  min-width: 250px;
+  flex: 1 1 240px;
+  min-inline-size: 0;
 }
 
 .title-field label {
@@ -50,6 +56,7 @@
 .header-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -57,30 +64,60 @@
   font-weight: 600 !important;
 }
 
-/* Grid Layout */
+/* Grid Layout: Big screen = left code, right stacked 50/50 input & output */
 .workspace-grid {
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   gap: 20px;
-  align-items: start;
-}
-
-@media (max-width: 900px) {
-  .workspace-grid {
-    grid-template-columns: 1fr;
-  }
+  align-items: stretch;
+  min-inline-size: 0;
 }
 
 .right-column-stack {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   gap: 20px;
+  min-inline-size: 0;
+}
+
+/* Medium screen: code on top row, input & output 50/50 on next row */
+@container script-runner (inline-size < 1024px) {
+  .workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .right-column-stack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    align-items: stretch;
+    gap: 16px;
+  }
+}
+
+/* Small screen: stack all three vertically */
+@container script-runner (inline-size < 640px) {
+  .tool-surface-inner {
+    gap: 14px;
+  }
+
+  .workspace-grid,
+  .right-column-stack {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .text-input {
+    max-inline-size: none;
+  }
 }
 
 /* Grid Cards */
 .grid-card {
   display: flex;
   flex-direction: column;
+  min-inline-size: 0;
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 8px;
   background: var(--mat-sys-surface-container);
@@ -123,20 +160,50 @@
 }
 
 .card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-inline-size: 0;
   padding: 8px;
   background: var(--mat-sys-surface-container-low);
 }
 
 /* Code Editor sizing inside Card Body */
 .card-body app-code-editor {
-  display: block;
-  height: 405px;
+  display: flex;
+  flex: 1 1 auto;
+  height: 420px;
   min-height: 250px;
+  min-inline-size: 0;
 }
 
 .inputs-card .card-body app-code-editor {
   height: 180px;
   min-height: 150px;
+}
+
+@container script-runner (inline-size < 1024px) {
+  .script-card .card-body app-code-editor {
+    height: 320px;
+    min-height: 220px;
+  }
+
+  .inputs-card .card-body app-code-editor {
+    height: 220px;
+    min-height: 160px;
+  }
+}
+
+@container script-runner (inline-size < 640px) {
+  .script-card .card-body app-code-editor {
+    height: 260px;
+    min-height: 180px;
+  }
+
+  .inputs-card .card-body app-code-editor {
+    height: 170px;
+    min-height: 140px;
+  }
 }
 
 /* Console Card */
@@ -179,7 +246,9 @@
 }
 
 .console-body {
+  flex: 1 1 auto;
   min-height: 150px;
+  min-inline-size: 0;
   background: var(--mat-sys-surface-container-lowest);
   padding: 8px;
   display: flex;
@@ -187,6 +256,9 @@
 }
 
 .code-result {
+  flex: 1 1 auto;
+  height: 180px;
+  min-height: 160px;
   margin: 0;
   padding: 8px;
   border: 1px solid var(--mat-sys-outline-variant);
@@ -197,11 +269,22 @@
     13px/1.5 'Roboto Mono',
     monospace;
   white-space: pre-wrap;
-  word-break: break-all;
+  overflow-wrap: anywhere;
   overflow: auto;
   resize: vertical;
-  min-height: 160px;
   box-sizing: border-box;
+}
+
+@container script-runner (inline-size < 1024px) {
+  .code-result {
+    height: 220px;
+  }
+}
+
+@container script-runner (inline-size < 640px) {
+  .code-result {
+    height: 180px;
+  }
 }
 
 .console-placeholder {
@@ -317,6 +400,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   width: 100%;
 }
 

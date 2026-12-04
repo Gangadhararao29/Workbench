@@ -6,10 +6,10 @@
       <input id="script-name-input" [ngModel]="scriptName" (ngModelChange)="setScriptName($event)" class="text-input" placeholder="My Script" />
     </div>
     <div class="header-actions">
-      <button mat-raised-button color="primary" (click)="execute()" [disabled]="status() === 'running'" class="btn-execute">
+      <button matButton="filled" (click)="execute()" [disabled]="status() === 'running'" class="btn-execute">
         <mat-icon>play_arrow</mat-icon> Run Script
       </button>
-      <button mat-stroked-button (click)="reset()" [disabled]="status() === 'running'" matTooltip="Reset to default script and inputs">
+      <button matButton="outlined" (click)="reset()" [disabled]="status() === 'running'" matTooltip="Reset to default script and inputs">
         <mat-icon>restart_alt</mat-icon> Reset
       </button>
     </div>
@@ -115,10 +115,10 @@
         <p class="description-text">Save or load your script templates as single JSON objects containing the name,
           inputs configuration, and code.</p>
         <div class="details-actions">
-          <button mat-stroked-button (click)="exportDefinition()">
+          <button matButton="outlined" (click)="exportDefinition()">
             <mat-icon>download</mat-icon> Export JSON Definition
           </button>
-          <button mat-stroked-button (click)="importDefinition()">
+          <button matButton="outlined" (click)="importDefinition()">
             <mat-icon>upload</mat-icon> Import JSON Definition
           </button>
         </div>

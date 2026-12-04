@@ -122,4 +122,43 @@ describe('script-engine', () => {
     expect(result.isUndefined).toBe(true);
     expect(result.logs).toEqual(['no return']);
   });
+
+  it('should unwrap ScriptRunOptions.inputs without double-wrapping', async () => {
+    const runPromise = runScript('return inputs.todoId;', { inputs: { todoId: 7 } }, 1000);
+    const iframe = document.querySelector('iframe') as HTMLIFrameElement;
+    expect(iframe).not.toBeNull();
+
+    let postedPayload: any = null;
+    if (iframe.contentWindow) {
+      vi.spyOn(iframe.contentWindow, 'postMessage').mockImplementation((data: any) => {
+        postedPayload = data;
+      });
+    }
+
+    iframe.dispatchEvent(new Event('load'));
+    expect(postedPayload?.inputs).toEqual({ todoId: 7 });
+    expect(postedPayload?.isObjectInput).toBe(false);
+
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        source: iframe.contentWindow,
+        data: {
+          source: 'workbench-script-result',
+          id: postedPayload.id,
+          value: 7,
+          logs: [],
+          isUndefined: false,
+        },
+      }),
+    );
+
+    const result = await runPromise;
+    expect(result.value).toBe(7);
+  });
+
+  it('should honor timeoutMs when passed in ScriptRunOptions alongside inputs', async () => {
+    await expect(
+      runScript('return inputs;', { inputs: { todoId: 1 }, timeoutMs: 30 }),
+    ).rejects.toThrow('Script timed out.');
+  });
 });

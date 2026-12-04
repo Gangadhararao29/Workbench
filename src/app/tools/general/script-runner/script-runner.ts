@@ -144,7 +144,11 @@ export class ScriptRunner implements OnInit, DoCheck {
       } else if (typeof output.value === 'string') {
         outputText += output.value;
       } else {
-        outputText += JSON.stringify(output.value, null, 2);
+        try {
+          outputText += JSON.stringify(output.value, null, 2) ?? String(output.value);
+        } catch {
+          outputText += String(output.value);
+        }
       }
 
       this.result.set(outputText);
@@ -165,6 +169,7 @@ export class ScriptRunner implements OnInit, DoCheck {
     this.scriptName = DEFAULT_NAME;
     this.inputs = DEFAULT_INPUTS;
     this.script = DEFAULT_SCRIPT;
+    this.inputType = 'json';
     this.definition.set(
       JSON.stringify(
         {
@@ -204,6 +209,7 @@ export class ScriptRunner implements OnInit, DoCheck {
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
         this.result.set('Invalid script definition: Root must be a JSON object.');
         this.status.set('error');
+        this.saveToolState();
         return;
       }
 

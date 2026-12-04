@@ -25,7 +25,11 @@ export function runScript(
     if (
       inputsOrOptions &&
       typeof inputsOrOptions === 'object' &&
-      ('rawInputs' in inputsOrOptions || 'isObjectInput' in inputsOrOptions)
+      !Array.isArray(inputsOrOptions) &&
+      ('inputs' in inputsOrOptions ||
+        'rawInputs' in inputsOrOptions ||
+        'isObjectInput' in inputsOrOptions ||
+        'timeoutMs' in inputsOrOptions)
     ) {
       options = inputsOrOptions as ScriptRunOptions;
     } else {
@@ -148,7 +152,7 @@ export function runScript(
             var cleanInputs = event.data.rawInputs.trim();
             if (cleanInputs) {
               // Evaluated strictly inside the isolated sandbox with null origin
-              var parseInputsFn = new Function('"use strict";\\nreturn (' + cleanInputs + ');');
+              var parseInputsFn = new Function('"use strict";\\nreturn (\\n' + cleanInputs + '\\n);');
               inputs = parseInputsFn();
             } else {
               inputs = {};
