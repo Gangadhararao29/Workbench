@@ -21,8 +21,6 @@ The home page groups tools into the following areas:
 
 Tools open as dedicated tool pages (`/tools/:toolType`) in the central workspace. Multiple scoped instances can be open per tool, tabs can be added, cloned, or renamed, and recently closed instances are preserved in history. The left sidebar supports search and favorites. Tool state, instance configurations, favorites, and light/dark theme preference are persisted in browser storage. An options panel is available for configurable formatting, generation settings, and regex quick-reference.
 
-The home page also tracks planned areas such as database connectivity, Roslyn and solution analysis, migration and CLI support, repository operations, project-wide code generation, an LLM gateway, and account or team synchronization features.
-
 ## Requirements
 
 - Node.js compatible with the installed Angular 22 client toolchain

@@ -1,50 +1,97 @@
 <div class="app-shell">
-
   <!-- Navbar -->
   <mat-toolbar class="app-toolbar">
-    <div class="toolbar-left">
-      <mat-icon class="app-icon">terminal</mat-icon>
-      <button class="toolbar-brand" (click)="goHome()" matTooltip="Workbench Home"
-        aria-label="Go to Workbench home">
-        Workbench
+    <div class="toolbar-brand-wrap">
+      <button
+        type="button"
+        class="toolbar-brand"
+        (click)="goHome()"
+        matTooltip="Workbench Home"
+        [attr.aria-current]="isHomeRoute() ? 'page' : null"
+        aria-label="Go to Workbench home"
+      >
+        <mat-icon class="app-icon" aria-hidden="true">terminal</mat-icon>
+        <span class="brand-text">
+          <span class="brand-title">Workbench</span>
+        </span>
       </button>
     </div>
 
-    <div class="toolbar-right">
-      <div class="search-box">
-        <mat-icon class="search-box-icon">search</mat-icon>
-        <input type="text" placeholder="Search tools by name, description, keywords…" class="search-input"
-          [value]="instanceService.searchQuery()"
-          (input)="instanceService.searchQuery.set($any($event.target).value)" />
-        @if (instanceService.searchQuery()) {
-        <button type="button" class="search-clear-btn" (click)="instanceService.searchQuery.set('')"
-          matTooltip="Clear search" aria-label="Clear search">
-          <mat-icon>close</mat-icon>
-        </button>
-        }
+    @if (activeToolHeader(); as header) {
+      <div class="toolbar-tool-header">
+        <div class="tool-header-title">{{ header.category }} - {{ header.name }}</div>
+        <div class="tool-header-subtitle" [title]="header.description">
+          {{ header.description }}
+        </div>
       </div>
+    }
 
-      <button mat-icon-button (click)="toggleLeft()" matTooltip="Toggle tools panel" aria-label="Toggle tools panel">
-        <mat-icon>dock_to_right</mat-icon>
+    <nav class="toolbar-nav" aria-label="Workspace controls">
+      <button
+        type="button"
+        class="toolbar-btn"
+        [class.active]="leftDrawerOpened()"
+        (click)="toggleLeft()"
+        [attr.aria-expanded]="leftDrawerOpened()"
+        [attr.aria-label]="leftDrawerOpened() ? 'Hide tools panel' : 'Show tools panel'"
+      >
+        <mat-icon aria-hidden="true">{{ isCompact() ? 'apps' : 'dock_to_right' }}</mat-icon>
+        <span>{{ isCompact() ? 'Tools' : leftDrawerOpened() ? 'Hide tools' : 'Show tools' }}</span>
       </button>
-      <button mat-icon-button (click)="toggleRight()" [disabled]="!instanceService.hasOptions()"
-        matTooltip="Toggle options panel" aria-label="Toggle options panel">
-        <mat-icon>dock_to_left</mat-icon>
+
+      <button
+        type="button"
+        class="toolbar-btn"
+        [class.active]="instanceService.rightDrawerOpened()"
+        (click)="toggleRight()"
+        [disabled]="!canOpenRightPanel()"
+        [attr.aria-expanded]="instanceService.rightDrawerOpened()"
+        [attr.aria-label]="
+          instanceService.rightDrawerOpened() ? 'Hide options panel' : 'Show options panel'
+        "
+      >
+        <mat-icon aria-hidden="true">{{ isCompact() ? 'tune' : 'dock_to_left' }}</mat-icon>
+        <span>{{
+          isCompact()
+            ? 'Options'
+            : instanceService.rightDrawerOpened()
+              ? 'Hide options'
+              : 'Show options'
+        }}</span>
       </button>
-      <button mat-icon-button (click)="toggleTheme()" matTooltip="Toggle theme" aria-label="Toggle theme">
-        <mat-icon>{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+    </nav>
+
+    <div class="toolbar-theme">
+      <button
+        type="button"
+        class="toolbar-btn"
+        (click)="toggleTheme()"
+        [attr.aria-label]="isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+      >
+        <mat-icon aria-hidden="true">{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+        <span>{{ isDark() ? 'Light' : 'Dark' }}</span>
       </button>
     </div>
   </mat-toolbar>
 
   <!-- Sidenav container -->
   <mat-sidenav-container class="body-container">
-
     <!-- Left Drawer (Sidebar) -->
-    <mat-sidenav #leftDrawer mode="side" opened class="left-panel">
-      <app-tool-sidebar [searchQuery]="instanceService.searchQuery()"
-        [hasOpenTools]="instanceService.instances().length > 0" (openTool)="openTool($event.toolType, $event.groupId)"
-        (closeAll)="closeAllTools()" (home)="goHome()" />
+    <mat-sidenav
+      #leftDrawer
+      [mode]="isCompact() ? 'over' : 'side'"
+      [opened]="leftDrawerOpened()"
+      (openedChange)="leftDrawerOpened.set($event)"
+      class="left-panel"
+    >
+      <app-tool-sidebar
+        [searchQuery]="instanceService.searchQuery()"
+        (searchQueryChange)="instanceService.searchQuery.set($event)"
+        [hasOpenTools]="instanceService.instances().length > 0"
+        (openTool)="openTool($event.toolType, $event.groupId)"
+        (closeAll)="closeAllTools()"
+        (home)="goHome()"
+      />
     </mat-sidenav>
 
     <!-- Center Content (Router Outlet) -->
@@ -53,13 +100,19 @@
     </mat-sidenav-content>
 
     <!-- Right Drawer (Options Panel) -->
-    <mat-sidenav #rightDrawer mode="side" [opened]="instanceService.rightDrawerOpened()"
-      (openedChange)="instanceService.setRightDrawer($event)" position="end" class="right-panel">
-      @if (instanceService.selectedInstance()) {
-      <app-options-panel [instance]="instanceService.selectedInstance()!" />
+    <mat-sidenav
+      #rightDrawer
+      [mode]="isCompact() ? 'over' : 'side'"
+      [opened]="instanceService.rightDrawerOpened()"
+      (openedChange)="instanceService.setRightDrawer($event)"
+      position="end"
+      class="right-panel"
+    >
+      @if (isHomeRoute()) {
+        <app-home-options-panel />
+      } @else if (instanceService.selectedInstance()) {
+        <app-options-panel [instance]="instanceService.selectedInstance()!" />
       }
     </mat-sidenav>
-
   </mat-sidenav-container>
-
 </div>

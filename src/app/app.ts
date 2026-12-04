@@ -1,22 +1,28 @@
-import { Component, signal, effect, ViewChild, inject } from '@angular/core';
+import { Component, signal, computed, effect, untracked, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterModule } from '@angular/router';
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatSidenavModule, MatSidenav } from '@angular/material/sidenav';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { InstanceService } from './core/tool/tool-instance';
+import { AppDataService } from './core/app-data.service';
+import { findToolDefinition } from './core/tool/tool-registry';
 import { GoogleAnalyticsService } from './core/google-analytics.service';
 import { ToolSidebar } from './shell/tool-sidebar/tool-sidebar';
 import { OptionsPanel } from './shell/options-panel/options-panel';
+import { HomeOptionsPanel } from './home/home-options-panel/home-options-panel';
 
-const THEME_KEY = 'workbench.theme';
+const COMPACT_MEDIA_QUERY = '(max-width: 1024px)';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  host: { class: 'block h-screen' },
+  host: { class: 'block h-dvh' },
   imports: [
     CommonModule,
     RouterModule,
@@ -27,6 +33,7 @@ const THEME_KEY = 'workbench.theme';
     MatTooltipModule,
     ToolSidebar,
     OptionsPanel,
+    HomeOptionsPanel,
   ],
   templateUrl: './app.html',
   styleUrls: ['./app.css'],
@@ -36,31 +43,96 @@ export class App {
   @ViewChild('rightDrawer') rightDrawer!: MatSidenav;
 
   public instanceService = inject(InstanceService);
+  private readonly appData = inject(AppDataService);
   private readonly googleAnalytics = inject(GoogleAnalyticsService);
   private router = inject(Router);
+  private breakpointObserver = inject(BreakpointObserver);
+  private lastActiveInstanceId: string | null = null;
 
-  isDark = signal(this.loadTheme());
+  isDark = this.appData.isDark;
+  isCompact = signal(this.breakpointObserver.isMatched(COMPACT_MEDIA_QUERY));
+  leftDrawerOpened = signal(!this.isCompact());
+  private currentRouteToolType = signal<string | null>(null);
+  isHomeRoute = signal<boolean>(true);
+
+  canOpenRightPanel = computed(
+    () => this.isHomeRoute() || this.instanceService.hasOptions(),
+  );
+
+  activeToolHeader = computed(() => {
+    if (this.isHomeRoute()) return null;
+    const inst = this.instanceService.activeInstance();
+    const toolType = inst?.toolType ?? this.currentRouteToolType();
+    if (!toolType) return null;
+    const def = findToolDefinition(toolType);
+    if (!def) return null;
+    return {
+      category: def.group.label,
+      name: def.tool.label,
+      description: def.tool.description,
+    };
+  });
 
   constructor() {
+    if (this.router?.url) {
+      this.syncRouteState(this.router.url);
+    }
+
+    this.router?.events
+      ?.pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe((event) => {
+        this.syncRouteState(event.urlAfterRedirects || event.url);
+        if (this.isCompact()) {
+          this.leftDrawerOpened.set(false);
+        }
+      });
+
+    this.breakpointObserver
+      .observe(COMPACT_MEDIA_QUERY)
+      .pipe(takeUntilDestroyed())
+      .subscribe((state) => {
+        const compact = state.matches;
+        const wasCompact = this.isCompact();
+        this.isCompact.set(compact);
+        if (compact && !wasCompact) {
+          this.leftDrawerOpened.set(false);
+          this.instanceService.setRightDrawer(false);
+        } else if (!compact && wasCompact) {
+          this.leftDrawerOpened.set(true);
+        }
+      });
+
     effect(() => {
-      const dark = this.isDark();
-      document.body.classList.toggle('dark-theme', dark);
-      localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+      const activeId = this.instanceService.activeInstance()?.id ?? null;
+      if (activeId !== this.lastActiveInstanceId) {
+        this.lastActiveInstanceId = activeId;
+        if (activeId && this.isCompact()) {
+          untracked(() => this.instanceService.setRightDrawer(false));
+        }
+      }
     });
   }
 
-  private loadTheme(): boolean {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved) return saved === 'dark';
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+  private syncRouteState(url: string): void {
+    const cleanUrl = (url || '').split('?')[0].split('#')[0];
+    const match = cleanUrl.match(/^\/tools\/([^/]+)/);
+    const isHome = cleanUrl === '/' || cleanUrl === '';
+    this.currentRouteToolType.set(match ? match[1] : null);
+    this.isHomeRoute.set(isHome);
+    if (isHome) {
+      this.instanceService.goHome();
+    }
   }
 
   toggleTheme(): void {
-    this.isDark.update((v) => !v);
+    this.appData.toggleTheme();
   }
 
   toggleLeft(): void {
-    this.leftDrawer.toggle();
+    this.leftDrawerOpened.update((v) => !v);
   }
 
   toggleRight(): void {
@@ -68,15 +140,31 @@ export class App {
   }
 
   openTool(toolType: string, _groupId: string): void {
+    this.isHomeRoute.set(false);
+    this.currentRouteToolType.set(toolType);
+    if (this.isCompact()) {
+      this.leftDrawerOpened.set(false);
+    }
     this.router.navigate(['/tools', toolType]);
   }
 
   closeAllTools(): void {
     this.instanceService.closeAll();
+    this.currentRouteToolType.set(null);
+    this.isHomeRoute.set(true);
+    if (this.isCompact()) {
+      this.leftDrawerOpened.set(false);
+    }
     this.router.navigate(['/']);
   }
 
   goHome(): void {
+    this.instanceService.goHome();
+    this.currentRouteToolType.set(null);
+    this.isHomeRoute.set(true);
+    if (this.isCompact()) {
+      this.leftDrawerOpened.set(false);
+    }
     this.router.navigate(['/']);
   }
 }

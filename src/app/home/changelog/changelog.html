@@ -1,0 +1,58 @@
+<div class="changelog-container">
+  <div class="changelog-card">
+    <div class="changelog-header">
+      <div class="changelog-title-group">
+        <h2>Release Changelog</h2>
+        <p>Track new tools, improvements, and fixes shipped in Developer Workbench.</p>
+      </div>
+
+      <div class="changelog-filters" role="group" aria-label="Filter changelog entries by type">
+        @for (category of categories; track category) {
+          <button
+            type="button"
+            class="filter-pill"
+            [class.active]="selectedCategory() === category"
+            [attr.aria-pressed]="selectedCategory() === category"
+            (click)="setCategory(category)"
+          >
+            {{ category }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="release-list">
+      @for (release of filteredReleases(); track release.version) {
+        <article class="release-item" [attr.aria-labelledby]="'release-' + release.version">
+          <div class="release-meta">
+            <div class="release-version-row">
+              <h3 [id]="'release-' + release.version" class="release-version">
+                v{{ release.version }}
+              </h3>
+              @if (release.isLatest) {
+                <span class="release-latest-badge">Latest</span>
+              }
+            </div>
+            <span class="release-date">{{ release.date }}</span>
+          </div>
+
+          <p class="release-summary">{{ release.summary }}</p>
+
+          <ul class="entry-list">
+            @for (entry of release.entries; track entry.title) {
+              <li class="entry-row">
+                <span class="entry-badge" [class]="'entry-badge-' + entry.category.toLowerCase()">
+                  {{ entry.category }}
+                </span>
+                <div class="entry-body">
+                  <span class="entry-title">{{ entry.title }}</span>
+                  <span class="entry-desc">{{ entry.description }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        </article>
+      }
+    </div>
+  </div>
+</div>

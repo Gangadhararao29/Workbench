@@ -1,11 +1,31 @@
-<div class="sidebar-header">
-  <span>Tools</span>
-  <!-- @if (hasOpenTools) {
-  <button mat-icon-button #closeAllTip="matTooltip" matTooltip="Close all tools" matTooltipPosition="right"
-    aria-label="Close all tools" (click)="closeAllTip.hide(0); closeAll.emit()">
-    <mat-icon>close</mat-icon>
-  </button>
-  } -->
+<div class="sidebar-controls">
+  <div class="catalog-heading">
+    <span class="catalog-label">Tools catalog</span>
+    <span class="catalog-count">{{ totalToolsCount }}</span>
+  </div>
+
+  <div class="sidebar-search-box">
+    <mat-icon class="search-box-icon" aria-hidden="true">search</mat-icon>
+    <input
+      type="text"
+      placeholder="Search tools"
+      aria-label="Search tools"
+      class="sidebar-search-input"
+      [value]="searchQuery"
+      (input)="onSearchInput($any($event.target).value)"
+    />
+    @if (searchQuery) {
+      <button
+        type="button"
+        class="search-clear-btn"
+        (click)="clearSearch()"
+        matTooltip="Clear search"
+        aria-label="Clear search"
+      >
+        <mat-icon aria-hidden="true">close</mat-icon>
+      </button>
+    }
+  </div>
 </div>
 
 <mat-accordion multi="true" displayMode="flat">
@@ -43,7 +63,7 @@
             }
           </div>
           <button
-            mat-icon-button
+            matIconButton
             class="favorite-btn"
             #favTip="matTooltip"
             [matTooltip]="isFavorite(tool.type) ? 'Remove from favorites' : 'Add to favorites'"

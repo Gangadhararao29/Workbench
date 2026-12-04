@@ -66,4 +66,78 @@ describe('App', () => {
     component.toggleTheme();
     expect(component.isDark()).toBe(!initial);
   });
+
+  it('places tool search inside the tools sidebar rather than the top toolbar', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.app-toolbar .search-input')).toBeNull();
+    expect(compiled.querySelector('app-tool-sidebar .sidebar-search-input')).toBeTruthy();
+  });
+
+  it('displays active tool category, name, and description in the toolbar and clears it on goHome', () => {
+    component.openTool('json-formatter', 'json');
+    instanceService.open('json-formatter', 'json');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.tool-header-title')?.textContent?.trim()).toBe('JSON - Formatter');
+    expect(compiled.querySelector('.tool-header-subtitle')?.textContent?.trim()).toBe(
+      'Format, validate, and inspect JSON.',
+    );
+
+    (compiled.querySelector('.toolbar-brand') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.toolbar-tool-header')).toBeNull();
+    expect(instanceService.activeInstance()).toBeNull();
+  });
+
+  it('renders a separate home options panel in the right drawer when on home', () => {
+    expect(component.isHomeRoute()).toBe(true);
+    expect(component.canOpenRightPanel()).toBe(true);
+
+    component.toggleRight();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(component.rightDrawer.opened).toBe(true);
+    expect(compiled.querySelector('app-home-options-panel')).toBeTruthy();
+    expect(compiled.querySelector('app-options-panel')).toBeNull();
+  });
+
+  it('renders text labels on toolbar control buttons', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const toolbarText = compiled.querySelector('.app-toolbar')?.textContent ?? '';
+
+    expect(toolbarText).toContain('Hide tools');
+    expect(toolbarText).toContain('Show options');
+    expect(toolbarText).toMatch(/Light|Dark/);
+  });
+
+  it('uses the terminal logo on the brand button and navigates home when clicked', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const brandBtn = compiled.querySelector('.toolbar-brand') as HTMLButtonElement;
+    const logoIcon = brandBtn.querySelector('.app-icon');
+
+    expect(brandBtn).toBeTruthy();
+    expect(logoIcon?.textContent?.trim()).toBe('terminal');
+
+    brandBtn.click();
+    expect(router.navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('adapts labels and drawer behavior when switching to compact viewport without a separate Home button', () => {
+    component.isCompact.set(true);
+    component.leftDrawerOpened.set(false);
+    instanceService.setRightDrawer(false);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const navText = compiled.querySelector('.toolbar-nav')?.textContent ?? '';
+
+    expect(navText).toContain('Tools');
+    expect(navText).not.toContain('Home');
+    expect(navText).toContain('Options');
+    expect(component.leftDrawer.mode).toBe('over');
+    expect(component.rightDrawer.mode).toBe('over');
+  });
 });

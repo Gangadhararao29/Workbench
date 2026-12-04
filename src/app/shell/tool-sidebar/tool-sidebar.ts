@@ -15,7 +15,7 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { WorkspaceStorage } from '../../core/workspace-storage';
+import { AppDataService } from '../../core/app-data.service';
 import {
   ToolGroup,
   TOOL_GROUPS,
@@ -35,21 +35,27 @@ export class ToolSidebar implements OnInit, OnDestroy {
   @Input() searchQuery = '';
   @Input() hasOpenTools = false;
   @Input() activeToolType?: string;
+  @Output() searchQueryChange = new EventEmitter<string>();
   @Output() openTool = new EventEmitter<{ toolType: string; groupId: string }>();
   @Output() closeAll = new EventEmitter<void>();
   @Output() home = new EventEmitter<void>();
 
   private router = inject(Router, { optional: true });
+  private appData = inject(AppDataService);
   private routerSub?: Subscription;
   private currentActiveTool = signal<string | null>(null);
+  selectedCategory = signal<string>('all');
 
-  favoriteTools = new Set<string>();
   groups: ToolGroup[] = TOOL_GROUPS;
+  readonly totalToolsCount = this.groups.reduce((sum, group) => sum + group.tools.length, 0);
 
-  constructor(private storage: WorkspaceStorage) {
-    this.favoriteTools = new Set(storage.get<string[]>('workbench.favorite-tools', []));
+  get favoriteTools(): Set<string> {
+    return this.appData.favoriteToolsSet();
+  }
+
+  constructor() {
     if (this.router?.url) {
-      this.currentActiveTool.set(this.getToolTypeFromUrl(this.router.url));
+      this.syncRouteState(this.router.url);
     }
   }
 
@@ -58,7 +64,7 @@ export class ToolSidebar implements OnInit, OnDestroy {
       this.routerSub = this.router.events
         .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
         .subscribe((event) => {
-          this.currentActiveTool.set(this.getToolTypeFromUrl(event.urlAfterRedirects || event.url));
+          this.syncRouteState(event.urlAfterRedirects || event.url);
         });
     }
   }
@@ -67,16 +73,27 @@ export class ToolSidebar implements OnInit, OnDestroy {
     this.routerSub?.unsubscribe();
   }
 
+  private syncRouteState(url: string): void {
+    const cleanUrl = (url || '').split('?')[0].split('#')[0];
+    this.currentActiveTool.set(this.getToolTypeFromUrl(cleanUrl));
+  }
+
   private getToolTypeFromUrl(url: string): string | null {
     if (!url) return null;
-    const cleanUrl = url.split('?')[0].split('#')[0];
-    const match = cleanUrl.match(/^\/tools\/([^/]+)/);
+    const match = url.match(/^\/tools\/([^/]+)/);
     return match ? match[1] : null;
   }
 
   get filteredGroups(): ToolGroup[] {
     const query = this.searchQuery.trim().toLowerCase();
+    const category = this.selectedCategory();
+    const baseGroups =
+      category === 'all' ? this.groups : this.groups.filter((group) => group.id === category);
+
     if (!query) {
+      if (category !== 'all') {
+        return baseGroups;
+      }
       const favorites = this.groups
         .flatMap((group) => group.tools)
         .filter((tool) => this.isFavorite(tool.type));
@@ -84,12 +101,25 @@ export class ToolSidebar implements OnInit, OnDestroy {
         ? [{ id: 'favorites', label: 'Favorites', icon: 'star', tools: favorites }, ...this.groups]
         : this.groups;
     }
-    return this.groups
+    return baseGroups
       .map((group) => ({
         ...group,
         tools: group.tools.filter((tool) => matchesToolSearch(tool, query, group.label)),
       }))
       .filter((group) => group.tools.length > 0);
+  }
+
+  onSearchInput(value: string): void {
+    this.searchQuery = value;
+    this.searchQueryChange.emit(value);
+  }
+
+  clearSearch(): void {
+    this.onSearchInput('');
+  }
+
+  onCategoryChange(categoryId: string): void {
+    this.selectedCategory.set(categoryId);
   }
 
   isToolActive(toolType: string): boolean {
@@ -98,7 +128,7 @@ export class ToolSidebar implements OnInit, OnDestroy {
   }
 
   isGroupExpanded(group: ToolGroup): boolean {
-    if (this.searchQuery.trim()) {
+    if (this.searchQuery.trim() || this.selectedCategory() !== 'all') {
       return true;
     }
     const active = this.activeToolType ?? this.currentActiveTool();
@@ -118,12 +148,10 @@ export class ToolSidebar implements OnInit, OnDestroy {
 
 
   toggleFavorite(toolType: string) {
-    if (this.favoriteTools.has(toolType)) this.favoriteTools.delete(toolType);
-    else this.favoriteTools.add(toolType);
-    this.storage.set('workbench.favorite-tools', [...this.favoriteTools]);
+    this.appData.toggleFavoriteTool(toolType);
   }
 
   isFavorite(toolType: string) {
-    return this.favoriteTools.has(toolType);
+    return this.appData.isFavoriteTool(toolType);
   }
 }

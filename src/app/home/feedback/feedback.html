@@ -198,7 +198,7 @@
             @if (includeSystemInfo() && systemInfo()) {
             <button type="button" class="btn-text" (click)="toggleSystemInfo()">
               <mat-icon>{{ showSystemInfoPreview() ? 'visibility_off' : 'visibility' }}</mat-icon>
-              {{ showSystemInfoPreview() ? 'Hide Diagnostics' : 'View Diagnostics' }}
+              <span>{{ showSystemInfoPreview() ? 'Hide Diagnostics' : 'View Diagnostics' }}</span>
             </button>
             }
           </div>
