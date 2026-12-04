@@ -1,0 +1,231 @@
+<div class="panel-header">
+  <div class="panel-title">Home options</div>
+</div>
+
+<div class="home-options-body">
+  @if (status(); as currentStatus) {
+    <div
+      class="status-banner"
+      [class.status-success]="currentStatus.tone === 'success'"
+      [class.status-error]="currentStatus.tone === 'error'"
+      [attr.role]="currentStatus.tone === 'error' ? 'alert' : 'status'"
+      [attr.aria-live]="currentStatus.tone === 'error' ? 'assertive' : 'polite'"
+    >
+      <mat-icon class="status-icon" aria-hidden="true">
+        {{ currentStatus.tone === 'error' ? 'error_outline' : 'check_circle_outline' }}
+      </mat-icon>
+      <span class="status-text">{{ currentStatus.message }}</span>
+      <button
+        type="button"
+        class="status-close-btn"
+        (click)="clearStatus()"
+        aria-label="Dismiss notification"
+      >
+        <mat-icon aria-hidden="true">close</mat-icon>
+      </button>
+    </div>
+  }
+
+  <!-- Backup & Restore (IndexedDB) -->
+  <section class="options-section" aria-labelledby="section-backup-heading">
+    <div class="section-header">
+      <h2 id="section-backup-heading" class="section-title">Backup &amp; restore</h2>
+      <span class="section-badge">IndexedDB</span>
+    </div>
+    <p class="section-hint">
+      Export or restore all saved tool tabs, states, and favorites.
+    </p>
+    <div class="storage-summary" aria-label="Stored app data summary">
+      <span>{{ appData.openTabsCount() }} open</span>
+      <span aria-hidden="true">·</span>
+      <span>{{ appData.closedTabsCount() }} closed</span>
+      <span aria-hidden="true">·</span>
+      <span>{{ appData.favoriteToolsCount() }} favorites</span>
+    </div>
+    <div class="button-pair">
+      <button
+        type="button"
+        class="panel-btn panel-btn-primary"
+        [disabled]="busy()"
+        (click)="onBackupData()"
+      >
+        <mat-icon aria-hidden="true">download</mat-icon>
+        <span>Backup</span>
+      </button>
+      <button
+        type="button"
+        class="panel-btn panel-btn-outlined"
+        [disabled]="busy()"
+        (click)="triggerRestorePicker()"
+      >
+        <mat-icon aria-hidden="true">upload</mat-icon>
+        <span>Restore</span>
+      </button>
+    </div>
+    <input
+      #restoreFileInput
+      type="file"
+      accept=".json,application/json"
+      class="sr-only-input"
+      aria-label="Choose IndexedDB backup JSON file"
+      (change)="onRestoreFileSelected($event)"
+    />
+  </section>
+
+  <!-- Recently Closed Tabs -->
+  <section class="options-section" aria-labelledby="section-closed-heading">
+    <div class="section-header">
+      <h2 id="section-closed-heading" class="section-title">
+        Recently closed tabs
+        <span class="count-pill">{{ appData.closedTabsCount() }}</span>
+      </h2>
+      @if (appData.closedTabsCount() > 0) {
+        <button
+          type="button"
+          class="inline-clear-btn"
+          [disabled]="busy()"
+          (click)="promptClearClosedTabs()"
+          aria-label="Clear all recently closed tabs"
+        >
+          Clear
+        </button>
+      }
+    </div>
+
+    @if (appData.archivedTabs().length === 0) {
+      <div class="section-empty">No recently closed tabs.</div>
+    } @else {
+      <ul class="closed-tabs-list">
+        @for (tab of appData.archivedTabs(); track tab.id) {
+          <li class="closed-tab-item">
+            <button
+              type="button"
+              class="closed-tab-reopen"
+              (click)="reopenTab(tab.id)"
+              [attr.aria-label]="'Reopen ' + tab.label"
+            >
+              <mat-icon class="closed-tab-icon" aria-hidden="true">history</mat-icon>
+              <span class="closed-tab-copy">
+                <span class="closed-tab-label">{{ tab.label }}</span>
+                <span class="closed-tab-meta">
+                  {{ toolCategoryLabel(tab.toolType) }} · {{ formatClosedTime(tab.closedAt) }}
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              class="closed-tab-remove"
+              (click)="removeClosedTab(tab.id)"
+              [attr.aria-label]="'Remove ' + tab.label + ' from recently closed'"
+              matTooltip="Remove"
+            >
+              <mat-icon aria-hidden="true">close</mat-icon>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <!-- Reset Options -->
+  <section class="options-section" aria-labelledby="section-reset-heading">
+    <div class="section-header">
+      <h2 id="section-reset-heading" class="section-title">Reset</h2>
+    </div>
+
+    <div class="reset-actions">
+      <button
+        type="button"
+        class="action-card-btn"
+        [disabled]="busy()"
+        (click)="promptResetPreferences()"
+      >
+        <mat-icon class="action-card-icon" aria-hidden="true">tune</mat-icon>
+        <span class="action-card-copy">
+          <span class="action-card-title">Reset local preferences</span>
+          <span class="action-card-desc">Theme, favorite tools, and external bookmarks</span>
+        </span>
+      </button>
+
+      <button
+        type="button"
+        class="action-card-btn"
+        [disabled]="busy() || appData.closedTabsCount() === 0"
+        (click)="promptClearClosedTabs()"
+      >
+        <mat-icon class="action-card-icon" aria-hidden="true">delete_sweep</mat-icon>
+        <span class="action-card-copy">
+          <span class="action-card-title">Clear recently closed tabs</span>
+          <span class="action-card-desc">
+            @if (appData.closedTabsCount() > 0) {
+              Remove {{ appData.closedTabsCount() }} archived
+              {{ appData.closedTabsCount() === 1 ? 'tab' : 'tabs' }}
+            } @else {
+              No archived tabs to clear
+            }
+          </span>
+        </span>
+      </button>
+
+      <button
+        type="button"
+        class="action-card-btn action-card-danger"
+        [disabled]="busy()"
+        (click)="promptResetAppData()"
+      >
+        <mat-icon class="action-card-icon" aria-hidden="true">delete_forever</mat-icon>
+        <span class="action-card-copy">
+          <span class="action-card-title">Reset app data</span>
+          <span class="action-card-desc">
+            Wipe all IndexedDB workspaces, closed tabs, and local preferences
+          </span>
+        </span>
+      </button>
+    </div>
+  </section>
+</div>
+
+<dialog
+  #confirmDialog
+  class="confirm-dialog"
+  aria-labelledby="confirm-dialog-title"
+  aria-describedby="confirm-dialog-desc"
+  (close)="onDialogClose()"
+  (cancel)="onDialogCancel()"
+>
+  @if (pendingDialog(); as dialog) {
+    <div class="confirm-dialog-body">
+      <h1 id="confirm-dialog-title" class="confirm-dialog-title">{{ dialog.title }}</h1>
+      <p id="confirm-dialog-desc" class="confirm-dialog-message">{{ dialog.message }}</p>
+
+      @if (dialog.details.length > 0) {
+        <ul class="confirm-dialog-details">
+          @for (detail of dialog.details; track detail) {
+            <li>{{ detail }}</li>
+          }
+        </ul>
+      }
+
+      <form method="dialog" class="confirm-dialog-actions">
+        <button
+          #cancelDialogBtn
+          type="submit"
+          value="cancel"
+          class="dialog-btn dialog-btn-cancel"
+          autofocus
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          value="confirm"
+          class="dialog-btn"
+          [class.dialog-btn-danger]="dialog.destructive"
+          [class.dialog-btn-primary]="!dialog.destructive"
+        >
+          {{ dialog.confirmLabel }}
+        </button>
+      </form>
+    </div>
+  }
+</dialog>

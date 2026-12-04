@@ -122,3 +122,33 @@ if (proc && typeof proc.on === 'function') {
     }
   });
 }
+
+if (typeof HTMLDialogElement !== 'undefined') {
+  const proto = HTMLDialogElement.prototype as any;
+  if (!('returnValue' in proto)) {
+    const returnValues = new WeakMap<object, string>();
+    Object.defineProperty(proto, 'returnValue', {
+      configurable: true,
+      get() {
+        return returnValues.get(this) ?? '';
+      },
+      set(val: string) {
+        returnValues.set(this, String(val ?? ''));
+      },
+    });
+  }
+  if (typeof proto.showModal !== 'function') {
+    proto.showModal = function (this: HTMLDialogElement) {
+      this.setAttribute('open', '');
+    };
+  }
+  if (typeof proto.close !== 'function') {
+    proto.close = function (this: HTMLDialogElement, returnValue?: string) {
+      if (returnValue !== undefined) {
+        (this as any).returnValue = returnValue;
+      }
+      this.removeAttribute('open');
+      this.dispatchEvent(new Event('close'));
+    };
+  }
+}

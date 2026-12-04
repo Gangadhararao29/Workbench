@@ -64,11 +64,21 @@ export class ToolInstanceService {
     try {
       effect(() => {
         if (!this.hydrated()) return;
-        this.storage.set(STORAGE_KEY, this._instances(), 'workspaces');
+        const instances = this._instances();
+        if (instances.length === 0) {
+          this.storage.remove(STORAGE_KEY, 'workspaces');
+        } else {
+          this.storage.set(STORAGE_KEY, instances, 'workspaces');
+        }
       });
       effect(() => {
         if (!this.hydrated()) return;
-        this.storage.set(ACTIVE_STORAGE_KEY, this._activeId(), 'workspaces');
+        const activeId = this._activeId();
+        if (activeId === null) {
+          this.storage.remove(ACTIVE_STORAGE_KEY, 'workspaces');
+        } else {
+          this.storage.set(ACTIVE_STORAGE_KEY, activeId, 'workspaces');
+        }
       });
     } catch {
       // Handled when constructed outside of Angular injection context in unit tests
@@ -84,12 +94,19 @@ export class ToolInstanceService {
       ]);
       const validInstances = instances.filter((instance) => findToolDefinition(instance.toolType));
       this._instances.set(validInstances);
-      if (activeId && validInstances.some((instance) => instance.id === activeId)) {
+      if (activeId && validInstances.some((instance) => instance.id === activeId && !instance.closedAt)) {
         this._activeId.set(activeId);
+      } else {
+        this._activeId.set(null);
       }
     } finally {
       this.hydrated.set(true);
     }
+  }
+
+  async rehydrate(): Promise<void> {
+    this.hydrated.set(false);
+    await this.hydrateFromIndexedDb();
   }
 
   open(toolType: string, groupId?: string): ToolInstance {
@@ -164,15 +181,28 @@ export class ToolInstanceService {
     this.rightDrawerOpened.set(false);
   }
 
-  reopen(id: string) {
+  reopen(id: string): ToolInstance | null {
+    const target = this._instances().find((i) => i.id === id);
+    if (!target) return null;
     this._instances.update((list) =>
       list.map((i) => (i.id === id ? { ...i, closedAt: undefined } : i)),
     );
     this.select(id);
+    return this._instances().find((i) => i.id === id) ?? null;
   }
 
   deleteArchived(id: string) {
     this._instances.update((list) => list.filter((i) => i.id !== id));
+  }
+
+  clearArchived() {
+    this._instances.update((list) => list.filter((i) => !i.closedAt));
+  }
+
+  resetAll() {
+    this._instances.set([]);
+    this._activeId.set(null);
+    this.searchQuery.set('');
   }
 
   select(id: string) {
@@ -190,6 +220,10 @@ export class ToolInstanceService {
   goHome() {
     this._activeId.set(null);
     this.rightDrawerOpened.set(false);
+  }
+
+  clearSelection() {
+    this._activeId.set(null);
   }
 
   updateLabel(id: string, label: string) {

@@ -29,6 +29,15 @@ const db = new WorkbenchDb();
 // Service
 // ---------------------------------------------------------------------------
 
+export type StorageTable = 'settings' | 'workspaces';
+
+export interface IndexedDbSnapshot {
+  settings: Record<string, unknown>;
+  workspaces: Record<string, unknown>;
+}
+
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 /**
  * IndexedDB-backed persistence layer.
  *
@@ -38,27 +47,162 @@ const db = new WorkbenchDb();
 @Injectable({ providedIn: 'root' })
 export class WorkspaceStorage {
   private memoryStore = new Map<string, string>();
+  private fallbackTables: Record<StorageTable, Map<string, string>> = {
+    settings: new Map(),
+    workspaces: new Map(),
+  };
+  private pendingWrites = new Set<Promise<void>>();
 
-  async getAsync<T>(key: string, fallback: T, table: 'settings' | 'workspaces' = 'settings'): Promise<T> {
+  private trackWrite(promise: Promise<void>): Promise<void> {
+    this.pendingWrites.add(promise);
+    return promise.finally(() => {
+      this.pendingWrites.delete(promise);
+    });
+  }
+
+  async flushAsync(): Promise<void> {
+    if (this.pendingWrites.size === 0) return;
+    await Promise.allSettled([...this.pendingWrites]);
+  }
+
+  async getAsync<T>(key: string, fallback: T, table: StorageTable = 'settings'): Promise<T> {
     try {
       const entry = await db[table].get(key);
-      return entry ? (JSON.parse(entry.value) as T) : fallback;
+      if (entry) {
+        this.memoryStore.set(key, entry.value);
+        this.fallbackTables[table].set(key, entry.value);
+        return JSON.parse(entry.value) as T;
+      }
+      const fb = this.fallbackTables[table].get(key);
+      return fb !== undefined ? (JSON.parse(fb) as T) : fallback;
     } catch {
+      const fb = this.fallbackTables[table].get(key);
+      if (fb !== undefined) {
+        try {
+          return JSON.parse(fb) as T;
+        } catch {
+          return fallback;
+        }
+      }
       return fallback;
     }
   }
 
-  async setAsync<T>(key: string, value: T, table: 'settings' | 'workspaces' = 'settings'): Promise<void> {
-    await db[table].put({ key, value: JSON.stringify(value) });
+  async setAsync<T>(key: string, value: T, table: StorageTable = 'settings'): Promise<void> {
+    const serialized = JSON.stringify(value);
+    this.memoryStore.set(key, serialized);
+    this.fallbackTables[table].set(key, serialized);
+    try {
+      await db[table].put({ key, value: serialized });
+    } catch {
+      // Fallback map retains the value when IndexedDB is unavailable (e.g., unit tests).
+    }
   }
 
-  async deleteAsync(key: string, table: 'settings' | 'workspaces' = 'settings'): Promise<void> {
-    await db[table].delete(key);
+  async deleteAsync(key: string, table: StorageTable = 'settings'): Promise<void> {
+    this.memoryStore.delete(key);
+    this.fallbackTables[table].delete(key);
+    try {
+      await db[table].delete(key);
+    } catch {
+      // Fallback map already updated when IndexedDB is unavailable.
+    }
   }
 
-  async getAllAsync<T>(table: 'settings' | 'workspaces' = 'settings'): Promise<Record<string, T>> {
-    const entries = await db[table].toArray();
-    return Object.fromEntries(entries.map(e => [e.key, JSON.parse(e.value) as T]));
+  async getAllAsync<T>(table: StorageTable = 'settings'): Promise<Record<string, T>> {
+    try {
+      const entries = await db[table].toArray();
+      const result: Record<string, T> = {};
+      for (const entry of entries) {
+        if (FORBIDDEN_KEYS.has(entry.key)) continue;
+        try {
+          result[entry.key] = JSON.parse(entry.value) as T;
+        } catch {
+          // Skip malformed entries rather than failing the whole read.
+        }
+      }
+      return result;
+    } catch {
+      const result: Record<string, T> = {};
+      for (const [key, raw] of this.fallbackTables[table].entries()) {
+        if (FORBIDDEN_KEYS.has(key)) continue;
+        try {
+          result[key] = JSON.parse(raw) as T;
+        } catch {
+          // Skip malformed entries.
+        }
+      }
+      return result;
+    }
+  }
+
+  async exportAllAsync(): Promise<IndexedDbSnapshot> {
+    await this.flushAsync();
+    const [settings, workspaces] = await Promise.all([
+      this.getAllAsync<unknown>('settings'),
+      this.getAllAsync<unknown>('workspaces'),
+    ]);
+    return { settings, workspaces };
+  }
+
+  async replaceAllAsync(snapshot: IndexedDbSnapshot): Promise<void> {
+    await this.flushAsync();
+    this.memoryStore.clear();
+
+    const toRows = (record: Record<string, unknown>, table: StorageTable): KeyValueEntry[] => {
+      this.fallbackTables[table].clear();
+      const rows: KeyValueEntry[] = [];
+      for (const [key, value] of Object.entries(record)) {
+        if (FORBIDDEN_KEYS.has(key)) continue;
+        const serialized = JSON.stringify(value);
+        this.memoryStore.set(key, serialized);
+        this.fallbackTables[table].set(key, serialized);
+        rows.push({ key, value: serialized });
+      }
+      return rows;
+    };
+
+    const settingsRows = toRows(snapshot.settings, 'settings');
+    const workspaceRows = toRows(snapshot.workspaces, 'workspaces');
+
+    try {
+      await db.transaction('rw', db.settings, db.workspaces, async () => {
+        await db.settings.clear();
+        await db.workspaces.clear();
+        if (settingsRows.length > 0) await db.settings.bulkPut(settingsRows);
+        if (workspaceRows.length > 0) await db.workspaces.bulkPut(workspaceRows);
+      });
+    } catch {
+      // Fallback maps already updated when IndexedDB is unavailable.
+    }
+  }
+
+  async clearTableAsync(table: StorageTable): Promise<void> {
+    await this.flushAsync();
+    for (const key of this.fallbackTables[table].keys()) {
+      this.memoryStore.delete(key);
+    }
+    this.fallbackTables[table].clear();
+    try {
+      await db[table].clear();
+    } catch {
+      // Fallback map already cleared.
+    }
+  }
+
+  async clearAllAsync(): Promise<void> {
+    await this.flushAsync();
+    this.memoryStore.clear();
+    this.fallbackTables.settings.clear();
+    this.fallbackTables.workspaces.clear();
+    try {
+      await db.transaction('rw', db.settings, db.workspaces, async () => {
+        await db.settings.clear();
+        await db.workspaces.clear();
+      });
+    } catch {
+      // Fallback maps already cleared.
+    }
   }
 
   get<T>(key: string, fallback: T): T {
@@ -66,9 +210,16 @@ export class WorkspaceStorage {
     return mem === undefined ? fallback : (JSON.parse(mem) as T);
   }
 
-  set<T>(key: string, value: T, table: 'settings' | 'workspaces' = 'settings'): void {
+  set<T>(key: string, value: T, table: StorageTable = 'settings'): void {
     const serialized = JSON.stringify(value);
     this.memoryStore.set(key, serialized);
-    this.setAsync(key, value, table).catch(() => void 0);
+    this.fallbackTables[table].set(key, serialized);
+    void this.trackWrite(this.setAsync(key, value, table).catch(() => void 0));
+  }
+
+  remove(key: string, table: StorageTable = 'settings'): void {
+    this.memoryStore.delete(key);
+    this.fallbackTables[table].delete(key);
+    void this.trackWrite(this.deleteAsync(key, table).catch(() => void 0));
   }
 }
