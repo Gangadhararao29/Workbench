@@ -4,56 +4,32 @@
   <div class="toolbar-row">
     <div class="format-actions">
       <!-- View mode segmented switch -->
-      <div class="view-switch">
+      <div class="view-switch" role="group" aria-label="Diff view mode">
         <button type="button" class="seg-btn" [class.active-mode]="viewMode() === 'visual'"
+          [attr.aria-pressed]="viewMode() === 'visual'"
           (click)="setViewMode('visual')" title="Visual code diff with side-by-side or inline view">
-          <mat-icon class="seg-icon">splitscreen</mat-icon>
+          <mat-icon class="seg-icon" aria-hidden="true">splitscreen</mat-icon>
           <span>Visual Diff</span>
         </button>
         <button type="button" class="seg-btn" [class.active-mode]="viewMode() === 'semantic'"
+          [attr.aria-pressed]="viewMode() === 'semantic'"
           (click)="setViewMode('semantic')" title="Structural JSON differences summary">
-          <mat-icon class="seg-icon">data_object</mat-icon>
+          <mat-icon class="seg-icon" aria-hidden="true">data_object</mat-icon>
           <span>Semantic Diff</span>
         </button>
       </div>
 
-      <!-- Layout toggle only in Visual Diff mode -->
-      @if (viewMode() === 'visual') {
-        <button type="button" class="action-link-btn" (click)="toggleLayout()"
-          title="Toggle between side-by-side split and inline unified diff">
-          <mat-icon>{{ renderSideBySide() ? 'vertical_split' : 'view_stream' }}</mat-icon>
-          <span>{{ renderSideBySide() ? 'Side-by-Side' : 'Inline' }}</span>
-        </button>
-      }
-
       <button type="button" class="action-link-btn" (click)="formatAndSort()"
         title="Sort object keys recursively and format both inputs to prevent order-based false diffs">
-        <mat-icon>auto_fix_high</mat-icon>
+        <mat-icon aria-hidden="true">auto_fix_high</mat-icon>
         <span>Format & Sort Keys</span>
       </button>
     </div>
 
-    <!-- Right-aligned action + status -->
+    <!-- Right-aligned compare action -->
     <div class="toolbar-right">
-      @if (errorMsg()) {
-        <span class="diff-badge badge-error" title="JSON syntax error">
-          <mat-icon>error_outline</mat-icon>
-          <span>Invalid JSON</span>
-        </span>
-      } @else if (isIdentical()) {
-        <span class="diff-badge badge-success" title="Both JSON documents are identical">
-          <mat-icon>check_circle</mat-icon>
-          <span>Identical</span>
-        </span>
-      } @else if (changeCount() !== null && changeCount()! > 0) {
-        <span class="diff-badge badge-warning" title="Differences detected">
-          <mat-icon>change_circle</mat-icon>
-          <span>{{ changeCount() }} {{ changeCount() === 1 ? 'difference' : 'differences' }}</span>
-        </span>
-      }
-
-      <button mat-flat-button color="primary" class="compare-btn" (click)="compare()">
-        <mat-icon>difference</mat-icon>
+      <button matButton="filled" class="compare-btn" (click)="compare()">
+        <mat-icon aria-hidden="true">difference</mat-icon>
         <span>Compare</span>
       </button>
     </div>
@@ -61,69 +37,123 @@
 
   @if (errorMsg()) {
     <div class="diff-error-banner">
-      <mat-icon class="error-icon">warning</mat-icon>
+      <mat-icon class="error-icon" aria-hidden="true">warning</mat-icon>
       <span>{{ errorMsg() }}</span>
     </div>
   }
 
-  <!-- MAIN VIEW AREA -->
-  @if (viewMode() === 'visual') {
-    <div class="visual-diff-wrapper">
-      <app-diff-editor
-        [original]="comparedLeft()"
-        [modified]="comparedRight()"
-        originalTitle="JSON A (Original)"
-        modifiedTitle="JSON B (Modified)"
-        language="json"
-        [renderSideBySide]="renderSideBySide()"
-        ariaLabel="Monaco JSON Diff Editor"
-        (originalChange)="onLeftChange($event)"
-        (modifiedChange)="onRightChange($event)"
-      ></app-diff-editor>
+  <!-- MAIN WORKSPACE: JSON A & JSON B above, Differences below -->
+  <div #diffWorkspace class="diff-workspace" [class.is-resizing]="isResizing()">
+    <!-- Side-by-side Input Editors -->
+    <div #inputsGrid class="inputs-grid" [style.height.px]="inputsHeight()">
+      <div class="field">
+        <div class="field-header">
+          <label>JSON A (Original)</label>
+          <button type="button" class="action-link-btn" (click)="onLeftChange('')">
+            <mat-icon aria-hidden="true">clear_all</mat-icon>
+            <span>Clear</span>
+          </button>
+        </div>
+        <app-code-editor [value]="left()" language="json" ariaLabel="JSON A" [resizable]="false"
+          (valueChange)="onLeftChange($event)"></app-code-editor>
+      </div>
+      <div class="field">
+        <div class="field-header">
+          <label>JSON B (Modified)</label>
+          <button type="button" class="action-link-btn" (click)="onRightChange('')">
+            <mat-icon aria-hidden="true">clear_all</mat-icon>
+            <span>Clear</span>
+          </button>
+        </div>
+        <app-code-editor [value]="right()" language="json" ariaLabel="JSON B" [resizable]="false"
+          (valueChange)="onRightChange($event)"></app-code-editor>
+      </div>
     </div>
-  }
 
-  @if (viewMode() === 'semantic') {
-    <div class="semantic-diff-container">
-      <!-- Side-by-side Input Editors -->
-      <div class="semantic-inputs-grid">
-        <div class="field">
-          <div class="field-header">
-            <label>JSON A (Original)</label>
-            <button type="button" class="action-link-btn" (click)="onLeftChange('')">
-              <mat-icon>clear_all</mat-icon>
-              <span>Clear</span>
+    <!-- Horizontal Dragbar to resize Inputs vs Differences -->
+    <div
+      class="split-resizer"
+      (pointerdown)="onSplitResizeStart($event)"
+      (pointermove)="onSplitResizeMove($event)"
+      (pointerup)="onSplitResizeEnd($event)"
+      (pointercancel)="onSplitResizeEnd($event)"
+      (keydown)="onSplitResizeKeydown($event)"
+      tabindex="0"
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label="Resize input and differences panel height"
+      title="Drag up or down to resize panels (or use Up/Down arrow keys)"
+    >
+      <div class="split-grip">
+        <span class="split-grip-line"></span>
+      </div>
+    </div>
+
+    <!-- Differences Output Panel -->
+    <div class="field grow diff-result-field">
+      <div class="field-header diff-result-header">
+        <div class="diff-header-left">
+          <label>{{ viewMode() === 'visual' ? 'Visual Differences' : 'Semantic Differences' }}</label>
+          @if (errorMsg()) {
+            <span class="diff-badge badge-error" title="JSON syntax error">
+              <mat-icon aria-hidden="true">error_outline</mat-icon>
+              <span>Invalid JSON</span>
+            </span>
+          } @else if (isIdentical()) {
+            <span class="diff-badge badge-success" title="Both JSON documents are identical">
+              <mat-icon aria-hidden="true">check_circle</mat-icon>
+              <span>Identical</span>
+            </span>
+          } @else if (changeCount() !== null && changeCount()! > 0) {
+            <span class="diff-badge badge-warning" title="Differences detected">
+              <mat-icon aria-hidden="true">change_circle</mat-icon>
+              <span>{{ changeCount() }} {{ changeCount() === 1 ? 'difference' : 'differences' }}</span>
+            </span>
+          }
+        </div>
+
+        @if (viewMode() === 'visual') {
+          <div class="view-switch" role="group" aria-label="Visual diff layout">
+            <button type="button" class="seg-btn" [class.active-mode]="!renderSideBySide()"
+              [attr.aria-pressed]="!renderSideBySide()"
+              (click)="setSideBySide(false)" title="Inline unified diff">
+              <mat-icon class="seg-icon" aria-hidden="true">view_stream</mat-icon>
+              <span>Inline</span>
+            </button>
+            <button type="button" class="seg-btn" [class.active-mode]="renderSideBySide()"
+              [attr.aria-pressed]="renderSideBySide()"
+              (click)="setSideBySide(true)" title="Side-by-side split diff">
+              <mat-icon class="seg-icon" aria-hidden="true">vertical_split</mat-icon>
+              <span>Side-by-Side</span>
             </button>
           </div>
-          <app-code-editor [value]="left()" language="json" ariaLabel="JSON A"
-            (valueChange)="onLeftChange($event)"></app-code-editor>
-        </div>
-        <div class="field">
-          <div class="field-header">
-            <label>JSON B (Modified)</label>
-            <button type="button" class="action-link-btn" (click)="onRightChange('')">
-              <mat-icon>clear_all</mat-icon>
-              <span>Clear</span>
-            </button>
-          </div>
-          <app-code-editor [value]="right()" language="json" ariaLabel="JSON B"
-            (valueChange)="onRightChange($event)"></app-code-editor>
-        </div>
+        }
       </div>
 
-      <!-- Semantic result panel -->
-      <div class="field grow semantic-result-field">
-        <div class="field-header">
-          <label>Semantic Differences</label>
+      @if (viewMode() === 'visual') {
+        <div class="visual-diff-wrapper">
+          <app-diff-editor
+            [original]="comparedLeft()"
+            [modified]="comparedRight()"
+            originalTitle="JSON A (Original)"
+            modifiedTitle="JSON B (Modified)"
+            language="json"
+            [renderSideBySide]="renderSideBySide()"
+            [readOnly]="true"
+            [originalReadOnly]="true"
+            ariaLabel="Monaco JSON Diff Editor"
+          ></app-diff-editor>
         </div>
+      } @else {
         <app-code-editor
           [value]="result()"
           language="plaintext"
           ariaLabel="Semantic diff result"
           [readOnly]="true"
+          [resizable]="false"
         ></app-code-editor>
-      </div>
+      }
     </div>
-  }
+  </div>
 
 </div>

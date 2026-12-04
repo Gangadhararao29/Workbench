@@ -36,12 +36,13 @@
   display: flex;
   align-items: center;
   gap: 5px;
+  min-block-size: 24px;
   background: transparent;
   border: none;
   color: var(--mat-sys-on-surface-variant);
   font-size: 12px;
   font-weight: 500;
-  padding: 4px 10px;
+  padding: 3px 10px;
   border-radius: 4px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -62,7 +63,6 @@
 .seg-btn.active-mode {
   background: var(--mat-sys-primary);
   color: var(--mat-sys-on-primary);
-  /* font-weight: 600; */
 }
 
 /* Status Badges - Using theme tokens */
@@ -70,9 +70,9 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 2px 9px;
   border-radius: 12px;
 }
 
@@ -134,7 +134,122 @@
   height: 18px;
 }
 
-/* Visual Diff Mode */
+/* Split Workspace (JSON A / JSON B above, Differences below) */
+.diff-workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.diff-workspace.is-resizing {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: ns-resize;
+}
+
+.inputs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  flex: 0 0 auto;
+  height: 190px;
+  min-height: 110px;
+}
+
+.inputs-grid .field,
+.diff-result-field {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* Horizontal Splitter Dragbar */
+.split-resizer {
+  flex: 0 0 auto;
+  height: 14px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mat-sys-surface-container);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 6px;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.split-resizer::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  left: 0;
+  right: 0;
+  z-index: 5;
+}
+
+.split-resizer:hover,
+.split-resizer:focus-visible,
+.diff-workspace.is-resizing .split-resizer {
+  background: var(--mat-sys-surface-container-highest);
+  border-color: var(--mat-sys-primary);
+  outline: none;
+}
+
+.split-grip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 6px;
+  pointer-events: none;
+}
+
+.split-grip-line {
+  width: 32px;
+  height: 3px;
+  background: var(--mat-sys-outline);
+  border-radius: 2px;
+  transition:
+    background-color 0.15s ease,
+    width 0.15s ease;
+}
+
+.split-resizer:hover .split-grip-line,
+.split-resizer:focus-visible .split-grip-line,
+.diff-workspace.is-resizing .split-grip-line {
+  background: var(--mat-sys-primary);
+  width: 48px;
+}
+
+.diff-result-field {
+  flex: 1 1 auto;
+  min-height: 160px;
+}
+
+.diff-result-header {
+  flex-shrink: 0;
+}
+
+.diff-header-left {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
 .visual-diff-wrapper {
   flex: 1 1 auto;
   height: 100%;
@@ -144,47 +259,44 @@
   overflow: hidden;
 }
 
-/* Semantic Diff Mode */
-.semantic-diff-container {
-  display: flex;
-  flex-direction: column;
+.inputs-grid .field app-code-editor,
+.diff-result-field app-code-editor {
   flex: 1 1 auto;
   height: 100%;
   min-height: 0;
-  gap: 8px;
-  overflow: hidden;
 }
 
-.semantic-inputs-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  flex: 1 1 50%;
-  min-height: 120px;
-}
+@media (pointer: coarse) {
+  .split-resizer {
+    height: 22px;
+  }
 
-.semantic-inputs-grid .field,
-.semantic-result-field {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-
-.semantic-result-field {
-  flex: 1 1 50%;
-  min-height: 120px;
-}
-
-.semantic-inputs-grid .field app-code-editor,
-.semantic-result-field app-code-editor {
-  flex: 1 1 auto;
-  height: 100%;
-  min-height: 0;
+  .split-grip-line {
+    height: 4px;
+    width: 44px;
+  }
 }
 
 @media (max-width: 768px) {
-  .semantic-inputs-grid {
+  .diff-workspace {
+    overflow-y: auto;
+    gap: 8px;
+  }
+
+  .inputs-grid {
     grid-template-columns: 1fr;
+    height: auto !important;
+  }
+
+  .inputs-grid .field {
+    min-height: 150px;
+  }
+
+  .split-resizer {
+    display: none;
+  }
+
+  .diff-result-field {
+    min-height: 240px;
   }
 }
