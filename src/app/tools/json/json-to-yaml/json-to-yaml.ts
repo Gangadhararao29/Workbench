@@ -6,16 +6,14 @@ import {
   effect,
   OnInit
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState } from '../../../core/tool/tool-state';
 import { defaultToolStateFor } from '../../../core/tool/tool-state-defaults';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithSignal, downloadTextFile, formatBytes } from '../../../shared/browser-utils';
 import {
   jsonToYaml,
   yamlToJson,
@@ -33,12 +31,9 @@ const DEFAULT_STATE = defaultToolStateFor('json-to-yaml')!;
   selector: 'app-json-to-yaml',
   standalone: true,
   imports: [
-    CommonModule,
-    FormsModule,
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
-    MatSlideToggleModule,
     CodeEditor
   ],
   templateUrl: './json-to-yaml.html',
@@ -240,16 +235,8 @@ export class JsonToYaml implements OnInit {
     this.toolState()?.updateOutput({ document: '', errorMessage: '' });
   }
 
-  async copyResult(): Promise<void> {
-    const text = this.result();
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      this.copied.set(true);
-      setTimeout(() => this.copied.set(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy to clipboard', err);
-    }
+  copyResult(): void {
+    copyWithSignal(this.result(), this.copied);
   }
 
   downloadResult(): void {
@@ -257,16 +244,11 @@ export class JsonToYaml implements OnInit {
     if (!text) return;
 
     const isYaml = this.outputLanguage() === 'yaml';
-    const filename = isYaml ? 'output.yaml' : 'output.json';
-    const mime = isYaml ? 'text/yaml' : 'application/json';
-
-    const blob = new Blob([text], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadTextFile(
+      text,
+      isYaml ? 'output.yaml' : 'output.json',
+      isYaml ? 'text/yaml' : 'application/json',
+    );
   }
 
   handleFileUpload(event: Event): void {
@@ -300,8 +282,6 @@ export class JsonToYaml implements OnInit {
   }
 
   formatBytes(bytes: number): string {
-    if (bytes === 0) return '0 B';
-    if (bytes < 1024) return `${bytes} B`;
-    return `${(bytes / 1024).toFixed(1)} KB`;
+    return formatBytes(bytes);
   }
 }

@@ -109,13 +109,9 @@
       </mat-button-toggle-group>
 
       <div class="flex items-center gap-2 py-1.5">
-        <button mat-stroked-button (click)="copyCode()" matTooltip="Copy generated code">
+        <button matButton="outlined" (click)="copyCode()" matTooltip="Copy generated code">
           <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
           {{ copied() ? 'Copied!' : 'Copy' }}
-        </button>
-        <button mat-stroked-button (click)="downloadCode()" matTooltip="Download as file">
-          <mat-icon>download</mat-icon>
-          Download
         </button>
       </div>
     </div>

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import {
   generateFeatureFiles,
   formatFeatureBundle,
@@ -61,17 +62,7 @@ export class FeatureGenerator {
   }
 
   copyResult() {
-    const text = this.result();
-    if (!text) return;
-    navigator.clipboard
-      .writeText(text)
-      .then(() => {
-        this.copied.set(true);
-        setTimeout(() => this.copied.set(false), 1500);
-      })
-      .catch((err) => {
-        console.error('Failed to copy to clipboard:', err);
-      });
+    copyWithSignal(this.result(), this.copied, 1500);
   }
 
   generate(): void {

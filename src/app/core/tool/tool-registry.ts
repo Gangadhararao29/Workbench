@@ -109,21 +109,6 @@ export function getToolComponent(toolType: string): Type<any> | undefined {
   return TOOL_REGISTRY.get(toolType)?.component;
 }
 
-export function getLoadedComponent(toolType: string): Type<any> | undefined {
-  return getToolComponent(toolType);
-}
-
-export function setLoadedComponent(toolType: string, component: Type<any>): void {
-  const tool = TOOL_REGISTRY.get(toolType);
-  if (tool) {
-    tool.component = component;
-  }
-}
-
-export async function resolveToolComponent(toolType: string): Promise<Type<any> | null> {
-  return getToolComponent(toolType) ?? null;
-}
-
 export function defaultConfigFor(toolType: string): Record<string, any> {
   const tool = getToolDefinition(toolType);
   if (!tool || !tool.defaultConfig) return {};

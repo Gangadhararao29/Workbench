@@ -22,20 +22,20 @@
     </div>
 
     <div class="ticker-actions">
-      <button type="button" mat-stroked-button class="ticker-action-btn" (click)="toggleTicker()"
+      <button type="button" matButton="outlined" class="ticker-action-btn" (click)="toggleTicker()"
         [matTooltip]="tickerRunning() ? 'Pause live ticking' : 'Resume live ticking'">
         <mat-icon>{{ tickerRunning() ? 'pause' : 'play_arrow' }}</mat-icon>
         <span>{{ tickerRunning() ? 'Pause' : 'Resume' }}</span>
       </button>
 
-      <button type="button" mat-stroked-button class="ticker-action-btn"
+      <button type="button" matButton="outlined" class="ticker-action-btn"
         (click)="copyText(liveData().unixMilliseconds, 'live-epoch')"
         matTooltip="Copy current Unix timestamp in milliseconds">
         <mat-icon>{{ isCopied('live-epoch') ? 'check' : 'content_copy' }}</mat-icon>
         <span>{{ isCopied('live-epoch') ? 'Copied' : 'Copy ms' }}</span>
       </button>
 
-      <button type="button" mat-flat-button color="primary" class="ticker-action-btn" (click)="useCurrentTime()"
+      <button type="button" matButton="filled" class="ticker-action-btn" (click)="useCurrentTime()"
         matTooltip="Load current live timestamp into converter">
         <mat-icon>sync</mat-icon>
         <span>Use Now</span>
@@ -440,7 +440,7 @@
             </div>
           </div>
         </div>
-        <button type="button" mat-stroked-button class="btn-use-math"
+        <button type="button" matButton="outlined" class="btn-use-math"
           (click)="input.set(mathOutputs().unixSeconds); setTab('convert')"
           matTooltip="Load this result into main converter">
           <mat-icon>input</mat-icon> Load in Converter

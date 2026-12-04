@@ -246,3 +246,28 @@ function transformOutsideQuotes(
 
   return result;
 }
+
+/**
+ * Formats SQL according to the requested output mode ('formatted' | 'compact' | 'minified'),
+ * falling back to the raw string if the dialect parser cannot format a statement.
+ */
+export function formatSqlByMode(
+  raw: string,
+  mode: 'formatted' | 'compact' | 'minified',
+  dialect?: string,
+): string {
+  if (!raw) return '';
+  if (mode === 'minified') return minifySql(raw);
+  if (mode === 'compact') return compactSql(raw, { uppercaseKeywords: true });
+
+  try {
+    return formatSql(raw, {
+      dialect,
+      uppercaseKeywords: true,
+      breakOnCommas: true,
+      indent: '2 spaces',
+    });
+  } catch {
+    return raw;
+  }
+}

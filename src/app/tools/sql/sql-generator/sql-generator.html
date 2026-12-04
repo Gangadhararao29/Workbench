@@ -374,7 +374,7 @@
         </div>
 
         <div class="out-toolbar-right">
-          <button mat-flat-button color="primary" class="copy-btn" (click)="copySql()">
+          <button matButton="filled" class="copy-btn" (click)="copySql()">
             <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
             {{ copied() ? 'Copied!' : 'SQL' }}
           </button>

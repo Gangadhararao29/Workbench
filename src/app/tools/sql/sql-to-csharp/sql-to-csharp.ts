@@ -1,16 +1,16 @@
 import { Component, Injector, Input, OnInit, computed, effect, signal, untracked } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import { generateCSharpModelFromSql, SqlToCSharpOptions } from '../../../core/engines/sql-to-csharp-engine';
 import { ToolState } from '../../../core/tool/tool-state';
 
 @Component({
   selector: 'app-sql-to-csharp',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatButtonModule, CodeEditor],
+  imports: [MatIconModule, MatButtonModule, CodeEditor],
   templateUrl: './sql-to-csharp.html',
   styleUrls: ['./sql-to-csharp.css'],
 })
@@ -57,15 +57,7 @@ export class SqlToCsharp implements OnInit {
   );
 
   copyResult() {
-    const text = this.result();
-    if (!text) return;
-    navigator.clipboard
-      .writeText(text)
-      .then(() => {
-        this.copied.set(true);
-        setTimeout(() => this.copied.set(false), 1500);
-      })
-      .catch(() => {});
+    copyWithSignal(this.result(), this.copied, 1500);
   }
 
   convert(): void {

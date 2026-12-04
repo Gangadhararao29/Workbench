@@ -1,11 +1,11 @@
 import { Component, Input, OnInit, computed, effect, signal, untracked } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
-import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
+import { ToolState } from '../../../core/tool/tool-state';
 import { defaultToolStateFor } from '../../../core/tool/tool-state-defaults';
 import {
   formatSql,
@@ -19,7 +19,7 @@ export type SqlFormatMode = 'pretty' | 'compact' | 'minified';
 @Component({
   selector: 'app-sql-formatter',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
   templateUrl: './sql-formatter.html',
   styleUrls: ['./sql-formatter.css'],
 })
@@ -75,16 +75,7 @@ export class SqlFormatter implements OnInit {
   }
 
   copyResult() {
-    const res = this.result();
-    if (res) {
-      navigator.clipboard
-        .writeText(res)
-        .then(() => {
-          this.copied.set(true);
-          setTimeout(() => this.copied.set(false), 2000);
-        })
-        .catch(() => {});
-    }
+    copyWithSignal(this.result(), this.copied);
   }
 
   onInputChange(value: string) {

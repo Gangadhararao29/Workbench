@@ -1,10 +1,11 @@
 import { Component, DoCheck, Input, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithSignal, downloadTextFile, formatBytes } from '../../../shared/browser-utils';
+import { parseCurlCommand } from '../../../core/engines/curl-engine';
 import { formatJson } from '../../../core/engines/json-engine';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
@@ -37,7 +38,7 @@ export interface PresetTemplate {
 @Component({
   selector: 'app-http-request-builder',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
+  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
   templateUrl: './http-request-builder.html',
   styleUrls: ['./http-request-builder.css']
 })
@@ -86,7 +87,6 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
   responseBody = signal('');
   rawResponse = signal('');
   responseLanguage = signal<'json' | 'xml' | 'html' | 'plaintext'>('json');
-  resultStatus = signal<'success' | 'error' | ''>('');
   errorMessage = signal('');
   loading = signal(false);
 
@@ -183,7 +183,6 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
         responseBody: this.responseBody(),
         rawResponse: this.rawResponse(),
         responseLanguage: this.responseLanguage(),
-        resultStatus: this.resultStatus(),
         errorMessage: this.errorMessage(),
         history: this.history(),
       },
@@ -226,7 +225,6 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
     this.responseBody.set(output['responseBody'] ?? '');
     this.rawResponse.set(output['rawResponse'] ?? '');
     this.responseLanguage.set(output['responseLanguage'] ?? 'json');
-    this.resultStatus.set(output['resultStatus'] ?? '');
     this.errorMessage.set(output['errorMessage'] ?? '');
     this.history.set((output['history'] ?? []).map((item: RequestHistoryItem) => ({
       ...item,
@@ -389,7 +387,6 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
     this.loading.set(true);
     this.hasResponse.set(false);
     this.errorMessage.set('');
-    this.resultStatus.set('');
     this.responseHeaders.set([]);
 
     const startTime = performance.now();
@@ -438,12 +435,11 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
       this.statusCode.set(response.status);
       this.statusText.set(response.statusText || this.getDefaultStatusText(response.status));
       this.responseTimeMs.set(durationMs);
-      this.responseSize.set(this.formatBytes(sizeBytes));
+      this.responseSize.set(formatBytes(sizeBytes));
       this.responseHeaders.set(resHeaders);
       this.responseBody.set(formattedBody);
       this.rawResponse.set(text);
       this.responseLanguage.set(language);
-      this.resultStatus.set(response.ok ? 'success' : 'error');
 
       // Record History
       this.addHistoryItem(this.method, this.url, response.status, durationMs);
@@ -456,7 +452,6 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
       this.statusText.set('Network / CORS Error');
       this.responseTimeMs.set(durationMs);
       this.responseSize.set('0 B');
-      this.resultStatus.set('error');
       this.errorMessage.set(err?.message || 'Failed to fetch. The server may be unreachable or blocking cross-origin requests (CORS).');
       this.responseBody.set(`Error: ${err?.message || 'Network request failed.'}\n\nNote: If requesting a local or private API from the browser, ensure CORS headers (Access-Control-Allow-Origin) are enabled on the server.`);
       this.responseLanguage.set('plaintext');
@@ -510,9 +505,7 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
     }
 
     const command = parts.join(' \\\n  ');
-    navigator.clipboard.writeText(command);
-    this.copiedCurl.set(true);
-    setTimeout(() => this.copiedCurl.set(false), 2000);
+    copyWithSignal(command, this.copiedCurl);
   }
 
   importCurl() {
@@ -520,44 +513,18 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
     if (!raw) return;
 
     try {
-      const args = this.splitArguments(raw);
-      let parsedMethod = '';
-      let parsedUrl = '';
-      const parsedHeaders: KeyValueItem[] = [];
-      let parsedBody = '';
-
-      for (let i = 0; i < args.length; i++) {
-        const arg = args[i];
-        if (i === 0 && arg.toLowerCase() === 'curl') continue;
-
-        if (arg === '-X' || arg === '--request') {
-          parsedMethod = args[++i] || '';
-        } else if (arg.startsWith('-X')) {
-          parsedMethod = arg.substring(2);
-        } else if (arg === '-H' || arg === '--header') {
-          const headerStr = args[++i] || '';
-          const colon = headerStr.indexOf(':');
-          if (colon !== -1) {
-            parsedHeaders.push({
-              key: headerStr.substring(0, colon).trim(),
-              value: headerStr.substring(colon + 1).trim(),
-              enabled: true
-            });
-          }
-        } else if (arg === '-d' || arg === '--data' || arg === '--data-raw' || arg === '--data-binary') {
-          parsedBody = args[++i] || '';
-        } else if (arg.startsWith('http://') || arg.startsWith('https://')) {
-          parsedUrl = arg;
-        } else if (!arg.startsWith('-') && !parsedUrl) {
-          parsedUrl = arg;
-        }
+      const parsed = parseCurlCommand(raw);
+      if (parsed.url) this.url = parsed.url;
+      if (parsed.method) this.method = parsed.method.toUpperCase();
+      if (parsed.headers.length) {
+        this.headers = parsed.headers.map((h) => ({
+          key: h.name,
+          value: h.value,
+          enabled: true,
+        }));
       }
-
-      if (parsedUrl) this.url = parsedUrl;
-      if (parsedMethod) this.method = parsedMethod.toUpperCase();
-      if (parsedHeaders.length) this.headers = parsedHeaders;
-      if (parsedBody) {
-        this.bodyContent = parsedBody;
+      if (parsed.body) {
+        this.bodyContent = parsed.body;
         this.activeRequestTab = 'body';
       }
 
@@ -569,71 +536,14 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
     }
   }
 
-  private splitArguments(cmd: string): string[] {
-    const args: string[] = [];
-    let current = '';
-    let inDoubleQuotes = false;
-    let inSingleQuotes = false;
-    let escaped = false;
-
-    for (let i = 0; i < cmd.length; i++) {
-      const char = cmd[i];
-      if (escaped) {
-        current += char;
-        escaped = false;
-        continue;
-      }
-      if (char === '\\' && !inSingleQuotes) {
-        if (cmd[i + 1] === '\n' || cmd[i + 1] === '\r') {
-          i++;
-          continue;
-        }
-        escaped = true;
-        continue;
-      }
-      if (char === '"' && !inSingleQuotes) {
-        inDoubleQuotes = !inDoubleQuotes;
-        continue;
-      }
-      if (char === "'" && !inDoubleQuotes) {
-        inSingleQuotes = !inSingleQuotes;
-        continue;
-      }
-      if (/\s/.test(char) && !inDoubleQuotes && !inSingleQuotes) {
-        if (current) {
-          args.push(current);
-          current = '';
-        }
-      } else {
-        current += char;
-      }
-    }
-    if (current) args.push(current);
-    return args;
-  }
-
   // --- Copy & Download Utilities ---
   copyResponse() {
-    navigator.clipboard.writeText(this.responseBody());
-    this.copiedResponse.set(true);
-    setTimeout(() => this.copiedResponse.set(false), 2000);
+    copyWithSignal(this.responseBody(), this.copiedResponse);
   }
 
   downloadResponse() {
     const ext = this.responseLanguage() === 'json' ? 'json' : this.responseLanguage() === 'html' ? 'html' : 'txt';
-    const blob = new Blob([this.responseBody()], { type: 'text/plain;charset=utf-8' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `response-${Date.now()}.${ext}`;
-    link.click();
-    URL.revokeObjectURL(link.href);
-  }
-
-  private formatBytes(bytes: number): string {
-    if (bytes === 0) return '0 B';
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    downloadTextFile(this.responseBody(), `response-${Date.now()}.${ext}`);
   }
 
   private getDefaultStatusText(status: number): string {

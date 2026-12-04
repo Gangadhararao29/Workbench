@@ -1,5 +1,4 @@
 import { Component, Injector, Input, OnInit, computed, signal, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -23,7 +22,7 @@ export type { MatchDetail };
 @Component({
   selector: 'app-regex-tester',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './regex-tester.html',
   styleUrls: ['./regex-tester.css'],
 })

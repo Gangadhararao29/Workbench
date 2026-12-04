@@ -1,11 +1,11 @@
 import { Component, Injector, Input, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 import {
@@ -24,7 +24,6 @@ type OutputTab = 'client' | 'dtos' | 'tests' | 'usage';
   selector: 'app-api-generator',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     MatButtonModule,
     MatButtonToggleModule,
@@ -70,7 +69,6 @@ export class ApiGenerator implements OnInit {
 
   // Copy feedback state
   copied = signal(false);
-  private copyTimeout: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private instanceService: InstanceService, private injector: Injector) {}
 
@@ -185,36 +183,6 @@ export class ApiGenerator implements OnInit {
   }
 
   copyCode(): void {
-    const code = this.activeCode();
-    if (!code) return;
-
-    navigator.clipboard.writeText(code).then(() => {
-      this.copied.set(true);
-      if (this.copyTimeout) clearTimeout(this.copyTimeout);
-      this.copyTimeout = setTimeout(() => this.copied.set(false), 2000);
-    });
-  }
-
-  downloadCode(): void {
-    const code = this.activeCode();
-    if (!code) return;
-
-    const ext = this.getFileExtension();
-    const filename = `${this.resourceName().toLowerCase() || 'api-client'}.${this.activeTab()}.${ext}`;
-    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  private getFileExtension(): string {
-    if (this.activeTab() === 'usage') {
-      if (this.framework() === 'react') return 'tsx';
-      if (this.framework() === 'vue') return 'vue';
-    }
-    return 'ts';
+    copyWithSignal(this.activeCode(), this.copied);
   }
 }

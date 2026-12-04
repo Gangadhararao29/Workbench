@@ -30,7 +30,7 @@
       <div class="field-actions">
         <button
           type="button"
-          mat-stroked-button
+          matButton="outlined"
           class="action-btn"
           (click)="formatCurl()"
           matTooltip="Format cURL command">
@@ -39,7 +39,7 @@
         </button>
         <button
           type="button"
-          mat-stroked-button
+          matButton="outlined"
           class="action-btn"
           (click)="clear()"
           matTooltip="Clear input and result">
@@ -134,8 +134,7 @@
     <div class="target-actions">
       <button
         type="button"
-        mat-flat-button
-        color="primary"
+        matButton="filled"
         class="copy-btn"
         [class.copied]="copied()"
         (click)="copyResult()"

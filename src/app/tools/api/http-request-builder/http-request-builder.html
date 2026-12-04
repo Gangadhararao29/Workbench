@@ -45,7 +45,7 @@
         rows="3">
       </textarea>
       <div class="panel-actions">
-        <button mat-raised-button color="primary" [disabled]="!curlImportInput.trim()" (click)="importCurl()">
+        <button matButton="filled" [disabled]="!curlImportInput.trim()" (click)="importCurl()">
           Parse & Load Request
         </button>
       </div>
@@ -109,8 +109,7 @@
     </div>
 
     <button
-      mat-raised-button
-      color="primary"
+      matButton="filled"
       class="send-btn"
       [disabled]="loading() || !url.trim()"
       (click)="send()">

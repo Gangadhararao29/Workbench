@@ -91,12 +91,6 @@
   align-items: start;
 }
 
-@media (max-width: 850px) {
-  .terminal-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* Left panel: commands list */
 .commands-panel {
   display: flex;
@@ -107,13 +101,6 @@
   overflow: hidden;
   height: calc(100vh - 275px);
   min-height: 320px;
-}
-
-@media (max-width: 850px) {
-  .commands-panel {
-    height: 380px;
-    min-height: 250px;
-  }
 }
 
 .panel-header-row {
@@ -232,13 +219,6 @@
   gap: 20px;
   max-height: calc(100vh - 275px);
   overflow-y: auto;
-}
-
-@media (max-width: 850px) {
-  .configs-panel {
-    max-height: none;
-    overflow-y: visible;
-  }
 }
 
 .grid-card {
@@ -376,13 +356,6 @@
   box-sizing: border-box;
 }
 
-@media (max-width: 850px) {
-  .select-prompt {
-    height: auto;
-    min-height: 200px;
-  }
-}
-
 .select-prompt mat-icon {
   font-size: 40px;
   width: 40px;
@@ -394,4 +367,25 @@
 .select-prompt p {
   margin: 0;
   font-size: 14px;
+}
+
+@media (max-width: 850px) {
+  .terminal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .commands-panel {
+    height: 380px;
+    min-height: 250px;
+  }
+
+  .configs-panel {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .select-prompt {
+    height: auto;
+    min-height: 200px;
+  }
 }

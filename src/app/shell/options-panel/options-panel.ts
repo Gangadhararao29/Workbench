@@ -42,14 +42,16 @@ export class OptionsPanel {
   constructor(private instanceService: InstanceService) {}
 
   filterRow(token: string, desc: string): boolean {
-    if (!this.regexFilter.trim()) return true;
-    const q = this.regexFilter.toLowerCase().trim();
-    return token.toLowerCase().includes(q) || desc.toLowerCase().includes(q);
+    return this.matchesFilter(this.regexFilter, token, desc);
   }
 
   filterJsonPathRow(token: string, desc: string): boolean {
-    if (!this.jsonPathFilter.trim()) return true;
-    const q = this.jsonPathFilter.toLowerCase().trim();
+    return this.matchesFilter(this.jsonPathFilter, token, desc);
+  }
+
+  private matchesFilter(filter: string, token: string, desc: string): boolean {
+    const q = filter.trim().toLowerCase();
+    if (!q) return true;
     return token.toLowerCase().includes(q) || desc.toLowerCase().includes(q);
   }
 

@@ -1,9 +1,9 @@
 import { Component, Injector, Input, OnInit, computed, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { copyWithKeySignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 
@@ -38,7 +38,7 @@ const PATTERNS: Pattern[] = [
 @Component({
   selector: 'app-sql-search',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './sql-search.html',
   styleUrls: ['./sql-search.css']
 })
@@ -191,15 +191,9 @@ export class SqlSearch implements OnInit {
     this.search();
   }
 
-  async copySql(pattern: Pattern, event?: Event) {
+  copySql(pattern: Pattern, event?: Event) {
     if (event) event.stopPropagation();
-    try {
-      await navigator.clipboard.writeText(pattern.sql);
-      this.copiedTitle.set(pattern.title);
-      setTimeout(() => this.copiedTitle.set(null), 2000);
-    } catch {
-      // ignore
-    }
+    copyWithKeySignal(pattern.sql, pattern.title, this.copiedTitle);
   }
 
   search() {

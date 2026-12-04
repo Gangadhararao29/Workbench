@@ -1,5 +1,6 @@
 import * as jsondiffpatch from 'jsondiffpatch';
 import type { Delta } from 'jsondiffpatch';
+import { sortJsonKeys } from './json-engine';
 
 export interface JsonDiffOptions {
   arrayMode?: 'index' | 'key';
@@ -88,22 +89,7 @@ export function diffJson(
 export function sortAndFormatJson(source: string | unknown): string {
   if (typeof source === 'string' && !source.trim()) return '';
   const parsed = typeof source === 'string' ? JSON.parse(source) : source;
-  return JSON.stringify(sortKeys(parsed), null, 2);
-}
-
-function sortKeys(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(sortKeys);
-  }
-  if (value !== null && typeof value === 'object') {
-    const sortedObj: Record<string, unknown> = {};
-    const keys = Object.keys(value as Record<string, unknown>).sort();
-    for (const key of keys) {
-      sortedObj[key] = sortKeys((value as Record<string, unknown>)[key]);
-    }
-    return sortedObj;
-  }
-  return value;
+  return JSON.stringify(sortJsonKeys(parsed), null, 2);
 }
 
 function deltaToChanges(

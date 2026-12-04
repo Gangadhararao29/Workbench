@@ -1,18 +1,18 @@
 import { Component, Input, Injector, OnInit, computed, effect, signal, untracked } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { convertCsharpToTypescript } from '../../../core/engines/csharp-typescript-engine';
 import { formatTypescript } from '../../../core/engines/typescript-formatter';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
-import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
+import { ToolState } from '../../../core/tool/tool-state';
 
 @Component({
   selector: 'app-csharp-to-typescript',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatButtonModule, MatTooltipModule, CodeEditor],
+  imports: [MatIconModule, MatButtonModule, MatTooltipModule, CodeEditor],
   templateUrl: './csharp-to-typescript.html',
   styleUrls: ['./csharp-to-typescript.css']
 })
@@ -78,13 +78,7 @@ export class CsharpToTypescript implements OnInit {
   }
 
   copyResult() {
-    const text = this.result();
-    if (text) {
-      navigator.clipboard.writeText(text).then(() => {
-        this.copied.set(true);
-        setTimeout(() => this.copied.set(false), 1500);
-      });
-    }
+    copyWithSignal(this.result(), this.copied, 1500);
   }
 
   async format() {

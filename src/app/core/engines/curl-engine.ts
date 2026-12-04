@@ -1,3 +1,5 @@
+import { capitalize } from './code-naming';
+
 export interface ParsedHeader {
   name: string;
   value: string;
@@ -766,7 +768,7 @@ export function generateReactTanstackQuery(req: ParsedCurlRequest): string {
   const pathSegments = req.pathname.split('/').filter(Boolean);
   const lastSegment = pathSegments[pathSegments.length - 1] || 'resource';
   const cleanName = lastSegment.replace(/[^a-zA-Z0-9]/g, '');
-  const resourcePascal = cleanName ? cleanName.charAt(0).toUpperCase() + cleanName.slice(1) : 'Resource';
+  const resourcePascal = cleanName ? capitalize(cleanName) : 'Resource';
   const queryKeyName = cleanName ? cleanName.toLowerCase() : 'resource';
   const methodUpper = req.method.toUpperCase();
 
@@ -807,7 +809,7 @@ export function generateVuePinia(req: ParsedCurlRequest): string {
   const pathSegments = req.pathname.split('/').filter(Boolean);
   const lastSegment = pathSegments[pathSegments.length - 1] || 'items';
   const cleanName = lastSegment.replace(/[^a-zA-Z0-9]/g, '');
-  const resourcePascal = cleanName ? cleanName.charAt(0).toUpperCase() + cleanName.slice(1) : 'Item';
+  const resourcePascal = cleanName ? capitalize(cleanName) : 'Item';
   const storeId = cleanName ? cleanName.toLowerCase() : 'item';
   const methodUpper = req.method.toUpperCase();
   const methodLower = methodUpper.toLowerCase();

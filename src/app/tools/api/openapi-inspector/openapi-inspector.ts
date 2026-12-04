@@ -1,5 +1,4 @@
 import { Component, DoCheck, Input, computed, signal, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -37,7 +36,7 @@ export interface MethodCountStats {
 @Component({
   selector: 'app-openapi-inspector',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
+  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
   templateUrl: './openapi-inspector.html',
   styleUrls: ['./openapi-inspector.css']
 })

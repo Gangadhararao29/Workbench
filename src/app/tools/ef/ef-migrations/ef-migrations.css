@@ -1,4 +1,4 @@
-﻿:host {
+:host {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -139,8 +139,7 @@
 }
 
 .form-row input,
-.form-row textarea,
-.form-row mat-select {
+.form-row textarea {
   background: var(--mat-sys-surface-container-high);
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 6px;
@@ -162,8 +161,7 @@
 }
 
 .form-row input:focus,
-.form-row textarea:focus,
-.form-row mat-select:focus {
+.form-row textarea:focus {
   border-color: var(--mat-sys-primary);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--mat-sys-primary) 20%, transparent);
 }

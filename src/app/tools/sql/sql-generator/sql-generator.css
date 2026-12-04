@@ -1,4 +1,4 @@
-﻿/* =============================================
+/* =============================================
    HOST & ROOT CONTAINER
    ============================================= */
 ::ng-deep .instance-container:has(> app-sql-generator) {
@@ -107,38 +107,14 @@
 }
 
 .tab-btn {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
   padding: 7px 12px;
-  background: transparent;
-  border: none;
   border-radius: 6px;
-  color: var(--mat-sys-on-surface-variant);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.tab-btn:hover {
-  color: var(--mat-sys-on-surface);
-  background: var(--mat-sys-surface-container-highest);
 }
 
 .tab-btn.active {
   background: var(--mat-sys-secondary-container, var(--mat-sys-surface-container-highest));
   color: var(--mat-sys-on-secondary-container, var(--mat-sys-primary));
-  font-weight: 700;
   box-shadow: 0 1px 3px color-mix(in srgb, var(--mat-sys-shadow) 10%, transparent);
-}
-
-.tab-btn mat-icon {
-  font-size: 16px;
-  width: 16px;
-  height: auto;
 }
 
 /* Badges */
@@ -238,7 +214,7 @@
 .status-icon {
   font-size: 15px;
   width: 15px;
-  height: 15px;
+  height: auto;
   color: var(--mat-sys-primary);
 }
 
@@ -699,25 +675,6 @@
   gap: 6px;
 }
 
-.tool-btn {
-  font-size: 11.5px !important;
-  height: 30px !important;
-  line-height: 30px !important;
-  border-color: var(--mat-sys-outline-variant) !important;
-  color: var(--mat-sys-on-surface) !important;
-}
-
-.tool-btn:hover {
-  background: var(--mat-sys-surface-container-highest) !important;
-}
-
-.tool-btn mat-icon {
-  font-size: 15px;
-  width: 15px;
-  height: auto;
-  margin-right: 3px;
-}
-
 .copy-btn {
   font-size: 11.5px !important;
   height: 30px !important;
@@ -744,7 +701,7 @@
   background: var(--mat-sys-surface-container-lowest);
 }
 
-.output-editor-container:has(> app-code-editor[style*="height"]) {
+.output-editor-container:has(> app-code-editor[style*='height']) {
   flex: 0 0 auto !important;
 }
 
@@ -771,7 +728,7 @@
   background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
 }
 
-.mini-btn--primay:hover {
+.mini-btn--primary:hover {
   background: color-mix(in srgb, var(--mat-sys-primary) 18%, transparent);
   color: var(--mat-sys-primary);
   border-color: var(--mat-sys-primary);
@@ -846,7 +803,7 @@
 .hint-icon {
   font-size: 15px;
   width: 15px;
-  height: 15px;
+  height: auto;
   color: var(--mat-sys-primary);
   flex-shrink: 0;
 }

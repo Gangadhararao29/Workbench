@@ -1,11 +1,11 @@
 import { Component, Injector, Input, OnInit, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
-import { formatSql, compactSql, minifySql } from '../../../core/engines/sql-formatter-engine';
+import { copyWithSignal } from '../../../shared/browser-utils';
+import { formatSqlByMode } from '../../../core/engines/sql-formatter-engine';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 
@@ -34,7 +34,6 @@ export type OutputFormat = 'formatted' | 'compact' | 'minified';
   selector: 'app-sql-generator',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     MatButtonModule,
     MatIconModule,
@@ -75,7 +74,6 @@ export class SqlGenerator implements OnInit {
   activeOutputTab = signal<OutputTab>('select');
   outputFormat = signal<OutputFormat>('formatted');
   copied = signal<boolean>(false);
-  isRegenerating = signal<boolean>(false);
 
   // Debounce timer handle for DDL parsing
   private _parseTimer: ReturnType<typeof setTimeout> | null = null;
@@ -712,11 +710,6 @@ export class SqlGenerator implements OnInit {
     return values;
   }
 
-  /** True when the generated SQL should use real literal values instead of @params. */
-  get usingRealValues(): boolean {
-    return this.activeInputTab() === 'ssms' && this.parsedSsmsData().rows.length > 0;
-  }
-
   // ==========================================
   // SSMS GRID / TSV / CSV PARSER
   // ==========================================
@@ -1121,7 +1114,6 @@ export class SqlGenerator implements OnInit {
     const data = this.parsedSsmsData();
     const cols = this.columns();
     const table = this.fullTableName;
-    const whereCols = cols.filter((c) => c.isWhereKey);
 
     if (data.headers.length === 0 || data.rows.length === 0) {
       return `-- No SSMS tabular data detected.\n-- Paste rows copied with headers from SSMS grid (Tab-separated) into the SSMS Data Input box.`;
@@ -1212,37 +1204,12 @@ export class SqlGenerator implements OnInit {
   });
 
   // Formatted Output SQL
-  generatedSql = computed(() => {
-    const raw = this.activeRawSql();
-    if (!raw) return '';
-
-    const formatMode = this.outputFormat();
-    if (formatMode === 'minified') {
-      return minifySql(raw);
-    }
-    if (formatMode === 'compact') {
-      return compactSql(raw, { uppercaseKeywords: true });
-    }
-
-    try {
-      return formatSql(raw, {
-        dialect: this.dialect(),
-        uppercaseKeywords: true,
-        breakOnCommas: true,
-        indent: '2 spaces',
-      });
-    } catch {
-      return raw;
-    }
-  });
+  generatedSql = computed(() =>
+    formatSqlByMode(this.activeRawSql(), this.outputFormat(), this.dialect()),
+  );
 
   // Copy to Clipboard
   copySql() {
-    const sql = this.generatedSql();
-    if (sql) {
-      navigator.clipboard.writeText(sql);
-      this.copied.set(true);
-      setTimeout(() => this.copied.set(false), 2000);
-    }
+    copyWithSignal(this.generatedSql(), this.copied);
   }
 }

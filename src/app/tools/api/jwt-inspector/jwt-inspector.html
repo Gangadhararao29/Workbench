@@ -38,7 +38,7 @@
     </div>
 
     <div class="action-row format-actions">
-      <button mat-flat-button color="primary" (click)="inspect()">
+      <button matButton="filled" (click)="inspect()">
         <mat-icon>visibility</mat-icon>
         <span>Inspect Token</span>
       </button>
@@ -84,17 +84,6 @@
       </div>
     </div>
 
-    <div class="field">
-      <div class="field-header">
-        <label>ASP.NET Core Claim Helper</label>
-        <button class="btn-copy-result" [class.copied]="copiedKey() === 'claimHelper'"
-          (click)="copyText(claimHelper(), 'claimHelper')" title="Copy claim helper">
-          <mat-icon>{{ copiedKey() === 'claimHelper' ? 'check' : 'content_copy' }}</mat-icon>
-        </button>
-      </div>
-      <pre class="code-result">{{ claimHelper() }}</pre>
-    </div>
-
     <p class="notice">Decoded locally in your browser. Use the <strong>Verify</strong> tab to validate HMAC signatures
       against a secret key.</p>
     }
@@ -133,7 +122,7 @@
     </div>
 
     <div class="action-row format-actions">
-      <button mat-flat-button color="primary" [disabled]="isBuilding()" (click)="build()">
+      <button matButton="filled" [disabled]="isBuilding()" (click)="build()">
         <mat-icon>vpn_key</mat-icon>
         <span>Sign & Generate JWT</span>
       </button>
@@ -191,7 +180,7 @@
     </div>
 
     <div class="action-row format-actions">
-      <button mat-flat-button color="primary" [disabled]="isVerifying()" (click)="verify()">
+      <button matButton="filled" [disabled]="isVerifying()" (click)="verify()">
         <mat-icon>verified_user</mat-icon>
         <span>Verify Signature</span>
       </button>
@@ -286,7 +275,7 @@
     </div>
 
     <div class="action-row format-actions">
-      <button mat-flat-button color="primary" (click)="compare()">
+      <button matButton="filled" (click)="compare()">
         <mat-icon>compare</mat-icon>
         <span>Compare Tokens</span>
       </button>

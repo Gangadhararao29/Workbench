@@ -3,6 +3,7 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  min-width: 0;
   height: 100%;
 }
 
@@ -11,6 +12,7 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  min-width: 0;
   height: 100%;
   overflow: hidden;
   background: var(--mat-sys-surface-container-low);
@@ -142,6 +144,7 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  min-width: 0;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 6px 8px;
@@ -154,6 +157,7 @@
   flex-direction: column;
   flex: 1 0 auto;
   min-height: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -162,17 +166,12 @@
   flex-direction: column;
   flex: 1 0 auto;
   min-height: 100%;
+  min-width: 0;
   width: 100%;
 }
 
 .instance-container[hidden] {
   display: none !important;
-}
-
-@media (max-width: 760px) {
-  .tool-surface {
-    padding: 6px 8px;
-  }
 }
 
 

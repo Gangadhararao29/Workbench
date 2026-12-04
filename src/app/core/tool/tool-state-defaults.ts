@@ -253,7 +253,6 @@ const defaults: Record<string, ToolStateSnapshot> = {
       responseBody: '',
       rawResponse: '',
       responseLanguage: 'json',
-      resultStatus: '',
       errorMessage: '',
       history: [],
     },

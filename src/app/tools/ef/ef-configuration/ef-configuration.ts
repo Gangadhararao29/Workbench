@@ -1,9 +1,9 @@
 import { Component, Injector, Input, OnInit, computed, effect, signal, untracked } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import {
   generateEfConfiguration,
   PRESET_CUSTOMER_ORDERS,
@@ -17,7 +17,7 @@ import { defaultToolStateFor } from '../../../core/tool/tool-state-defaults';
 @Component({
   selector: 'app-ef-configuration',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
   templateUrl: './ef-configuration.html',
   styleUrls: ['./ef-configuration.css'],
 })
@@ -88,13 +88,7 @@ export class EfConfiguration implements OnInit {
   }
 
   copyResult(): void {
-    const text = this.result();
-    if (text) {
-      navigator.clipboard.writeText(text).then(() => {
-        this.copied.set(true);
-        setTimeout(() => this.copied.set(false), 1500);
-      });
-    }
+    copyWithSignal(this.result(), this.copied, 1500);
   }
 
   generate(force = false): void {

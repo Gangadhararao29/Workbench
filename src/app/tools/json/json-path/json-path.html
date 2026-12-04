@@ -12,13 +12,6 @@
         <span>Auto-Fill JSON Path : <strong class="toggle-state" [class.state-on]="autoPathOnClick()">{{
             autoPathOnClick() ? 'On' : 'Off' }}</strong></span>
       </button>
-
-      <!-- Cheat Sheet in Sidebar Toggle -->
-      <button hidden type="button" class="header-hint-toggle ms-2" (click)="instanceService.toggleRightDrawer()"
-        title="Toggle JSONPath Cheat Sheet in sidebar" aria-label="Toggle JSONPath Cheat Sheet in sidebar">
-        <mat-icon class="hint-icon">menu_book</mat-icon>
-        <span>Cheat Sheet</span>
-      </button>
       </div>
     </div>
     <app-code-editor [value]="input()" language="json" ariaLabel="JSON input" (valueChange)="onInputChange($event)"
@@ -42,7 +35,7 @@
       </div>
 
       <!-- Evaluate Button -->
-      <button mat-flat-button color="primary" class="evaluate-btn" (click)="evaluate()" aria-label="Evaluate JSONPath">
+      <button matButton="filled" class="evaluate-btn" (click)="evaluate()" aria-label="Evaluate JSONPath">
         <mat-icon>play_arrow</mat-icon>
         <span>Evaluate</span>
       </button>

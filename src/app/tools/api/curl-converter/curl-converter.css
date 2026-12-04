@@ -1,4 +1,4 @@
-﻿:host {
+:host {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -253,10 +253,6 @@
   font-weight: 600;
 }
 
-body.dark-theme .auth-tag {
-  color: var(--param-header-fg);
-}
-
 /* Error Banner */
 .error-banner {
   display: flex;
@@ -269,10 +265,6 @@ body.dark-theme .auth-tag {
   color: var(--mat-sys-error);
   font-size: 12.5px;
   font-weight: 500;
-}
-
-body.dark-theme .error-banner {
-  color: var(--mat-sys-error);
 }
 
 .error-banner mat-icon {

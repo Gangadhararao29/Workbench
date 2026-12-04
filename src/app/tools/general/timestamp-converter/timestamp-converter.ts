@@ -158,8 +158,6 @@ export class TimestampConverter implements OnInit, OnDestroy {
       isValid: true,
       error: null,
       result: calculateDateDifference(parseA.date, parseB.date),
-      dateAFormatted: parseA.date.toISOString(),
-      dateBFormatted: parseB.date.toISOString(),
     };
   });
 
@@ -307,11 +305,6 @@ export class TimestampConverter implements OnInit, OnDestroy {
     const nowSec = Math.floor(Date.now() / 1000).toString();
     this.input.set(nowSec);
     this.unit.set('auto');
-  }
-
-  useIsoNow() {
-    this.input.set(new Date().toISOString());
-    this.unit.set('iso');
   }
 
   setPreset(preset: string) {

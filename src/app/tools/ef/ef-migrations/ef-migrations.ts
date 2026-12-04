@@ -3,8 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 import { defaultToolStateFor } from '../../../core/tool/tool-state-defaults';
@@ -20,7 +20,6 @@ type CliMode = 'dotnet' | 'pmc';
     MatButtonModule,
     MatIconModule,
     MatTooltipModule,
-    MatSelectModule,
     MatSlideToggleModule
   ],
   templateUrl: './ef-migrations.html',
@@ -156,13 +155,7 @@ export class EfMigrations implements OnInit {
   }
 
   copyResult(): void {
-    const text = this.result();
-    if (text) {
-      navigator.clipboard.writeText(text).then(() => {
-        this.copied.set(true);
-        setTimeout(() => this.copied.set(false), 1500);
-      });
-    }
+    copyWithSignal(this.result(), this.copied, 1500);
   }
 
   setAction(action: CliAction) {

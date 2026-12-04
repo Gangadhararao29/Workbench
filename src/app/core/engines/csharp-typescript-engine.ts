@@ -1,4 +1,10 @@
-import { type Parser, type Language, type Node } from 'web-tree-sitter';
+import { type Parser, type Node } from 'web-tree-sitter';
+import {
+  findMatchingBrace,
+  parseCsharpBodyProperties,
+  parsePositionalRecordProperties,
+  stripCsharpComments,
+} from './csharp-parser-utils';
 
 export interface CSharpConversionOptions {
   outputType?: string;
@@ -224,48 +230,20 @@ function findJsonPropertyName(node: Node): string | undefined {
 // ---------------------------------------------------------------------------
 
 function parseTypesFallback(source: string): CSharpType[] {
-  const clean = stripComments(source);
+  const clean = stripCsharpComments(source);
   const found: Array<CSharpType & { index: number }> = [];
 
   // Positional records
   const positionalRecordRegex = /(?:public|internal|private)?\s*record\s+(?:struct\s+)?(\w+)\s*\(([^)]*)\)\s*;/g;
   let m: RegExpExecArray | null;
   while ((m = positionalRecordRegex.exec(clean))) {
-    const typeName = m[1];
-    const paramStr = m[2];
-    const properties: CSharpProperty[] = [];
-
-    const params = splitParameters(paramStr);
-    for (const p of params) {
-      const trimmed = p.trim();
-      if (!trimmed) continue;
-      const attrMatch = trimmed.match(/\[([^\]]+)\]/);
-      const cleanParam = trimmed.replace(/\[[^\]]+\]/g, '').trim();
-
-      const withoutDefault = cleanParam.split(/\s*=\s*/)[0].trim();
-      const nameMatch = withoutDefault.match(/\b([a-zA-Z_@][a-zA-Z0-9_]*)$/);
-      if (!nameMatch) continue;
-
-      const namePart = nameMatch[1];
-      let typePart = withoutDefault.slice(0, nameMatch.index).trim();
-      const isNullable = typePart.endsWith('?');
-      if (isNullable) typePart = typePart.slice(0, -1).trim();
-
-      let jsonName: string | undefined;
-      if (attrMatch) {
-        const jsonAttr = attrMatch[1].match(/JsonProperty(?:Name)?\s*\(\s*["']([^"']+)["']\s*\)/);
-        if (jsonAttr) jsonName = jsonAttr[1];
-      }
-
-      properties.push({
-        name: namePart,
-        type: typePart,
-        nullable: isNullable,
-        jsonName
-      });
-    }
-
-    found.push({ index: m.index, name: typeName, kind: 'record', properties, values: [] });
+    found.push({
+      index: m.index,
+      name: m[1],
+      kind: 'record',
+      properties: parsePositionalRecordProperties(m[2]),
+      values: [],
+    });
   }
 
   // Enums
@@ -296,85 +274,13 @@ function parseTypesFallback(source: string): CSharpType[] {
     if (bodyEnd < 0) continue;
 
     const body = clean.slice(bodyStart + 1, bodyEnd);
-    const properties = parsePropertiesFallback(body);
+    const properties = parseCsharpBodyProperties(body);
 
     found.push({ index: m.index, name: typeName, kind: 'class', properties, values: [] });
   }
 
   found.sort((a, b) => a.index - b.index);
   return found;
-}
-
-function splitParameters(paramStr: string): string[] {
-  const result: string[] = [];
-  let current = '';
-  let depth = 0;
-
-  for (let i = 0; i < paramStr.length; i++) {
-    const ch = paramStr[i];
-    if (ch === '<' || ch === '(' || ch === '[' || ch === '{') depth++;
-    else if (ch === '>' || ch === ')' || ch === ']' || ch === '}') depth--;
-
-    if (ch === ',' && depth === 0) {
-      result.push(current.trim());
-      current = '';
-    } else {
-      current += ch;
-    }
-  }
-
-  if (current.trim()) {
-    result.push(current.trim());
-  }
-  return result;
-}
-
-function findMatchingBrace(source: string, openingBrace: number): number {
-  let depth = 0;
-  for (let index = openingBrace; index < source.length; index++) {
-    if (source[index] === '{') depth++;
-    if (source[index] === '}' && --depth === 0) return index;
-  }
-  return -1;
-}
-
-function parsePropertiesFallback(body: string): CSharpProperty[] {
-  const properties: CSharpProperty[] = [];
-  const propRegex = /(?:\[([^\]]+)\]\s*)*(?:(?:public|internal|private|protected|required|virtual|override|readonly|static|new)\s+)*([\w<>?,\[\] ]+?)\s+(\w+)\s*(?:\{[^}]*\}|=>[^;]*;|=([^;]+);|;)/g;
-
-  let match: RegExpExecArray | null;
-  while ((match = propRegex.exec(body))) {
-    const rawAttr = match[1];
-    let rawType = match[2]?.trim();
-    const propName = match[3]?.trim();
-
-    if (!rawType || !propName) continue;
-    if (['void', 'return', 'class', 'struct', 'record', 'enum', 'get', 'set'].includes(rawType)) continue;
-
-    rawType = rawType.replace(/\b(public|internal|private|protected|required|virtual|override|readonly|static|new)\b\s*/g, '').trim();
-
-    const isNullable = rawType.endsWith('?');
-    if (isNullable) rawType = rawType.slice(0, -1).trim();
-
-    let jsonName: string | undefined;
-    if (rawAttr) {
-      const jsonAttr = rawAttr.match(/JsonProperty(?:Name)?\s*\(\s*["']([^"']+)["']\s*\)/);
-      if (jsonAttr) jsonName = jsonAttr[1];
-    }
-
-    properties.push({
-      name: propName,
-      type: rawType,
-      nullable: isNullable,
-      jsonName
-    });
-  }
-
-  return properties;
-}
-
-function stripComments(source: string): string {
-  return source.replace(/\/\/[^\r\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
 }
 
 // ---------------------------------------------------------------------------

@@ -1,10 +1,10 @@
-import { Component, Injector, Input, OnInit, computed, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Injector, Input, OnInit, signal } from '@angular/core';
+import { JsonPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithKeySignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 import {
@@ -21,11 +21,10 @@ import {
   selector: 'app-jwt-inspector',
   standalone: true,
   imports: [
-    CommonModule,
+    JsonPipe,
     FormsModule,
     MatButtonModule,
     MatIconModule,
-    MatTooltipModule,
     CodeEditor,
   ],
   templateUrl: './jwt-inspector.html',
@@ -42,17 +41,6 @@ export class JwtInspector implements OnInit {
   inspection = signal<JwtInspection | null>(null);
   inspectError = signal('');
 
-  claimHelper = computed(() => {
-    const payload = this.inspection()?.payload;
-    if (!payload) return '';
-    const claims = Object.keys(payload).filter((claim) => !['exp', 'iat', 'nbf'].includes(claim));
-    return (
-      claims
-        .map((claim) => `var ${safeName(claim)} = User.FindFirst("${claim}")?.Value;`)
-        .join('\n') + '\n\n[Authorize(Roles = "Admin")]'
-    );
-  });
-
   // --- TAB 2: BUILDER ---
   buildAlgorithm = signal('HS256');
   buildSecret = signal('');
@@ -67,7 +55,6 @@ export class JwtInspector implements OnInit {
   builtToken = signal('');
   buildError = signal('');
   isBuilding = signal(false);
-  copiedBuilt = signal(false);
 
   // --- TAB 3: VERIFY ---
   verifyTokenInput = signal('');
@@ -171,20 +158,7 @@ export class JwtInspector implements OnInit {
   copiedKey = signal<string | null>(null);
 
   copyText(text: string, key: string) {
-    if (!text) return;
-    navigator.clipboard
-      .writeText(text)
-      .then(() => {
-        this.copiedKey.set(key);
-        setTimeout(() => {
-          if (this.copiedKey() === key) {
-            this.copiedKey.set(null);
-          }
-        }, 1500);
-      })
-      .catch(() => {
-        // ignore
-      });
+    copyWithKeySignal(text, key, this.copiedKey, 1500);
   }
 
   copyJson(obj: unknown, key: string) {
@@ -197,7 +171,7 @@ export class JwtInspector implements OnInit {
     }
   }
 
-  async copyBuiltToken() {
+  copyBuiltToken() {
     this.copyText(this.builtToken(), 'builtToken');
   }
 
@@ -228,8 +202,4 @@ export class JwtInspector implements OnInit {
     if (typeof val === 'object' && val !== null) return JSON.stringify(val);
     return String(val);
   }
-}
-
-function safeName(value: string): string {
-  return value.replace(/[^a-zA-Z0-9_]/g, '_').replace(/^[^a-zA-Z_]+/, '_');
 }

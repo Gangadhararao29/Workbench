@@ -7,11 +7,3 @@
   height: 100%;
   min-height: 0;
 }
-
-/* Input editor sizing is shared; result editor (.field.grow) fills remaining. */
-
-.format-actions button[mat-stroked-button].active-mode {
-  background: var(--mat-sys-primary);
-  border-color: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-}

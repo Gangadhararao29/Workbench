@@ -1,4 +1,4 @@
-﻿/* toolbar-row, format-actions, result-label, field-header — from tool-common.css */
+/* toolbar-row, format-actions, result-label, field-header — from tool-common.css */
 
 :host {
   display: flex;
@@ -64,7 +64,7 @@
 
 /* ── Toolbar Row & Expanded Expression Bar ─────────────────── */
 .path-actions {
-  flex: 1 1 100%;
+  flex: 1 1 auto;
   width: 100%;
   display: flex;
   align-items: center;
@@ -74,7 +74,6 @@
 /* Search input container: takes all available width */
 .path-input-box {
   flex: 1 1 auto;
-  width: 100%;
   min-width: 240px;
   display: flex;
   align-items: center;
@@ -136,43 +135,10 @@
   height: 16px;
 }
 
-/* ── Action buttons: Cheat Sheet & Evaluate ────────────────── */
-.cheat-sheet-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 6px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  background: var(--mat-sys-surface-container);
-  color: var(--mat-sys-on-surface-variant);
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.15s ease;
-}
-
-.cheat-sheet-btn:hover {
-  background: var(--mat-sys-surface-container-highest);
-  color: var(--mat-sys-on-surface);
-}
-
-.cheat-sheet-btn mat-icon {
-  font-size: 16px;
-  width: 16px;
-  height: auto;
-}
-
 .evaluate-btn {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  height: 36px !important;
-  line-height: 36px !important;
-  padding: 0 20px !important;
-  border-radius: 6px !important;
+  --mat-button-filled-container-height: 36px;
+  --mat-button-filled-container-shape: 6px;
+  --mat-button-filled-horizontal-padding: 20px;
   font-size: 13px !important;
   font-weight: 600 !important;
   white-space: nowrap;
@@ -180,18 +146,10 @@
   box-shadow: 0 1px 3px color-mix(in srgb, var(--mat-sys-shadow) 15%, transparent);
 }
 
-.evaluate-btn ::ng-deep .mdc-button__label {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 8px !important;
-}
-
 .evaluate-btn mat-icon {
   font-size: 18px !important;
   width: 18px !important;
   height: auto !important;
-  margin: 0 !important;
 }
 
 /* ── Error Banner ─────────────────────────────────────────── */

@@ -2,21 +2,21 @@
   <div class="top-toolbar">
     <div class="preset-group">
       <span class="toolbar-label">Presets:</span>
-      <button mat-stroked-button class="preset-btn" (click)="loadPreset('customer')">Customer & Orders</button>
-      <button mat-stroked-button class="preset-btn" (click)="loadPreset('blog')">Blog & Posts</button>
-      <button mat-stroked-button class="preset-btn" (click)="loadPreset('simple')">Simple Entity</button>
+      <button matButton="outlined" class="preset-btn" (click)="loadPreset('customer')">Customer & Orders</button>
+      <button matButton="outlined" class="preset-btn" (click)="loadPreset('blog')">Blog & Posts</button>
+      <button matButton="outlined" class="preset-btn" (click)="loadPreset('simple')">Simple Entity</button>
     </div>
 
     <div class="tab-group">
       <span class="toolbar-label">Output Format:</span>
-      <button mat-button class="mode-btn" [class.active]="activeTab() === 'fluent'" (click)="setTab('fluent')">
+      <button matButton class="mode-btn" [class.active]="activeTab() === 'fluent'" (click)="setTab('fluent')">
         Fluent API
       </button>
-      <button mat-button class="mode-btn" [class.active]="activeTab() === 'annotations'"
+      <button matButton class="mode-btn" [class.active]="activeTab() === 'annotations'"
         (click)="setTab('annotations')">
         Data Annotations
       </button>
-      <button mat-button class="mode-btn" [class.active]="activeTab() === 'both'" (click)="setTab('both')">
+      <button matButton class="mode-btn" [class.active]="activeTab() === 'both'" (click)="setTab('both')">
         Both
       </button>
     </div>
