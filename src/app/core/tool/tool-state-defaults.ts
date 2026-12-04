@@ -350,9 +350,24 @@ const defaults: Record<string, ToolStateSnapshot> = {
     options: { inputType: 'json' },
   },
   'guid-generator': {
-    input: { count: 1 },
+    input: {
+      count: 5,
+      rawGuids: [],
+      convertInput: '',
+    },
     output: { result: '' },
-    options: { casing: 'lower', format: 'plain' },
+    options: {
+      activeTab: 'generate',
+      version: 'v4',
+      casing: 'lower',
+      format: 'plain',
+      hyphens: true,
+      wrapper: 'none',
+      convertFormat: 'sql',
+      convertCasing: 'lower',
+      convertHyphens: true,
+      convertWrapper: 'none',
+    },
   },
   'api-generator': {
     input: { resourceName: 'Product', endpoint: '/api/products', method: 'GET' },

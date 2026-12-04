@@ -382,10 +382,10 @@ const INITIAL_TOOLS: ToolDefinition[] = [
   {
     type: 'guid-generator',
     groupId: 'general',
-    name: 'GUID generator',
+    name: 'GUID generator & converter',
     label: 'GUID generator',
-    description: 'Generate GUIDs in common formats.',
-    keywords: ['guid', 'uuid', 'v4', 'random', 'unique', 'identifier', 'generate', 'id'],
+    description: 'Generate, convert, format, and inspect GUIDs / UUIDs (v4, v7, Base64, SQL, C#, JSON).',
+    keywords: ['guid', 'uuid', 'v4', 'v7', 'random', 'unique', 'identifier', 'generate', 'convert', 'converter', 'inspect', 'base64', 'id'],
     hasSidebarOptions: false,
     defaultSidebarOpen: false,
     component: GuidGenerator,
