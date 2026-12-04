@@ -1,43 +1,32 @@
 # AGENTS.md
 
-This repository is the Angular client for the Workbench developer utilities app. Treat the project root as this folder unless a different repository root is explicitly provided.
+Angular client for the Workbench developer utilities app. Treat this directory as the repository root unless explicitly instructed otherwise.
 
-## Quick start
+## Quick Start
 
 - Install dependencies: `npm install`
-- Start the local app: `npm start`
+- Start dev server: `npm start`
 - Production build: `npm run build`
-- Test suite: `npm test -- --watch=false`
+- Run tests: `npm test -- --watch=false`
 
-## Project shape
+## Key References
 
-- Product overview and contributor guidance: [README.md](README.md)
-- Architecture and separation of concerns: [docs/architecture.md](docs/architecture.md)
-- Performance baseline and bundle risks: [docs/performance.md](docs/performance.md)
-- Security model and client-only boundaries: [docs/security.md](docs/security.md)
+- Overview and contributor guide: [README.md](README.md)
+- Architecture and state layers: [docs/architecture.md](docs/architecture.md)
+- Bundle baseline and optimization targets: [docs/performance.md](docs/performance.md)
+- Client-only security model: [docs/security.md](docs/security.md)
 
-## Architecture conventions
+## Architecture Conventions
 
-- The app is organized around a declarative tool registry, not a large switch statement. See [src/app/core/tool/tool-registry.ts](src/app/core/tool/tool-registry.ts).
-- Pure transformation logic should live in shared engines under [src/app/core/engines](src/app/core/engines) rather than inside shell or page components.
-- Tool components should stay focused on presentation and user interaction; keep domain logic in reusable engines and small helper methods.
-- Keep each tool self-contained within its domain group under [src/app/tools](src/app/tools) and follow the existing patterns for tabbed workspace instances and persisted config.
+- **Declarative registry:** Tools are registered in [src/app/core/tool/tool-registry.ts](src/app/core/tool/tool-registry.ts) and rendered dynamically by `ToolPage`—avoid adding switch statements in shell components.
+- **Engine separation:** Pure parsing, formatting, conversion, and generation logic belongs in [src/app/core/engines](src/app/core/engines), free of Angular UI dependencies.
+- **Tool components:** Keep components under [src/app/tools](src/app/tools) focused on UI interaction and wiring to `ToolState` / `InstanceService` ([src/app/core/tool](src/app/core/tool)).
+- **Browser-only execution:** All processing and persistence (`WorkspaceStorage` via IndexedDB/Dexie and `AppDataService`) stay client-side—never assume a custom backend.
 
-## When adding or changing a tool
+## Adding or Changing a Tool
 
-1. Create the tool component in the correct group under [src/app/tools](src/app/tools).
-2. Register it in [src/app/core/tool/tool-registry.ts](src/app/core/tool/tool-registry.ts) with a unique type, metadata, and default config.
-3. Reuse existing engine utilities before introducing new parsing or formatting logic.
-4. Add focused unit tests beside the implementation and run the relevant test target.
-5. Avoid spreading tool-specific behavior across the shell or app-wide services.
-
-## Coding expectations
-
-- Prefer small, composable pieces over large application-wide changes.
-- Match the existing Angular/TypeScript conventions already used in the repository.
-- Keep browser-only behavior in mind: do not assume server-side execution or backend state.
-- When a change affects parsing, formatting, conversion, or persistence behavior, include tests that validate the real behavior.
-
-## Useful rule of thumb
-
-If the change is a general-purpose transformation, it belongs in the engine layer. If it is a UI interaction or workspace state concern, it belongs in the tool component or core shell layer.
+1. Place the standalone component under [src/app/tools](src/app/tools) in the matching domain folder.
+2. Register metadata and component in [src/app/core/tool/tool-registry.ts](src/app/core/tool/tool-registry.ts) (and `ToolState` defaults in [src/app/core/tool/tool-state-defaults.ts](src/app/core/tool/tool-state-defaults.ts) if applicable).
+3. If the tool exposes right-drawer options, set `hasSidebarOptions: true` on its definition and add controls in [src/app/shell/options-panel](src/app/shell/options-panel).
+4. Reuse existing engines and shared components (`CodeEditor`, `DiffEditor`, `browser-utils`) before introducing new helpers.
+5. Add unit tests beside the engine/component and run `npm test -- --watch=false`.

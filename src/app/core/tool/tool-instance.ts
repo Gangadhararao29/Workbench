@@ -94,7 +94,10 @@ export class ToolInstanceService {
       ]);
       const validInstances = instances.filter((instance) => findToolDefinition(instance.toolType));
       this._instances.set(validInstances);
-      if (activeId && validInstances.some((instance) => instance.id === activeId && !instance.closedAt)) {
+      if (
+        activeId &&
+        validInstances.some((instance) => instance.id === activeId && !instance.closedAt)
+      ) {
         this._activeId.set(activeId);
       } else {
         this._activeId.set(null);
@@ -219,7 +222,7 @@ export class ToolInstanceService {
 
   goHome() {
     this._activeId.set(null);
-    this.rightDrawerOpened.set(false);
+    // this.rightDrawerOpened.set(false);
   }
 
   clearSelection() {
@@ -251,7 +254,9 @@ export class ToolInstanceService {
       options: { ...current.options, ...patch.options },
     };
     const unchanged = (section: keyof ToolStateSnapshot) =>
-      Object.entries(patch[section] ?? {}).every(([key, value]) => Object.is(current[section][key], value));
+      Object.entries(patch[section] ?? {}).every(([key, value]) =>
+        Object.is(current[section][key], value),
+      );
     if (unchanged('input') && unchanged('output') && unchanged('options')) return;
 
     this._instances.update((list) =>
