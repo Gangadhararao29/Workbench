@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   OnInit,
   OnDestroy,
   computed,
@@ -10,7 +11,9 @@ import {
   untracked,
 } from '@angular/core';
 import { CommonModule, NgComponentOutlet } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -33,12 +36,15 @@ import {
 export class ToolPage implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
   public instanceService = inject(InstanceService);
 
   toolType = signal<string>('');
   groupId = signal<string>('general');
   private loadedComponents = signal<Record<string, Type<any>>>({});
   failedComponents = signal<Record<string, boolean>>({});
+  private lastSelectedByTool = new Map<string, string>();
+  private initializingType: string | null = null;
 
   scopedInstances = computed(() =>
     this.instanceService.instances().filter((i) => i.toolType === this.toolType()),
@@ -81,33 +87,70 @@ export class ToolPage implements OnInit, OnDestroy {
         }
       });
     });
-  }
-
-  ngOnInit(): void {
-    this.route.paramMap.subscribe((params) => {
-      const type = params.get('toolType') || '';
-      this.toolType.set(type);
-
-      const def = findToolDefinition(type);
-      if (def) {
-        this.groupId.set(def.group.id);
+    effect(() => {
+      const active = this.instanceService.activeInstance();
+      if (active) {
+        this.lastSelectedByTool.set(active.toolType, active.id);
       }
-      void this.ensureToolLoaded(type);
-      void this.initializeTool(type);
     });
   }
 
-  private async initializeTool(type: string): Promise<void> {
-    await this.instanceService.ready;
-    if (this.toolType() !== type) return;
+  ngOnInit(): void {
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const type = params.get('toolType') || '';
+        this.activateToolRoute(type);
+      });
 
-    const existing = this.scopedInstances();
-    if (existing.length === 0 && type) {
-      this.instanceService.open(type, this.groupId());
-    } else if (existing.length > 0) {
-      const active = this.instanceService.activeInstance();
-      if (!active || !existing.some((instance) => instance.id === active.id)) {
-        this.instanceService.select(existing[0].id);
+    // WorkbenchRouteReuseStrategy reattaches ToolPage without emitting paramMap
+    // when returning to the same toolType from Home, so sync on NavigationEnd as well.
+    this.router?.events
+      ?.pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((event) => {
+        const cleanUrl = (event.urlAfterRedirects || event.url || '').split('?')[0].split('#')[0];
+        const match = cleanUrl.match(/^\/tools\/([^/]+)/);
+        if (!match) return;
+        const type = this.route.snapshot?.paramMap?.get('toolType') || decodeURIComponent(match[1]);
+        this.activateToolRoute(type);
+      });
+  }
+
+  private activateToolRoute(type: string): void {
+    this.toolType.set(type);
+
+    const def = findToolDefinition(type);
+    if (def) {
+      this.groupId.set(def.group.id);
+    }
+    void this.ensureToolLoaded(type);
+    void this.initializeTool(type);
+  }
+
+  private async initializeTool(type: string): Promise<void> {
+    if (!type || this.initializingType === type) return;
+    this.initializingType = type;
+    try {
+      await this.instanceService.ready;
+      if (this.toolType() !== type) return;
+
+      const existing = this.scopedInstances();
+      if (existing.length === 0) {
+        this.instanceService.open(type, this.groupId());
+      } else {
+        const active = this.instanceService.activeInstance();
+        if (!active || !existing.some((instance) => instance.id === active.id)) {
+          const rememberedId = this.lastSelectedByTool.get(type);
+          const target = existing.find((instance) => instance.id === rememberedId) ?? existing[0];
+          this.instanceService.select(target.id);
+        }
+      }
+    } finally {
+      if (this.initializingType === type) {
+        this.initializingType = null;
       }
     }
   }
