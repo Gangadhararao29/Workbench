@@ -12,6 +12,7 @@ import {
   generateApiClient,
   FRAMEWORK_OPTIONS,
   ApiGeneratorConfig,
+  BaseUrlStrategy,
   SupportedFramework,
   AnyPattern,
   GenerationMode,
@@ -49,6 +50,9 @@ export class ApiGenerator implements OnInit {
   resourceName = signal('Product');
   endpoint = signal('/api/products');
   method = signal<'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'>('GET');
+  baseUrlStrategy = signal<BaseUrlStrategy>('relative');
+  sampleJson = signal('');
+  showSampleJson = signal(false);
 
   // Streamlined Options
   includeErrorHandling = signal(true);
@@ -87,6 +91,8 @@ export class ApiGenerator implements OnInit {
       method: this.method(),
       endpoint: this.endpoint(),
       resourceName: this.resourceName(),
+      baseUrlStrategy: this.baseUrlStrategy(),
+      sampleJson: this.sampleJson(),
       includeErrorHandling: this.includeErrorHandling(),
       includeCancellation: this.includeCancellation(),
       includeAuth: this.includeAuth(),
@@ -136,12 +142,14 @@ export class ApiGenerator implements OnInit {
         resourceName: this.resourceName(),
         endpoint: this.endpoint(),
         method: this.method(),
+        sampleJson: this.sampleJson(),
       },
       output: {},
       options: {
         framework: this.framework(),
         pattern: this.pattern(),
         mode: this.mode(),
+        baseUrlStrategy: this.baseUrlStrategy(),
         includeErrorHandling: this.includeErrorHandling(),
         includeCancellation: this.includeCancellation(),
         includeAuth: this.includeAuth(),
@@ -159,6 +167,8 @@ export class ApiGenerator implements OnInit {
     this.resourceName.set(state.input['resourceName']);
     this.endpoint.set(state.input['endpoint']);
     this.method.set(state.input['method']);
+    this.sampleJson.set(state.input['sampleJson'] ?? '');
+    this.baseUrlStrategy.set((state.options['baseUrlStrategy'] as BaseUrlStrategy) ?? 'relative');
     this.includeErrorHandling.set(state.options['includeErrorHandling']);
     this.includeCancellation.set(state.options['includeCancellation']);
     this.includeAuth.set(state.options['includeAuth']);

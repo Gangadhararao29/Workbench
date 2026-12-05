@@ -28,6 +28,7 @@ export interface ApiGeneratorConfig {
   includeAuth?: boolean;
   includeTsDoc?: boolean;
   includePagination?: boolean;
+  sampleJson?: string;
 }
 
 export interface GenerationResult {
@@ -166,7 +167,9 @@ export function generateApiClient(config: ApiGeneratorConfig): GenerationResult 
       break;
   }
 
-  const dtosCode = generateTypeScriptDtos(norm);
+  const dtosCode = norm.sampleJson?.trim()
+    ? (inferDtoInterfacesFromJson(norm.sampleJson, norm.resourceName) ?? generateTypeScriptDtos(norm))
+    : generateTypeScriptDtos(norm);
   const testCode = generateUnitTestSpec(norm);
   const usageCode = generateComponentUsage(norm);
 
@@ -2881,4 +2884,66 @@ async function ${resourceCamel}Demo() {
 }
 
 ${resourceCamel}Demo();`;
+}
+
+/**
+ * Infers TypeScript DTO interfaces (main DTO, nested objects, Create/Update payloads)
+ * from a sample JSON response object or array.
+ */
+export function inferDtoInterfacesFromJson(rawJson: string, resourceName = 'Resource'): string | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return null;
+  }
+
+  const sample = Array.isArray(parsed) ? parsed[0] : parsed;
+  if (!sample || typeof sample !== 'object' || Array.isArray(sample)) {
+    return null;
+  }
+
+  const rootName = capitalize(camelCase((resourceName || 'Resource').replace(/Dto$/i, '')));
+  const rootDto = `${rootName}Dto`;
+  const interfaces: string[] = [];
+  const emittedNames = new Set<string>();
+
+  const inferType = (val: unknown, propName: string): string => {
+    if (val === null || val === undefined) return 'unknown | null';
+    if (typeof val === 'string') return 'string';
+    if (typeof val === 'number') return 'number';
+    if (typeof val === 'boolean') return 'boolean';
+    if (Array.isArray(val)) {
+      if (val.length === 0) return 'unknown[]';
+      const elemType = inferType(val[0], propName);
+      return elemType.includes('|') ? `(${elemType})[]` : `${elemType}[]`;
+    }
+    if (typeof val === 'object') {
+      const nestedName = `${rootName}${capitalize(camelCase(propName))}Dto`;
+      buildInterface(val as Record<string, unknown>, nestedName);
+      return nestedName;
+    }
+    return 'unknown';
+  };
+
+  const buildInterface = (obj: Record<string, unknown>, name: string) => {
+    if (emittedNames.has(name)) return;
+    emittedNames.add(name);
+    const lines = Object.entries(obj).map(([key, value]) => {
+      const tsType = inferType(value, key);
+      const safeKey = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(key) ? key : `'${key}'`;
+      return `  ${safeKey}: ${tsType};`;
+    });
+    interfaces.push(`export interface ${name} {\n${lines.join('\n')}\n}`);
+  };
+
+  buildInterface(sample as Record<string, unknown>, rootDto);
+
+  const hasId = Object.prototype.hasOwnProperty.call(sample, 'id');
+  const createDef = hasId
+    ? `export type Create${rootName}Request = Omit<${rootDto}, 'id'>;`
+    : `export type Create${rootName}Request = ${rootDto};`;
+  const updateDef = `export type Update${rootName}Request = Partial<Create${rootName}Request>;`;
+
+  return `${interfaces.reverse().join('\n\n')}\n\n${createDef}\n${updateDef}`;
 }

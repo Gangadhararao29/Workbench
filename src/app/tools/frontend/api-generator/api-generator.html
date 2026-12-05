@@ -68,8 +68,20 @@
     </label>
   </div>
 
-  <!-- Row 3: Options -->
+  <!-- Row 3: Base URL Strategy & Options -->
   <div class="options-row">
+    <label class="checkbox-label">
+      <span>Base URL:</span>
+      <select [ngModel]="baseUrlStrategy()" (ngModelChange)="baseUrlStrategy.set($event)" class="text-xs px-2 py-1 rounded border border-[var(--mat-sys-outline-variant)] bg-[var(--mat-sys-surface)]">
+        <option value="relative">Relative (/api/...)</option>
+        <option value="env">Environment Config</option>
+        <option value="parameterized">Parameterized</option>
+      </select>
+    </label>
+    <button type="button" matButton="outlined" (click)="showSampleJson.set(!showSampleJson())" class="!h-7 !text-xs">
+      <mat-icon>{{ showSampleJson() ? 'expand_less' : 'data_object' }}</mat-icon>
+      <span>{{ showSampleJson() ? 'Hide Sample JSON' : 'Infer DTOs from JSON' }}</span>
+    </button>
     <label class="checkbox-label">
       <input type="checkbox" [ngModel]="includeErrorHandling()" (ngModelChange)="includeErrorHandling.set($event)" />
       <span>Error Handling</span>
@@ -91,6 +103,24 @@
       <span>TSDoc Comments</span>
     </label>
   </div>
+
+  @if (showSampleJson()) {
+    <div class="rounded-lg p-3 bg-[var(--mat-sys-surface-container)] border border-[var(--mat-sys-outline-variant)] flex flex-col gap-2">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold">Sample Response JSON (auto-generates typed interfaces in the TypeScript DTOs tab)</span>
+        @if (sampleJson()) {
+          <button type="button" class="text-xs text-[var(--mat-sys-primary)] bg-transparent border-0 cursor-pointer" (click)="sampleJson.set('')">Clear</button>
+        }
+      </div>
+      <app-code-editor
+        [value]="sampleJson()"
+        (valueChange)="sampleJson.set($event)"
+        language="json"
+        ariaLabel="Sample response JSON"
+        style="height: 150px;"
+      />
+    </div>
+  }
 
   <!-- Output Card -->
   <div class="flex flex-col overflow-hidden rounded-lg min-h-[520px] h-[550px]
