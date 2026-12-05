@@ -49,6 +49,12 @@
           Could not parse columns. Check the DDL syntax or click <strong>Parse &amp; Sync</strong> manually.
         </div>
         }
+        @for (diag of ddlDiagnostics(); track $index) {
+        <div class="parse-error-hint">
+          <mat-icon>warning_amber</mat-icon>
+          <span>Line {{ diag.line }}:{{ diag.column }} — {{ diag.message }}</span>
+        </div>
+        }
       </div>
       }
 

@@ -1,4 +1,5 @@
 import { pascalCase } from './code-naming';
+import { parseSqlDdl } from './sql-ddl-parser';
 
 export interface SqlColumn {
   name: string;
@@ -127,9 +128,26 @@ export function parseSqlColumns(source: string): { tableName: string | null; col
     return { tableName: null, columns: [] };
   }
 
-  const createTableResult = parseCreateTable(cleanSql);
-  if (createTableResult) {
-    return createTableResult;
+  const parsedDdl = parseSqlDdl(source);
+  if (parsedDdl.tables.length > 0) {
+    const table = parsedDdl.tables[0];
+    return {
+      tableName: table.name,
+      columns: table.columns.map((c) => {
+        const col: SqlColumn = {
+          name: c.name,
+          type: c.dataType,
+          nullable: c.nullable,
+        };
+        if (c.isPrimaryKey) col.isPrimaryKey = true;
+        if (c.length !== undefined) col.maxLength = c.length;
+        if (c.precision !== undefined && c.scale !== undefined) {
+          col.precision = c.precision;
+          col.scale = c.scale;
+        }
+        return col;
+      }),
+    };
   }
 
   const selectColumns = parseSelectColumns(cleanSql);

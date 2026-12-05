@@ -6,6 +6,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
 import { copyWithSignal } from '../../../shared/browser-utils';
 import { formatSqlByMode } from '../../../core/engines/sql-formatter-engine';
+import { parseSqlDdl, type ParserDiagnostic } from '../../../core/engines/sql-ddl-parser';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 
@@ -56,6 +57,7 @@ export class SqlGenerator implements OnInit {
   tableName = signal<string>('');
   tableSchema = signal<string>('dbo');
   columns = signal<SqlColumn[]>([]);
+  ddlDiagnostics = signal<ParserDiagnostic[]>([]);
 
   // Generation Options
   dialect = signal<SqlDialect>('tsql');
@@ -200,182 +202,53 @@ export class SqlGenerator implements OnInit {
 
   parseDdl() {
     const ddl = this.ddlInput().trim();
-    if (!ddl) return;
+    if (!ddl) {
+      this.ddlDiagnostics.set([]);
+      return;
+    }
 
-    // ── 1. Extract Table Name & Schema using header-only regex ──────────────
-    // We only match up to the first '(' so nested parens can't confuse it.
-    const headerMatch = ddl.match(
-      /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:\[?([\w$#]+)\]?\.)?\[?([\w$#]+)\]?\s*\(/i,
+    const hasCreateTable = /\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:TEMPORARY\s+|TEMP\s+|GLOBAL\s+TEMPORARY\s+)?TABLE\b/i.test(
+      ddl,
     );
-    let schema = 'dbo';
-    let table = 'TableName';
+    const normalizedSql = hasCreateTable ? ddl : `CREATE TABLE dbo.TableName (\n${ddl}\n);`;
+    const parsed = parseSqlDdl(normalizedSql, this.dialect());
+    this.ddlDiagnostics.set(parsed.diagnostics);
 
-    if (headerMatch) {
-      if (headerMatch[1]) schema = headerMatch[1];
-      table = headerMatch[2];
+    const table = parsed.tables[0];
+    if (!table) {
+      this.columns.set([]);
+      return;
     }
 
-    this.tableSchema.set(schema);
-    this.tableName.set(table);
+    this.tableSchema.set(table.schema || 'dbo');
+    this.tableName.set(table.name || 'TableName');
 
-    // ── 2. Extract Table Body via bracket-depth scan ────────────────────────
-    // Find the position of the first '(' after CREATE TABLE name
-    const bodyStart = headerMatch
-      ? ddl.indexOf('(', headerMatch.index! + headerMatch[0].length - 1)
-      : -1;
-
-    let body = '';
-    if (bodyStart !== -1) {
-      let depth = 0;
-      let bodyEnd = -1;
-      for (let i = bodyStart; i < ddl.length; i++) {
-        if (ddl[i] === '(') depth++;
-        else if (ddl[i] === ')') {
-          depth--;
-          if (depth === 0) {
-            bodyEnd = i;
-            break;
-          }
-        }
+    const parsedCols: SqlColumn[] = table.columns.map((col) => {
+      const fullType = col.fullType;
+      const baseType = col.baseType.toUpperCase();
+      let defaultValue = col.defaultValue;
+      if (defaultValue && defaultValue.startsWith('(') && defaultValue.endsWith(')')) {
+        defaultValue = defaultValue.slice(1, -1).trim();
       }
-      body = bodyEnd !== -1 ? ddl.slice(bodyStart + 1, bodyEnd) : ddl.slice(bodyStart + 1);
-    } else {
-      // No CREATE TABLE header at all — treat entire input as column list
-      body = ddl;
-    }
+      if (defaultValue === '') defaultValue = undefined;
 
-    // ── 3. Extract Primary Key columns from table-level CONSTRAINT block ─────
-    const pkSet = new Set<string>();
-    const pkMatches = body.matchAll(
-      /(?:CONSTRAINT\s+\[?\w+\]?\s+)?PRIMARY\s+KEY(?:\s+CLUSTERED|\s+NONCLUSTERED)?\s*\(([^)]+)\)/gi,
-    );
-    for (const match of pkMatches) {
-      match[1].split(',').forEach((c) => {
-        const col = c
-          .trim()
-          .replace(/^\[|\]$/g, '')
-          .split(/\s+/)[0];
-        if (col) pkSet.add(col.toLowerCase());
-      });
-    }
-
-    // ── 4. Split body into individual column/constraint tokens ───────────────
-    const lines = this.splitColumnLines(body);
-    const parsedCols: SqlColumn[] = [];
-
-    for (const line of lines) {
-      const cleanLine = line.trim();
-      if (!cleanLine) continue;
-
-      // Skip table-level constraints
-      if (
-        /^(CONSTRAINT|PRIMARY\s+KEY|FOREIGN\s+KEY|UNIQUE|INDEX|KEY\s+\w|CHECK)\b/i.test(cleanLine)
-      ) {
-        continue;
-      }
-
-      // ── Column pattern ──────────────────────────────────────────────────────
-      // Captures:  [1] ColName   [2] fullType   [3] rest
-      // Handles both plain types (INT, NVARCHAR(50)) and SSMS-bracketed types
-      // ([int], [varchar](50), [datetime]) produced by SSMS "Script Table as".
-      const colMatch = cleanLine.match(
-        /^\[?([\w@#$]+)\]?\s+(\[?[A-Za-z_][\w]*\]?(?:\s*\([^)]*\))?)(\s[\s\S]*)?$/i,
-      );
-      if (!colMatch) continue;
-
-      const colName = colMatch[1];
-      // Normalize fullType: strip surrounding brackets from the base type name
-      // e.g. [varchar](50) → varchar(50),  [int] → int
-      const fullType = colMatch[2].trim().replace(/^\[([A-Za-z_][\w]*)\]/, '$1');
-      const rest = colMatch[3] || '';
-
-      // IDENTITY / SERIAL / AUTO_INCREMENT detection
-      const isIdentity =
-        /IDENTITY(?:\s*\([^)]*\))?/i.test(rest) ||
-        /AUTO_INCREMENT/i.test(rest) ||
-        /\bSERIAL\b/i.test(fullType);
-
-      // Primary key detection: inline keyword OR table-level CONSTRAINT
-      const isInlinePk = /\bPRIMARY\s+KEY\b/i.test(rest);
-      const isPk = isInlinePk || pkSet.has(colName.toLowerCase());
-
-      // Nullable — NOT NULL wins; PK columns are implicitly NOT NULL
-      const nullable = !/\bNOT\s+NULL\b/i.test(rest) && !isPk;
-
-      // ── Default value extraction ─────────────────────────────────────────
-      // Handles: DEFAULT 1   DEFAULT ('USD')   DEFAULT (GETUTCDATE())
-      // Strategy: find DEFAULT keyword, then collect the token or parenthesised
-      // expression that follows it.
-      let defaultValue: string | undefined;
-      const defIdx = rest.search(/\bDEFAULT\b/i);
-      if (defIdx !== -1) {
-        const afterDef = rest.slice(defIdx + 7).trimStart();
-        if (afterDef.startsWith('(')) {
-          // Parenthesised default — walk to matching ')'
-          let d = 0,
-            end = 0;
-          for (let k = 0; k < afterDef.length; k++) {
-            if (afterDef[k] === '(') d++;
-            else if (afterDef[k] === ')') {
-              d--;
-              if (d === 0) {
-                end = k;
-                break;
-              }
-            }
-          }
-          defaultValue = afterDef.slice(1, end).trim();
-        } else {
-          // Keep quoted strings intact, including embedded spaces and escaped quotes.
-          const quoteStart = /^N?'/i.exec(afterDef);
-          if (quoteStart) {
-            const openingQuote = quoteStart[0].length - 1;
-            let end = openingQuote + 1;
-            while (end < afterDef.length) {
-              if (afterDef[end] === "'" && afterDef[end + 1] === "'") {
-                end += 2;
-                continue;
-              }
-              if (afterDef[end] === "'") break;
-              end++;
-            }
-            defaultValue = afterDef.slice(0, Math.min(end + 1, afterDef.length));
-          } else {
-            defaultValue = afterDef.split(/[\s,)]/)[0];
-          }
-        }
-        if (defaultValue === '') defaultValue = undefined;
-      }
-
-      // Add CONSTRAINT inline default: CONSTRAINT [DF_x] DEFAULT (...)
-      if (!defaultValue) {
-        const constraintDef = rest.match(/CONSTRAINT\s+\[?\w+\]?\s+DEFAULT\s+\(([^)]+)\)/i);
-        if (constraintDef) defaultValue = constraintDef[1].trim();
-      }
-
-      // Strip brackets + precision to get base type: [varchar](50) → VARCHAR
-      const baseType = fullType
-        .replace(/\s*\(.*$/, '')
-        .replace(/^\[|\]$/g, '')
-        .toUpperCase();
-      const sampleVal = this.generateSampleValue(colName, baseType, defaultValue);
-
-      parsedCols.push({
-        name: colName,
+      const sampleVal = this.generateSampleValue(col.name, baseType, defaultValue);
+      return {
+        name: col.name,
         type: baseType,
-        fullType: fullType,
-        nullable,
-        isPrimaryKey: isPk,
-        isIdentity,
+        fullType,
+        nullable: col.nullable,
+        isPrimaryKey: col.isPrimaryKey,
+        isIdentity: col.isIdentity,
         defaultValue,
         sampleValue: sampleVal,
         originalSampleValue: sampleVal,
         selectedInSelect: true,
-        selectedInInsert: !isIdentity,
-        selectedInUpdate: !isIdentity && !isPk,
-        isWhereKey: isPk,
-      });
-    }
+        selectedInInsert: !col.isIdentity,
+        selectedInUpdate: !col.isIdentity && !col.isPrimaryKey,
+        isWhereKey: col.isPrimaryKey,
+      };
+    });
 
     // If no PK detected, mark first Id-like column or first column as WHERE key
     if (parsedCols.length > 0 && !parsedCols.some((c) => c.isWhereKey)) {
@@ -384,51 +257,6 @@ export class SqlGenerator implements OnInit {
     }
 
     this.columns.set(parsedCols);
-  }
-
-  /**
-   * Splits the table body into individual column/constraint tokens.
-   * Only splits on commas at bracket-depth 0 — never splits on newlines,
-   * so multi-line column definitions stay intact.
-   */
-  private splitColumnLines(body: string): string[] {
-    const lines: string[] = [];
-    let current = '';
-    let depth = 0;
-    let inSingleQuote = false;
-
-    for (let i = 0; i < body.length; i++) {
-      const ch = body[i];
-
-      if (ch === "'" && !inSingleQuote) {
-        inSingleQuote = true;
-        current += ch;
-      } else if (ch === "'" && inSingleQuote) {
-        // Handle escaped single quotes ('')
-        if (body[i + 1] === "'") {
-          current += "''";
-          i++;
-        } else {
-          inSingleQuote = false;
-          current += ch;
-        }
-      } else if (!inSingleQuote && ch === '(') {
-        depth++;
-        current += ch;
-      } else if (!inSingleQuote && ch === ')') {
-        depth--;
-        current += ch;
-      } else if (!inSingleQuote && depth === 0 && ch === ',') {
-        // Top-level comma = column/constraint separator
-        if (current.trim()) lines.push(current.trim());
-        current = '';
-      } else {
-        // All other characters — including \r and \n — are part of current token
-        current += ch;
-      }
-    }
-    if (current.trim()) lines.push(current.trim());
-    return lines;
   }
 
   /** Strips surrounding SQL parentheses and quotes from a column default definition. */
