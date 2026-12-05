@@ -90,13 +90,15 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
   styles: [`
     :host { display: flex; flex-direction: column; flex: 1; }
     .enc-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 8px; background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant); }
-    .enc-select { height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font-size: 0.82rem; }
+    .enc-select { height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font-size: 0.82rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
     .enc-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; cursor: pointer; }
     .enc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .pane { display: flex; flex-direction: column; gap: 6px; }
+    .pane { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .pane-head { display: flex; align-items: center; justify-content: space-between; }
     .pane-label { font-size: 0.8rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); }
-    .enc-textarea { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font-family: 'Roboto Mono', monospace; font-size: 0.84rem; resize: vertical; }
+    .enc-textarea { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font-family: 'Roboto Mono', monospace; font-size: 0.84rem; resize: vertical; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+    .enc-select:focus, .enc-textarea:focus { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
+    @media (forced-colors: active) { .enc-select:focus-visible, .enc-textarea:focus-visible { outline: 2px solid Highlight; } }
     .mini-btn { height: 28px !important; font-size: 0.76rem !important; }
     .err-msg { font-size: 0.8rem; color: var(--mat-sys-error); }
     @media (max-width: 820px) { .enc-grid { grid-template-columns: 1fr; } }

@@ -90,13 +90,6 @@ export function generateDbContext(
     const parsed = parseCSharpEntities(source, { tableNaming: 'plural' });
     entityNames = parsed.entities.map((e) => e.name);
     for (const e of parsed.entities) entityMap.set(e.name, e);
-    if (!applyFromAssembly && parsed.entities.length > 0) {
-      inlineFluentBlock = generateEfConfiguration(source, {
-        tableNaming: 'plural',
-        schema: schemaPrefix,
-        enableSoftDelete: includeSoftDelete,
-      });
-    }
   }
 
   if (entityNames.length === 0) {
@@ -113,16 +106,12 @@ export function generateDbContext(
   }
   if (applyFromAssembly) {
     onModelBody.push(`        modelBuilder.ApplyConfigurationsFromAssembly(typeof(${contextName}).Assembly);`);
-  } else if (inlineFluentBlock) {
-    onModelBody.push(
-      inputMode === 'sql'
-        ? inlineFluentBlock
-        : '        // Inline entity configurations:\n' +
-            inlineFluentBlock
-              .split('\n')
-              .map((l) => `        // ${l}`)
-              .join('\n'),
-    );
+  } else if (inputMode === 'sql' && inlineFluentBlock) {
+    onModelBody.push(inlineFluentBlock);
+  } else if (entityNames.length > 0) {
+    for (const entityName of entityNames) {
+      onModelBody.push(`        modelBuilder.ApplyConfiguration(new ${entityName}Configuration());`);
+    }
   }
 
   if (includeSoftDelete) {

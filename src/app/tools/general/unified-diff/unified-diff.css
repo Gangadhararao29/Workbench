@@ -1,16 +1,18 @@
 :host {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
+  min-width: 0;
   height: 100%;
 }
 
 .unified-diff-shell {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
+  min-width: 0;
   gap: 8px;
 }
 
@@ -81,6 +83,20 @@
   background: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
   font-size: 0.82rem;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.compact-select:focus {
+  border-color: var(--mat-sys-primary);
+  box-shadow: 0 0 0 1px var(--mat-sys-primary);
+}
+
+@media (forced-colors: active) {
+  .compact-select:focus-visible {
+    outline: 2px solid Highlight;
+  }
 }
 
 .inline-check {
@@ -148,43 +164,50 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  min-height: 220px;
+  min-height: 0;
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 8px;
   overflow: hidden;
 }
 
-.diff-body--full {
-  min-height: 460px;
-}
-
 .diff-body--result {
-  min-height: 280px;
+  min-height: 0;
 }
 
 .diff-split-workspace {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
-  gap: 10px;
+  min-width: 0;
+  gap: 4px;
 }
 
 .dual-inputs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
   gap: 10px;
+  flex: 0 0 auto;
+  height: 190px;
+  min-height: min-content;
+  min-width: 0;
 }
 
 .pane {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  height: 100%;
+  min-height: 0;
   min-width: 0;
 }
 
 .pane app-code-editor {
-  height: 210px;
+  flex: 1 1 0;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
 }
 
 .pane-label {
@@ -196,9 +219,81 @@
 .result-section {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  min-height: 280px;
+  flex: 1 1 0;
+  min-height: 180px;
+  min-width: 0;
   gap: 8px;
+}
+
+.diff-body > app-code-editor {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+}
+
+.workspace-resizer {
+  display: flex;
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  height: 14px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 6px;
+  background: var(--mat-sys-surface-container);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.workspace-resizer::before {
+  position: absolute;
+  inset: -6px 0;
+  z-index: 1;
+  content: '';
+}
+
+.workspace-resizer-grip {
+  display: flex;
+  width: 40px;
+  height: 6px;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.workspace-resizer-line {
+  width: 32px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--mat-sys-outline);
+  transition:
+    background-color 0.15s ease,
+    width 0.15s ease;
+}
+
+.workspace-resizer:hover,
+.workspace-resizer:focus-visible,
+.diff-split-workspace.is-resizing .workspace-resizer {
+  border-color: var(--mat-sys-primary);
+  background: var(--mat-sys-surface-container-highest);
+  outline: none;
+}
+
+.workspace-resizer:hover .workspace-resizer-line,
+.workspace-resizer:focus-visible .workspace-resizer-line,
+.diff-split-workspace.is-resizing .workspace-resizer-line {
+  width: 48px;
+  background: var(--mat-sys-primary);
+}
+
+.diff-split-workspace.is-resizing {
+  user-select: none;
+  cursor: ns-resize;
 }
 
 .result-header {
@@ -262,12 +357,19 @@
   border: 1px solid color-mix(in srgb, #d97706 35%, transparent);
 }
 
+.diag-banner.diag-error {
+  background: color-mix(in srgb, var(--mat-sys-error) 12%, var(--mat-sys-surface-container));
+  border-color: color-mix(in srgb, var(--mat-sys-error) 45%, transparent);
+  color: var(--mat-sys-error);
+}
+
 .scroll-cards {
   display: flex;
   flex-direction: column;
   gap: 8px;
   overflow-y: auto;
   flex: 1;
+  min-height: 0;
   padding-right: 2px;
 }
 
@@ -344,5 +446,6 @@
 @media (max-width: 860px) {
   .dual-inputs {
     grid-template-columns: 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 }

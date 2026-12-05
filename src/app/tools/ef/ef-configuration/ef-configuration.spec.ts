@@ -80,13 +80,19 @@ describe('EfConfiguration', () => {
 
   it('should copy result to clipboard', async () => {
     const writeTextSpy = vi.fn().mockResolvedValue(undefined);
+    const originalClipboard = navigator.clipboard;
     Object.assign(navigator, {
       clipboard: {
+        ...originalClipboard,
         writeText: writeTextSpy,
       },
     });
 
-    component.copyResult();
-    expect(writeTextSpy).toHaveBeenCalledWith(component.result());
+    try {
+      component.copyResult();
+      expect(writeTextSpy).toHaveBeenCalledWith(component.result());
+    } finally {
+      Object.assign(navigator, { clipboard: originalClipboard });
+    }
   });
 });

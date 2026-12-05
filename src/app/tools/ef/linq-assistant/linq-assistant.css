@@ -1,15 +1,18 @@
 :host {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
+  min-width: 0;
 }
 
 .linq-shell {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  flex: 1;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
 }
 
 .linq-topbar {
@@ -70,25 +73,44 @@
   border: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.ctx-input:focus {
+  border-color: var(--mat-sys-primary);
+  box-shadow: 0 0 0 1px var(--mat-sys-primary);
+}
+
+@media (forced-colors: active) {
+  .ctx-input:focus-visible {
+    outline: 2px solid Highlight;
+  }
 }
 
 .linq-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
   gap: 10px;
-  flex: 1;
-  min-height: 400px;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
 }
 
 .pane {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-height: 0;
+  min-width: 0;
 }
 
 .pane app-code-editor {
   flex: 1;
-  min-height: 360px;
+  min-height: 0;
+  min-width: 0;
 }
 
 .pane-head {
@@ -161,6 +183,29 @@
 @media (max-width: 860px) {
   .linq-grid {
     grid-template-columns: 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.linq-grid:has(app-code-editor[style*="height"]) {
+  height: auto;
+  min-height: 100%;
+  overflow: visible;
+}
+
+.pane:has(app-code-editor[style*="height"]) {
+  min-height: min-content;
+}
+
+@media (min-width: 861px) {
+  .linq-grid:has(app-code-editor[style*="height"]) {
+    grid-template-rows: minmax(min-content, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .linq-grid:has(app-code-editor[style*="height"]) {
+    grid-template-rows: repeat(2, minmax(min-content, 1fr));
   }
 }
 

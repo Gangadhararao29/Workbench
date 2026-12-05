@@ -133,5 +133,24 @@ describe('sql-ddl-parser', () => {
     expect(result.diagnostics[0].line).toBeGreaterThan(0);
     expect(result.diagnostics[0].message).toContain('Unsupported SQL statement');
   });
+
+  it('reports error diagnostics for unterminated strings, comments, and malformed CREATE TABLE', () => {
+    const broken = `
+      CREATE TABLE dbo.Broken (
+        Id INT PRIMARY KEY,
+        Name
+    `;
+    const res1 = parseSqlDdl(broken, 'tsql');
+    expect(res1.diagnostics.some((d) => d.severity === 'error')).toBe(true);
+
+    const unclosedStr = `CREATE TABLE dbo.Users (Id INT DEFAULT 'abc);`;
+    const res2 = parseSqlDdl(unclosedStr, 'tsql');
+    expect(res2.diagnostics.some((d) => d.severity === 'error' && d.message.includes('Unterminated string'))).toBe(true);
+
+    const negativeDefault = `CREATE TABLE dbo.Users (Id INT PRIMARY KEY, Offset INT NOT NULL DEFAULT -1);`;
+    const res3 = parseSqlDdl(negativeDefault, 'tsql');
+    expect(res3.diagnostics).toEqual([]);
+    expect(res3.tables[0].columns[1].defaultValue).toBe('-1');
+  });
 });
 

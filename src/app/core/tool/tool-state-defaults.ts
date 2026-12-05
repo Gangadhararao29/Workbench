@@ -69,7 +69,7 @@ const defaults: Record<string, ToolStateSnapshot> = {
       openApiFilter: 'all',
       openApiView: 'changes',
       sqlDialect: 'tsql',
-      sqlIncludeDrops: true,
+      sqlIncludeDrops: false,
       sqlWrapTx: true,
       sqlView: 'summary',
     },
@@ -324,7 +324,7 @@ const defaults: Record<string, ToolStateSnapshot> = {
     options: { activeTab: 'translate' },
   },
   'openapi-inspector': {
-    input: { document: SAMPLE_OPENAPI_SPEC },
+    input: { document: SAMPLE_OPENAPI_SPEC, compareSpec: '' },
     output: { error: '' },
     options: {
       activeTab: 'endpoints',
@@ -336,6 +336,8 @@ const defaults: Record<string, ToolStateSnapshot> = {
       expandedEndpoints: [],
       collapsedGroups: [],
       specEditorCollapsed: false,
+      diffFilter: 'all',
+      diffDirection: 'current-as-base',
     },
   },
   'http-request-builder': {
@@ -353,6 +355,7 @@ const defaults: Record<string, ToolStateSnapshot> = {
       authApiKeyName: 'X-API-Key',
       authApiKeyValue: '',
       bodyContent: '{\n  "title": "foo",\n  "body": "bar",\n  "userId": 1\n}',
+      formFields: [{ key: '', value: '', enabled: true }],
       curlImportInput: '',
     },
     output: {
@@ -374,6 +377,8 @@ const defaults: Record<string, ToolStateSnapshot> = {
       authType: 'none',
       authApiKeyLocation: 'header',
       bodyType: 'json',
+      formEncodeMode: 'urlencoded',
+      timeoutMs: 15000,
     },
   },
   'jwt-inspector': {
@@ -514,13 +519,12 @@ const defaults: Record<string, ToolStateSnapshot> = {
       framework: 'angular',
       pattern: 'signals-resource',
       mode: 'crud',
-      baseUrlStrategy: 'relative',
       includeErrorHandling: true,
       includeCancellation: true,
       includeAuth: true,
       includePagination: true,
       includeTsDoc: true,
-      activeTab: 'client',
+      selectedFilePath: '',
     },
   },
   'url-encoder': {

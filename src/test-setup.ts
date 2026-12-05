@@ -125,6 +125,24 @@ if (proc && typeof proc.on === 'function' && !(proc as any)[monacoGuardKey]) {
   });
 }
 
+if (typeof (globalThis as any).ClipboardItem === 'undefined') {
+  (globalThis as any).ClipboardItem = class MockClipboardItem {
+    constructor(public readonly items: Record<string, unknown>) {}
+  };
+}
+
+if (typeof navigator !== 'undefined' && !navigator.clipboard) {
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    writable: true,
+    value: {
+      writeText: async () => void 0,
+      write: async () => void 0,
+      readText: async () => '',
+    },
+  });
+}
+
 if (typeof HTMLDialogElement !== 'undefined') {
   const proto = HTMLDialogElement.prototype as any;
   if (!('returnValue' in proto)) {

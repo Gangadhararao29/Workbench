@@ -54,7 +54,9 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
     .xml-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 8px; background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant); }
     .xml-controls, .xml-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .ctrl-item { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; }
-    .ctrl-select { height: 30px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); }
+    .ctrl-select { height: 30px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); box-sizing: border-box; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+    .ctrl-select:focus { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
+    @media (forced-colors: active) { .ctrl-select:focus-visible { outline: 2px solid Highlight; } }
     .ctrl-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; cursor: pointer; }
     .status-pill { padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; background: color-mix(in srgb, #16a34a 15%, transparent); color: #16a34a; }
     .status-pill.err { background: color-mix(in srgb, var(--mat-sys-error) 15%, transparent); color: var(--mat-sys-error); }

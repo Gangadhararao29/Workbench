@@ -5,12 +5,20 @@ export interface JwtInspection {
   payload: Record<string, unknown>;
   status: string;
   expiry: string;
+  algorithm: string;
+  issuedAt: string;
+  notBefore: string;
+  relativeExpiry: string;
+  expired: boolean;
+  notYetValid: boolean;
+  warnings: string[];
 }
 
 export interface JwtVerificationResult {
   valid: boolean;
   header?: Record<string, unknown>;
   payload?: Record<string, unknown>;
+  warnings?: string[];
   error?: string;
 }
 
@@ -22,33 +30,101 @@ export interface JwtClaimComparison {
   status: 'match' | 'mismatch' | 'only-a' | 'only-b';
 }
 
-export function inspectJwt(token: string): JwtInspection {
+const HMAC_HASH_BY_ALG: Record<string, 'SHA-256' | 'SHA-384' | 'SHA-512'> = {
+  HS256: 'SHA-256',
+  HS384: 'SHA-384',
+  HS512: 'SHA-512',
+};
+
+function formatRelativeDelta(targetMs: number, nowMs: number): string {
+  const diffSec = Math.round((targetMs - nowMs) / 1000);
+  const absSec = Math.abs(diffSec);
+  const suffix = diffSec >= 0 ? 'from now' : 'ago';
+  const prefix = diffSec >= 0 ? 'in ' : '';
+  if (absSec < 60) return diffSec >= 0 ? `${prefix}${absSec}s` : `${absSec}s ${suffix}`;
+  const mins = Math.round(absSec / 60);
+  if (mins < 60) return diffSec >= 0 ? `${prefix}${mins}m` : `${mins}m ${suffix}`;
+  const hours = Math.round(absSec / 3600);
+  if (hours < 48) return diffSec >= 0 ? `${prefix}${hours}h` : `${hours}h ${suffix}`;
+  const days = Math.round(absSec / 86400);
+  return diffSec >= 0 ? `${prefix}${days}d` : `${days}d ${suffix}`;
+}
+
+export function inspectJwt(token: string, nowMs: number = Date.now()): JwtInspection {
   const trimmed = token.trim();
+  if (!trimmed) {
+    throw new Error('JWT token is empty.');
+  }
+  const parts = trimmed.split('.');
+  if (parts.length !== 3) {
+    throw new Error('JWT token must contain header, payload, and signature segments (3 parts).');
+  }
+
   const header = jwtDecode<Record<string, unknown>>(trimmed, { header: true });
   const payload = jwtDecode<Record<string, unknown>>(trimmed);
-  const expiresAt = typeof payload['exp'] === 'number' ? new Date(payload['exp'] * 1000) : null;
-  const expired = expiresAt ? expiresAt.getTime() <= Date.now() : false;
+  if (!header || typeof header !== 'object' || !payload || typeof payload !== 'object') {
+    throw new Error('JWT header and payload must decode to JSON objects.');
+  }
+
+  const alg = typeof header['alg'] === 'string' && header['alg'] ? header['alg'] : 'unknown';
+  const expNum = typeof payload['exp'] === 'number' && Number.isFinite(payload['exp']) ? payload['exp'] : null;
+  const nbfNum = typeof payload['nbf'] === 'number' && Number.isFinite(payload['nbf']) ? payload['nbf'] : null;
+  const iatNum = typeof payload['iat'] === 'number' && Number.isFinite(payload['iat']) ? payload['iat'] : null;
+
+  const expiresAt = expNum !== null ? new Date(expNum * 1000) : null;
+  const notBeforeDate = nbfNum !== null ? new Date(nbfNum * 1000) : null;
+  const issuedAtDate = iatNum !== null ? new Date(iatNum * 1000) : null;
+
+  const expired = expiresAt ? expiresAt.getTime() <= nowMs : false;
+  const notYetValid = notBeforeDate ? notBeforeDate.getTime() > nowMs : false;
+
+  const warnings: string[] = [];
+  if (alg.toLowerCase() === 'none') {
+    warnings.push('Unsecured JWT (alg: "none"): signature is absent and cannot be trusted.');
+  }
+  if (!parts[2] && alg.toLowerCase() !== 'none') {
+    warnings.push('Signature segment is empty.');
+  }
+  if (notYetValid && notBeforeDate) {
+    warnings.push(`Token is not valid before ${notBeforeDate.toLocaleString()} (nbf).`);
+  }
+  if (expired && expiresAt) {
+    warnings.push(`Token expired ${formatRelativeDelta(expiresAt.getTime(), nowMs)}.`);
+  }
+
+  let status = 'No expiration claim';
+  if (notYetValid) {
+    status = 'Not yet valid';
+  } else if (expiresAt) {
+    status = expired ? 'Expired' : 'Not expired';
+  }
 
   return {
     header,
     payload,
-    status: expiresAt ? (expired ? 'Expired' : 'Not expired') : 'No expiration claim',
-    expiry: expiresAt ? expiresAt.toLocaleString() : 'Not provided'
+    status,
+    expiry: expiresAt ? expiresAt.toLocaleString() : 'Not provided',
+    algorithm: alg,
+    issuedAt: issuedAtDate ? issuedAtDate.toLocaleString() : 'Not provided',
+    notBefore: notBeforeDate ? notBeforeDate.toLocaleString() : 'Not provided',
+    relativeExpiry: expiresAt ? formatRelativeDelta(expiresAt.getTime(), nowMs) : '',
+    expired,
+    notYetValid,
+    warnings,
   };
 }
 
 function base64UrlEncode(bufferOrStr: ArrayBuffer | string): string {
-  let bytes: Uint8Array;
-  if (typeof bufferOrStr === 'string') {
-    bytes = new TextEncoder().encode(bufferOrStr);
-  } else {
-    bytes = new Uint8Array(bufferOrStr);
+  const bytes =
+    typeof bufferOrStr === 'string'
+      ? new TextEncoder().encode(bufferOrStr)
+      : new Uint8Array(bufferOrStr);
+  const chunks: string[] = [];
+  const CHUNK = 0x8000;
+  for (let i = 0; i < bytes.byteLength; i += CHUNK) {
+    chunks.push(String.fromCharCode(...bytes.subarray(i, i + CHUNK)));
   }
-  let binary = '';
-  for (let i = 0; i < bytes.byteLength; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return btoa(binary)
+  return btoa(chunks.join(''))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/, '');
@@ -67,12 +143,16 @@ function base64UrlDecodeToUint8Array(base64Url: string): Uint8Array {
   return bytes;
 }
 
-async function getHmacKey(secret: string, usages: KeyUsage[]): Promise<CryptoKey> {
+async function getHmacKey(
+  secret: string,
+  usages: KeyUsage[],
+  hashName: 'SHA-256' | 'SHA-384' | 'SHA-512' = 'SHA-256'
+): Promise<CryptoKey> {
   const enc = new TextEncoder();
   return crypto.subtle.importKey(
     'raw',
     enc.encode(secret),
-    { name: 'HMAC', hash: { name: 'SHA-256' } },
+    { name: 'HMAC', hash: { name: hashName } },
     false,
     usages
   );
@@ -88,13 +168,33 @@ export async function buildJwt(
   }
 
   const headerObj = { alg: 'HS256', typ: 'JWT', ...customHeader };
-  const payloadObj = typeof payload === 'string' ? JSON.parse(payload) : payload;
+  const alg = String(headerObj.alg ?? 'HS256').toUpperCase();
+  const hashName = HMAC_HASH_BY_ALG[alg];
+  if (!hashName) {
+    throw new Error(`Unsupported signing algorithm "${alg}". Supported algorithms: HS256, HS384, HS512.`);
+  }
+  headerObj.alg = alg;
+
+  let payloadObj: unknown;
+  if (typeof payload === 'string') {
+    try {
+      payloadObj = JSON.parse(payload);
+    } catch (err) {
+      throw new Error(`Invalid payload JSON: ${(err as Error).message}`);
+    }
+  } else {
+    payloadObj = payload;
+  }
+
+  if (!payloadObj || typeof payloadObj !== 'object' || Array.isArray(payloadObj)) {
+    throw new Error('JWT payload must be a JSON object.');
+  }
 
   const encodedHeader = base64UrlEncode(JSON.stringify(headerObj));
   const encodedPayload = base64UrlEncode(JSON.stringify(payloadObj));
   const dataToSign = `${encodedHeader}.${encodedPayload}`;
 
-  const key = await getHmacKey(secret, ['sign']);
+  const key = await getHmacKey(secret, ['sign'], hashName);
   const signatureBuffer = await crypto.subtle.sign(
     'HMAC',
     key,
@@ -114,15 +214,49 @@ export async function verifyJwt(token: string, secret: string): Promise<JwtVerif
   if (parts.length !== 3) {
     return { valid: false, error: 'JWT token must contain header, payload, and signature segments separated by dots.' };
   }
+
+  let inspection: JwtInspection;
+  try {
+    inspection = inspectJwt(trimmed);
+  } catch (err) {
+    return {
+      valid: false,
+      error: (err as Error).message || 'Unable to decode JWT header or payload.',
+    };
+  }
+
+  const alg = inspection.algorithm.toUpperCase();
+  if (alg === 'NONE') {
+    return {
+      valid: false,
+      header: inspection.header,
+      payload: inspection.payload,
+      error: 'Unsecured JWT (alg: "none") has no signature and cannot be verified.',
+    };
+  }
+
+  const hashName = HMAC_HASH_BY_ALG[alg];
+  if (!hashName) {
+    return {
+      valid: false,
+      header: inspection.header,
+      payload: inspection.payload,
+      error: `Algorithm "${inspection.algorithm}" is not supported for shared-secret HMAC verification. Supported algorithms: HS256, HS384, HS512.`,
+    };
+  }
+
   if (!secret) {
     return { valid: false, error: 'Secret key is required for verification.' };
   }
 
   const [headerPart, payloadPart, signaturePart] = parts;
+  if (!signaturePart) {
+    return { valid: false, error: 'JWT signature segment is empty.' };
+  }
   const dataToVerify = `${headerPart}.${payloadPart}`;
 
   try {
-    const key = await getHmacKey(secret, ['verify']);
+    const key = await getHmacKey(secret, ['verify'], hashName);
     const signatureBytes = base64UrlDecodeToUint8Array(signaturePart);
     const isValid = await crypto.subtle.verify(
       'HMAC',
@@ -135,11 +269,11 @@ export async function verifyJwt(token: string, secret: string): Promise<JwtVerif
       return { valid: false, error: 'Invalid signature: The secret key does not match or the payload has been tampered with.' };
     }
 
-    const inspection = inspectJwt(trimmed);
     return {
       valid: true,
       header: inspection.header,
-      payload: inspection.payload
+      payload: inspection.payload,
+      warnings: inspection.warnings,
     };
   } catch (err) {
     return {

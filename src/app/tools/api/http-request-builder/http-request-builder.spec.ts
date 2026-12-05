@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { HttpRequestBuilder } from './http-request-builder';
 import { InstanceService } from '../../../core/tool/tool-instance';
 
@@ -55,5 +56,101 @@ describe('HttpRequestBuilder', () => {
     expect(split).toBeTruthy();
     expect(split?.querySelector('.request-card')).toBeTruthy();
     expect(split?.querySelector('.response-card')).toBeTruthy();
+  });
+
+  it('saves and restores full authentication credentials and resets on unauthenticated request', () => {
+    component.authType = 'bearer';
+    component.authToken = 'secret-jwt-token';
+    component.saveCollectionName = 'Auth';
+    component.saveRequestName = 'Bearer Req';
+    component.saveToCollection();
+
+    component.authType = 'apikey';
+    component.authApiKeyName = 'X-Custom-Key';
+    component.authApiKeyValue = 'key-999';
+    component.authApiKeyLocation = 'query';
+    component.saveRequestName = 'API Key Req';
+    component.saveToCollection();
+
+    const [apiKeyItem, bearerItem] = component.collections();
+    expect(bearerItem.authToken).toBe('secret-jwt-token');
+
+    component.authType = 'none';
+    component.authToken = '';
+    component.loadFromCollection(bearerItem);
+    expect(component.authType).toBe('bearer');
+    expect(component.authToken).toBe('secret-jwt-token');
+
+    component.loadFromCollection(apiKeyItem);
+    expect(component.authType).toBe('apikey');
+    expect(component.authToken).toBe('');
+    expect(component.authApiKeyName).toBe('X-Custom-Key');
+    expect(component.authApiKeyValue).toBe('key-999');
+    expect(component.authApiKeyLocation).toBe('query');
+  });
+
+  it('surfaces cURL import parse errors and restores auth and form-data from valid cURL', () => {
+    component.curlImportInput = 'curl "unclosed';
+    component.importCurl();
+    expect(component.curlImportError()).toContain('Unclosed');
+
+    component.curlImportInput = `curl -X POST "https://api.example.com/upload" -H "Authorization: Bearer abc123" -F "name=demo"`;
+    component.importCurl();
+    expect(component.curlImportError()).toBe('');
+    expect(component.authType).toBe('bearer');
+    expect(component.authToken).toBe('abc123');
+    expect(component.bodyType).toBe('form');
+    expect(component.formEncodeMode).toBe('multipart');
+    expect(component.formFields).toEqual([{ key: 'name', value: 'demo', enabled: true }]);
+  });
+
+  it('prevents stale responses when a newer request resolves first and supports cancellation', async () => {
+    let resolveFirst!: (val: Response) => void;
+    let resolveSecond!: (val: Response) => void;
+    let callCount = 0;
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((_input, init) => {
+      callCount++;
+      const idx = callCount;
+      return new Promise<Response>((res, rej) => {
+        if (idx === 1) resolveFirst = res;
+        else resolveSecond = res;
+        init?.signal?.addEventListener('abort', () => {
+          rej(new DOMException('The operation was aborted.', 'AbortError'));
+        });
+      });
+    });
+
+    try {
+      component.url = 'https://api.example.com/slow';
+      const firstPromise = component.send();
+      component.url = 'https://api.example.com/fast';
+      const secondPromise = component.send();
+
+      resolveSecond(new Response(JSON.stringify({ order: 'second' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }));
+      await secondPromise;
+
+      resolveFirst(new Response(JSON.stringify({ order: 'stale-first' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }));
+      await firstPromise;
+
+      expect(component.responseBody()).toContain('second');
+      expect(component.responseBody()).not.toContain('stale-first');
+
+      // Test manual cancellation
+      const pending = component.send();
+      expect(component.loading()).toBe(true);
+      component.cancelRequest();
+      expect(component.loading()).toBe(false);
+      expect(component.errorKind()).toBe('cancelled');
+      await pending;
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });

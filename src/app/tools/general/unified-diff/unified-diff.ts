@@ -1,8 +1,10 @@
 import {
   Component,
+  ElementRef,
   Injector,
   Input,
   OnInit,
+  ViewChild,
   computed,
   inject,
   signal,
@@ -46,6 +48,11 @@ const CODE_LANGUAGES = [
   { id: 'plaintext', label: 'Plain Text' },
 ];
 
+const DEFAULT_INPUTS_HEIGHT = 190;
+const MIN_INPUTS_HEIGHT = 110;
+const MIN_RESULT_HEIGHT = 180;
+const RESIZER_ALLOWANCE = 22;
+
 @Component({
   selector: 'app-unified-diff',
   standalone: true,
@@ -63,6 +70,8 @@ const CODE_LANGUAGES = [
 })
 export class UnifiedDiff implements OnInit {
   @Input({ required: true }) instanceId!: string;
+  @ViewChild('diffWorkspace') private diffWorkspace?: ElementRef<HTMLElement>;
+  @ViewChild('inputsGrid') private inputsGrid?: ElementRef<HTMLElement>;
 
   private readonly instanceService = inject(InstanceService);
   private readonly injector = inject(Injector);
@@ -85,12 +94,37 @@ export class UnifiedDiff implements OnInit {
   ];
 
   activeMode = signal<UnifiedDiffMode>('code');
+  inputsHeight = signal<number | null>(null);
+  isResizing = signal(false);
   renderSideBySide = signal(true);
+  ignoreTrimWhitespace = signal(false);
+  private resizeStartY = 0;
+  private resizeStartHeight = 0;
 
   // Code mode
   codeLanguage = signal('typescript');
   codeOriginal = signal('');
   codeModified = signal('');
+
+  codeIsIdentical = computed(() => {
+    const a = this.codeOriginal();
+    const b = this.codeModified();
+    if (!this.ignoreTrimWhitespace()) return a === b;
+    const normalize = (s: string) =>
+      s
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .join('\n');
+    return normalize(a) === normalize(b);
+  });
+
+  isLargeInput = computed(() => {
+    const mode = this.activeMode();
+    if (mode === 'code') return this.codeOriginal().length + this.codeModified().length > 250_000;
+    if (mode === 'json') return this.jsonLeft().length + this.jsonRight().length > 250_000;
+    if (mode === 'openapi') return this.openApiBase().length + this.openApiTarget().length > 250_000;
+    return this.sqlSourceDdl().length + this.sqlTargetDdl().length > 250_000;
+  });
 
   // JSON mode
   jsonLeft = signal('');
@@ -107,7 +141,7 @@ export class UnifiedDiff implements OnInit {
   sqlSourceDdl = signal('');
   sqlTargetDdl = signal('');
   sqlDialect = signal<MigrationDialect>('tsql');
-  sqlIncludeDrops = signal(true);
+  sqlIncludeDrops = signal(false);
   sqlWrapTx = signal(true);
   sqlView = signal<'summary' | 'script'>('summary');
   copiedMigration = signal(false);
@@ -181,6 +215,7 @@ export class UnifiedDiff implements OnInit {
       options: {
         mode: this.activeMode(),
         renderSideBySide: this.renderSideBySide(),
+        ignoreTrimWhitespace: this.ignoreTrimWhitespace(),
         codeLanguage: this.codeLanguage(),
         jsonViewMode: this.jsonViewMode(),
         openApiFilter: this.openApiFilter(),
@@ -205,18 +240,80 @@ export class UnifiedDiff implements OnInit {
 
     this.activeMode.set((state.options['mode'] as UnifiedDiffMode) ?? 'code');
     this.renderSideBySide.set(state.options['renderSideBySide'] ?? true);
+    this.ignoreTrimWhitespace.set(state.options['ignoreTrimWhitespace'] ?? false);
     this.codeLanguage.set(state.options['codeLanguage'] ?? 'typescript');
     this.jsonViewMode.set(state.options['jsonViewMode'] ?? 'visual');
     this.openApiFilter.set(state.options['openApiFilter'] ?? 'all');
     this.openApiView.set(state.options['openApiView'] ?? 'changes');
     this.sqlDialect.set(state.options['sqlDialect'] ?? 'tsql');
-    this.sqlIncludeDrops.set(state.options['sqlIncludeDrops'] ?? true);
+    this.sqlIncludeDrops.set(state.options['sqlIncludeDrops'] ?? false);
     this.sqlWrapTx.set(state.options['sqlWrapTx'] ?? true);
     this.sqlView.set(state.options['sqlView'] ?? 'summary');
   }
 
   setMode(mode: UnifiedDiffMode): void {
     this.activeMode.set(mode);
+  }
+
+  onSplitResizeStart(event: PointerEvent): void {
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    event.preventDefault();
+    const gridElement = this.inputsGrid?.nativeElement;
+    if (!gridElement) return;
+    this.resizeStartY = event.clientY;
+    const measuredHeight = gridElement.getBoundingClientRect().height;
+    this.resizeStartHeight =
+      measuredHeight > 0 ? measuredHeight : this.inputsHeight() ?? DEFAULT_INPUTS_HEIGHT;
+    this.isResizing.set(true);
+    const target = event.currentTarget as HTMLElement | null;
+    if (target && typeof target.setPointerCapture === 'function') {
+      try {
+        target.setPointerCapture(event.pointerId);
+      } catch {
+        // Ignore pointer capture errors in synthetic test environments.
+      }
+    }
+  }
+
+  onSplitResizeMove(event: PointerEvent): void {
+    if (!this.isResizing()) return;
+    this.inputsHeight.set(
+      this.clampInputsHeight(this.resizeStartHeight + event.clientY - this.resizeStartY),
+    );
+  }
+
+  onSplitResizeEnd(event: PointerEvent): void {
+    if (!this.isResizing()) return;
+    this.isResizing.set(false);
+    const target = event.currentTarget as HTMLElement | null;
+    if (target && typeof target.releasePointerCapture === 'function') {
+      try {
+        target.releasePointerCapture(event.pointerId);
+      } catch {
+        // Ignore if pointer capture was not active.
+      }
+    }
+  }
+
+  onSplitResizeKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    event.stopPropagation();
+    const measuredHeight = this.inputsGrid?.nativeElement.getBoundingClientRect().height;
+    const currentHeight =
+      this.inputsHeight() ??
+      (measuredHeight && measuredHeight > 0 ? measuredHeight : DEFAULT_INPUTS_HEIGHT);
+    const direction = event.key === 'ArrowUp' ? -1 : 1;
+    this.inputsHeight.set(this.clampInputsHeight(currentHeight + direction * 24));
+  }
+
+  private clampInputsHeight(height: number): number {
+    const workspaceHeight = this.diffWorkspace?.nativeElement.getBoundingClientRect().height ?? 0;
+    const maxHeight =
+      workspaceHeight > 0
+        ? Math.max(MIN_INPUTS_HEIGHT, workspaceHeight - MIN_RESULT_HEIGHT - RESIZER_ALLOWANCE)
+        : 600;
+    return Math.round(Math.min(maxHeight, Math.max(MIN_INPUTS_HEIGHT, height)));
   }
 
   swapSides(): void {

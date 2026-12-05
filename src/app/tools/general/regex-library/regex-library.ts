@@ -64,7 +64,9 @@ import {
   styles: [`
     :host { display: flex; flex-direction: column; flex: 1; }
     .lib-bar { display: flex; flex-direction: column; gap: 8px; }
-    .lib-search { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); }
+    .lib-search { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); box-sizing: border-box; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+    .lib-search:focus { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
+    @media (forced-colors: active) { .lib-search:focus-visible { outline: 2px solid Highlight; } }
     .cat-pills { display: flex; gap: 6px; flex-wrap: wrap; }
     .pill { border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container); color: var(--mat-sys-on-surface-variant); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; cursor: pointer; }
     .pill.active { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); border-color: var(--mat-sys-primary); }

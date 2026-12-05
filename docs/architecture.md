@@ -38,12 +38,14 @@ export interface ToolDefinition<TConfig = Record<string, any>> {
   defaultConfig?: TConfig;
   hasSidebarOptions?: boolean;
   defaultSidebarOpen?: boolean;
-  component: Type<any>;
+  supportsMultipleTabs?: boolean;
+  loadComponent: () => Promise<Type<any>>;
+  component?: Type<any>;
 }
 ```
 
-- **Current state:** `INITIAL_TOOLS` registers 29 tools across 8 groups using direct `component` class references, rendered dynamically in `ToolPage` via `NgComponentOutlet`.
-- **Target optimization:** Convert `component` imports to lazy dynamic `import()` factories so heavy tool dependencies load on demand (see [performance.md](performance.md)).
+- **Lazy loading & mounting:** `INITIAL_TOOLS` registers all built-in tools across 8 groups via dynamic `loadComponent: () => import(...)` loaders resolved by `ToolPage`.
+- **Single active instance mount:** `ToolPage` mounts only the currently active `selectedInstance()` (keyed by `inst.id` so switching tabs disposes inactive Monaco editors/models and re-initializes `ToolState`), while `ToolInstanceService` keeps all tab snapshots persisted in IndexedDB.
 
 ### `ToolInstance` & `ToolState` (`src/app/core/tool/`)
 

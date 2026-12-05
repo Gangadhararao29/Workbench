@@ -25,6 +25,9 @@
   border: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .tfm-select {
@@ -34,6 +37,24 @@
   border: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.search-input:focus,
+.tfm-select:focus,
+.csproj-input:focus {
+  border-color: var(--mat-sys-primary);
+  box-shadow: 0 0 0 1px var(--mat-sys-primary);
+}
+
+@media (forced-colors: active) {
+  .search-input:focus-visible,
+  .tfm-select:focus-visible,
+  .csproj-input:focus-visible {
+    outline: 2px solid Highlight;
+  }
 }
 
 .cat-pills {
@@ -160,6 +181,8 @@
   color: var(--mat-sys-on-surface);
   font-family: 'Roboto Mono', monospace;
   font-size: 0.78rem;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .parsed-list {

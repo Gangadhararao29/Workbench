@@ -111,4 +111,28 @@ describe('SqlGenerator', () => {
     expect(component.ssmsBatchSql()).toContain("'Doe, Jane'");
     expect(component.ssmsBatchSql()).toContain(`'He said "hi"'`);
   });
+
+  it('numbers PostgreSQL parameters sequentially when columns are skipped and includes match key in upsert', () => {
+    const identityDdl = `CREATE TABLE dbo.Users (
+      Id INT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+      Name VARCHAR(100) NOT NULL,
+      Email VARCHAR(200) NOT NULL
+    );`;
+    component.ddlInput.set(identityDdl);
+    component.parseDdl();
+    component.setDialect('postgres');
+    component.guardCondition.set('none');
+    component.setOutputTab('insert');
+
+    expect(component.insertSql()).toMatch(/VALUES\s*\(\s*\$1,\s*\$2\s*\)/);
+
+    component.setOutputTab('upsert');
+    expect(component.upsertSql()).toContain('INSERT INTO "Users" ("Id", "Name", "Email")');
+    expect(component.upsertSql()).toContain('ON CONFLICT ("Id") DO UPDATE SET');
+  });
+
+  it('uses IS NULL in SSMS batch UPDATE when key cell is NULL', () => {
+    component.onSsmsInputChange('Id\tName\nNULL\tAda');
+    expect(component.ssmsBatchSql()).toContain('WHERE [Id] IS NULL');
+  });
 });

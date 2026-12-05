@@ -7,11 +7,13 @@
 .tool-surface-inner {
   display: flex;
   width: 100%;
+  min-width: 0;
   height: 100%;
   flex: 1 1 0;
   flex-direction: column;
   gap: 8px;
   box-sizing: border-box;
+  overflow-x: hidden;
 }
 
 /* ── Compact toolbar row: result header (title + copy) LEFT, action buttons RIGHT ──────── */
@@ -545,8 +547,9 @@
 
 .spin-icon-lg {
   font-size: 32px;
-  width: 32px;
-  height: 32px;
+  width: auto !important;
+  height: auto !important;
+  line-height: 1 !important;
   animation: spin 1s linear infinite;
   color: var(--mat-sys-primary);
 }
@@ -872,6 +875,8 @@
 .direction-toggle-group {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 4px;
   background: var(--mat-sys-surface-container);
   border: 1px solid var(--mat-sys-outline-variant);
@@ -935,4 +940,14 @@
   background: var(--mat-sys-surface-container-high);
   color: var(--mat-sys-primary);
   transform: rotate(180deg);
+}
+
+.direction-btn:focus-visible,
+.direction-swap-btn:focus-visible,
+.format-pill:focus-visible,
+.tab-btn:focus-visible,
+.action-link-btn:focus-visible,
+.btn-copy-result:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 1px;
 }

@@ -128,17 +128,22 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
     .rdg-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 8px; background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant); }
     .seg-group { display: inline-flex; border: 1px solid var(--mat-sys-outline-variant); border-radius: 6px; overflow: hidden; }
     .seg-btn { border: none; background: transparent; color: var(--mat-sys-on-surface-variant); padding: 5px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .seg-btn:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
     .seg-btn.active { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
     .rdg-actions { display: flex; gap: 8px; }
     .rdg-card { padding: 12px; border-radius: 8px; background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant); display: flex; flex-direction: column; gap: 10px; }
     .ds-controls { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
-    .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.76rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); }
-    .rdg-input { height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font-size: 0.82rem; }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.76rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); min-width: 0; }
+    .rdg-input { width: 100%; min-width: 0; box-sizing: border-box; height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font-size: 0.82rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+    .rdg-input:focus { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
+    @media (forced-colors: active) { .rdg-input:focus-visible { outline: 2px solid Highlight; } }
     .fields-list { display: flex; flex-direction: column; gap: 6px; }
-    .field-row { display: grid; grid-template-columns: 1fr 160px 90px 90px 32px; gap: 8px; align-items: center; }
-    .span-2 { grid-column: span 2; }
+    .field-row { display: grid; grid-template-columns: minmax(0, 1fr) 160px 90px 90px 32px; gap: 8px; align-items: center; }
+    .span-2 { grid-column: span 2; min-width: 0; }
     .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; cursor: pointer; }
-    .del-btn { border: none; background: transparent; color: var(--mat-sys-on-surface-variant); cursor: pointer; }
+    .del-btn { border: none; background: transparent; color: var(--mat-sys-on-surface-variant); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; }
+    .del-btn:hover { color: var(--mat-sys-error); }
+    .del-btn:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 1px; }
     .editor-box { flex: 1; min-height: 320px; display: flex; flex-direction: column; }
     .editor-box app-code-editor { flex: 1; }
     @media (max-width: 780px) { .field-row { grid-template-columns: 1fr 1fr; } }

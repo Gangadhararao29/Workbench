@@ -4,8 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { CodeEditor } from '../../../shared/code-editor/code-editor';
-import { copyWithSignal, downloadTextFile } from '../../../shared/browser-utils';
+import {
+  GeneratedFilesExplorer,
+  buildFileTreeRows,
+  type FileTreeRow,
+} from '../../../shared/generated-files-explorer/generated-files-explorer';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import {
   generateFeatureFiles,
   formatFeatureBundle,
@@ -22,27 +26,19 @@ export interface FolderGroup {
   files: GeneratedFile[];
 }
 
-export interface FileTreeRow {
-  type: 'folder' | 'file';
-  key: string;
-  name: string;
-  path: string;
-  depth: number;
-  expanded?: boolean;
-  file?: GeneratedFile;
-}
-
-interface FolderNode {
-  name: string;
-  path: string;
-  children: Map<string, FolderNode>;
-  files: GeneratedFile[];
-}
+export type { FileTreeRow };
 
 @Component({
   selector: 'app-feature-generator',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
+  imports: [
+    CommonModule,
+    FormsModule,
+    MatButtonModule,
+    MatIconModule,
+    MatTooltipModule,
+    GeneratedFilesExplorer,
+  ],
   templateUrl: './feature-generator.html',
   styleUrls: ['./feature-generator.css'],
 })
@@ -77,7 +73,6 @@ export class FeatureGenerator implements OnInit {
   readonly selectedFilePath = signal<string>('');
   readonly collapsedFolders = signal<Set<string>>(new Set());
   readonly showConfigDrawer = signal(false);
-  readonly copiedFile = signal(false);
   readonly copiedAll = signal(false);
 
   private readonly toolState = signal<ToolState | null>(null);
@@ -125,59 +120,9 @@ export class FeatureGenerator implements OnInit {
     return Array.from(map.entries()).map(([folder, files]) => ({ folder, files }));
   });
 
-  readonly treeRows = computed<FileTreeRow[]>(() => {
-    const root: FolderNode = { name: '', path: '', children: new Map(), files: [] };
-
-    for (const file of this.files()) {
-      const segments = (file.folder || '').split('/').filter(Boolean);
-      let cursor = root;
-      let currentPath = '';
-      for (const seg of segments) {
-        currentPath = currentPath ? `${currentPath}/${seg}` : seg;
-        let child = cursor.children.get(seg);
-        if (!child) {
-          child = { name: seg, path: currentPath, children: new Map(), files: [] };
-          cursor.children.set(seg, child);
-        }
-        cursor = child;
-      }
-      cursor.files.push(file);
-    }
-
-    const collapsed = this.collapsedFolders();
-    const rows: FileTreeRow[] = [];
-
-    const visit = (node: FolderNode, depth: number) => {
-      for (const child of node.children.values()) {
-        const expanded = !collapsed.has(child.path);
-        rows.push({
-          type: 'folder',
-          key: `dir:${child.path}`,
-          name: child.name,
-          path: child.path,
-          depth,
-          expanded,
-        });
-        if (expanded) {
-          visit(child, depth + 1);
-        }
-      }
-      for (const file of node.files) {
-        const fileKey = file.path || file.fileName;
-        rows.push({
-          type: 'file',
-          key: `file:${fileKey}`,
-          name: file.fileName,
-          path: fileKey,
-          depth,
-          file,
-        });
-      }
-    };
-
-    visit(root, 0);
-    return rows;
-  });
+  readonly treeRows = computed<FileTreeRow[]>(() =>
+    buildFileTreeRows(this.files(), this.collapsedFolders()),
+  );
 
   readonly activeFile = computed<GeneratedFile | null>(() => {
     const all = this.files();
@@ -276,19 +221,7 @@ export class FeatureGenerator implements OnInit {
     );
   }
 
-  copyCurrentFile(): void {
-    const file = this.activeFile();
-    if (!file) return;
-    copyWithSignal(file.content, this.copiedFile, 1500);
-  }
-
   copyResult(): void {
     copyWithSignal(this.result(), this.copiedAll, 1500);
-  }
-
-  downloadCurrentFile(): void {
-    const file = this.activeFile();
-    if (!file) return;
-    downloadTextFile(file.content, file.fileName);
   }
 }

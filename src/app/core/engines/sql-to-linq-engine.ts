@@ -104,6 +104,36 @@ var customer = await GetCustomerByIdQuery(dbContext, customerId, cancellationTok
   },
 ];
 
+const SQL_CLAUSE_KEYWORDS = new Set([
+  'WHERE',
+  'ORDER',
+  'GROUP',
+  'HAVING',
+  'INNER',
+  'LEFT',
+  'RIGHT',
+  'FULL',
+  'CROSS',
+  'OUTER',
+  'JOIN',
+  'ON',
+  'LIMIT',
+  'OFFSET',
+  'FETCH',
+  'UNION',
+  'EXCEPT',
+  'INTERSECT',
+  'FOR',
+]);
+
+function toDbSetName(tableRaw: string): string {
+  const pascal = pascalCase(tableRaw, 'Entity');
+  if (/s$/i.test(pascal) && !/(ss|us|is|status|alias|address)$/i.test(pascal)) {
+    return pascal;
+  }
+  return pluralize(pascal);
+}
+
 function translateCondition(rawWhere: string, defaultAlias: string): { expr: string; warnings: string[] } {
   const warnings: string[] = [];
   // Split by AND / OR at top level
@@ -252,9 +282,18 @@ export function translateSqlToLinq(
   const topN = selectMatch[2] ? parseInt(selectMatch[2], 10) : null;
   const selectColsRaw = selectMatch[3].trim();
   const tableRaw = selectMatch[4].replace(/[\[\]"`]/g, '').split('.').pop()!;
-  const dbSetName = pluralize(pascalCase(tableRaw, 'Entity'));
-  const alias = selectMatch[5] ? camelCase(selectMatch[5]) : camelCase(tableRaw).slice(0, 1) || 'x';
+  const dbSetName = toDbSetName(tableRaw);
+  const rawAliasCandidate = selectMatch[5];
   let remainder = (selectMatch[6] || '').trim();
+  const isClauseKeyword =
+    Boolean(rawAliasCandidate) && SQL_CLAUSE_KEYWORDS.has(rawAliasCandidate.toUpperCase());
+  if (isClauseKeyword) {
+    remainder = `${rawAliasCandidate}${remainder ? ' ' + remainder : ''}`;
+  }
+  const alias =
+    rawAliasCandidate && !isClauseKeyword
+      ? camelCase(rawAliasCandidate)
+      : camelCase(tableRaw).slice(0, 1) || 'x';
 
   // Extract optional LIMIT / OFFSET / FETCH FIRST
   let limitN: number | null = topN;
@@ -306,7 +345,7 @@ export function translateSqlToLinq(
     const jTable = jMatch[2].replace(/[\[\]"`]/g, '').split('.').pop()!;
     joins.push({
       kind: jMatch[1].toUpperCase(),
-      dbSet: pluralize(pascalCase(jTable)),
+      dbSet: toDbSetName(jTable),
       alias: jMatch[3] ? camelCase(jMatch[3]) : camelCase(jTable).slice(0, 1) || 'j',
       leftKey: jMatch[4],
       rightKey: jMatch[5],

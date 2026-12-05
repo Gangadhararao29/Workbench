@@ -605,6 +605,18 @@
     </div>
   }
   @case ('feature-generator') {
+    <div class="field">
+      <label>Architecture</label>
+      <mat-select
+        [value]="instance.config['architectureStyle'] ?? 'clean'"
+        (selectionChange)="update('architectureStyle', $event.value)"
+      >
+        <mat-option value="clean">Clean Architecture</mat-option>
+        <mat-option value="vertical-slice">Vertical Slice</mat-option>
+        <mat-option value="n-tier">N-Tier / Layered</mat-option>
+        <mat-option value="minimal-api">Minimal APIs</mat-option>
+      </mat-select>
+    </div>
     <div class="toggle-row">
       <span>Entity</span>
       <mat-slide-toggle
@@ -613,48 +625,90 @@
       />
     </div>
     <div class="toggle-row">
-      <span>DTO</span>
+      <span>DTOs</span>
       <mat-slide-toggle
         [checked]="instance.config['includeDto'] ?? true"
         (change)="update('includeDto', $event.checked)"
       />
     </div>
     <div class="toggle-row">
-      <span>Repository</span>
+      <span>Request / Response</span>
       <mat-slide-toggle
-        [checked]="instance.config['includeRepository'] ?? true"
-        (change)="update('includeRepository', $event.checked)"
+        [checked]="instance.config['includeRequestResponse'] ?? true"
+        (change)="update('includeRequestResponse', $event.checked)"
       />
     </div>
     <div class="toggle-row">
-      <span>Application service</span>
-      <mat-slide-toggle
-        [checked]="instance.config['includeService'] ?? true"
-        (change)="update('includeService', $event.checked)"
-      />
-    </div>
-    <div class="toggle-row">
-      <span>API controller</span>
+      <span>{{ (instance.config['architectureStyle'] ?? 'clean') === 'minimal-api' ? 'Endpoints' : 'Controller' }}</span>
       <mat-slide-toggle
         [checked]="instance.config['includeController'] ?? true"
         (change)="update('includeController', $event.checked)"
       />
     </div>
     <div class="toggle-row">
-      <span>EF Core configuration</span>
+      <span>Service Interface</span>
+      <mat-slide-toggle
+        [checked]="instance.config['includeServiceInterface'] ?? true"
+        (change)="update('includeServiceInterface', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>Service Implementation</span>
+      <mat-slide-toggle
+        [checked]="instance.config['includeService'] ?? true"
+        (change)="update('includeService', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>Repository Interface</span>
+      <mat-slide-toggle
+        [checked]="instance.config['includeRepositoryInterface'] ?? true"
+        (change)="update('includeRepositoryInterface', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>Repository Implementation</span>
+      <mat-slide-toggle
+        [checked]="instance.config['includeRepository'] ?? true"
+        (change)="update('includeRepository', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>FluentValidation</span>
+      <mat-slide-toggle
+        [checked]="instance.config['includeValidator'] ?? true"
+        (change)="update('includeValidator', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>Mapping Profile</span>
+      <mat-slide-toggle
+        [checked]="instance.config['includeMapping'] ?? true"
+        (change)="update('includeMapping', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>EF Configuration</span>
       <mat-slide-toggle
         [checked]="instance.config['includeConfiguration'] ?? true"
         (change)="update('includeConfiguration', $event.checked)"
       />
     </div>
     <div class="toggle-row">
-      <span>Frontend client & types</span>
+      <span>Unit Tests (xUnit)</span>
       <mat-slide-toggle
-        [checked]="instance.config['includeFrontend'] ?? true"
+        [checked]="instance.config['includeTests'] ?? true"
+        (change)="update('includeTests', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>Frontend Client</span>
+      <mat-slide-toggle
+        [checked]="instance.config['includeFrontend'] ?? false"
         (change)="update('includeFrontend', $event.checked)"
       />
     </div>
-    @if (instance.config['includeFrontend'] ?? true) {
+    @if (instance.config['includeFrontend'] ?? false) {
       <div class="field">
         <label>Frontend Framework</label>
         <mat-select
@@ -1119,6 +1173,44 @@
           }
         </div>
       </div>
+    </div>
+  }
+
+  @case ('api-generator') {
+    <div class="toggle-row">
+      <span>Error Handling</span>
+      <mat-slide-toggle
+        [checked]="instance.config['includeErrorHandling'] !== false"
+        (change)="update('includeErrorHandling', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>Cancellation (Abort)</span>
+      <mat-slide-toggle
+        [checked]="instance.config['includeCancellation'] !== false"
+        (change)="update('includeCancellation', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>Auth Bearer Header</span>
+      <mat-slide-toggle
+        [checked]="instance.config['includeAuth'] !== false"
+        (change)="update('includeAuth', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>Pagination &amp; Filters</span>
+      <mat-slide-toggle
+        [checked]="instance.config['includePagination'] !== false"
+        (change)="update('includePagination', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>TSDoc Comments</span>
+      <mat-slide-toggle
+        [checked]="instance.config['includeTsDoc'] !== false"
+        (change)="update('includeTsDoc', $event.checked)"
+      />
     </div>
   }
 

@@ -126,15 +126,10 @@ export class JwtInspector implements OnInit {
     const token = this.inspectInput().trim();
     if (!token) return;
 
-    const parts = token.split('.');
-    if (parts.length !== 3) {
-      this.inspectError.set('Enter a JWT with header, payload, and signature segments (3 parts).');
-      return;
-    }
     try {
       this.inspection.set(inspectJwt(token));
-    } catch {
-      this.inspectError.set('The token contains an invalid header or payload.');
+    } catch (err) {
+      this.inspectError.set((err as Error).message || 'The token contains an invalid header or payload.');
     }
   }
 

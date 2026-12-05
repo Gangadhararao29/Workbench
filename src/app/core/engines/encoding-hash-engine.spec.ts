@@ -44,5 +44,16 @@ describe('encoding-hash-engine', () => {
     const sha256 = await digestBytes('SHA-256', bytes);
     expect(bytesToHex(sha256)).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   });
+
+  it('handles multiline Base64, invalid Base64 errors, extended entities, and safe code points', () => {
+    const encoded = encodeBase64Utf8('Line-wrapped Base64 payload test');
+    const wrapped = `${encoded.slice(0, 8)}\n${encoded.slice(8)}`;
+    expect(decodeBase64Utf8(wrapped)).toBe('Line-wrapped Base64 payload test');
+    expect(() => decodeBase64Utf8('@@@bad@@@')).toThrow('Invalid Base64');
+
+    expect(unescapeHtml('&euro;&deg;&ldquo;hi&rdquo;&mdash;&#99999999;')).toBe(
+      '€°“hi”—&#99999999;',
+    );
+  });
 });
 

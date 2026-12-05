@@ -1,37 +1,23 @@
-# Workbench Performance Baseline & Optimization Plan
+# Workbench Performance & Optimization Summary
 
-## Current Bundle Baseline (`26.12`)
+## Initial vs. Optimized Production Bundle (`26.12`)
 
-Measured from the production build (`npm run build` via `@angular/build:application`) in `dist/Workbench/browser/`:
+Measured from the production build (`npm run build` via `@angular/build:application`) in `dist/Workbench`:
 
-| Asset | Raw Size | Notes |
+| Metric | Initial Baseline | Current Build |
 |---|---|---|
-| `main-*.js` | **7.44 MB** (`7,614.2 KB`) | Eagerly bundles all 29 registered tools and engines |
-| `styles-*.css` | **378.71 KB** | Angular Material + Tailwind CSS |
-| Lazy/worker chunks | 96 additional JS files | Monaco language workers, Tree-sitter WASM, and split chunks |
+| `main-*.js` (raw / transfer) | `7.44 MB` (`7,614.2 KB`) | **883.11 kB** (`185.39 kB` transfer) |
+| Total initial bundle | — | **1.53 MB** (`363.29 kB` transfer) |
+| Initial JS target (`< 1.0 MB`) | Not met | **Met** (`883.11 kB < 1.0 MB`) |
+| Tool component loading | Eager static imports | **On-demand** via `loadComponent` |
 
 ---
 
-## Primary Bundle Drivers
+## Implemented Optimizations
 
-`src/app/core/tool/tool-registry.ts` currently imports all 29 tool components statically, pulling heavy parser and editor packages into `main-*.js` on initial load:
-
-1. **Monaco Editor (`monaco-editor`)** — Editor core, syntax highlighters, and worker wiring.
-2. **Tree-sitter WASM (`web-tree-sitter`, `tree-sitter-c-sharp`)** — C# AST parsing.
-3. **TypeScript AST (`ts-morph`)** — C# to TypeScript / model generation.
-4. **OpenAPI Parsers (`@apidevtools/swagger-parser`, `openapi3-ts`, `js-yaml`)** — Schema parsing and dereferencing.
-5. **Formatters & Diffing (`prettier`, `sql-formatter`, `jsondiffpatch`, `quicktype-core`)** — Multi-language formatting and code generation.
-6. **JWT / Crypto (`jose`, `jwt-decode`)** — Token decoding and verification.
-
----
-
-## Optimization Targets & Strategy
-
-| Metric | Current Baseline | Target |
-|---|---|---|
-| Initial JS (`main-*.js`) | 7.44 MB | **< 1.0 MB** |
-| Tool component loading | Eager (static imports) | **On-demand** when opening `/tools/:toolType` |
-
-1. **Lazy Tool Registration:** Replace eager `component: Type<any>` references in `ToolDefinition` with dynamic `loadComponent: () => import(...)` loaders resolved by `ToolPage`.
-2. **Dynamic Engine Imports:** Load heavy packages (`prettier`, `ts-morph`, `@apidevtools/swagger-parser`, `quicktype-core`) inside async engine methods via dynamic `import()` instead of top-level imports.
-3. **Deferred Editor & WASM Boot:** Keep Monaco workers and Tree-sitter WASM initialization deferred until a tool needing them mounts.
+1. **Lazy Tool Registration (`src/app/core/tool/tool-registry.ts`):** All tool components load via `loadComponent: () => import(...)` when opening `/tools/:toolType`.
+2. **Active-Instance Mounting (`src/app/shell/tool-page/`):** `ToolPage` mounts only `selectedInstance()` (keyed by `inst.id`), preventing hidden inactive tabs from keeping Monaco editors, ResizeObservers, and reactive effects mounted simultaneously.
+3. **Monaco Model & Timer Disposal (`src/app/shared/code-editor/`, `src/app/shared/diff-editor/`):** `CodeEditor` and `DiffEditor` dispose `ITextModel` instances, subscriptions, observers, and layout timers on destroy.
+4. **On-Demand Heavy Libraries (`typescript-formatter.ts`, `quicktype-helper.ts`, `feedback.service.ts`):** `prettier/standalone` (+ TypeScript/estree plugins), `quicktype-core`, and Firebase (`firebase/app`, `firebase/firestore`) load via dynamic `import()` only when invoked.
+5. **Removed Unused Heavy Packages:** Removed unused `@apidevtools/swagger-parser`, `jose`, and `ts-morph` dependencies from `package.json`; OpenAPI parsing and cycle-safe `$ref` resolution use `js-yaml` and the in-repo engine in `openapi-engine.ts`.
+6. **Responsive Worker Execution:** Web Workers offload large JSON formatting (`json-engine.ts`) and isolated script execution (`script-engine.ts`), while `OpenApiInspector` uses bounded search + 40-item pagination and `ToolState.connect` replaces expensive `ngDoCheck` cloning.

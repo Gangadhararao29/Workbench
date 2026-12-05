@@ -15,7 +15,7 @@ import {
   ParsedCurlRequest,
   TechnologyId,
   TechnologyOption,
-  convertCurl,
+  convertParsedCurl,
   formatCurlCommand,
   parseCurlCommand
 } from '../../../core/engines/curl-engine';
@@ -117,7 +117,7 @@ export class CurlConverter implements OnInit {
       const parsed = parseCurlCommand(source);
       this.parsedRequest.set(parsed);
       this.errorMessage.set('');
-      const generated = convertCurl(source, this.selectedTech(), this.selectedType());
+      const generated = convertParsedCurl(parsed, this.selectedTech(), this.selectedType());
       this.result.set(generated);
     } catch (err: any) {
       this.errorMessage.set(err.message || 'Invalid cURL syntax. Check flags and quotation marks.');

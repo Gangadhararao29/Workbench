@@ -92,13 +92,18 @@ interface HashRow {
     .hash-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 8px; background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant); }
     .seg-group { display: inline-flex; border: 1px solid var(--mat-sys-outline-variant); border-radius: 6px; overflow: hidden; }
     .seg-btn { border: none; background: transparent; color: var(--mat-sys-on-surface-variant); padding: 5px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .seg-btn:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
     .seg-btn.active { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
     .hash-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; cursor: pointer; }
-    .file-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); font-size: 0.8rem; cursor: pointer; }
+    .file-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); font-size: 0.8rem; cursor: pointer; transition: border-color 0.2s, color 0.2s, box-shadow 0.2s; }
+    .file-btn:hover { border-color: var(--mat-sys-primary); color: var(--mat-sys-primary); }
+    .file-btn:focus-within { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
     .file-btn mat-icon { font-size: 16px; width: 16px; height: 16px; }
     .hash-inputs { display: flex; flex-direction: column; gap: 8px; }
-    .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); }
-    .hash-textarea, .hash-input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font-family: 'Roboto Mono', monospace; font-size: 0.84rem; }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); min-width: 0; }
+    .hash-textarea, .hash-input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font-family: 'Roboto Mono', monospace; font-size: 0.84rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+    .hash-textarea:focus, .hash-input:focus { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
+    @media (forced-colors: active) { .hash-textarea:focus-visible, .hash-input:focus-visible, .file-btn:focus-within { outline: 2px solid Highlight; } }
     .hash-results { display: flex; flex-direction: column; gap: 8px; }
     .hash-row { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 8px; background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant); }
     .hash-meta { display: flex; flex-direction: column; gap: 2px; font-size: 0.82rem; }

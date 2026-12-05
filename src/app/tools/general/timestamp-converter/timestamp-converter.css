@@ -153,19 +153,32 @@
    ========================================================================== */
 .timestamp-nav-bar {
   display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  flex-shrink: 0;
   gap: 6px;
   border-bottom: 1px solid var(--mat-sys-outline-variant);
   padding-bottom: 4px;
   overflow-x: auto;
+  overflow-y: hidden;
+  position: relative;
+  z-index: 1;
+  scrollbar-width: thin;
 }
 
 .nav-tab-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   background: transparent;
   border: none;
   padding: 8px 16px;
+  min-height: 36px;
+  flex: 1 0 auto;
+  white-space: nowrap;
   border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
@@ -203,6 +216,8 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  width: 100%;
+  min-width: 0;
 }
 
 /* ==========================================================================
@@ -911,7 +926,25 @@
   gap: 16px;
 }
 
+@media (max-width: 900px) {
+  .timestamp-nav-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-x: hidden;
+  }
+
+  .nav-tab-btn {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 8px;
+  }
+}
+
 @media (max-width: 600px) {
+  .timestamp-nav-bar {
+    grid-template-columns: 1fr;
+  }
+
   .diff-inputs-grid {
     grid-template-columns: 1fr;
   }

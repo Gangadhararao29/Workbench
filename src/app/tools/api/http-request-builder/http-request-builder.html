@@ -219,13 +219,20 @@
       <textarea
         class="curl-textarea"
         [(ngModel)]="curlImportInput"
+        (ngModelChange)="curlImportError.set('')"
         placeholder="curl -X POST 'https://api.example.com/items' -H 'Authorization: Bearer xyz' -d '{ &quot;name&quot;: &quot;item&quot; }'"
         rows="3"
       >
       </textarea>
+      @if (curlImportError()) {
+        <div class="curl-error-msg" role="alert">
+          <mat-icon>error_outline</mat-icon>
+          <span>{{ curlImportError() }}</span>
+        </div>
+      }
       <div class="panel-actions">
         <button matButton="filled" [disabled]="!curlImportInput.trim()" (click)="importCurl()">
-          Parse & Load Request
+          Parse &amp; Load Request
         </button>
       </div>
     </div>
@@ -296,15 +303,40 @@
       />
     </div>
 
-    <button
-      matButton="filled"
-      class="send-btn"
-      [disabled]="loading() || !url.trim()"
-      (click)="send()"
-    >
-      <mat-icon [class.spin-icon]="loading()">{{ loading() ? 'sync' : 'send' }}</mat-icon>
-      <span>{{ loading() ? 'Sending...' : 'Send' }}</span>
-    </button>
+    <div class="timeout-select-wrapper">
+      <select
+        [(ngModel)]="timeoutMs"
+        class="timeout-select"
+        [disabled]="loading()"
+        aria-label="Request timeout"
+      >
+        @for (opt of timeoutOptions; track opt.value) {
+          <option [ngValue]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+
+    @if (loading()) {
+      <button
+        type="button"
+        matButton="outlined"
+        class="cancel-btn"
+        (click)="cancelRequest()"
+      >
+        <mat-icon>stop</mat-icon>
+        <span>Cancel</span>
+      </button>
+    } @else {
+      <button
+        matButton="filled"
+        class="send-btn"
+        [disabled]="!url.trim()"
+        (click)="send()"
+      >
+        <mat-icon>send</mat-icon>
+        <span>Send</span>
+      </button>
+    }
   </div>
 
   @if (url.includes('{{')) {
@@ -626,6 +658,9 @@
                     <input type="radio" [(ngModel)]="bodyType" value="json" /> JSON
                   </label>
                   <label class="body-type-option">
+                    <input type="radio" [(ngModel)]="bodyType" value="form" /> Form Data
+                  </label>
+                  <label class="body-type-option">
                     <input type="radio" [(ngModel)]="bodyType" value="text" /> Plain Text
                   </label>
                   <label class="body-type-option">
@@ -634,6 +669,15 @@
                 </div>
 
                 <div class="body-actions">
+                  @if (bodyType === 'form') {
+                    <select [(ngModel)]="formEncodeMode" class="form-mode-select" aria-label="Form encoding">
+                      <option value="urlencoded">x-www-form-urlencoded</option>
+                      <option value="multipart">multipart/form-data</option>
+                    </select>
+                    <button type="button" class="btn-sm" (click)="addFormField()">
+                      <mat-icon>add</mat-icon> Add Field
+                    </button>
+                  }
                   @if (bodyType === 'json') {
                     <button
                       type="button"
@@ -655,19 +699,63 @@
                 </div>
               </div>
 
-              <div class="body-editor-wrapper">
-                <app-code-editor
-                  class="request-body-editor"
-                  [value]="bodyContent"
-                  [language]="
-                    bodyType === 'json' ? 'json' : bodyType === 'xml' ? 'xml' : 'plaintext'
-                  "
-                  wordWrap="on"
-                  ariaLabel="Request Body"
-                  (valueChange)="bodyContent = $event"
-                >
-                </app-code-editor>
-              </div>
+              @if (bodyType === 'form') {
+                <div class="kv-table">
+                  <div class="kv-table-header">
+                    <span class="col-check"></span>
+                    <span class="col-key">Field Name</span>
+                    <span class="col-val">Value</span>
+                    <span class="col-act"></span>
+                  </div>
+                  @for (field of formFields; track $index; let i = $index) {
+                    <div class="kv-row">
+                      <div class="col-check">
+                        <input type="checkbox" [(ngModel)]="field.enabled" />
+                      </div>
+                      <div class="col-key">
+                        <input
+                          type="text"
+                          [(ngModel)]="field.key"
+                          placeholder="Key"
+                          class="table-input"
+                        />
+                      </div>
+                      <div class="col-val">
+                        <input
+                          type="text"
+                          [(ngModel)]="field.value"
+                          placeholder="Value"
+                          class="table-input"
+                        />
+                      </div>
+                      <div class="col-act">
+                        <button
+                          type="button"
+                          class="icon-btn-del"
+                          (click)="removeFormField(i)"
+                          matTooltip="Remove field"
+                        >
+                          <mat-icon>delete_outline</mat-icon>
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="body-editor-wrapper">
+                  <app-code-editor
+                    class="request-body-editor"
+                    [value]="bodyContent"
+                    [language]="
+                      bodyType === 'json' ? 'json' : bodyType === 'xml' ? 'xml' : 'plaintext'
+                    "
+                    wordWrap="on"
+                    ariaLabel="Request Body"
+                    (valueChange)="bodyContent = $event"
+                  >
+                  </app-code-editor>
+                </div>
+              }
             </div>
           }
         </div>
@@ -764,12 +852,34 @@
           <!-- Response Content -->
           <div class="response-content">
             @if (errorMessage()) {
-              <div class="error-banner">
+              <div class="error-banner" role="alert">
                 <mat-icon class="error-icon">warning</mat-icon>
                 <div class="error-text">
-                  <strong>Request Encountered an Issue</strong>
+                  <strong>
+                    {{
+                      errorKind() === 'timeout'
+                        ? 'Request Timed Out'
+                        : errorKind() === 'cancelled'
+                          ? 'Request Cancelled'
+                          : errorKind() === 'invalid-url'
+                            ? 'Invalid URL'
+                            : 'Request Blocked or Failed'
+                    }}
+                  </strong>
                   <p>{{ errorMessage() }}</p>
+                  @if (errorKind() === 'cors' || errorKind() === 'network') {
+                    <button type="button" class="btn-action error-curl-btn" (click)="copyAsCurl()">
+                      <mat-icon>{{ copiedCurl() ? 'check' : 'terminal' }}</mat-icon>
+                      <span>{{ copiedCurl() ? 'Copied cURL!' : 'Copy cURL to run in terminal' }}</span>
+                    </button>
+                  }
                 </div>
+              </div>
+            }
+
+            @if (responseTruncated()) {
+              <div class="cors-note">
+                Preview truncated for performance. Use <strong>Copy</strong> or <strong>Download</strong> for the full payload.
               </div>
             }
 
@@ -786,6 +896,9 @@
             }
 
             @if (activeResponseTab === 'headers') {
+              <div class="cors-note">
+                Note: For cross-origin responses, browsers only expose CORS-safelisted headers unless the server sends <code>Access-Control-Expose-Headers</code>.
+              </div>
               <div class="res-headers-table">
                 <div class="res-headers-header">
                   <span class="col-header-key">Header Key</span>

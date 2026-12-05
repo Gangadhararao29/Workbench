@@ -53,13 +53,32 @@
 
     @if (inspection(); as token) {
     <div class="status-row">
-      <div class="status-badge" [class.status-expired]="token.status === 'Expired'"
-        [class.status-valid]="token.status === 'Not expired'">
-        <mat-icon>{{ token.status === 'Expired' ? 'timer_off' : 'check_circle' }}</mat-icon>
+      <div class="status-badge" [class.status-expired]="token.expired || token.notYetValid"
+        [class.status-valid]="!token.expired && !token.notYetValid && token.status === 'Not expired'">
+        <mat-icon>{{ token.expired || token.notYetValid ? 'timer_off' : 'check_circle' }}</mat-icon>
         <strong>{{ token.status }}</strong>
       </div>
-      <span class="expiry-text">Expires: {{ token.expiry }}</span>
+      <span class="expiry-text">Alg: <strong>{{ token.algorithm }}</strong></span>
+      <span class="expiry-text">
+        Expires: {{ token.expiry }}
+        @if (token.relativeExpiry) {
+        <span>({{ token.relativeExpiry }})</span>
+        }
+      </span>
+      @if (token.issuedAt !== 'Not provided') {
+      <span class="expiry-text">Issued: {{ token.issuedAt }}</span>
+      }
+      @if (token.notBefore !== 'Not provided') {
+      <span class="expiry-text">Not Before: {{ token.notBefore }}</span>
+      }
     </div>
+
+    @if (token.warnings.length > 0) {
+    <div class="error-banner" role="alert">
+      <mat-icon>warning</mat-icon>
+      <span>{{ token.warnings.join(' ') }}</span>
+    </div>
+    }
 
     <div class="jwt-grid">
       <div class="field">
@@ -98,6 +117,8 @@
         <label>Algorithm</label>
         <select [ngModel]="buildAlgorithm()" (ngModelChange)="buildAlgorithm.set($event)" class="select-input">
           <option value="HS256">HS256 (HMAC with SHA-256)</option>
+          <option value="HS384">HS384 (HMAC with SHA-384)</option>
+          <option value="HS512">HS512 (HMAC with SHA-512)</option>
         </select>
       </div>
 
@@ -174,7 +195,7 @@
     </div>
 
     <div class="field">
-      <label>Secret Key (HMAC SHA-256)</label>
+      <label>Secret Key (HMAC HS256 / HS384 / HS512)</label>
       <input type="text" [ngModel]="verifySecretInput()" (ngModelChange)="verifySecretInput.set($event)"
         class="text-input" placeholder="Enter the secret key used to sign this token..." />
     </div>

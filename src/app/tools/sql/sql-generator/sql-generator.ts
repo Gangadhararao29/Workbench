@@ -1,4 +1,4 @@
-import { Component, Injector, Input, OnInit, signal, computed } from '@angular/core';
+import { Component, Injector, Input, OnDestroy, OnInit, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -44,7 +44,7 @@ export type OutputFormat = 'formatted' | 'compact' | 'minified';
   templateUrl: './sql-generator.html',
   styleUrls: ['./sql-generator.css'],
 })
-export class SqlGenerator implements OnInit {
+export class SqlGenerator implements OnInit, OnDestroy {
   @Input({ required: true }) instanceId!: string;
   private toolState: ToolState | null = null;
 
@@ -109,6 +109,13 @@ export class SqlGenerator implements OnInit {
       } else if (this.ddlInput().trim()) {
         this.parseDdl();
       }
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this._parseTimer) {
+      clearTimeout(this._parseTimer);
+      this._parseTimer = null;
     }
   }
 
@@ -450,7 +457,7 @@ export class SqlGenerator implements OnInit {
       lowerType === 'smallint' ||
       lowerType === 'tinyint'
     ) {
-      return isNaN(Number(trimmed)) ? '0' : trimmed;
+      return /^-?\d+$/.test(trimmed) ? trimmed : '0';
     }
     if (
       lowerType.includes('decimal') ||
@@ -458,7 +465,7 @@ export class SqlGenerator implements OnInit {
       lowerType.includes('float') ||
       lowerType.includes('money')
     ) {
-      return isNaN(Number(trimmed)) ? '0.00' : trimmed;
+      return /^-?\d+(\.\d+)?$/.test(trimmed) ? trimmed : '0.00';
     }
     if (lowerType === 'bit' || lowerType === 'bool' || lowerType === 'boolean') {
       if (trimmed.toLowerCase() === 'true' || trimmed === '1')
@@ -480,15 +487,23 @@ export class SqlGenerator implements OnInit {
    * - SSMS paste mode → the real literal value from the pasted grid row
    * Falls back to `@ColumnName` if SSMS mode is active but no rows were parsed yet.
    */
-  private valueExpr(c: SqlColumn): string {
+  private valueExpr(c: SqlColumn, paramIndex?: number): string {
     if (this.activeInputTab() === 'ssms' && this.parsedSsmsData().rows.length > 0) {
       return this.formatSqlLiteral(c.sampleValue, c.type);
     }
     if (this.dialect() === 'postgres') {
-      const index = this.columns().findIndex((column) => column.name === c.name);
-      return `$${Math.max(index + 1, 1)}`;
+      const idx = paramIndex ?? Math.max(this.columns().findIndex((column) => column.name === c.name) + 1, 1);
+      return `$${idx}`;
     }
     return this.dialect() === 'mysql' || this.dialect() === 'sqlite' ? '?' : `@${c.name}`;
+  }
+
+  private createParamCounter(): (c: SqlColumn) => string {
+    let seq = 0;
+    return (c: SqlColumn) => {
+      seq++;
+      return this.valueExpr(c, seq);
+    };
   }
 
   private variableDeclarations(cols: SqlColumn[]): string {
@@ -684,12 +699,13 @@ export class SqlGenerator implements OnInit {
         ? selCols.map((c) => `    ${this.formatIdentifier(c.name)}`).join(',\n')
         : '    *';
 
+    const nextExpr = this.createParamCounter();
     let whereClause = '';
     if (whereCols.length > 0) {
       whereClause =
         '\nWHERE ' +
         whereCols
-          .map((c) => `${this.formatIdentifier(c.name)} = ${this.valueExpr(c)}`)
+          .map((c) => `${this.formatIdentifier(c.name)} = ${nextExpr(c)}`)
           .join('\n  AND ');
     }
 
@@ -732,10 +748,12 @@ export class SqlGenerator implements OnInit {
     }
 
     const varDecls = this.variableDeclarations([...insCols, ...whereCols]);
+    const nextExpr = this.createParamCounter();
+    const exprs = insCols.map((c) => nextExpr(c));
     const colNames = insCols.map((c) => `    ${this.formatIdentifier(c.name)}`).join(',\n');
-    const colValues = insCols.map((c) => `    ${this.valueExpr(c)}`).join(',\n');
+    const colValues = exprs.map((e) => `    ${e}`).join(',\n');
     const columnNames = insCols.map((c) => this.formatIdentifier(c.name)).join(', ');
-    const values = insCols.map((c) => this.valueExpr(c)).join(', ');
+    const values = exprs.join(', ');
     let body = `INSERT INTO ${table} (\n${colNames}\n)\nVALUES (\n${colValues}\n);`;
 
     if (guard === 'if_not_exists') {
@@ -777,15 +795,16 @@ export class SqlGenerator implements OnInit {
     }
 
     const varDecls = this.variableDeclarations([...updCols, ...whereCols]);
+    const nextExpr = this.createParamCounter();
 
     const setClauses = updCols
-      .map((c) => `    ${this.formatIdentifier(c.name)} = ${this.valueExpr(c)}`)
+      .map((c) => `    ${this.formatIdentifier(c.name)} = ${nextExpr(c)}`)
       .join(',\n');
     const whereClause =
       whereCols.length > 0
         ? '\nWHERE ' +
           whereCols
-            .map((c) => `${this.formatIdentifier(c.name)} = ${this.valueExpr(c)}`)
+            .map((c) => `${this.formatIdentifier(c.name)} = ${nextExpr(c)}`)
             .join('\n  AND ')
         : '\n-- WARNING: NO WHERE CLAUSE SPECIFIED';
 
@@ -813,12 +832,13 @@ export class SqlGenerator implements OnInit {
       return `-- BLOCKED: Select at least one WHERE key before generating a DELETE.`;
     }
     const varDecls = this.variableDeclarations(whereCols);
+    const nextExpr = this.createParamCounter();
 
     const whereClause =
       whereCols.length > 0
         ? '\nWHERE ' +
           whereCols
-            .map((c) => `${this.formatIdentifier(c.name)} = ${this.valueExpr(c)}`)
+            .map((c) => `${this.formatIdentifier(c.name)} = ${nextExpr(c)}`)
             .join('\n  AND ')
         : '\n-- WARNING: NO WHERE CLAUSE SPECIFIED';
 
@@ -848,11 +868,13 @@ export class SqlGenerator implements OnInit {
 
     if (this.dialect() !== 'tsql') {
       const keyCols = whereCols.length > 0 ? whereCols : [cols[0]];
+      const upsertInsCols = Array.from(new Map([...keyCols, ...insCols].map((c) => [c.name, c])).values());
+      const nextExpr = this.createParamCounter();
       if (this.dialect() === 'mysql') {
         const assignments = updCols.map((col) =>
           `${this.formatIdentifier(col.name)} = VALUES(${this.formatIdentifier(col.name)})`,
         );
-        return `INSERT INTO ${table} (${insCols.map((col) => this.formatIdentifier(col.name)).join(', ')}) VALUES (${insCols.map((col) => this.valueExpr(col)).join(', ')})${assignments.length ? ` ON DUPLICATE KEY UPDATE ${assignments.join(', ')}` : ''};`;
+        return `INSERT INTO ${table} (${upsertInsCols.map((col) => this.formatIdentifier(col.name)).join(', ')}) VALUES (${upsertInsCols.map((col) => nextExpr(col)).join(', ')})${assignments.length ? ` ON DUPLICATE KEY UPDATE ${assignments.join(', ')}` : ''};`;
       }
       const conflictCols = keyCols.map((col) => this.formatIdentifier(col.name)).join(', ');
       const assignments = updCols.map((col) =>
@@ -861,7 +883,7 @@ export class SqlGenerator implements OnInit {
       const conflictAction = assignments.length
         ? `DO UPDATE SET ${assignments.join(', ')}`
         : 'DO NOTHING';
-      return `INSERT INTO ${table} (${insCols.map((col) => this.formatIdentifier(col.name)).join(', ')}) VALUES (${insCols.map((col) => this.valueExpr(col)).join(', ')}) ON CONFLICT (${conflictCols}) ${conflictAction};`;
+      return `INSERT INTO ${table} (${upsertInsCols.map((col) => this.formatIdentifier(col.name)).join(', ')}) VALUES (${upsertInsCols.map((col) => nextExpr(col)).join(', ')}) ON CONFLICT (${conflictCols}) ${conflictAction};`;
     }
 
     if (guard === 'merge') {
@@ -997,7 +1019,10 @@ export class SqlGenerator implements OnInit {
             return `${this.formatIdentifier(h.colDef.name)} = ${val}`;
           })
           .join(', ');
-        return `UPDATE ${table} SET ${setParts} WHERE ${this.formatIdentifier(keyHeader.colDef.name)} = ${keyVal};`;
+        const whereExpr = keyVal === 'NULL'
+          ? `${this.formatIdentifier(keyHeader.colDef.name)} IS NULL`
+          : `${this.formatIdentifier(keyHeader.colDef.name)} = ${keyVal}`;
+        return `UPDATE ${table} SET ${setParts} WHERE ${whereExpr};`;
       });
 
       batchUpdate =

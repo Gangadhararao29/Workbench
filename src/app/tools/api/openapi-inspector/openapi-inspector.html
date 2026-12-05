@@ -124,21 +124,36 @@
         </div>
       </div>
 
-      <div class="nav-tabs">
-        <button type="button" class="tab-btn" [class.active]="activeTab() === 'endpoints'"
-          (click)="activeTab.set('endpoints')">
+      <div class="nav-tabs" role="tablist" aria-label="OpenAPI sections">
+        <button type="button" class="tab-btn" role="tab" [attr.aria-selected]="activeTab() === 'endpoints'"
+          [class.active]="activeTab() === 'endpoints'" (click)="activeTab.set('endpoints')">
           <mat-icon>api</mat-icon> Endpoints ({{ filteredEndpoints().length }})
         </button>
-        <button type="button" class="tab-btn" [class.active]="activeTab() === 'schemas'"
-          (click)="activeTab.set('schemas')">
+        <button type="button" class="tab-btn" role="tab" [attr.aria-selected]="activeTab() === 'schemas'"
+          [class.active]="activeTab() === 'schemas'" (click)="activeTab.set('schemas')">
           <mat-icon>schema</mat-icon> Schemas ({{ inspection()!.schemas.length }})
         </button>
-        <button type="button" class="tab-btn" [class.active]="activeTab() === 'overview'"
-          (click)="activeTab.set('overview')">
+        <button type="button" class="tab-btn" role="tab" [attr.aria-selected]="activeTab() === 'overview'"
+          [class.active]="activeTab() === 'overview'" (click)="activeTab.set('overview')">
           <mat-icon>info</mat-icon> API Details
+        </button>
+        <button type="button" class="tab-btn" role="tab" [attr.aria-selected]="activeTab() === 'diff'"
+          [class.active]="activeTab() === 'diff'" (click)="activeTab.set('diff')">
+          <mat-icon>compare_arrows</mat-icon> Compare / Diff
         </button>
       </div>
     </div>
+
+    @if (inspection()!.warnings.length > 0) {
+    <div class="warnings-banner" role="status">
+      <mat-icon>warning_amber</mat-icon>
+      <div class="warnings-list">
+        @for (w of inspection()!.warnings; track w) {
+        <div>{{ w }}</div>
+        }
+      </div>
+    </div>
+    }
   </div>
 
   <!-- MAIN TAB 1: Endpoints View with Grouping, Search, Filters & cURL generation -->
@@ -495,13 +510,31 @@
   <!-- MAIN TAB 2: Schemas Explorer -->
   @if (activeTab() === 'schemas') {
   <div class="schemas-explorer">
+    @if (inspection()!.schemas.length > 0) {
+    <div class="explorer-toolbar">
+      <div class="search-box">
+        <mat-icon class="search-icon">search</mat-icon>
+        <input type="text" class="search-input" placeholder="Filter schemas by name, description, or property..."
+          [ngModel]="schemaSearchQuery()" (ngModelChange)="schemaSearchQuery.set($event)" />
+        @if (schemaSearchQuery()) {
+        <button type="button" class="clear-search-btn" (click)="schemaSearchQuery.set('')" aria-label="Clear schema filter">
+          <mat-icon>close</mat-icon>
+        </button>
+        }
+      </div>
+    </div>
+    }
+
     <div class="schemas-grid">
-      @for (schema of inspection()!.schemas; track schema.name) {
+      @for (schema of visibleSchemas(); track schema.name) {
       <div class="schema-card">
         <div class="schema-header">
           <div class="schema-title-area">
             <h3 class="schema-name">{{ schema.name }}</h3>
             <span class="type-badge">{{ schema.type }}</span>
+            @if (schema.hasCircularRef) {
+            <span class="circular-badge" title="Contains self/mutual $ref cycle">Circular $ref</span>
+            }
           </div>
           <button type="button" class="btn-copy-code" [class.copied]="isCopied('schema-' + schema.name)"
             (click)="copySchemaJson(schema, $event)">
@@ -525,7 +558,7 @@
                 <th>Type</th>
                 <th>Required</th>
                 <th>Description</th>
-                <th>Example</th>
+                <th>Example / Constraints</th>
               </tr>
             </thead>
             <tbody>
@@ -533,11 +566,17 @@
               <tr>
                 <td>
                   <code>{{ prop.name }}</code>
+                  @if (prop.circularRef) {
+                  <span class="circular-badge">cycle</span>
+                  }
                 </td>
                 <td>
                   <span class="type-badge">{{ prop.type }}</span>
                   @if (prop.format) {
                   <span class="format-badge">{{ prop.format }}</span>
+                  }
+                  @if (prop.nullable) {
+                  <span class="optional-badge">nullable</span>
                   }
                 </td>
                 <td>
@@ -549,7 +588,9 @@
                 </td>
                 <td>{{ prop.description || '—' }}</td>
                 <td>
-                  @if (prop.example !== undefined) {
+                  @if (prop.enum?.length) {
+                  <code class="enum-preview">enum: {{ prop.enum!.join(', ') }}</code>
+                  } @else if (prop.example !== undefined) {
                   <code>{{ prop.example }}</code>
                   } @else {
                   <span class="muted-text">—</span>
@@ -570,14 +611,21 @@
       } @empty {
       <div class="empty-state-card">
         <mat-icon class="empty-icon">data_object</mat-icon>
-        <h3>No component schemas found</h3>
+        <h3>No matching component schemas found</h3>
         <p>
-          This OpenAPI specification does not define component schemas under
-          <code>components.schemas</code>.
+          Try adjusting your filter or verify schemas under <code>components.schemas</code>.
         </p>
       </div>
       }
     </div>
+
+    @if (filteredSchemas().length > visibleSchemas().length) {
+    <div class="show-more-bar">
+      <button type="button" matButton="outlined" (click)="showMoreSchemas()">
+        Show More Schemas ({{ visibleSchemas().length }} / {{ filteredSchemas().length }})
+      </button>
+    </div>
+    }
   </div>
   }
 
@@ -598,6 +646,29 @@
       </div>
     </div>
 
+    @if (inspection()!.securitySchemes.length > 0) {
+    <div class="overview-card">
+      <h3 class="overview-heading"><mat-icon>security</mat-icon> Security Schemes</h3>
+      <div class="servers-list">
+        @for (sec of inspection()!.securitySchemes; track sec.name) {
+        <div class="server-item">
+          <span class="sec-badge">{{ sec.name }}</span>
+          <span class="type-badge">{{ sec.type }}</span>
+          @if (sec.scheme) {
+          <span class="format-badge">{{ sec.scheme }}</span>
+          }
+          @if (sec.in) {
+          <span class="optional-badge">in: {{ sec.in }}</span>
+          }
+          @if (sec.description) {
+          <span class="server-note">{{ sec.description }}</span>
+          }
+        </div>
+        }
+      </div>
+    </div>
+    }
+
     @if (inspection()!.tags.length > 0) {
     <div class="overview-card">
       <h3 class="overview-heading"><mat-icon>label</mat-icon> Defined Tags</h3>
@@ -609,6 +680,100 @@
         </div>
         }
       </div>
+    </div>
+    }
+  </div>
+  }
+
+  <!-- MAIN TAB 4: Integrated OpenAPI Diff -->
+  @if (activeTab() === 'diff') {
+  <div class="openapi-diff-panel">
+    <div class="spec-editor-card">
+      <div class="spec-header">
+        <div class="spec-title-group">
+          <h3 class="section-title">Compare With Another Specification</h3>
+          <button type="button" class="btn-preset" (click)="loadSampleCompare()">
+            <mat-icon class="preset-icon">auto_awesome</mat-icon>
+            <span>Load Sample v2 Spec</span>
+          </button>
+        </div>
+        <div class="spec-actions">
+          <button type="button" class="btn-action" (click)="toggleDiffDirection()">
+            <mat-icon>swap_horiz</mat-icon>
+            <span>{{ diffDirection() === 'current-as-base' ? 'Current → Comparison' : 'Comparison → Current' }}</span>
+          </button>
+          @if (diffAnalysis().result) {
+          <button type="button" class="btn-action" [class.copied]="isCopied('diff-summary')" (click)="copyDiffSummary()">
+            <mat-icon>{{ isCopied('diff-summary') ? 'check' : 'content_copy' }}</mat-icon>
+            <span>{{ isCopied('diff-summary') ? 'Copied!' : 'Copy Diff Report' }}</span>
+          </button>
+          }
+        </div>
+      </div>
+
+      <div class="editor-wrapper">
+        <app-code-editor
+          [value]="compareSpec()"
+          language="yaml"
+          ariaLabel="Comparison OpenAPI specification"
+          (valueChange)="compareSpec.set($event)"
+        />
+      </div>
+    </div>
+
+    @if (!compareSpec().trim()) {
+    <div class="empty-state-card">
+      <mat-icon class="empty-icon">compare_arrows</mat-icon>
+      <h3>Paste a JSON or YAML OpenAPI spec above to compare</h3>
+      <p>Detects breaking and non-breaking endpoint, parameter, nested schema, enum, format, array, and security changes.</p>
+    </div>
+    } @else if (diffAnalysis().error) {
+    <div class="error-banner" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ diffAnalysis().error }}</span>
+    </div>
+    } @else if (diffAnalysis().result; as diffRes) {
+    <div class="diff-summary-bar">
+      <div class="stats-pills">
+        <span class="diff-pill diff-pill-breaking">{{ diffRes.breakingCount }} Breaking</span>
+        <span class="diff-pill diff-pill-nonbreaking">{{ diffRes.nonBreakingCount }} Non-breaking</span>
+        @if (diffRes.infoCount > 0) {
+        <span class="diff-pill diff-pill-info">{{ diffRes.infoCount }} Info</span>
+        }
+      </div>
+      <div class="method-filters">
+        <button type="button" class="filter-pill" [class.active]="diffFilter() === 'all'" (click)="diffFilter.set('all')">All</button>
+        <button type="button" class="filter-pill pill-delete" [class.active]="diffFilter() === 'breaking'" (click)="diffFilter.set('breaking')">Breaking</button>
+        <button type="button" class="filter-pill pill-post" [class.active]="diffFilter() === 'non-breaking'" (click)="diffFilter.set('non-breaking')">Non-breaking</button>
+        <button type="button" class="filter-pill" [class.active]="diffFilter() === 'info'" (click)="diffFilter.set('info')">Info</button>
+      </div>
+    </div>
+
+    <div class="diff-cards-list">
+      @for (ch of filteredDiffChanges(); track ch.id) {
+      <div class="diff-change-card" [class.is-breaking]="ch.impact === 'breaking'">
+        <div class="diff-change-head">
+          <span class="diff-pill" [class]="'diff-pill-' + (ch.impact === 'non-breaking' ? 'nonbreaking' : ch.impact)">{{ ch.impact }}</span>
+          <span class="type-badge">{{ ch.category }}</span>
+          <span class="optional-badge">{{ ch.kind }}</span>
+          <strong class="diff-change-target">{{ ch.target }}</strong>
+        </div>
+        <div class="diff-change-summary">{{ ch.summary }}</div>
+        @if (ch.details.length > 0) {
+        <ul class="diff-change-details">
+          @for (d of ch.details; track d) {
+          <li>{{ d }}</li>
+          }
+        </ul>
+        }
+      </div>
+      } @empty {
+      <div class="empty-state-card">
+        <mat-icon class="empty-icon">check_circle_outline</mat-icon>
+        <h3>No differences detected</h3>
+        <p>Both OpenAPI specifications match under the active filter.</p>
+      </div>
+      }
     </div>
     }
   </div>

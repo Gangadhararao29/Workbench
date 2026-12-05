@@ -49,4 +49,52 @@ describe('UnifiedDiff', () => {
     expect(component.sqlSourceDdl()).toBe(origTarget);
     expect(component.sqlTargetDdl()).toBe(origSource);
   });
+
+  it('renders Code A, Code B, and diff comparison section in code mode', () => {
+    component.setMode('code');
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const labels = Array.from(host.querySelectorAll('.pane-label')).map((el) =>
+      el.textContent?.trim(),
+    );
+    expect(labels).toEqual(['Code A (Original)', 'Code B (Modified)']);
+    expect(host.querySelector('.result-section app-diff-editor')).toBeTruthy();
+
+    expect(component.codeIsIdentical()).toBe(false);
+
+    const orig = component.codeOriginal();
+    const mod = component.codeModified();
+    component.swapSides();
+    expect(component.codeOriginal()).toBe(mod);
+    expect(component.codeModified()).toBe(orig);
+
+    component.codeModified.set(component.codeOriginal());
+    expect(component.codeIsIdentical()).toBe(true);
+  });
+
+  it('uses one shared splitter in every mode and disables editor resize handles', () => {
+    const host = fixture.nativeElement as HTMLElement;
+
+    for (const mode of ['code', 'json', 'openapi', 'sql'] as const) {
+      component.setMode(mode);
+      fixture.detectChanges();
+
+      expect(host.querySelectorAll('.workspace-resizer').length).toBe(1);
+      expect(host.querySelectorAll('.dual-inputs app-code-editor .resize-handle').length).toBe(0);
+    }
+  });
+
+  it('resizes the input and result split with the arrow keys', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const splitter = host.querySelector('.workspace-resizer') as HTMLElement;
+
+    splitter.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    fixture.detectChanges();
+    expect(component.inputsHeight()).toBe(166);
+
+    splitter.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    fixture.detectChanges();
+    expect(component.inputsHeight()).toBe(190);
+  });
 });

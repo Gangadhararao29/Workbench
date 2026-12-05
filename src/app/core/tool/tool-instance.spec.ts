@@ -402,4 +402,26 @@ describe('ToolInstanceService', () => {
     expect(restoredService.archived().map((i) => i.id)).toEqual(['http-1']);
     expect(restoredService.activeInstance()?.id).toBe('http-2');
   });
+
+  it('preserves instances opened before IndexedDB hydration completes', async () => {
+    const storage = new WorkspaceStorage();
+    let releaseHydration!: (value: unknown) => void;
+    const savedPromise = new Promise((resolve) => {
+      releaseHydration = resolve;
+    });
+    vi.spyOn(storage, 'getAsync').mockImplementation(async <T>(key: string, fallback: T): Promise<T> => {
+      if (key === 'workbench.instances') {
+        return (await savedPromise) as T;
+      }
+      return fallback;
+    });
+
+    const raceService = new ToolInstanceService(storage);
+    const created = raceService.open('json-formatter', 'json');
+    releaseHydration([]);
+    await raceService.ready;
+
+    expect(raceService.instances().some((i) => i.id === created.id)).toBe(true);
+    expect(raceService.activeInstance()?.id).toBe(created.id);
+  });
 });

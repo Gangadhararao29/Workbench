@@ -160,6 +160,8 @@
   color: var(--mat-sys-on-surface);
   font: inherit;
   font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .guid-number-input {
@@ -171,9 +173,21 @@
   width: 100%;
 }
 
-.guid-number-input:focus-visible,
-.guid-select:focus-visible,
-.guid-textarea:focus-visible,
+.guid-number-input:focus,
+.guid-select:focus,
+.guid-textarea:focus {
+  border-color: var(--mat-sys-primary);
+  box-shadow: 0 0 0 1px var(--mat-sys-primary);
+}
+
+@media (forced-colors: active) {
+  .guid-number-input:focus-visible,
+  .guid-select:focus-visible,
+  .guid-textarea:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
 .guid-result-pre:focus-visible,
 .guid-copy-btn:focus-visible,
 .guid-action-btn:focus-visible,
@@ -386,6 +400,8 @@
   font-size: 13px;
   line-height: 1.5;
   resize: vertical;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .meta-cards-grid {

@@ -39,6 +39,12 @@ export function diffJson(
   rightSource: string | unknown,
   options: JsonDiffOptions = {}
 ): JsonDiffResult {
+  if (typeof leftSource === 'string' && !leftSource.trim()) {
+    throw new Error('Left JSON input is empty.');
+  }
+  if (typeof rightSource === 'string' && !rightSource.trim()) {
+    throw new Error('Right JSON input is empty.');
+  }
   const left = typeof leftSource === 'string' ? JSON.parse(leftSource) : leftSource;
   const right = typeof rightSource === 'string' ? JSON.parse(rightSource) : rightSource;
 
@@ -175,12 +181,20 @@ function deltaToChanges(
       changes.push(`+ Added ${itemPath}: ${JSON.stringify(itemVal)}`);
     }
 
-    // Modified array items
+    // Modified array items (idx is the right-side array index in jsondiffpatch)
     for (const [idx, val] of modifiedKeys.entries()) {
       const numIdx = parseInt(idx, 10);
       const rightItem = Array.isArray(right) ? right[numIdx] : undefined;
-      const leftItem = Array.isArray(left) ? left[numIdx] : undefined;
-      const keyInfo = arrayMode === 'key' ? findItemKey(rightItem ?? leftItem, preferredKey) : undefined;
+      const rightKeyInfo = arrayMode === 'key' ? findItemKey(rightItem, preferredKey) : undefined;
+      let leftItem = Array.isArray(left) ? left[numIdx] : undefined;
+      if (rightKeyInfo && Array.isArray(left)) {
+        const matchedLeft = left.find((item) => {
+          const info = findItemKey(item, preferredKey);
+          return info && info.keyName === rightKeyInfo.keyName && info.keyValue === rightKeyInfo.keyValue;
+        });
+        if (matchedLeft !== undefined) leftItem = matchedLeft;
+      }
+      const keyInfo = rightKeyInfo ?? (arrayMode === 'key' ? findItemKey(leftItem, preferredKey) : undefined);
       const label = keyInfo ? `[${keyInfo.keyName}=${keyInfo.keyValue}]` : `[${idx}]`;
       const itemPath = path ? `${path}${label}` : label;
       changes.push(...deltaToChanges(val, itemPath, leftItem, rightItem, arrayMode, preferredKey));

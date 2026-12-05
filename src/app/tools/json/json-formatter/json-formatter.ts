@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, computed, signal } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -31,10 +31,12 @@ export interface JsonTreeNode {
   templateUrl: './json-formatter.html',
   styleUrls: ['./json-formatter.css'],
 })
-export class JsonFormatter implements OnInit {
+export class JsonFormatter implements OnInit, OnDestroy {
   @Input({ required: true }) instanceId!: string;
 
   private toolState = signal<ToolState | null>(null);
+  private destroyed = false;
+  private transformSeq = 0;
   input = computed(() => this.toolState()?.state().input['document'] ?? '');
   result = computed(() => this.toolState()?.state().output['document'] ?? '');
   viewMode = signal<'raw' | 'tree'>('raw');
@@ -45,6 +47,7 @@ export class JsonFormatter implements OnInit {
   status = signal('');
 
   parsedTreeRoot = computed(() => {
+    if (this.viewMode() !== 'tree') return null;
     const text = this.result() || this.input();
     if (!text.trim()) return null;
     const parsed = safeJsonParse(text);
@@ -115,6 +118,11 @@ export class JsonFormatter implements OnInit {
     this.format();
   }
 
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.transformSeq++;
+  }
+
   onInputChange(value: string): void {
     this.toolState()?.updateInput({ document: value });
   }
@@ -183,24 +191,30 @@ export class JsonFormatter implements OnInit {
 
   private transform(compact: boolean): void {
     const raw = this.input();
-    const indent = this.options()['indent'] === '4 spaces' ? 4 : 2;
+    const indentOpt = this.options()['indent'];
+    const indent = indentOpt === '4 spaces' ? 4 : indentOpt === 'Tab' ? '\t' : 2;
     const sortKeys = Boolean(this.options()['sortKeys']);
+    const seq = ++this.transformSeq;
 
     if (raw.length >= LARGE_JSON_WORKER_THRESHOLD && typeof Worker !== 'undefined') {
       this.isProcessing.set(true);
       this.status.set('Processing large JSON in background worker...');
       void formatJsonAsync(raw, { indent, sortKeys, compact })
         .then((formatted) => {
+          if (this.destroyed || seq !== this.transformSeq) return;
           this.toolState()?.updateOutput({ document: formatted });
           this.status.set('');
         })
         .catch(() => {
+          if (this.destroyed || seq !== this.transformSeq) return;
           const err = locateJsonError(raw);
           this.status.set(`Invalid JSON: ${err?.message ?? 'Parse error'}`);
           this.toolState()?.updateOutput({ document: '' });
         })
         .finally(() => {
-          this.isProcessing.set(false);
+          if (!this.destroyed && seq === this.transformSeq) {
+            this.isProcessing.set(false);
+          }
         });
       return;
     }

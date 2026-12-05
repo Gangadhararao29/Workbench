@@ -42,6 +42,7 @@
   font-size: 20px;
   width: 20px;
   height: 20px;
+  line-height: 1;
   flex-shrink: 0;
 }
 
@@ -74,6 +75,11 @@
 
 .preset-select:hover {
   border-color: var(--mat-sys-outline);
+}
+
+.preset-select:focus {
+  border-color: var(--mat-sys-primary);
+  box-shadow: 0 0 0 1px var(--mat-sys-primary);
 }
 
 .top-actions {
@@ -157,7 +163,8 @@
 .panel-title mat-icon {
   font-size: 18px;
   width: 18px;
-  height: auto;
+  height: 18px;
+  line-height: 1;
 }
 
 .panel-header-actions {
@@ -200,7 +207,8 @@
 .icon-close-btn mat-icon {
   font-size: 18px;
   width: 18px;
-  height: auto;
+  height: 18px;
+  line-height: 1;
 }
 
 .icon-close-btn:hover {
@@ -384,8 +392,8 @@
 .send-btn mat-icon {
   font-size: 18px !important;
   width: 18px !important;
-  height: auto !important;
-  line-height: 18px !important;
+  height: 18px !important;
+  line-height: 1 !important;
   margin: 0 !important;
 }
 
@@ -508,6 +516,14 @@
   font-size: 13px;
   outline: none;
   font-family: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.field-select:focus,
+.field-input:focus,
+.auth-textarea:focus {
+  border-color: var(--mat-sys-primary);
+  box-shadow: 0 0 0 1px var(--mat-sys-primary);
 }
 
 .auth-form-card {
@@ -692,6 +708,7 @@
   font-size: 14px;
   width: 14px;
   height: 14px;
+  line-height: 1;
 }
 
 .response-actions {
@@ -840,6 +857,7 @@
   font-size: 36px;
   width: 36px;
   height: 36px;
+  line-height: 1;
   opacity: 0.4;
 }
 
@@ -1014,6 +1032,69 @@
   .save-collection-bar {
     grid-template-columns: 1fr;
   }
+}
+
+.timeout-select-wrapper {
+  display: flex;
+  align-items: center;
+  border-left: 1px solid var(--mat-sys-outline-variant);
+}
+
+.timeout-select,
+.form-mode-select {
+  padding: 5px 8px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 6px;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+  font-size: 12px;
+  font-weight: 500;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-mode-select:focus {
+  border-color: var(--mat-sys-primary);
+  box-shadow: 0 0 0 1px var(--mat-sys-primary);
+}
+
+.timeout-select {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  height: 100%;
+}
+
+.cancel-btn {
+  color: var(--mat-sys-error) !important;
+  border-color: color-mix(in srgb, var(--mat-sys-error) 50%, transparent) !important;
+  border-radius: 0 !important;
+  height: auto !important;
+}
+
+.curl-error-msg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  background: color-mix(in srgb, var(--mat-sys-error) 12%, transparent);
+  color: var(--mat-sys-error);
+}
+
+.cors-note {
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+  border: 1px solid var(--mat-sys-outline-variant);
+}
+
+.error-curl-btn {
+  margin-top: 6px;
 }
 
 @container request-card (inline-size < 520px) {

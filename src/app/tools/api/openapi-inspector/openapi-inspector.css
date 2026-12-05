@@ -1007,6 +1007,127 @@
   color: var(--mat-sys-on-surface-variant);
 }
 
+.warnings-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, #d97706 12%, var(--mat-sys-surface-container));
+  border: 1px solid color-mix(in srgb, #d97706 35%, transparent);
+  color: var(--mat-sys-on-surface);
+  font-size: 12px;
+}
+
+.warnings-banner mat-icon {
+  color: #d97706;
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.warnings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.circular-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, #d97706 16%, transparent);
+  color: #d97706;
+  text-transform: uppercase;
+}
+
+.show-more-bar {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.openapi-diff-panel,
+.diff-cards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.diff-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container-low);
+  border: 1px solid var(--mat-sys-outline-variant);
+}
+
+.diff-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  text-transform: uppercase;
+}
+
+.diff-pill-breaking {
+  background: color-mix(in srgb, var(--mat-sys-error) 16%, transparent);
+  color: var(--mat-sys-error);
+}
+
+.diff-pill-nonbreaking {
+  background: color-mix(in srgb, #16a34a 16%, transparent);
+  color: #16a34a;
+}
+
+.diff-pill-info {
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.diff-change-card {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container-low);
+  border: 1px solid var(--mat-sys-outline-variant);
+}
+
+.diff-change-card.is-breaking {
+  border-color: color-mix(in srgb, var(--mat-sys-error) 45%, var(--mat-sys-outline-variant));
+}
+
+.diff-change-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.diff-change-target {
+  font-size: 13px;
+  color: var(--mat-sys-on-surface);
+}
+
+.diff-change-summary {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.diff-change-details {
+  margin: 6px 0 0 18px;
+  padding: 0;
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 @media (max-width: 768px) {
   .summary-top {
     flex-direction: column;

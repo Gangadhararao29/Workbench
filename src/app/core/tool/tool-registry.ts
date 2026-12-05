@@ -425,7 +425,7 @@ const INITIAL_TOOLS: ToolDefinition[] = [
       'boilerplate',
       'feature',
     ],
-    hasSidebarOptions: false,
+    hasSidebarOptions: true,
     defaultSidebarOpen: false,
     loadComponent: () =>
       import('../../tools/dotnet/feature-generator/feature-generator').then(
@@ -705,7 +705,7 @@ const INITIAL_TOOLS: ToolDefinition[] = [
       'rest',
       'sdk',
     ],
-    hasSidebarOptions: false,
+    hasSidebarOptions: true,
     defaultSidebarOpen: false,
     loadComponent: () =>
       import('../../tools/frontend/api-generator/api-generator').then((m) => m.ApiGenerator),
@@ -729,6 +729,7 @@ const INITIAL_TOOLS: ToolDefinition[] = [
     ],
     hasSidebarOptions: false,
     defaultSidebarOpen: false,
+    supportsMultipleTabs: false,
     loadComponent: () =>
       import('../../tools/general/script-runner/script-runner').then((m) => m.ScriptRunner),
   },

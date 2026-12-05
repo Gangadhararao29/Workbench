@@ -129,12 +129,30 @@ export class ToolInstanceService {
         seenSingleTabTypes.add(instance.toolType);
         return instance;
       });
-      this._instances.set(normalizedInstances);
+      const preHydrationInstances = this._instances();
+      const preHydrationActiveId = this._activeId();
+      const mergedById = new Map<string, ToolInstance>();
+      for (const inst of normalizedInstances) {
+        mergedById.set(inst.id, inst);
+      }
+      for (const pre of preHydrationInstances) {
+        if (!supportsMultipleTabs(pre.toolType)) {
+          for (const [existingId, existing] of mergedById.entries()) {
+            if (existing.toolType === pre.toolType && !existing.closedAt && existingId !== pre.id) {
+              mergedById.set(existingId, { ...existing, closedAt: archivedAt });
+            }
+          }
+        }
+        mergedById.set(pre.id, pre);
+      }
+      const mergedInstances = Array.from(mergedById.values());
+      this._instances.set(mergedInstances);
+      const targetActiveId = preHydrationActiveId ?? activeId;
       if (
-        activeId &&
-        normalizedInstances.some((instance) => instance.id === activeId && !instance.closedAt)
+        targetActiveId &&
+        mergedInstances.some((instance) => instance.id === targetActiveId && !instance.closedAt)
       ) {
-        this._activeId.set(activeId);
+        this._activeId.set(targetActiveId);
       } else {
         this._activeId.set(null);
       }

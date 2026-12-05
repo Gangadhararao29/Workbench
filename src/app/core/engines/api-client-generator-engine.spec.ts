@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
+  extractOpenApiOperations,
   generateApiClient,
+  inferDtoInterfacesFromJson,
   FRAMEWORK_OPTIONS,
   ApiGeneratorConfig
 } from './api-client-generator-engine';
@@ -25,7 +27,6 @@ describe('API Client Generator Engine', () => {
       responseType: 'ProductDto[]',
       requestBodyType: 'CreateProductDto',
       resourceName: 'Product',
-      baseUrlStrategy: 'relative',
       includeErrorHandling: true,
       includeCancellation: true,
       includeAuth: true,
@@ -117,7 +118,6 @@ describe('API Client Generator Engine', () => {
       responseType: 'ProductDto[]',
       requestBodyType: 'CreateProductDto',
       resourceName: 'Product',
-      baseUrlStrategy: 'relative',
       includeErrorHandling: true,
       includeCancellation: true,
       includeAuth: true,
@@ -153,7 +153,6 @@ describe('API Client Generator Engine', () => {
       responseType: 'OrderItemDto',
       requestBodyType: 'void',
       resourceName: 'OrderItem',
-      baseUrlStrategy: 'relative',
       includeErrorHandling: true,
       includeCancellation: true,
       includeAuth: false,
@@ -178,7 +177,6 @@ describe('API Client Generator Engine', () => {
       responseType: 'AuthResponseDto',
       requestBodyType: 'LoginRequestDto',
       resourceName: 'Auth',
-      baseUrlStrategy: 'relative',
       includeErrorHandling: true,
       includeCancellation: false,
       includeAuth: false,
@@ -203,7 +201,6 @@ describe('API Client Generator Engine', () => {
       responseType: 'ProductDto[]',
       requestBodyType: 'CreateProductDto',
       resourceName: 'Product',
-      baseUrlStrategy: 'relative',
       includeErrorHandling: true,
       includeCancellation: true,
       includeAuth: true,
@@ -229,7 +226,6 @@ describe('API Client Generator Engine', () => {
       responseType: 'ProductDto[]',
       requestBodyType: 'CreateProductDto',
       resourceName: 'Product',
-      baseUrlStrategy: 'relative',
       includeErrorHandling: true,
       includeCancellation: false,
       includeAuth: true,
@@ -266,5 +262,169 @@ describe('API Client Generator Engine', () => {
     expect(result.dtosCode).toContain('orderNumber: string;');
     expect(result.dtosCode).toContain('export interface OrderCustomerDto');
     expect(result.dtosCode).toContain("export type CreateOrderRequest = Omit<OrderDto, 'id'>;");
+  });
+
+  it('does not duplicate route prefix on parameterized single-endpoint clients across frameworks', () => {
+    const baseCfg: Partial<ApiGeneratorConfig> = {
+      mode: 'single',
+      method: 'GET',
+      endpoint: '/api/users/{id}',
+      resourceName: 'User',
+    };
+
+    for (const [fw, pattern] of [
+      ['angular', 'full-service'],
+      ['angular', 'signals-resource'],
+      ['react', 'tanstack-query'],
+      ['react', 'swr'],
+      ['react', 'rtk-query'],
+      ['axios', 'axios-client'],
+      ['fetch', 'modern-fetch'],
+    ] as const) {
+      const generated = generateApiClient({
+        ...(baseCfg as ApiGeneratorConfig),
+        framework: fw,
+        pattern: pattern as any,
+      });
+      expect(generated.clientCode).not.toContain('/api/users/api/users');
+    }
+  });
+
+  it('extracts OpenAPI operations and infers DTOs from OpenAPI JSON schemas', () => {
+    const yamlSpec = `openapi: 3.0.3
+info:
+  title: Users API
+  version: 1.0.0
+paths:
+  /api/users/{id}:
+    get:
+      summary: Get user by id
+      tags: [Users]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+`;
+    const parsed = extractOpenApiOperations(yamlSpec);
+    expect(parsed.error).toBeUndefined();
+    expect(parsed.operations.length).toBe(1);
+    expect(parsed.operations[0].method).toBe('GET');
+    expect(parsed.operations[0].path).toBe('/api/users/{id}');
+    expect(parsed.operations[0].resourceName).toBe('Users');
+    expect(parsed.operations[0].sampleJson).toContain('"email"');
+
+    const schemaDtos = inferDtoInterfacesFromJson(
+      JSON.stringify({
+        type: 'object',
+        properties: { id: { type: 'integer' }, title: { type: 'string' } },
+      }),
+      'Task',
+    );
+    expect(schemaDtos).toContain('export interface TaskDto');
+    expect(schemaDtos).toContain('title: string;');
+  });
+
+  describe('Constants and separate interceptor files', () => {
+    it('extracts endpoint into a constants file and retrieves it in the client', () => {
+      const ngResult = generateApiClient({
+        framework: 'angular',
+        pattern: 'full-service',
+        mode: 'crud',
+        method: 'GET',
+        endpoint: '/api/products',
+        resourceName: 'Product',
+      });
+      const constFile = ngResult.files.find((f) => f.path === 'constants/product.constants.ts');
+      const svcFile = ngResult.files.find((f) => f.path === 'services/product.service.ts');
+      expect(constFile?.content).toBe("export const PRODUCT_API_URL = '/api/products';\n");
+      expect(svcFile?.content).toContain("import { PRODUCT_API_URL } from '../constants/product.constants';");
+      expect(svcFile?.content).toContain('private readonly baseUrl = PRODUCT_API_URL;');
+
+      const reactResult = generateApiClient({
+        framework: 'react',
+        pattern: 'tanstack-query',
+        mode: 'crud',
+        method: 'GET',
+        endpoint: '/api/orders',
+        resourceName: 'Order',
+      });
+      expect(reactResult.files.find((f) => f.path === 'constants/order.constants.ts')?.content).toBe(
+        "export const ORDER_API_URL = '/api/orders';\n",
+      );
+      expect(reactResult.files.find((f) => f.path === 'hooks/order.hooks.ts')?.content).toContain(
+        'const BASE_URL = ORDER_API_URL;',
+      );
+    });
+
+    it('keeps interceptors in a separate file when enabled and omits them when disabled', () => {
+      const axiosWith = generateApiClient({
+        framework: 'axios',
+        pattern: 'axios-client',
+        mode: 'crud',
+        method: 'GET',
+        endpoint: '/api/products',
+        resourceName: 'Product',
+        includeAuth: true,
+        includeErrorHandling: true,
+      });
+      const interceptorFile = axiosWith.files.find((f) => f.path === 'interceptors/product.interceptors.ts');
+      const clientFile = axiosWith.files.find((f) => f.path === 'api/product.client.ts');
+      expect(interceptorFile?.content).toContain('applyProductInterceptors');
+      expect(interceptorFile?.content).toContain('client.interceptors.request.use');
+      expect(interceptorFile?.content).toContain('client.interceptors.response.use');
+      expect(clientFile?.content).toContain("import { applyProductInterceptors } from '../interceptors/product.interceptors';");
+      expect(clientFile?.content).toContain('applyProductInterceptors(this.client);');
+      expect(clientFile?.content).not.toContain('this.client.interceptors.request.use');
+
+      const axiosWithout = generateApiClient({
+        framework: 'axios',
+        pattern: 'axios-client',
+        mode: 'crud',
+        method: 'GET',
+        endpoint: '/api/products',
+        resourceName: 'Product',
+        includeAuth: false,
+        includeErrorHandling: false,
+      });
+      expect(axiosWithout.files.some((f) => f.folder === 'interceptors')).toBe(false);
+
+      const ngWith = generateApiClient({
+        framework: 'angular',
+        pattern: 'full-service',
+        mode: 'crud',
+        method: 'GET',
+        endpoint: '/api/products',
+        resourceName: 'Product',
+        includeAuth: true,
+        includeErrorHandling: true,
+      });
+      const ngInterceptor = ngWith.files.find((f) => f.path === 'interceptors/product.interceptors.ts');
+      expect(ngInterceptor?.content).toContain('authInterceptor');
+      expect(ngInterceptor?.content).toContain('errorInterceptor');
+
+      const ngWithout = generateApiClient({
+        framework: 'angular',
+        pattern: 'full-service',
+        mode: 'crud',
+        method: 'GET',
+        endpoint: '/api/products',
+        resourceName: 'Product',
+        includeAuth: false,
+        includeErrorHandling: false,
+      });
+      expect(ngWithout.files.some((f) => f.folder === 'interceptors')).toBe(false);
+    });
   });
 });
