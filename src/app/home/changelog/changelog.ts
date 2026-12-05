@@ -23,50 +23,50 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     version: '26.12',
     date: 'December 2026',
     summary:
-      'GUID generator & converter overhaul, resizable JSON Diff workspace, redesigned navigation shell with Changelog and Home Options, IndexedDB backup/restore, and codebase deduplication.',
+      'New developer tools across JSON, .NET/EF, API, Frontend, General, and References, lazy tool loading, Home Options backup/restore, and shell improvements.',
     isLatest: true,
     entries: [
       {
         category: 'Added',
-        title: 'GUID Generator & Converter overhaul',
+        title: 'New JSON, API & Frontend tools',
         description:
-          'Added UUID v7 (time-ordered), Nil, and Max generation alongside v4, Base64/CSV/SQL/C#/JSON/TypeScript formats, wrapper toggles, batch parsing, and live inspection.',
+          'Added JSON ↔ CSV, XML Formatter, URL Builder (with HTTP status reference), Base64 Codec, URL Encoder/Decoder, and HTML Escape.',
       },
       {
         category: 'Added',
-        title: 'Home Options & IndexedDB backup/restore',
+        title: 'New .NET, EF Core & General tools',
         description:
-          'Added a Home Options drawer to download/restore IndexedDB workspace backups, reopen or clear recently closed tabs, and reset local preferences or app data.',
+          'Added EF DbContext Generator, LINQ Assistant, NuGet Helper, Unified Diff, Hash & HMAC Generator, Cron Helper, Random Data Generator, and Regex Library.',
       },
       {
         category: 'Added',
-        title: 'In-app Changelog & pre-paint dark theme',
+        title: 'Home Options & Changelog',
         description:
-          'Replaced the Upcoming Features tab on Home with a filterable Changelog and added a pre-paint dark theme script to eliminate initial load flash.',
+          'Added IndexedDB workspace backup/restore, recently closed tab history, local data resets, and an in-app Changelog.',
       },
       {
         category: 'Improved',
-        title: 'Shell navigation, sidebar filters & JSON Diff split',
+        title: 'Upgraded tools & lazy loading',
         description:
-          'Redesigned the top toolbar with active tool context, moved tool search and category filters into the sidebar, and added a resizable split workspace to JSON Diff.',
+          'Added lazy tool loading, GUID v7/converter, HTTP collections & environments, Feature Generator file tree, JSON tree/worker mode, and Date/Time business days.',
       },
       {
         category: 'Improved',
-        title: 'Shared utilities & Material 3 CSS cleanup',
+        title: 'Navigation shell & Material 3 UI',
         description:
-          'Extracted shared browser, Monaco worker, C# parser, quicktype, and SQL formatting helpers while consolidating Material 3 tokens and light-dark() CSS.',
+          'Refined the top toolbar and category-filtered sidebar, added pre-paint dark theme, and consolidated shared CSS and utility helpers.',
       },
       {
         category: 'Fixed',
-        title: 'Script Runner options & responsive layout',
+        title: 'JS Playground isolation & editor stability',
         description:
-          'Fixed ScriptRunOptions.inputs unwrapping, timeoutMs handling, multi-line rawInputs parsing, and container-query responsive sizing.',
+          'Moved script execution to an isolated Web Worker with cancellation/timeout support and fixed Monaco worker cleanup and responsive layouts.',
       },
       {
         category: 'Changed',
-        title: 'Retired static roadmap & dead code',
+        title: 'Reorganized groups & tool migrations',
         description:
-          'Removed UPCOMING_GROUPS from the tool registry and deleted unused SQL Search library code and redundant component imports.',
+          'Grouped tools into streamlined categories (including References), added single-tab mode for reference tools, and migrated legacy tool routes.',
       },
     ],
   },
