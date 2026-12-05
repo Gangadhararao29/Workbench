@@ -11,6 +11,7 @@ export const THEME_STORAGE_KEY = 'workbench.theme';
 export const FAVORITE_TOOLS_KEY = 'workbench.favorite-tools';
 export const EXTERNAL_FAVORITES_STORAGE_KEY = 'workbench_fav_external_tools';
 export const LOCAL_FEEDBACK_STORAGE_KEY = 'workbench_local_feedback';
+export const DISMISSED_BANNERS_STORAGE_KEY = 'workbench.dismissed-banners';
 const INSTANCES_KEY = 'workbench.instances';
 const ACTIVE_INSTANCE_KEY = 'workbench.active-instance';
 const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
@@ -453,6 +454,7 @@ export class AppDataService {
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.removeItem(EXTERNAL_FAVORITES_STORAGE_KEY);
+        localStorage.removeItem(DISMISSED_BANNERS_STORAGE_KEY);
       }
     } catch {
       // Ignore storage access failures.
@@ -469,6 +471,7 @@ export class AppDataService {
         localStorage.removeItem(THEME_STORAGE_KEY);
         localStorage.removeItem(EXTERNAL_FAVORITES_STORAGE_KEY);
         localStorage.removeItem(LOCAL_FEEDBACK_STORAGE_KEY);
+        localStorage.removeItem(DISMISSED_BANNERS_STORAGE_KEY);
       }
     } catch {
       // Ignore storage access failures.

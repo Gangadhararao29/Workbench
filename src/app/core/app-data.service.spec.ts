@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AppDataService,
+  DISMISSED_BANNERS_STORAGE_KEY,
   EXTERNAL_FAVORITES_STORAGE_KEY,
   FAVORITE_TOOLS_KEY,
   LOCAL_FEEDBACK_STORAGE_KEY,
@@ -157,12 +158,14 @@ describe('AppDataService', () => {
     service.toggleFavoriteTool('json-formatter');
     localStorage.setItem(THEME_STORAGE_KEY, 'dark');
     localStorage.setItem(EXTERNAL_FAVORITES_STORAGE_KEY, JSON.stringify(['https://example.com']));
+    localStorage.setItem(DISMISSED_BANNERS_STORAGE_KEY, JSON.stringify(['Browser HTTP Client Limitations']));
     TestBed.flushEffects();
 
     await service.resetLocalPreferencesAsync();
 
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(EXTERNAL_FAVORITES_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(DISMISSED_BANNERS_STORAGE_KEY)).toBeNull();
     expect(service.favoriteTools()).toEqual([]);
     expect(service.openTabsCount()).toBe(1);
     expect(service.closedTabsCount()).toBe(1);
@@ -191,6 +194,7 @@ describe('AppDataService', () => {
     localStorage.setItem(THEME_STORAGE_KEY, 'dark');
     localStorage.setItem(EXTERNAL_FAVORITES_STORAGE_KEY, JSON.stringify(['https://example.com']));
     localStorage.setItem(LOCAL_FEEDBACK_STORAGE_KEY, JSON.stringify([{ id: 'fb1' }]));
+    localStorage.setItem(DISMISSED_BANNERS_STORAGE_KEY, JSON.stringify(['Browser HTTP Client Limitations']));
     TestBed.flushEffects();
 
     await service.resetAppDataAsync();
@@ -205,5 +209,6 @@ describe('AppDataService', () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(EXTERNAL_FAVORITES_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(LOCAL_FEEDBACK_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(DISMISSED_BANNERS_STORAGE_KEY)).toBeNull();
   });
 });
