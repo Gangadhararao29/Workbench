@@ -66,6 +66,7 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
   private cursorSubscription?: monaco.IDisposable;
   private resizeObserver?: ResizeObserver;
   private layoutRafId: number | null = null;
+  private layoutTimerIds: ReturnType<typeof setTimeout>[] = [];
   // Guard against re-emitting valueChange when we programmatically call setValue().
   private isSettingValue = false;
 
@@ -95,6 +96,7 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
       lineNumbers: this.lineNumbers,
       automaticLayout: true,
       minimap: { enabled: false },
+      stickyScroll: { enabled: typeof Worker !== 'undefined' },
       fontSize: 14,
       padding: { top: 12, bottom: 12 },
       scrollBeyondLastLine: false,
@@ -108,9 +110,11 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
     this.resizeObserver = new ResizeObserver(() => this.scheduleLayout());
     this.resizeObserver.observe(this.editorHost.nativeElement);
     this.scheduleLayout();
-    setTimeout(() => this.scheduleLayout(), 50);
-    setTimeout(() => this.scheduleLayout(), 150);
-    setTimeout(() => this.scheduleLayout(), 400);
+    this.layoutTimerIds.push(
+      setTimeout(() => this.scheduleLayout(), 50),
+      setTimeout(() => this.scheduleLayout(), 150),
+      setTimeout(() => this.scheduleLayout(), 400)
+    );
 
     this.changeSubscription = this.editor.onDidChangeModelContent(() => {
       if (this.isSettingValue) return;
@@ -237,6 +241,10 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy() {
+    for (const timerId of this.layoutTimerIds) {
+      clearTimeout(timerId);
+    }
+    this.layoutTimerIds = [];
     if (this.layoutRafId !== null) {
       cancelAnimationFrame(this.layoutRafId);
       this.layoutRafId = null;

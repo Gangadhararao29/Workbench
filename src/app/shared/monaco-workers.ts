@@ -1,7 +1,38 @@
+import * as monaco from 'monaco-editor';
+
 let workerConfigured = false;
 
 function monacoWorkerUrl(path: string): URL {
   return new URL(`assets/monaco/vs/${path}`, document.baseURI);
+}
+
+function disableWorkerBackedLanguageFeatures(): void {
+  const disabledFeatures = {
+    completionItems: false,
+    hovers: false,
+    documentSymbols: false,
+    definitions: false,
+    references: false,
+    documentHighlights: false,
+    rename: false,
+    diagnostics: false,
+    documentFormattingEdits: false,
+    documentRangeFormattingEdits: false,
+    signatureHelp: false,
+    onTypeFormattingEdits: false,
+    codeActions: false,
+    inlayHints: false,
+    foldingRanges: false,
+    selectionRanges: false,
+    colors: false,
+    tokens: false,
+  };
+
+  (monaco as any).typescript?.typescriptDefaults?.setModeConfiguration?.(disabledFeatures);
+  (monaco as any).typescript?.javascriptDefaults?.setModeConfiguration?.(disabledFeatures);
+  (monaco as any).json?.jsonDefaults?.setModeConfiguration?.(disabledFeatures);
+  (monaco as any).css?.cssDefaults?.setModeConfiguration?.(disabledFeatures);
+  (monaco as any).html?.htmlDefaults?.setModeConfiguration?.(disabledFeatures);
 }
 
 /**
@@ -11,6 +42,10 @@ export function configureMonacoWorkers(): void {
   if (workerConfigured || (globalThis as any).MonacoEnvironment?.getWorker) {
     workerConfigured = true;
     return;
+  }
+
+  if (typeof Worker === 'undefined') {
+    disableWorkerBackedLanguageFeatures();
   }
 
   (globalThis as any).MonacoEnvironment = {

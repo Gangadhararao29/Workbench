@@ -867,3 +867,72 @@
   color: var(--mat-sys-on-surface-variant);
   margin: 0;
 }
+
+/* ── Bi-directional Mode & Swap Toggle Group (matches JSON ↔ YAML) ───────── */
+.direction-toggle-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--mat-sys-surface-container);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.direction-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: none;
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.direction-btn mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: auto;
+}
+
+.direction-btn:hover {
+  color: var(--mat-sys-on-surface);
+}
+
+.direction-btn.active {
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--mat-sys-shadow) 20%, transparent);
+}
+
+.direction-swap-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.direction-swap-btn mat-icon {
+  font-size: 19px;
+  width: 19px;
+  height: auto;
+}
+
+.direction-swap-btn:hover {
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-primary);
+  transform: rotate(180deg);
+}

@@ -115,7 +115,9 @@ try {
 }
 
 const proc = (globalThis as any).process;
-if (proc && typeof proc.on === 'function') {
+const monacoGuardKey = Symbol.for('workbench.monacoMissingWorkerGuard');
+if (proc && typeof proc.on === 'function' && !(proc as any)[monacoGuardKey]) {
+  (proc as any)[monacoGuardKey] = true;
   proc.on('unhandledRejection', (reason: any) => {
     if (reason && typeof reason.message === 'string' && reason.message.includes('Missing requestHandler or method')) {
       return;

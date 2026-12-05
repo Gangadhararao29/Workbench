@@ -62,6 +62,7 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
   private resizeObserver?: ResizeObserver;
   private themeObserver?: MutationObserver;
   private layoutRafId: number | null = null;
+  private layoutTimerIds: ReturnType<typeof setTimeout>[] = [];
 
   private lastPushedOriginal: string | undefined;
   private lastPushedModified: string | undefined;
@@ -91,6 +92,7 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
       lineNumbers: this.lineNumbers,
       automaticLayout: true,
       minimap: { enabled: false },
+      stickyScroll: { enabled: typeof Worker !== 'undefined' },
       fontSize: 14,
       padding: { top: 10, bottom: 10 },
       scrollBeyondLastLine: false,
@@ -123,8 +125,10 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
     this.resizeObserver = new ResizeObserver(() => this.scheduleLayout());
     this.resizeObserver.observe(this.editorHost.nativeElement);
     this.scheduleLayout();
-    setTimeout(() => this.scheduleLayout(), 50);
-    setTimeout(() => this.scheduleLayout(), 150);
+    this.layoutTimerIds.push(
+      setTimeout(() => this.scheduleLayout(), 50),
+      setTimeout(() => this.scheduleLayout(), 150)
+    );
 
     // Sync theme with body dark-theme class
     this.themeObserver = new MutationObserver(() => {
@@ -181,6 +185,10 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy() {
+    for (const timerId of this.layoutTimerIds) {
+      clearTimeout(timerId);
+    }
+    this.layoutTimerIds = [];
     if (this.layoutRafId !== null) {
       cancelAnimationFrame(this.layoutRafId);
       this.layoutRafId = null;
