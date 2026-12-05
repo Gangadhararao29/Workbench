@@ -1,7 +1,16 @@
+import { parse as parseJsonc, printParseErrorCode, type ParseError } from 'jsonc-parser';
+
 export interface JsonFormatOptions {
   indent?: number | string;
   sortKeys?: boolean;
   compact?: boolean;
+}
+
+export interface JsonErrorLocation {
+  message: string;
+  line: number;
+  column: number;
+  offset: number;
 }
 
 export interface JsonParseResult<T = any> {
@@ -111,4 +120,135 @@ export function sortJsonKeys<T>(value: T): T {
   }
 
   return sortedObj as T;
+}
+
+function offsetToLineColumn(text: string, offset: number): { line: number; column: number } {
+  let line = 1;
+  let column = 1;
+  const limit = Math.min(Math.max(0, offset), text.length);
+  for (let i = 0; i < limit; i++) {
+    if (text[i] === '\n') {
+      line++;
+      column = 1;
+    } else {
+      column++;
+    }
+  }
+  return { line, column };
+}
+
+/**
+ * Validates strict JSON and returns exact 1-based line and column error details when invalid.
+ */
+export function locateJsonError(source: string): JsonErrorLocation | null {
+  if (!source || !source.trim()) {
+    return { message: 'JSON input is empty.', line: 1, column: 1, offset: 0 };
+  }
+
+  try {
+    JSON.parse(source);
+    return null;
+  } catch (err) {
+    const errors: ParseError[] = [];
+    parseJsonc(source, errors, {
+      allowTrailingComma: false,
+      disallowComments: true,
+      allowEmptyContent: false,
+    });
+
+    if (errors.length > 0) {
+      const first = errors[0];
+      const { line, column } = offsetToLineColumn(source, first.offset);
+      return {
+        message: `${printParseErrorCode(first.error)} (line ${line}, column ${column})`,
+        line,
+        column,
+        offset: first.offset,
+      };
+    }
+
+    const msg = (err as Error).message;
+    const posMatch = msg.match(/position\s+(\d+)/i);
+    const offset = posMatch ? parseInt(posMatch[1], 10) : 0;
+    const { line, column } = offsetToLineColumn(source, offset);
+    return {
+      message: `${msg} (line ${line}, column ${column})`,
+      line,
+      column,
+      offset,
+    };
+  }
+}
+
+export const LARGE_JSON_WORKER_THRESHOLD = 250 * 1024;
+
+/**
+ * Formats large JSON payloads in a background Web Worker to prevent UI freezes.
+ */
+export function formatJsonAsync(
+  source: string,
+  options: JsonFormatOptions = {},
+): Promise<string> {
+  if (typeof Worker === 'undefined' || source.length < LARGE_JSON_WORKER_THRESHOLD) {
+    try {
+      return Promise.resolve(formatJson(source, options));
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  }
+
+  return new Promise((resolve, reject) => {
+    const workerSrc = `
+      function sortKeys(v) {
+        if (v === null || typeof v !== 'object') return v;
+        if (Array.isArray(v)) return v.map(sortKeys);
+        var keys = Object.keys(v).sort();
+        var out = {};
+        for (var i = 0; i < keys.length; i++) out[keys[i]] = sortKeys(v[keys[i]]);
+        return out;
+      }
+      self.onmessage = function(e) {
+        try {
+          var d = e.data;
+          var parsed = JSON.parse(d.source.trim());
+          if (d.sortKeys) parsed = sortKeys(parsed);
+          var res = d.compact ? JSON.stringify(parsed) : JSON.stringify(parsed, null, d.indent);
+          self.postMessage({ ok: true, result: res });
+        } catch (err) {
+          self.postMessage({ ok: false, error: err && err.message ? err.message : String(err) });
+        }
+      };
+    `;
+    const blob = new Blob([workerSrc], { type: 'application/javascript' });
+    const url = URL.createObjectURL(blob);
+    const worker = new Worker(url);
+
+    let indent: number | string = 2;
+    if (typeof options.indent === 'number') indent = options.indent;
+    else if (options.indent === '4 spaces' || options.indent === '4') indent = 4;
+    else if (options.indent === 'Tab' || options.indent === '\t') indent = '\t';
+
+    const cleanup = () => {
+      worker.terminate();
+      URL.revokeObjectURL(url);
+    };
+
+    worker.onmessage = (e) => {
+      cleanup();
+      if (e.data?.ok) resolve(e.data.result);
+      else reject(new Error(e.data?.error || 'JSON worker failed.'));
+    };
+
+    worker.onerror = (e) => {
+      cleanup();
+      reject(new Error(e.message || 'JSON worker error.'));
+    };
+
+    worker.postMessage({
+      source,
+      indent,
+      sortKeys: Boolean(options.sortKeys),
+      compact: Boolean(options.compact),
+    });
+  });
 }

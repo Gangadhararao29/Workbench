@@ -1,16 +1,33 @@
 import { Component, Input, OnInit, computed, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
-import { copyWithSignal } from '../../../shared/browser-utils';
+import { copyWithKeySignal, copyWithSignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState } from '../../../core/tool/tool-state';
-import { formatJson, validateJson } from '../../../core/engines/json-engine';
+import {
+  LARGE_JSON_WORKER_THRESHOLD,
+  formatJson,
+  formatJsonAsync,
+  locateJsonError,
+  safeJsonParse,
+} from '../../../core/engines/json-engine';
+
+export interface JsonTreeNode {
+  key: string;
+  path: string;
+  type: 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null';
+  preview: string;
+  childCount: number;
+  depth: number;
+  value: unknown;
+}
 
 @Component({
   selector: 'app-json-formatter',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, CodeEditor],
+  imports: [CommonModule, MatButtonModule, MatIconModule, CodeEditor],
   templateUrl: './json-formatter.html',
   styleUrls: ['./json-formatter.css'],
 })
@@ -20,11 +37,77 @@ export class JsonFormatter implements OnInit {
   private toolState = signal<ToolState | null>(null);
   input = computed(() => this.toolState()?.state().input['document'] ?? '');
   result = computed(() => this.toolState()?.state().output['document'] ?? '');
+  viewMode = signal<'raw' | 'tree'>('raw');
+  isProcessing = signal(false);
   copied = signal(false);
-  copyResult() {
-    copyWithSignal(this.result(), this.copied, 1500);
-  }
+  copiedPath = signal<string | null>(null);
+  expandedPaths = signal<Set<string>>(new Set(['$']));
   status = signal('');
+
+  parsedTreeRoot = computed(() => {
+    const text = this.result() || this.input();
+    if (!text.trim()) return null;
+    const parsed = safeJsonParse(text);
+    return parsed.valid ? parsed.data : null;
+  });
+
+  visibleTreeNodes = computed<JsonTreeNode[]>(() => {
+    const root = this.parsedTreeRoot();
+    if (root === null || root === undefined) return [];
+    const nodes: JsonTreeNode[] = [];
+    const expanded = this.expandedPaths();
+    const MAX_RENDERED_NODES = 800;
+
+    const visit = (val: unknown, key: string, path: string, depth: number) => {
+      if (nodes.length >= MAX_RENDERED_NODES) return;
+      const isArr = Array.isArray(val);
+      const isObj = val !== null && typeof val === 'object' && !isArr;
+      const type: JsonTreeNode['type'] = isArr
+        ? 'array'
+        : isObj
+          ? 'object'
+          : val === null
+            ? 'null'
+            : (typeof val as 'string' | 'number' | 'boolean');
+
+      const childEntries: Array<[string, unknown]> = isArr
+        ? (val as unknown[]).map((v, idx) => [`[${idx}]`, v])
+        : isObj
+          ? Object.entries(val as Record<string, unknown>)
+          : [];
+
+      const preview = isArr
+        ? `Array(${childEntries.length})`
+        : isObj
+          ? `{${childEntries.length} keys}`
+          : JSON.stringify(val);
+
+      nodes.push({
+        key,
+        path,
+        type,
+        preview,
+        childCount: childEntries.length,
+        depth,
+        value: val,
+      });
+
+      if ((isArr || isObj) && expanded.has(path)) {
+        for (const [childKey, childVal] of childEntries) {
+          const childPath = isArr
+            ? `${path}${childKey}`
+            : /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(childKey)
+              ? `${path}.${childKey}`
+              : `${path}['${childKey}']`;
+          visit(childVal, childKey, childPath, depth + 1);
+        }
+      }
+    };
+
+    visit(root, '$', '$', 0);
+    return nodes;
+  });
+
   constructor(private instanceService: InstanceService) {}
 
   ngOnInit(): void {
@@ -38,41 +121,98 @@ export class JsonFormatter implements OnInit {
 
   clear(): void {
     this.onInputChange('');
+    this.toolState()?.updateOutput({ document: '' });
+    this.status.set('');
   }
 
   options = computed(() => this.toolState()?.state().options ?? {});
 
-  format() {
+  copyResult(): void {
+    copyWithSignal(this.result(), this.copied, 1500);
+  }
+
+  copyNodePath(path: string): void {
+    copyWithKeySignal(path, path, this.copiedPath, 1200);
+  }
+
+  toggleNode(path: string): void {
+    this.expandedPaths.update((set) => {
+      const next = new Set(set);
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
+      return next;
+    });
+  }
+
+  expandAllTopLevel(): void {
+    const root = this.parsedTreeRoot();
+    const next = new Set<string>(['$']);
+    if (Array.isArray(root)) {
+      root.slice(0, 50).forEach((_, i) => next.add(`$[${i}]`));
+    } else if (root && typeof root === 'object') {
+      Object.keys(root as Record<string, unknown>)
+        .slice(0, 50)
+        .forEach((k) => {
+          next.add(/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k) ? `$.${k}` : `$['${k}']`);
+        });
+    }
+    this.expandedPaths.set(next);
+  }
+
+  collapseAll(): void {
+    this.expandedPaths.set(new Set(['$']));
+  }
+
+  format(): void {
     this.transform(false);
   }
 
-  minify() {
+  minify(): void {
     this.transform(true);
   }
 
-  validate() {
-    try {
-      validateJson(this.input());
+  validate(): void {
+    const err = locateJsonError(this.input());
+    if (!err) {
       this.status.set('Valid JSON');
       this.toolState()?.updateOutput({ document: '' });
-    } catch (e) {
-      this.status.set('Invalid JSON: ' + (e as Error).message);
+    } else {
+      this.status.set(`Invalid JSON: ${err.message}`);
     }
   }
 
-  private transform(compact: boolean) {
+  private transform(compact: boolean): void {
+    const raw = this.input();
+    const indent = this.options()['indent'] === '4 spaces' ? 4 : 2;
+    const sortKeys = Boolean(this.options()['sortKeys']);
+
+    if (raw.length >= LARGE_JSON_WORKER_THRESHOLD && typeof Worker !== 'undefined') {
+      this.isProcessing.set(true);
+      this.status.set('Processing large JSON in background worker...');
+      void formatJsonAsync(raw, { indent, sortKeys, compact })
+        .then((formatted) => {
+          this.toolState()?.updateOutput({ document: formatted });
+          this.status.set('');
+        })
+        .catch(() => {
+          const err = locateJsonError(raw);
+          this.status.set(`Invalid JSON: ${err?.message ?? 'Parse error'}`);
+          this.toolState()?.updateOutput({ document: '' });
+        })
+        .finally(() => {
+          this.isProcessing.set(false);
+        });
+      return;
+    }
+
     try {
-      const indent = this.options()['indent'] === '4 spaces' ? 4 : 2;
       this.toolState()?.updateOutput({
-        document: formatJson(this.input(), {
-          indent,
-          sortKeys: Boolean(this.options()['sortKeys']),
-          compact,
-        }),
+        document: formatJson(raw, { indent, sortKeys, compact }),
       });
       this.status.set('');
-    } catch (e) {
-      this.status.set('Invalid JSON: ' + (e as Error).message);
+    } catch {
+      const err = locateJsonError(raw);
+      this.status.set(`Invalid JSON: ${err?.message ?? 'Invalid JSON syntax'}`);
       this.toolState()?.updateOutput({ document: '' });
     }
   }

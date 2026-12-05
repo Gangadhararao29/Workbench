@@ -55,4 +55,19 @@ describe('JsonFormatter', () => {
       options: { indent: '2 spaces', sortKeys: false },
     });
   });
+
+  it('builds interactive tree nodes and expands nested JSON paths', () => {
+    const instance = instanceService.open('json-formatter');
+    instanceService.updateState(instance.id, {
+      input: { document: '{"user":{"name":"Ada"}}' },
+      output: { document: '' },
+      options: { indent: '2 spaces', sortKeys: false },
+    });
+    component.instanceId = instance.id;
+    component.ngOnInit();
+
+    component.viewMode.set('tree');
+    component.expandAllTopLevel();
+    expect(component.visibleTreeNodes().some((n) => n.path === '$.user.name')).toBe(true);
+  });
 });

@@ -20,17 +20,27 @@
       <button class="btn-copy-result" [class.copied]="copied()" (click)="copyResult()" title="Copy result">
         <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
       </button>
+
+      <div class="view-toggle" role="tablist" aria-label="Result view mode">
+        <button type="button" class="vt-btn" [class.active]="viewMode() === 'raw'" (click)="viewMode.set('raw')">
+          Raw
+        </button>
+        <button type="button" class="vt-btn" [class.active]="viewMode() === 'tree'" (click)="viewMode.set('tree')">
+          Tree View
+        </button>
+      </div>
     </div>
+
     <div class="format-actions">
-      <button matButton="outlined" (click)="validate()">
+      <button matButton="outlined" (click)="validate()" [disabled]="isProcessing()">
         <mat-icon>check_circle</mat-icon>
         <span>Validate</span>
       </button>
-      <button matButton="outlined" (click)="minify()">
+      <button matButton="outlined" (click)="minify()" [disabled]="isProcessing()">
         <mat-icon>compress</mat-icon>
         <span>Minify</span>
       </button>
-      <button matButton="filled" (click)="format()">
+      <button matButton="filled" (click)="format()" [disabled]="isProcessing()">
         <mat-icon>auto_fix_high</mat-icon>
         <span>Format</span>
       </button>
@@ -41,8 +51,44 @@
     <p class="status-message" [class.error-message]="status().startsWith('Invalid')">{{ status() }}</p>
   }
 
-  <div class="field grow">
-    <app-code-editor [value]="result()" language="json" ariaLabel="JSON result" [readOnly]="true"></app-code-editor>
-  </div>
+  @if (viewMode() === 'raw') {
+    <div class="field grow">
+      <app-code-editor [value]="result()" language="json" ariaLabel="JSON result" [readOnly]="true"></app-code-editor>
+    </div>
+  } @else {
+    <div class="tree-panel">
+      <div class="tree-toolbar">
+        <span>Click any path to copy its JSONPath</span>
+        <div class="tree-toolbar-actions">
+          <button type="button" class="tree-mini-btn" (click)="expandAllTopLevel()">Expand Level 1</button>
+          <button type="button" class="tree-mini-btn" (click)="collapseAll()">Collapse All</button>
+        </div>
+      </div>
+
+      @if (visibleTreeNodes().length === 0) {
+        <div class="tree-empty">Enter valid JSON to inspect in Tree View.</div>
+      } @else {
+        <div class="tree-rows">
+          @for (node of visibleTreeNodes(); track node.path) {
+            <div class="tree-row" [style.padding-left.px]="8 + node.depth * 18">
+              @if (node.type === 'object' || node.type === 'array') {
+                <button type="button" class="tree-toggle" (click)="toggleNode(node.path)" aria-label="Toggle node">
+                  <mat-icon>{{ expandedPaths().has(node.path) ? 'expand_more' : 'chevron_right' }}</mat-icon>
+                </button>
+              } @else {
+                <span class="tree-leaf-spacer"></span>
+              }
+              <span class="tree-key">{{ node.key }}</span>
+              <span class="tree-sep">:</span>
+              <span class="tree-val" [class]="'type-' + node.type">{{ node.preview }}</span>
+              <button type="button" class="tree-path-btn" (click)="copyNodePath(node.path)">
+                {{ copiedPath() === node.path ? 'Copied!' : node.path }}
+              </button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
 
 </div>
