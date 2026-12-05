@@ -231,7 +231,7 @@ const INITIAL_TOOLS: ToolDefinition[] = [
       'http',
     ],
     hasSidebarOptions: true,
-    defaultSidebarOpen: false,
+    defaultSidebarOpen: true,
     loadComponent: () =>
       import('../../tools/api/url-builder/url-builder').then((m) => m.UrlBuilder),
   },

@@ -49,3 +49,9 @@ mark.regex-match {
   color: var(--mat-sys-on-tertiary);
   border-color: var(--mat-sys-tertiary);
 }
+
+/* Native checkboxes & radios — M3 primary accent */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--mat-sys-primary);
+}
