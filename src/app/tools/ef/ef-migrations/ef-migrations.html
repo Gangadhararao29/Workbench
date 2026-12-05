@@ -1,4 +1,8 @@
 <div class="tool-surface-inner ef-migrations-container">
+  <app-browser-limitation-banner
+    title="Command Builder (Browser-Only)"
+    summary="Generates dotnet ef and PMC commands locally — cannot inspect your local .NET solution or run migrations against a database."
+  />
   <div class="migrations-header">
     <div class="action-nav">
       <button matButton class="action-tab" [class.active]="activeAction() === 'add'" (click)="setAction('add')">

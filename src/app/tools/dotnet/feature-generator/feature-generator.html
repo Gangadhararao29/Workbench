@@ -1,34 +1,183 @@
-<div class="tool-surface-inner">
-
-  <!-- Feature config row -->
-  <div class="form-grid">
-    <div class="field">
-      <div class="field-header"><label>Feature Name</label></div>
-      <input class="text-input" [ngModel]="feature()" (ngModelChange)="feature.set($event)" placeholder="e.g. CreateOrder" />
+<div class="feature-gen-shell">
+  <!-- Top Controls Bar -->
+  <div class="fg-topbar">
+    <div class="fg-inputs">
+      <label class="fg-field">
+        <span>Feature</span>
+        <input class="fg-input" [ngModel]="feature()" (ngModelChange)="feature.set($event)" placeholder="Product" />
+      </label>
+      <label class="fg-field">
+        <span>Namespace</span>
+        <input class="fg-input" [ngModel]="namespace()" (ngModelChange)="namespace.set($event)" placeholder="MyApp" />
+      </label>
+      <label class="fg-field">
+        <span>Architecture</span>
+        <select class="fg-input" [ngModel]="architectureStyle()" (ngModelChange)="architectureStyle.set($event)">
+          @for (arch of architectureOptions; track arch.id) {
+            <option [value]="arch.id">{{ arch.label }}</option>
+          }
+        </select>
+      </label>
     </div>
-    <div class="field">
-      <div class="field-header"><label>Namespace</label></div>
-      <input class="text-input" [ngModel]="namespace()" (ngModelChange)="namespace.set($event)" placeholder="e.g. MyApp.Features" />
-    </div>
-  </div>
 
-  <div class="toolbar-row">
-    <div class="result-header">
-      <span class="result-label">Generated Feature Code</span>
-      <button class="btn-copy-result" [class.copied]="copied()" (click)="copyResult()" title="Copy result">
-        <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+    <div class="fg-actions">
+      <button type="button" matButton="outlined" (click)="showConfigDrawer.set(!showConfigDrawer())">
+        <mat-icon>tune</mat-icon>
+        <span>{{ showConfigDrawer() ? 'Hide Artifacts & Fields' : 'Artifacts & Fields' }}</span>
+      </button>
+      <button type="button" matButton="outlined" (click)="copyResult()">
+        <mat-icon>{{ copiedAll() ? 'check' : 'content_copy' }}</mat-icon>
+        <span>{{ copiedAll() ? 'Copied All!' : 'Copy Bundle' }}</span>
       </button>
     </div>
-    <div class="format-actions">
-      <button matButton="filled" (click)="generate()">
-        <mat-icon>auto_fix_high</mat-icon>
-        <span>Generate</span>
-      </button>
+  </div>
+
+  <!-- Collapsible Artifacts & Custom Properties Panel -->
+  @if (showConfigDrawer()) {
+    <div class="fg-config-panel">
+      <div class="fg-toggles-grid">
+        <label class="fg-check"><input type="checkbox" [ngModel]="includeEntity()" (ngModelChange)="includeEntity.set($event)" /> Entity</label>
+        <label class="fg-check"><input type="checkbox" [ngModel]="includeDto()" (ngModelChange)="includeDto.set($event)" /> DTOs</label>
+        <label class="fg-check"><input type="checkbox" [ngModel]="includeRequestResponse()" (ngModelChange)="includeRequestResponse.set($event)" /> Request / Response</label>
+        <label class="fg-check"><input type="checkbox" [ngModel]="includeController()" (ngModelChange)="includeController.set($event)" /> {{ architectureStyle() === 'minimal-api' ? 'Endpoints' : 'Controller' }}</label>
+        <label class="fg-check"><input type="checkbox" [ngModel]="includeServiceInterface()" (ngModelChange)="includeServiceInterface.set($event)" /> Service Interface</label>
+        <label class="fg-check"><input type="checkbox" [ngModel]="includeService()" (ngModelChange)="includeService.set($event)" /> Service Impl</label>
+        <label class="fg-check"><input type="checkbox" [ngModel]="includeRepositoryInterface()" (ngModelChange)="includeRepositoryInterface.set($event)" /> Repository Interface</label>
+        <label class="fg-check"><input type="checkbox" [ngModel]="includeRepository()" (ngModelChange)="includeRepository.set($event)" /> Repository Impl</label>
+        <label class="fg-check"><input type="checkbox" [ngModel]="includeValidator()" (ngModelChange)="includeValidator.set($event)" /> FluentValidation</label>
+        <label class="fg-check"><input type="checkbox" [ngModel]="includeMapping()" (ngModelChange)="includeMapping.set($event)" /> Mapping Profile</label>
+        <label class="fg-check"><input type="checkbox" [ngModel]="includeConfiguration()" (ngModelChange)="includeConfiguration.set($event)" /> EF Configuration</label>
+        <label class="fg-check"><input type="checkbox" [ngModel]="includeTests()" (ngModelChange)="includeTests.set($event)" /> Unit Tests (xUnit)</label>
+        <label class="fg-check"><input type="checkbox" [ngModel]="includeFrontend()" (ngModelChange)="includeFrontend.set($event)" /> Frontend Client</label>
+        @if (includeFrontend()) {
+          <select class="fg-input fg-fw-select" [ngModel]="frontendFramework()" (ngModelChange)="frontendFramework.set($event)">
+            <option value="angular">Angular</option>
+            <option value="react">React Query</option>
+            <option value="vue">Vue Pinia</option>
+          </select>
+        }
+      </div>
+
+      <div class="fg-props-section">
+        <div class="fg-props-head">
+          <span>Entity Properties</span>
+          <button type="button" class="fg-mini-btn" (click)="addProperty()">+ Add Property</button>
+        </div>
+        <div class="fg-props-list">
+          @for (p of properties(); track $index; let i = $index) {
+            <div class="fg-prop-row">
+              <input class="fg-input" [ngModel]="p.name" (ngModelChange)="updateProperty(i, { name: $event })" placeholder="PropertyName" />
+              <select class="fg-input" [ngModel]="p.type" (ngModelChange)="updateProperty(i, { type: $event })">
+                @for (t of csharpTypes; track t) {
+                  <option [value]="t">{{ t }}</option>
+                }
+              </select>
+              <label class="fg-check"><input type="checkbox" [ngModel]="p.required !== false" (ngModelChange)="updateProperty(i, { required: $event })" /> Required</label>
+              <button type="button" class="fg-del-btn" (click)="removeProperty(i)" aria-label="Remove property">
+                <mat-icon>delete_outline</mat-icon>
+              </button>
+            </div>
+          }
+        </div>
+      </div>
     </div>
-  </div>
+  }
 
-  <div class="field grow">
-    <app-code-editor [value]="result()" language="csharp" ariaLabel="Generated feature code" [readOnly]="true"></app-code-editor>
-  </div>
+  <!-- 2-Pane IDE Workspace: Left Files Sidebar + Right File Viewer -->
+  <div class="fg-ide-grid">
+    <aside class="fg-file-sidebar" aria-label="Generated files explorer">
+      <div class="sidebar-head">
+        <span>Files ({{ files().length }})</span>
+        @if (treeRows().length > 0) {
+          <div class="sidebar-head-actions">
+            <button
+              type="button"
+              class="sidebar-icon-btn"
+              (click)="expandAllFolders()"
+              matTooltip="Expand all folders"
+              aria-label="Expand all folders"
+            >
+              <mat-icon>unfold_more</mat-icon>
+            </button>
+            <button
+              type="button"
+              class="sidebar-icon-btn"
+              (click)="collapseAllFolders()"
+              matTooltip="Collapse all folders"
+              aria-label="Collapse all folders"
+            >
+              <mat-icon>unfold_less</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+      @if (treeRows().length === 0) {
+        <div class="sidebar-empty">Enable at least one artifact above.</div>
+      } @else {
+        <div class="folder-list" role="tree" aria-label="Generated files tree">
+          @for (row of treeRows(); track row.key) {
+            @if (row.type === 'folder') {
+              <button
+                type="button"
+                class="tree-row folder-row"
+                role="treeitem"
+                [attr.aria-expanded]="row.expanded"
+                [style.--depth]="row.depth"
+                [title]="row.path"
+                (click)="toggleFolder(row.path)"
+              >
+                <mat-icon class="tree-chevron">{{ row.expanded ? 'expand_more' : 'chevron_right' }}</mat-icon>
+                <mat-icon class="tree-folder-icon">{{ row.expanded ? 'folder_open' : 'folder' }}</mat-icon>
+                <span class="tree-label">{{ row.name }}</span>
+              </button>
+            } @else if (row.file; as f) {
+              <button
+                type="button"
+                class="tree-row file-item"
+                role="treeitem"
+                [class.active]="(activeFile()?.path || activeFile()?.fileName) === (f.path || f.fileName)"
+                [style.--depth]="row.depth"
+                [title]="row.path"
+                (click)="selectFile(f)"
+              >
+                <mat-icon class="tree-file-icon">{{ f.language === 'typescript' ? 'javascript' : 'description' }}</mat-icon>
+                <span class="file-item-name">{{ f.fileName }}</span>
+              </button>
+            }
+          }
+        </div>
+      }
+    </aside>
 
+    <section class="fg-editor-pane">
+      @if (activeFile(); as file) {
+        <div class="editor-head">
+          <div class="editor-breadcrumb">
+            <mat-icon>code</mat-icon>
+            <span>{{ file.path || file.fileName }}</span>
+          </div>
+          <div class="editor-actions">
+            <button type="button" matButton="outlined" class="fg-action-btn" (click)="copyCurrentFile()">
+              <mat-icon>{{ copiedFile() ? 'check' : 'content_copy' }}</mat-icon>
+              <span>{{ copiedFile() ? 'Copied' : 'Copy File' }}</span>
+            </button>
+            <button type="button" matButton="outlined" class="fg-action-btn" (click)="downloadCurrentFile()">
+              <mat-icon>download</mat-icon>
+              <span>Download</span>
+            </button>
+          </div>
+        </div>
+        <div class="editor-host">
+          <app-code-editor
+            [value]="file.content"
+            [language]="file.language || 'csharp'"
+            [readOnly]="true"
+            ariaLabel="Selected generated file"
+          />
+        </div>
+      } @else {
+        <div class="editor-empty">Select an artifact to preview generated code.</div>
+      }
+    </section>
+  </div>
 </div>

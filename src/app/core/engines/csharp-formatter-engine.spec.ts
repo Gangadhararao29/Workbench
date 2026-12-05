@@ -145,4 +145,14 @@ describe('CsharpFormatterEngine', () => {
     expect(formatCsharp('')).toBe('');
     expect(formatCsharp('   ')).toBe('');
   });
+
+  it('handles file-scoped namespaces, records, interpolated verbatim strings, and idempotency', () => {
+    const input = 'namespace MyApp.Domain; public sealed record OrderItem(int Id, string Sku); public class Paths { public string Log(string dir) => $@"{dir}\\app.log"; }';
+    const first = formatCsharp(input, { braceStyle: 'allman' });
+    const second = formatCsharp(first, { braceStyle: 'allman' });
+
+    expect(first).toContain('namespace MyApp.Domain;');
+    expect(first).toContain('$@"{dir}\\\\app.log"'.replace('\\\\', '\\'));
+    expect(second).toBe(first);
+  });
 });

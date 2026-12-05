@@ -82,4 +82,35 @@ describe('feature-generator-engine', () => {
     expect(bundle).toContain('// Test.cs');
     expect(bundle).toContain('class Test {}');
   });
+
+  it('supports Vertical Slice and Minimal APIs layouts with validators, mappings, and unit tests', () => {
+    const vertical = generateFeatureFiles('Invoice', 'Billing', {
+      architectureStyle: 'vertical-slice',
+      includeRequestResponse: true,
+      includeServiceInterface: true,
+      includeValidator: true,
+      includeMapping: true,
+      includeTests: true,
+      includeFrontend: false,
+      properties: [
+        { name: 'InvoiceNumber', type: 'string', required: true, maxLength: 40 },
+        { name: 'Amount', type: 'decimal', required: true },
+      ],
+    });
+
+    expect(vertical.some((f) => f.path === 'Features/Invoices/Contracts/InvoiceContracts.cs')).toBe(true);
+    expect(vertical.some((f) => f.path === 'Features/Invoices/Validators/CreateInvoiceDtoValidator.cs')).toBe(true);
+    expect(vertical.some((f) => f.path === 'Features/Invoices/Mappings/InvoiceMappings.cs')).toBe(true);
+    expect(vertical.some((f) => f.path === 'Tests/Invoices/InvoiceServiceTests.cs')).toBe(true);
+
+    const minimal = generateFeatureFiles('Invoice', 'Billing', {
+      architectureStyle: 'minimal-api',
+      includeServiceInterface: true,
+      includeFrontend: false,
+    });
+    const endpointsFile = minimal.find((f) => f.fileName === 'InvoiceEndpoints.cs')!;
+    expect(endpointsFile.folder).toBe('Endpoints');
+    expect(endpointsFile.content).toContain('MapInvoiceEndpoints');
+    expect(endpointsFile.content).toContain('IInvoiceService service');
+  });
 });
