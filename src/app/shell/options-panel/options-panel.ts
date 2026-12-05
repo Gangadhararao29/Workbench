@@ -7,7 +7,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { InstanceService, ToolInstance } from '../../core/tool/tool-instance';
+import { supportsMultipleTabs } from '../../core/tool/tool-registry';
 import { ToolState } from '../../core/tool/tool-state';
+import { HTTP_STATUS_CODES, type HttpStatusCodeEntry } from '../../core/references/http-status-codes';
 
 @Component({
   selector: 'app-options-panel',
@@ -20,11 +22,19 @@ export class OptionsPanel {
   private currentInstance!: ToolInstance;
   @Input({ required: true })
   set instance(instance: ToolInstance) {
+    const changed = this.currentInstance?.id !== instance.id;
     this.currentInstance = instance;
+    if (changed) {
+      this.editingName = false;
+    }
     if (!this.editingName) this.nameDraft = instance.label;
     this.toolState = this.usesToolState(instance)
       ? new ToolState(this.instanceService, instance.id)
       : null;
+  }
+
+  get canRenameTab(): boolean {
+    return supportsMultipleTabs(this.instance.toolType);
   }
   get instance(): ToolInstance {
     if (!this.currentInstance || !this.toolState) return this.currentInstance;
@@ -37,6 +47,8 @@ export class OptionsPanel {
   nameDraft = '';
   regexFilter = '';
   jsonPathFilter = '';
+  statusCodeFilter = '';
+  readonly httpStatusCodes: HttpStatusCodeEntry[] = HTTP_STATUS_CODES;
   private toolState: ToolState | null = null;
 
   constructor(private instanceService: InstanceService) {}
@@ -55,8 +67,18 @@ export class OptionsPanel {
     return token.toLowerCase().includes(q) || desc.toLowerCase().includes(q);
   }
 
+  filterStatusCode(entry: HttpStatusCodeEntry): boolean {
+    const q = this.statusCodeFilter.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(entry.code).includes(q) ||
+      entry.phrase.toLowerCase().includes(q) ||
+      entry.summary.toLowerCase().includes(q)
+    );
+  }
+
   private usesToolState(instance: ToolInstance): boolean {
-    return ['json', 'dotnet', 'sql', 'ef'].includes(instance.groupId);
+    return ['json', 'dotnet', 'sql'].includes(instance.groupId) || instance.toolType === 'url-builder';
   }
 
   startEditingName() {

@@ -1,6 +1,6 @@
 <div class="panel-header">
   <div class="panel-title">{{ instance.label }} options</div>
-  @if (!editingName) {
+  @if (!editingName && canRenameTab) {
     <button
       matIconButton
       matTooltip="Edit tab name"
@@ -504,6 +504,86 @@
       />
     </div>
   }
+  @case ('json-to-csv') {
+    <div class="field">
+      <label>Delimiter</label>
+      <mat-select
+        [value]="instance.config['delimiter'] || ','"
+        (selectionChange)="update('delimiter', $event.value)"
+      >
+        <mat-option value=",">Comma (,)</mat-option>
+        <mat-option value=";">Semicolon (;)</mat-option>
+        <mat-option value="\t">Tab (\t)</mat-option>
+        <mat-option value="|">Pipe (|)</mat-option>
+      </mat-select>
+    </div>
+    <div class="field">
+      <label>JSON indentation (CSV &rarr; JSON)</label>
+      <mat-select
+        [value]="instance.config['indent'] || '2 spaces'"
+        (selectionChange)="update('indent', $event.value)"
+      >
+        <mat-option value="2 spaces">2 spaces (Standard)</mat-option>
+        <mat-option value="4 spaces">4 spaces</mat-option>
+      </mat-select>
+    </div>
+    <div class="toggle-row">
+      <span>Include header row (JSON &rarr; CSV)</span>
+      <mat-slide-toggle
+        [checked]="instance.config['includeHeader'] ?? true"
+        (change)="update('includeHeader', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>Flatten nested objects (JSON &rarr; CSV)</span>
+      <mat-slide-toggle
+        [checked]="instance.config['flattenNested'] ?? true"
+        (change)="update('flattenNested', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>Excel formula protection (JSON &rarr; CSV)</span>
+      <mat-slide-toggle
+        [checked]="instance.config['escapeFormula'] ?? false"
+        (change)="update('escapeFormula', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>First row is header (CSV &rarr; JSON)</span>
+      <mat-slide-toggle
+        [checked]="instance.config['hasHeader'] ?? true"
+        (change)="update('hasHeader', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>Infer numbers &amp; booleans (CSV &rarr; JSON)</span>
+      <mat-slide-toggle
+        [checked]="instance.config['inferTypes'] ?? true"
+        (change)="update('inferTypes', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>Trim field whitespace (CSV &rarr; JSON)</span>
+      <mat-slide-toggle
+        [checked]="instance.config['trimFields'] ?? false"
+        (change)="update('trimFields', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>Sort object keys alphabetically (CSV &rarr; JSON)</span>
+      <mat-slide-toggle
+        [checked]="instance.config['sortKeys'] ?? false"
+        (change)="update('sortKeys', $event.checked)"
+      />
+    </div>
+    <div class="toggle-row">
+      <span>Minify JSON output (CSV &rarr; JSON)</span>
+      <mat-slide-toggle
+        [checked]="instance.config['compactJson'] ?? false"
+        (change)="update('compactJson', $event.checked)"
+      />
+    </div>
+  }
   @case ('sql-to-csharp') {
     <div class="field">
       <label>Output type</label>
@@ -982,6 +1062,63 @@
         <mat-option value="Pomelo.EntityFrameworkCore.MySql">MySQL (Pomelo)</mat-option>
         <mat-option value="Microsoft.EntityFrameworkCore.Sqlite">SQLite</mat-option>
       </mat-select>
+    </div>
+  }
+
+  @case ('url-builder') {
+    <div class="field">
+      <label>Query Encoding</label>
+      <mat-select
+        [value]="instance.config['encodingMode'] || 'rfc3986'"
+        (selectionChange)="update('encodingMode', $event.value)"
+      >
+        <mat-option value="rfc3986">RFC 3986 (%20 spaces)</mat-option>
+        <mat-option value="form">Form URL-Encoded (+ spaces)</mat-option>
+        <mat-option value="raw">Raw (unencoded)</mat-option>
+      </mat-select>
+    </div>
+    <div class="field">
+      <label>Trailing Slash</label>
+      <mat-select
+        [value]="instance.config['trailingSlash'] || 'preserve'"
+        (selectionChange)="update('trailingSlash', $event.value)"
+      >
+        <mat-option value="preserve">Preserve</mat-option>
+        <mat-option value="add">Always Add /</mat-option>
+        <mat-option value="strip">Strip Trailing /</mat-option>
+      </mat-select>
+    </div>
+    <div class="toggle-row">
+      <span>Sort Query Parameters</span>
+      <mat-slide-toggle
+        [checked]="instance.config['sortParams']"
+        (change)="update('sortParams', $event.checked)"
+      />
+    </div>
+
+    <div class="cheat-sheet-container" style="margin-top: 12px;">
+      <div class="cheat-search-wrapper">
+        <mat-icon class="search-icon">search</mat-icon>
+        <input
+          type="text"
+          [(ngModel)]="statusCodeFilter"
+          placeholder="Filter HTTP status codes..."
+          class="cheat-search-input"
+        />
+      </div>
+      <div class="cheat-section">
+        <div class="cheat-section-title"><mat-icon>http</mat-icon> HTTP Status Codes</div>
+        <div class="cheat-table">
+          @for (st of httpStatusCodes; track st.code) {
+            @if (filterStatusCode(st)) {
+              <div class="cheat-row">
+                <code class="token">{{ st.code }}</code>
+                <span class="desc"><strong>{{ st.phrase }}</strong> — {{ st.summary }}</span>
+              </div>
+            }
+          }
+        </div>
+      </div>
     </div>
   }
 

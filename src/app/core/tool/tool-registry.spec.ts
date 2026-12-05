@@ -10,6 +10,7 @@ import {
   defaultConfigFor,
   hasSidebarOptions,
   isSidebarOpenByDefault,
+  supportsMultipleTabs,
 } from './tool-registry';
 
 describe('tool-registry', () => {
@@ -20,6 +21,7 @@ describe('tool-registry', () => {
   it('toolLabelFor returns correct label for existing tool', () => {
     expect(toolLabelFor('json-formatter')).toBe('Formatter');
     expect(toolLabelFor('csharp-to-typescript')).toBe('C# → TypeScript');
+    expect(toolLabelFor('json-to-csv')).toBe('JSON ↔ CSV');
   });
 
   it('toolLabelFor falls back to toolType if unknown', () => {
@@ -45,7 +47,7 @@ describe('tool-registry', () => {
     const otherRes = findToolDefinition('other-tools');
     expect(otherRes).not.toBeNull();
     expect(otherRes?.tool.type).toBe('other-tools');
-    expect(otherRes?.group.id).toBe('other');
+    expect(otherRes?.group.id).toBe('references');
   });
 
   it('findToolDefinition returns null for invalid tool type', () => {
@@ -54,14 +56,32 @@ describe('tool-registry', () => {
     expect(res).toBeNull();
   });
 
-  it('registers only the retained EF Core tools', () => {
-    const efGroup = TOOL_GROUPS.find((group) => group.id === 'ef');
+  it('organizes tools into the 7 short groups and merges EF Core into C# / .NET', () => {
+    expect(TOOL_GROUPS.map((g) => g.id)).toEqual([
+      'json',
+      'sql',
+      'dotnet',
+      'api',
+      'frontend',
+      'general',
+      'references',
+    ]);
 
-    expect(efGroup?.tools.map((tool) => tool.type)).toEqual(['ef-configuration', 'ef-migrations']);
+    const dotnetGroup = TOOL_GROUPS.find((group) => group.id === 'dotnet');
+    const dotnetTypes = dotnetGroup?.tools.map((tool) => tool.type) ?? [];
+    expect(dotnetTypes).toContain('ef-configuration');
+    expect(dotnetTypes).toContain('ef-migrations');
+    expect(isValidToolType('sql-query-builder')).toBe(false);
+    expect(isValidToolType('csv-to-json')).toBe(false);
     expect(isValidToolType('ef-linq')).toBe(false);
-    expect(isValidToolType('ef-dbcontext')).toBe(false);
-    expect(findToolDefinition('ef-linq')).toBeNull();
-    expect(findToolDefinition('ef-dbcontext')).toBeNull();
+    expect(isValidToolType('developer-references')).toBe(false);
+    expect(isValidToolType('datetime-converter')).toBe(false);
+
+    expect(findToolDefinition('js-playground')?.group.id).toBe('frontend');
+    expect(findToolDefinition('regex-library')?.group.id).toBe('references');
+    expect(findToolDefinition('terminal')?.group.id).toBe('references');
+    expect(toolLabelFor('terminal')).toBe('CLI Cheatsheet');
+    expect(toolLabelFor('timestamp-converter')).toBe('Date / Time Converter');
   });
 
   it('defaultConfigFor returns empty objects for migrated tool groups', () => {
@@ -79,11 +99,20 @@ describe('tool-registry', () => {
     expect(hasSidebarOptions('sql-formatter')).toBe(true);
     expect(isSidebarOpenByDefault('sql-formatter')).toBe(true);
 
+    expect(hasSidebarOptions('json-to-csv')).toBe(true);
+    expect(isSidebarOpenByDefault('json-to-csv')).toBe(true);
+
     expect(hasSidebarOptions('regex-tester')).toBe(true);
     expect(isSidebarOpenByDefault('regex-tester')).toBe(false);
 
     expect(hasSidebarOptions('guid-generator')).toBe(false);
     expect(isSidebarOpenByDefault('guid-generator')).toBe(false);
+  });
+
+  it('supportsMultipleTabs defaults to true and respects false in tool definition', () => {
+    expect(supportsMultipleTabs('http-request-builder')).toBe(false);
+    expect(supportsMultipleTabs('json-formatter')).toBe(true);
+    expect(supportsMultipleTabs('unknown-tool')).toBe(true);
   });
 
   describe('matchesToolSearch', () => {

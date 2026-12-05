@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ToolInstanceService, type ToolInstance } from './tool/tool-instance';
+import { resolveToolMigration } from './tool/tool-migration';
 import { findToolDefinition, toolLabelFor } from './tool/tool-registry';
 import { defaultToolStateFor } from './tool/tool-state-defaults';
 import { type IndexedDbSnapshot, WorkspaceStorage } from './workspace-storage';
@@ -69,25 +70,36 @@ function normalizeInstances(rawInstances: unknown): ToolInstance[] {
   for (const item of rawInstances) {
     if (!isPlainObject(item)) continue;
     const id = typeof item['id'] === 'string' ? item['id'].trim() : '';
-    const toolType = typeof item['toolType'] === 'string' ? item['toolType'].trim() : '';
-    if (!id || !toolType) continue;
+    const rawToolType = typeof item['toolType'] === 'string' ? item['toolType'].trim() : '';
+    if (!id || !rawToolType) continue;
 
+    const rawState = isPlainObject(item['state']) ? item['state'] : {};
+    const defaultsBefore = defaultToolStateFor(rawToolType) ?? { input: {}, output: {}, options: {} };
+    const preMigrationState = {
+      input: isPlainObject(rawState['input']) ? sanitizeRecord(rawState['input']) : { ...defaultsBefore.input },
+      output: isPlainObject(rawState['output']) ? sanitizeRecord(rawState['output']) : { ...defaultsBefore.output },
+      options: isPlainObject(rawState['options']) ? sanitizeRecord(rawState['options']) : { ...defaultsBefore.options },
+    };
+
+    const migrated = resolveToolMigration(rawToolType, preMigrationState);
+    const toolType = migrated.toolType;
     const def = findToolDefinition(toolType);
     if (!def) continue;
 
-    const rawState = isPlainObject(item['state']) ? item['state'] : {};
     const defaults = defaultToolStateFor(toolType) ?? { input: {}, output: {}, options: {} };
-    const state = {
-      input: isPlainObject(rawState['input']) ? sanitizeRecord(rawState['input']) : { ...defaults.input },
-      output: isPlainObject(rawState['output']) ? sanitizeRecord(rawState['output']) : { ...defaults.output },
-      options: isPlainObject(rawState['options']) ? sanitizeRecord(rawState['options']) : { ...defaults.options },
-    };
+    const state = migrated.state
+      ? {
+          input: { ...defaults.input, ...migrated.state.input },
+          output: { ...defaults.output, ...migrated.state.output },
+          options: { ...defaults.options, ...migrated.state.options },
+        }
+      : defaults;
 
     const instance: ToolInstance = {
       id,
       toolType,
       label: typeof item['label'] === 'string' && item['label'].trim() ? item['label'].trim() : toolLabelFor(toolType),
-      groupId: typeof item['groupId'] === 'string' && item['groupId'].trim() ? item['groupId'].trim() : def.group.id,
+      groupId: def.group.id,
       config: isPlainObject(item['config']) ? sanitizeRecord(item['config']) : {},
       state,
       version: typeof item['version'] === 'number' && Number.isFinite(item['version']) ? item['version'] : 1,
@@ -113,9 +125,10 @@ function normalizeFavoriteTools(rawFavorites: unknown): string[] {
   const valid: string[] = [];
   for (const item of rawFavorites) {
     if (typeof item !== 'string') continue;
-    if (!findToolDefinition(item) || seen.has(item)) continue;
-    seen.add(item);
-    valid.push(item);
+    const resolvedType = resolveToolMigration(item).toolType;
+    if (!findToolDefinition(resolvedType) || seen.has(resolvedType)) continue;
+    seen.add(resolvedType);
+    valid.push(resolvedType);
   }
   return valid;
 }

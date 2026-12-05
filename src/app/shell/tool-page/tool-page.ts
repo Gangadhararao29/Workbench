@@ -1,11 +1,27 @@
-import { Component, OnInit, OnDestroy, computed, signal, inject, Type } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  computed,
+  effect,
+  signal,
+  inject,
+  Type,
+  untracked,
+} from '@angular/core';
 import { CommonModule, NgComponentOutlet } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { InstanceService, ToolInstance } from '../../core/tool/tool-instance';
-import { findToolDefinition, getToolComponent } from '../../core/tool/tool-registry';
+import {
+  findToolDefinition,
+  getToolComponent,
+  loadToolComponent,
+  supportsMultipleTabs,
+  toolLabelFor,
+} from '../../core/tool/tool-registry';
 
 @Component({
   selector: 'app-tool-page',
@@ -21,6 +37,8 @@ export class ToolPage implements OnInit, OnDestroy {
 
   toolType = signal<string>('');
   groupId = signal<string>('general');
+  private loadedComponents = signal<Record<string, Type<any>>>({});
+  failedComponents = signal<Record<string, boolean>>({});
 
   scopedInstances = computed(() =>
     this.instanceService.instances().filter((i) => i.toolType === this.toolType()),
@@ -40,6 +58,31 @@ export class ToolPage implements OnInit, OnDestroy {
     return type ? findToolDefinition(type) : null;
   });
 
+  supportsMultipleTabs = computed(() => {
+    const type = this.toolType();
+    return type ? supportsMultipleTabs(type) : true;
+  });
+
+  constructor() {
+    effect(() => {
+      const instances = this.instanceService.instances();
+      const activeType = this.toolType();
+      const types = new Set<string>();
+      for (const inst of instances) {
+        types.add(inst.toolType);
+      }
+      if (activeType) {
+        types.add(activeType);
+      }
+
+      untracked(() => {
+        for (const type of types) {
+          void this.ensureToolLoaded(type);
+        }
+      });
+    });
+  }
+
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       const type = params.get('toolType') || '';
@@ -49,6 +92,7 @@ export class ToolPage implements OnInit, OnDestroy {
       if (def) {
         this.groupId.set(def.group.id);
       }
+      void this.ensureToolLoaded(type);
       void this.initializeTool(type);
     });
   }
@@ -68,8 +112,42 @@ export class ToolPage implements OnInit, OnDestroy {
     }
   }
 
+  async ensureToolLoaded(type: string): Promise<void> {
+    if (!type) return;
+    const syncComp = getToolComponent(type);
+    if (syncComp) {
+      if (!this.loadedComponents()[type]) {
+        this.loadedComponents.update((map) => ({ ...map, [type]: syncComp }));
+      }
+      return;
+    }
+
+    try {
+      const comp = await loadToolComponent(type);
+      if (comp) {
+        this.loadedComponents.update((map) => ({ ...map, [type]: comp }));
+        this.failedComponents.update((map) => {
+          if (!map[type]) return map;
+          const next = { ...map };
+          delete next[type];
+          return next;
+        });
+      }
+    } catch {
+      this.failedComponents.update((map) => ({ ...map, [type]: true }));
+    }
+  }
+
+  retryLoad(type: string): void {
+    this.failedComponents.update((map) => {
+      const next = { ...map };
+      delete next[type];
+      return next;
+    });
+    void this.ensureToolLoaded(type);
+  }
+
   ngOnDestroy(): void {
-    // If not navigating to another tool, reset active instance
     const currentUrl = this.router.url || '';
     if (!currentUrl.startsWith('/tools/')) {
       this.instanceService.goHome();
@@ -77,7 +155,11 @@ export class ToolPage implements OnInit, OnDestroy {
   }
 
   getToolComponent(type: string): Type<any> | undefined {
-    return getToolComponent(type);
+    return this.loadedComponents()[type] ?? getToolComponent(type);
+  }
+
+  getToolLabel(type: string): string {
+    return toolLabelFor(type);
   }
 
   selectInstance(id: string): void {
@@ -85,10 +167,12 @@ export class ToolPage implements OnInit, OnDestroy {
   }
 
   addInstance(): void {
+    if (!this.supportsMultipleTabs()) return;
     this.instanceService.open(this.toolType(), this.groupId());
   }
 
   cloneInstance(): void {
+    if (!this.supportsMultipleTabs()) return;
     const current = this.selectedInstance();
     if (!current) return;
     this.instanceService.clone(current.id);

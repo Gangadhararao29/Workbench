@@ -13,6 +13,7 @@ describe('ToolState', () => {
       'json-to-typescript',
       'json-to-csharp',
       'json-to-yaml',
+      'json-to-csv',
       'sql-formatter',
       'csharp-to-typescript',
       'csharp-to-json',

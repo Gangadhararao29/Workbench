@@ -36,8 +36,8 @@ describe('ToolSidebar', () => {
   });
 
   it('should allow activeToolType input to override current url', () => {
-    component.activeToolType = 'json-diff';
-    expect(component.isToolActive('json-diff')).toBe(true);
+    component.activeToolType = 'diff';
+    expect(component.isToolActive('diff')).toBe(true);
     expect(component.isToolActive('sql-formatter')).toBe(false);
   });
 
