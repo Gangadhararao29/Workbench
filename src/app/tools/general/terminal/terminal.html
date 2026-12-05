@@ -1,20 +1,31 @@
 <div class="tool-surface-inner">
+  <app-browser-limitation-banner
+    title="Command Library (Browser-Only)"
+    summary="Interactive command builder and snippet reference — a browser app cannot spawn a local OS shell or run CLI commands directly."
+  />
+
   <!-- Category Navigation Bar -->
   <div class="category-tabs">
     <button class="category-tab" [class.active]="activeCategory() === 'git'" (click)="setCategory('git')">
       <mat-icon>merge</mat-icon> Git
-    </button>
-    <button class="category-tab" [class.active]="activeCategory() === 'npm'" (click)="setCategory('npm')">
-      <mat-icon>auto_awesome_motion</mat-icon> npm
-    </button>
-    <button class="category-tab" [class.active]="activeCategory() === 'dotnet'" (click)="setCategory('dotnet')">
-      <mat-icon>api</mat-icon> .NET Core
     </button>
     <button class="category-tab" [class.active]="activeCategory() === 'docker'" (click)="setCategory('docker')">
       <mat-icon>directions_boat</mat-icon> Docker
     </button>
     <button class="category-tab" [class.active]="activeCategory() === 'k8s'" (click)="setCategory('k8s')">
       <mat-icon>hub</mat-icon> Kubernetes
+    </button>
+    <button class="category-tab" [class.active]="activeCategory() === 'dotnet'" (click)="setCategory('dotnet')">
+      <mat-icon>api</mat-icon> .NET CLI
+    </button>
+    <button class="category-tab" [class.active]="activeCategory() === 'npm'" (click)="setCategory('npm')">
+      <mat-icon>auto_awesome_motion</mat-icon> npm
+    </button>
+    <button class="category-tab" [class.active]="activeCategory() === 'angular'" (click)="setCategory('angular')">
+      <mat-icon>web</mat-icon> Angular CLI
+    </button>
+    <button class="category-tab" [class.active]="activeCategory() === 'sql'" (click)="setCategory('sql')">
+      <mat-icon>storage</mat-icon> SQL
     </button>
   </div>
 

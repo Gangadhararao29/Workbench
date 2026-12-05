@@ -2,14 +2,58 @@
   <!-- Toolbar / Header Row -->
   <div class="runner-header">
     <div class="title-field">
-      <label for="script-name-input">Script Name</label>
-      <input id="script-name-input" [ngModel]="scriptName" (ngModelChange)="setScriptName($event)" class="text-input" placeholder="My Script" />
+      <label for="script-name-input">Playground Name</label>
+      <input
+        id="script-name-input"
+        [ngModel]="scriptName"
+        (ngModelChange)="setScriptName($event)"
+        class="text-input"
+        placeholder="My Script"
+      />
     </div>
     <div class="header-actions">
-      <button matButton="filled" (click)="execute()" [disabled]="status() === 'running'" class="btn-execute">
-        <mat-icon>play_arrow</mat-icon> Run Script
+      <select
+        class="timeout-select"
+        [ngModel]="timeoutMs"
+        (ngModelChange)="setTimeoutMs($event)"
+        [disabled]="status() === 'running'"
+        aria-label="Execution timeout"
+      >
+        @for (opt of timeoutOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+
+      <button
+        matButton="filled"
+        (click)="execute()"
+        [disabled]="status() === 'running'"
+        class="btn-execute"
+      >
+        <mat-icon>play_arrow</mat-icon> Run
       </button>
-      <button matButton="outlined" (click)="reset()" [disabled]="status() === 'running'" matTooltip="Reset to default script and inputs">
+
+      @if (status() === 'running') {
+        <button matButton="outlined" (click)="cancelExecution()" class="btn-cancel">
+          <mat-icon>stop</mat-icon> Cancel
+        </button>
+      }
+
+      <button
+        matButton="outlined"
+        (click)="clearOutput()"
+        [disabled]="!result()"
+        matTooltip="Clear console output"
+      >
+        <mat-icon>clear_all</mat-icon> Clear
+      </button>
+
+      <button
+        matButton="outlined"
+        (click)="reset()"
+        [disabled]="status() === 'running'"
+        matTooltip="Reset to default script and inputs"
+      >
         <mat-icon>restart_alt</mat-icon> Reset
       </button>
     </div>
@@ -22,13 +66,19 @@
       <div class="card-header">
         <div class="card-title">
           <mat-icon>javascript</mat-icon>
-          <span>JavaScript Code</span>
+          <span>JavaScript Editor</span>
         </div>
-        <span class="card-subtitle">Write a function body returning a value (async/await supported)</span>
+        <span class="card-subtitle"
+          >Write a function body returning a value (async/await supported)</span
+        >
       </div>
       <div class="card-body">
-        <app-code-editor [value]="script" language="javascript" ariaLabel="JavaScript source"
-          (valueChange)="setScript($event)"></app-code-editor>
+        <app-code-editor
+          [value]="script"
+          language="javascript"
+          ariaLabel="JavaScript source"
+          (valueChange)="setScript($event)"
+        ></app-code-editor>
       </div>
     </div>
 
@@ -43,17 +93,33 @@
               <span>Inputs</span>
             </div>
             <div class="toggle-group">
-              <button class="toggle-btn" [class.active]="inputType === 'json'"
-                (click)="setInputType('json')">JSON</button>
-              <button class="toggle-btn" [class.active]="inputType === 'object'"
-                (click)="setInputType('object')">Object</button>
+              <button
+                class="toggle-btn"
+                [class.active]="inputType === 'json'"
+                (click)="setInputType('json')"
+              >
+                JSON
+              </button>
+              <button
+                class="toggle-btn"
+                [class.active]="inputType === 'object'"
+                (click)="setInputType('object')"
+              >
+                Object
+              </button>
             </div>
           </div>
-          <span class="card-subtitle">Parameters passed to the script as the <code>inputs</code> object</span>
+          <span class="card-subtitle"
+            >Parameters passed to the script as the <code>inputs</code> object</span
+          >
         </div>
         <div class="card-body">
-          <app-code-editor [value]="inputs" [language]="inputType === 'json' ? 'json' : 'javascript'"
-            ariaLabel="Script inputs" (valueChange)="setInputs($event)"></app-code-editor>
+          <app-code-editor
+            [value]="inputs"
+            [language]="inputType === 'json' ? 'json' : 'javascript'"
+            ariaLabel="Script inputs"
+            (valueChange)="setInputs($event)"
+          ></app-code-editor>
         </div>
       </div>
 
@@ -62,12 +128,25 @@
         <div class="card-header console-header">
           <div class="card-title">
             <mat-icon>terminal</mat-icon>
-            <span>Execution Console</span>
+            <span>Console &amp; Output</span>
           </div>
           <div class="status-indicators">
+            @if (durationMs() !== null) {
+              <span class="status-badge idle-badge">{{ durationMs() }}ms</span>
+            }
+            @if (truncated()) {
+              <span
+                class="status-badge error-badge"
+                matTooltip="Output exceeded 200 lines or 128 KB limit"
+                >Truncated</span
+              >
+            }
             @switch (status()) {
               @case ('running') {
                 <span class="status-badge running-badge">Running...</span>
+              }
+              @case ('cancelled') {
+                <span class="status-badge error-badge">Cancelled</span>
               }
               @case ('error') {
                 <span class="status-badge error-badge">Error</span>
@@ -88,20 +167,26 @@
           @if (status() === 'running') {
             <div class="console-placeholder">
               <mat-icon>hourglass_top</mat-icon>
-              <p>Executing script in isolated sandbox...</p>
+              <p>Executing JavaScript in isolated Web Worker...</p>
             </div>
           } @else if (result()) {
             <pre class="code-result">{{ result() }}</pre>
           } @else {
             <div class="console-placeholder">
               <mat-icon>play_circle</mat-icon>
-              <p>Click "Run Script" above to see the output here.</p>
+              <p>Click "Run" above to execute in the worker sandbox.</p>
             </div>
           }
         </div>
       </div>
     </div>
   </div>
+
+  <app-browser-limitation-banner
+    title="Web Worker Sandbox"
+    summary="Runs JavaScript in an isolated worker thread with timeout, cancellation, and output caps."
+    [details]="sandboxDetails"
+  />
 
   <!-- Collapsible Import / Export section -->
   <div class="import-export-section">
@@ -112,8 +197,10 @@
         <mat-icon class="arrow-icon">expand_more</mat-icon>
       </summary>
       <div class="collapse-content">
-        <p class="description-text">Save or load your script templates as single JSON objects containing the name,
-          inputs configuration, and code.</p>
+        <p class="description-text">
+          Save or load your script templates as single JSON objects containing the name, inputs
+          configuration, and code.
+        </p>
         <div class="details-actions">
           <button matButton="outlined" (click)="exportDefinition()">
             <mat-icon>download</mat-icon> Export JSON Definition
@@ -124,8 +211,12 @@
         </div>
         <div class="details-editor">
           <label>Definition JSON</label>
-          <app-code-editor [value]="definition()" language="json" ariaLabel="Script definition"
-            (valueChange)="definition.set($event)"></app-code-editor>
+          <app-code-editor
+            [value]="definition()"
+            language="json"
+            ariaLabel="Script definition"
+            (valueChange)="definition.set($event)"
+          ></app-code-editor>
         </div>
       </div>
     </details>

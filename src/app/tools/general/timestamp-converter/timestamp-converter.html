@@ -55,8 +55,8 @@
     <button type="button" class="nav-tab-btn" [class.active]="activeTab() === 'math'" (click)="setTab('math')">
       <mat-icon>calculate</mat-icon> Date Math & Diff
     </button>
-    <button type="button" class="nav-tab-btn" [class.active]="activeTab() === 'snippets'" (click)="setTab('snippets')">
-      <mat-icon>code</mat-icon> Developer Snippets
+    <button type="button" class="nav-tab-btn" [class.active]="activeTab() === 'business'" (click)="setTab('business')">
+      <mat-icon>date_range</mat-icon> Business Days &amp; Span
     </button>
   </div>
 
@@ -512,42 +512,173 @@
   </div>
   }
 
-  <!-- TAB 4: DEVELOPER SNIPPETS -->
-  @if (activeTab() === 'snippets') {
+  <!-- TAB 4: BUSINESS DAYS & CALENDAR SPAN -->
+  @if (activeTab() === 'business') {
   <div class="tab-content">
-    <div class="snippets-intro">
-      <h3>Programming Language Quick-Reference</h3>
-      <p>Copy-pasteable code snippets for obtaining current timestamps and parsing the selected timestamp in your
-        language of choice.</p>
-    </div>
+    <div class="math-card">
+      <div class="biz-header">
+        <div class="card-header">
+          <mat-icon>date_range</mat-icon>
+          <h3>Between Dates &amp; Business Days Calculator</h3>
+        </div>
+        <button
+          type="button"
+          class="direction-swap-btn"
+          (click)="swapBusinessDates()"
+          matTooltip="Swap Start and End dates"
+          aria-label="Swap Start and End dates"
+        >
+          <mat-icon>swap_horiz</mat-icon>
+        </button>
+      </div>
+      <p class="card-desc">
+        Calculate calendar breakdown (y/m/d h/m/s), inclusive Mon–Fri business days, and weekend days between any two dates or timestamps.
+      </p>
 
-    <div class="snippets-grid">
-      @for (snip of developerSnippets(); track snip.language) {
-      <div class="snippet-card">
-        <div class="snippet-header">
-          <span class="snip-lang">{{ snip.language }}</span>
+      <div class="diff-inputs-grid">
+        <div class="field">
+          <label for="biz-start-date">Start Date &amp; Time</label>
+          <input
+            id="biz-start-date"
+            type="text"
+            class="text-input"
+            [ngModel]="businessStart()"
+            (ngModelChange)="businessStart.set($event)"
+            placeholder="2026-01-05T09:00:00Z or now"
+          />
         </div>
 
-        <div class="snippet-block">
-          <div class="snippet-label-row">
-            <span class="snip-sub-title">1. Get Current Epoch Timestamp</span>
-            <button type="button" class="btn-copy-mini"
-              (click)="copyText(snip.getTimestamp, 'snip-get-' + snip.language)" matTooltip="Copy code">
-              <mat-icon>{{ isCopied('snip-get-' + snip.language) ? 'check' : 'content_copy' }}</mat-icon>
-            </button>
-          </div>
-          <pre class="snippet-code"><code>{{ snip.getTimestamp }}</code></pre>
+        <div class="field">
+          <label for="biz-end-date">End Date &amp; Time</label>
+          <input
+            id="biz-end-date"
+            type="text"
+            class="text-input"
+            [ngModel]="businessEnd()"
+            (ngModelChange)="businessEnd.set($event)"
+            placeholder="2026-01-16T17:30:00Z or +14d"
+          />
+        </div>
+      </div>
+
+      <!-- Manual Holidays -->
+      <div class="biz-holidays-box">
+        <div class="biz-holidays-head">
+          <label for="biz-holiday-picker">Manual Holidays ({{ businessHolidays().length }})</label>
+          @if (businessHolidays().length > 0) {
+            <button type="button" class="biz-clear-btn" (click)="clearHolidays()">Clear All</button>
+          }
         </div>
 
-        <div class="snippet-block">
-          <div class="snippet-label-row">
-            <span class="snip-sub-title">2. Parse & Format Active Timestamp</span>
-            <button type="button" class="btn-copy-mini"
-              (click)="copyText(snip.parseTimestamp, 'snip-parse-' + snip.language)" matTooltip="Copy code">
-              <mat-icon>{{ isCopied('snip-parse-' + snip.language) ? 'check' : 'content_copy' }}</mat-icon>
+        <div class="biz-holidays-controls">
+          <div class="biz-holiday-picker-group">
+            <input
+              id="biz-holiday-picker"
+              type="date"
+              class="biz-date-input"
+              [ngModel]="holidayDateDraft()"
+              (ngModelChange)="holidayDateDraft.set($event)"
+              (keydown.enter)="addHolidayFromDatePicker()"
+            />
+            <button
+              type="button"
+              matButton="outlined"
+              class="biz-add-btn"
+              [disabled]="!holidayDateDraft()"
+              (click)="addHolidayFromDatePicker()"
+            >
+              <mat-icon>add</mat-icon>
+              <span>Add Date</span>
             </button>
           </div>
-          <pre class="snippet-code"><code>{{ snip.parseTimestamp }}</code></pre>
+
+          <div class="biz-holiday-bulk-group">
+            <input
+              type="text"
+              class="text-input biz-bulk-input"
+              [ngModel]="holidayBulkDraft()"
+              (ngModelChange)="holidayBulkDraft.set($event)"
+              (keydown.enter)="addHolidaysFromText()"
+              placeholder="Or paste YYYY-MM-DD dates (comma or space separated)"
+              aria-label="Paste holiday dates"
+            />
+            <button
+              type="button"
+              matButton="outlined"
+              class="biz-add-btn"
+              [disabled]="!holidayBulkDraft().trim()"
+              (click)="addHolidaysFromText()"
+            >
+              <mat-icon>playlist_add</mat-icon>
+              <span>Add</span>
+            </button>
+          </div>
+        </div>
+
+        @if (businessHolidayChips().length > 0) {
+          <div class="biz-holiday-chips">
+            @for (chip of businessHolidayChips(); track chip.date) {
+              <span
+                class="biz-holiday-chip"
+                [class.excluded]="chip.status === 'excluded'"
+                [class.muted]="chip.status !== 'excluded'"
+                [matTooltip]="
+                  chip.status === 'excluded'
+                    ? 'Weekday in range — excluded from business days'
+                    : chip.status === 'weekend'
+                      ? 'Falls on a weekend — already excluded'
+                      : 'Outside selected Start–End range'
+                "
+              >
+                <span>{{ chip.date }}</span>
+                @if (chip.status === 'weekend') {
+                  <small class="chip-note">weekend</small>
+                } @else if (chip.status === 'out-of-range') {
+                  <small class="chip-note">out of range</small>
+                }
+                <button
+                  type="button"
+                  class="chip-remove-btn"
+                  (click)="removeHoliday(chip.date)"
+                  [attr.aria-label]="'Remove holiday ' + chip.date"
+                >
+                  <mat-icon>close</mat-icon>
+                </button>
+              </span>
+            }
+          </div>
+        }
+      </div>
+
+      @if (businessDurationResult().error) {
+      <div class="error-banner">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ businessDurationResult().error }}</span>
+      </div>
+      } @else if (businessDurationResult().data; as d) {
+      <div class="biz-stats-grid">
+        <div class="biz-stat-box">
+          <span class="biz-stat-label">Calendar Breakdown</span>
+          <strong class="biz-stat-val">
+            {{ d.years }}y {{ d.months }}m {{ d.days }}d &middot; {{ d.hours }}h {{ d.minutes }}m {{ d.seconds }}s
+          </strong>
+        </div>
+        <div class="biz-stat-box">
+          <span class="biz-stat-label">Business Days (Mon–Fri, incl.)</span>
+          <strong class="biz-stat-val">{{ d.businessDays }} day(s)</strong>
+          @if (d.holidayDaysExcluded > 0) {
+            <span class="biz-stat-sub">{{ d.holidayDaysExcluded }} weekday holiday(s) excluded</span>
+          }
+        </div>
+        <div class="biz-stat-box">
+          <span class="biz-stat-label">Weekend Days (Sat–Sun, incl.)</span>
+          <strong class="biz-stat-val">{{ d.weekendDays }} day(s)</strong>
+        </div>
+        <div class="biz-stat-box">
+          <span class="biz-stat-label">Total Elapsed ({{ d.calendarDaysInclusive }} calendar days)</span>
+          <strong class="biz-stat-val">
+            {{ d.totalDays }} days ({{ d.totalWeeks }} wks) &middot; {{ d.totalHours.toLocaleString() }} hrs
+          </strong>
         </div>
       </div>
       }

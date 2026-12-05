@@ -21,11 +21,16 @@ import {
   getTimezoneConversions,
   applyDateArithmetic,
   calculateDateDifference,
-  getDeveloperCodeSnippets,
   POPULAR_TIMEZONES,
   TimezoneInfo,
   FormattedTimestampOutputs,
 } from '../../../core/engines/timestamp-engine';
+import {
+  classifyHolidayForRange,
+  computeDateDuration,
+  normalizeHolidayDateKey,
+  type HolidayRangeStatus,
+} from '../../../core/engines/datetime-engine';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 
@@ -43,8 +48,8 @@ export class TimestampConverter implements OnInit, OnDestroy {
   private injector = inject(Injector);
   private toolState: ToolState | null = null;
 
-  // Tabs: 'convert' | 'timezones' | 'math' | 'snippets'
-  activeTab = signal<'convert' | 'timezones' | 'math' | 'snippets'>('convert');
+  // Tabs: 'convert' | 'timezones' | 'math' | 'business'
+  activeTab = signal<'convert' | 'timezones' | 'math' | 'business'>('convert');
 
   // Live Ticker State
   liveNow = signal<Date>(new Date());
@@ -80,6 +85,13 @@ export class TimestampConverter implements OnInit, OnDestroy {
   // Date Difference State
   diffDateA = signal<string>('now');
   diffDateB = signal<string>('+7d');
+
+  // Business Days & Calendar Span State
+  businessStart = signal<string>('2026-01-05T09:00:00Z');
+  businessEnd = signal<string>('2026-01-16T17:30:00Z');
+  businessHolidays = signal<string[]>([]);
+  holidayDateDraft = signal<string>('');
+  holidayBulkDraft = signal<string>('');
 
   // Copy Feedback
   copiedField = signal<string | null>(null);
@@ -161,10 +173,37 @@ export class TimestampConverter implements OnInit, OnDestroy {
     };
   });
 
-  // Developer Snippets
-  developerSnippets = computed(() => {
-    const date = this.parsedResult().isValid ? this.parsedResult().date : this.liveNow();
-    return getDeveloperCodeSnippets(date);
+  // Business Days & Calendar Breakdown Output
+  businessDurationResult = computed(() => {
+    const parseA = parseTimestampInput(this.businessStart(), 'auto');
+    const parseB = parseTimestampInput(this.businessEnd(), 'auto');
+
+    if (!parseA.isValid || !parseB.isValid) {
+      return {
+        data: null,
+        error: !parseA.isValid
+          ? `Start date is invalid: ${parseA.errorMessage}`
+          : `End date is invalid: ${parseB.errorMessage}`,
+      };
+    }
+
+    return {
+      data: computeDateDuration(parseA.date, parseB.date, {
+        holidays: this.businessHolidays(),
+      }),
+      error: '',
+    };
+  });
+
+  businessHolidayChips = computed<Array<{ date: string; status: HolidayRangeStatus }>>(() => {
+    const parseA = parseTimestampInput(this.businessStart(), 'auto');
+    const parseB = parseTimestampInput(this.businessEnd(), 'auto');
+    const validRange = parseA.isValid && parseB.isValid;
+
+    return this.businessHolidays().map((date) => ({
+      date,
+      status: validRange ? classifyHolidayForRange(date, parseA.date, parseB.date) : 'out-of-range',
+    }));
   });
 
   constructor() {
@@ -232,6 +271,9 @@ export class TimestampConverter implements OnInit, OnDestroy {
         mathSeconds: this.mathSeconds(),
         diffDateA: this.diffDateA(),
         diffDateB: this.diffDateB(),
+        businessStart: this.businessStart(),
+        businessEnd: this.businessEnd(),
+        businessHolidays: this.businessHolidays(),
       },
       output: {},
       options: {
@@ -261,7 +303,20 @@ export class TimestampConverter implements OnInit, OnDestroy {
     this.mathSeconds.set(state.input['mathSeconds']);
     this.diffDateA.set(state.input['diffDateA']);
     this.diffDateB.set(state.input['diffDateB']);
-    this.activeTab.set(state.options['activeTab']);
+    this.businessStart.set(state.input['businessStart'] ?? '2026-01-05T09:00:00Z');
+    this.businessEnd.set(state.input['businessEnd'] ?? '2026-01-16T17:30:00Z');
+    this.businessHolidays.set(
+      Array.isArray(state.input['businessHolidays']) ? state.input['businessHolidays'] : [],
+    );
+    const restoredTab = state.options['activeTab'];
+    this.activeTab.set(
+      restoredTab === 'convert' ||
+        restoredTab === 'timezones' ||
+        restoredTab === 'math' ||
+        restoredTab === 'business'
+        ? restoredTab
+        : 'convert',
+    );
     this.unit.set(state.options['unit']);
     this.adjusterMode.set(state.options['adjusterMode']);
     this.mathOp.set(state.options['mathOp']);
@@ -273,8 +328,47 @@ export class TimestampConverter implements OnInit, OnDestroy {
     if (this.copyTimeout) clearTimeout(this.copyTimeout);
   }
 
-  setTab(tab: 'convert' | 'timezones' | 'math' | 'snippets') {
+  setTab(tab: 'convert' | 'timezones' | 'math' | 'business') {
     this.activeTab.set(tab);
+  }
+
+  swapBusinessDates() {
+    const start = this.businessStart();
+    this.businessStart.set(this.businessEnd());
+    this.businessEnd.set(start);
+  }
+
+  addHolidayFromDatePicker() {
+    this.addHolidays([this.holidayDateDraft()]);
+    this.holidayDateDraft.set('');
+  }
+
+  addHolidaysFromText() {
+    const raw = this.holidayBulkDraft();
+    if (!raw.trim()) return;
+    const tokens = raw.split(/[\s,;]+/).filter(Boolean);
+    this.addHolidays(tokens);
+    this.holidayBulkDraft.set('');
+  }
+
+  addHolidays(rawDates: string[]) {
+    const normalized = rawDates
+      .map((d) => normalizeHolidayDateKey(d))
+      .filter((d): d is string => d !== null);
+    if (normalized.length === 0) return;
+
+    this.businessHolidays.update((existing) => {
+      const merged = new Set([...existing, ...normalized]);
+      return Array.from(merged).sort();
+    });
+  }
+
+  removeHoliday(date: string) {
+    this.businessHolidays.update((list) => list.filter((item) => item !== date));
+  }
+
+  clearHolidays() {
+    this.businessHolidays.set([]);
   }
 
   startTicker() {

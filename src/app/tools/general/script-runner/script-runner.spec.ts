@@ -3,19 +3,58 @@ import { vi } from 'vitest';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ScriptRunner } from './script-runner';
 
-describe('ScriptRunner', () => {
+class MockWorker {
+  static instances: MockWorker[] = [];
+  listeners: Record<string, Array<(e: any) => void>> = {};
+  postedMessages: any[] = [];
+  terminated = false;
+
+  constructor(public url: string) {
+    MockWorker.instances.push(this);
+  }
+
+  addEventListener(type: string, cb: (e: any) => void) {
+    (this.listeners[type] ??= []).push(cb);
+  }
+
+  removeEventListener(type: string, cb: (e: any) => void) {
+    this.listeners[type] = (this.listeners[type] ?? []).filter((fn) => fn !== cb);
+  }
+
+  postMessage(data: any) {
+    this.postedMessages.push(data);
+  }
+
+  emitMessage(data: any) {
+    (this.listeners['message'] ?? []).forEach((fn) => fn({ data }));
+  }
+
+  terminate() {
+    this.terminated = true;
+  }
+}
+
+describe('ScriptRunner (JS Playground)', () => {
   let instanceService: InstanceService;
   let fixture: ComponentFixture<ScriptRunner>;
   let component: ScriptRunner;
+  const originalWorker = globalThis.Worker;
+  const originalCreateObjectURL = URL.createObjectURL;
+  const originalRevokeObjectURL = URL.revokeObjectURL;
 
   beforeEach(async () => {
+    MockWorker.instances = [];
+    (globalThis as any).Worker = MockWorker;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-worker');
+    URL.revokeObjectURL = vi.fn();
+
     await TestBed.configureTestingModule({
       imports: [ScriptRunner],
     }).compileComponents();
 
     instanceService = TestBed.inject(InstanceService);
     await instanceService.ready;
-    const instance = instanceService.open('script-runner');
+    const instance = instanceService.open('js-playground');
     fixture = TestBed.createComponent(ScriptRunner);
     fixture.componentRef.setInput('instanceId', instance.id);
     fixture.detectChanges();
@@ -23,39 +62,30 @@ describe('ScriptRunner', () => {
   });
 
   afterEach(() => {
+    (globalThis as any).Worker = originalWorker;
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
     vi.restoreAllMocks();
-    document.querySelectorAll('iframe').forEach((frame) => frame.remove());
     fixture.destroy();
   });
 
-  function respondFromSandboxIframe(
+  function respondFromSandboxWorker(
     buildResponse: (posted: any) => Record<string, unknown>,
   ): any {
-    const iframe = document.querySelector('iframe') as HTMLIFrameElement;
-    expect(iframe).not.toBeNull();
+    const worker = MockWorker.instances.at(-1);
+    expect(worker).toBeDefined();
+    const posted = worker!.postedMessages[0];
+    expect(posted).toBeDefined();
 
-    let postedPayload: any = null;
-    if (iframe.contentWindow) {
-      vi.spyOn(iframe.contentWindow, 'postMessage').mockImplementation((data: any) => {
-        postedPayload = data;
-      });
-    }
+    worker!.emitMessage({
+      type: 'workbench-worker-result',
+      id: posted.id,
+      durationMs: 2,
+      truncated: false,
+      ...buildResponse(posted),
+    });
 
-    iframe.dispatchEvent(new Event('load'));
-    expect(postedPayload).not.toBeNull();
-
-    window.dispatchEvent(
-      new MessageEvent('message', {
-        source: iframe.contentWindow,
-        data: {
-          source: 'workbench-script-result',
-          id: postedPayload.id,
-          ...buildResponse(postedPayload),
-        },
-      }),
-    );
-
-    return postedPayload;
+    return posted;
   }
 
   it('passes parsed JSON inputs directly without double-wrapping in json mode', async () => {
@@ -63,7 +93,7 @@ describe('ScriptRunner', () => {
     component.setScript('console.log("debug line"); return { ok: true, id: inputs.todoId };');
 
     const executePromise = component.execute();
-    const posted = respondFromSandboxIframe(() => ({
+    const posted = respondFromSandboxWorker(() => ({
       value: { ok: true, id: 42 },
       logs: ['debug line'],
       isUndefined: false,
@@ -83,7 +113,7 @@ describe('ScriptRunner', () => {
     component.setScript('return inputs.count;');
 
     const executePromise = component.execute();
-    const posted = respondFromSandboxIframe(() => ({
+    const posted = respondFromSandboxWorker(() => ({
       value: 10,
       logs: [],
       isUndefined: false,
@@ -94,6 +124,21 @@ describe('ScriptRunner', () => {
     expect(posted.isObjectInput).toBe(true);
     expect(component.status()).toBe('success');
     expect(component.result()).toBe('10');
+  });
+
+  it('supports cancelling a running script and clearing output', async () => {
+    component.setScript('while(true) {}');
+    const executePromise = component.execute();
+    expect(component.status()).toBe('running');
+
+    component.cancelExecution();
+    await executePromise;
+    expect(component.status()).toBe('cancelled');
+    expect(component.result()).toContain('cancelled');
+
+    component.clearOutput();
+    expect(component.result()).toBe('');
+    expect(component.status()).toBe('idle');
   });
 
   it('resets inputType along with script, inputs, and status', () => {

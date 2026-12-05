@@ -1,17 +1,18 @@
-import { Component, DoCheck, Input, OnInit, signal } from '@angular/core';
+import { Component, DoCheck, Input, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { runScript, ScriptRunOptions } from '../../../core/engines/script-engine';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { BrowserLimitationBanner } from '../../../shared/browser-limitation-banner/browser-limitation-banner';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 
-export type RunnerStatus = 'idle' | 'running' | 'success' | 'error' | 'imported';
+export type RunnerStatus = 'idle' | 'running' | 'success' | 'error' | 'cancelled' | 'imported';
 
 const DEFAULT_SCRIPT =
-  'const id = inputs.todoId || 1;\nconst res = await fetch("https://jsonplaceholder.typicode.com/todos/" + id);\nif (!res.ok) throw new Error("HTTP error! status: " + res.status);\nconst data = await res.json();\nreturn {\n  success: true,\n  title: data.title,\n  completed: data.completed\n};';
+  'const id = inputs.todoId || 1;\nconsole.log("Fetching todo", id);\nconst res = await fetch("https://jsonplaceholder.typicode.com/todos/" + id);\nif (!res.ok) throw new Error("HTTP error! status: " + res.status);\nconst data = await res.json();\nreturn {\n  success: true,\n  title: data.title,\n  completed: data.completed\n};';
 
 const DEFAULT_INPUTS = '{\n  "todoId": 1\n}';
 const DEFAULT_NAME = 'Fetch TODO (Async Demo)';
@@ -19,14 +20,22 @@ const DEFAULT_NAME = 'Fetch TODO (Async Demo)';
 @Component({
   selector: 'app-script-runner',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
+  imports: [
+    FormsModule,
+    MatButtonModule,
+    MatIconModule,
+    MatTooltipModule,
+    CodeEditor,
+    BrowserLimitationBanner,
+  ],
   templateUrl: './script-runner.html',
   styleUrls: ['./script-runner.css'],
 })
-export class ScriptRunner implements OnInit, DoCheck {
+export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
   @Input({ required: true }) instanceId!: string;
   private toolState: ToolState | null = null;
   private stateFingerprint = '';
+  private activeAbortController: AbortController | null = null;
 
   constructor(private instanceService: InstanceService) {}
 
@@ -47,12 +56,32 @@ export class ScriptRunner implements OnInit, DoCheck {
 
   result = signal('');
   status = signal<RunnerStatus>('idle');
+  durationMs = signal<number | null>(null);
+  truncated = signal(false);
   inputType: 'json' | 'object' = 'json';
+  timeoutMs = 5000;
+  readonly timeoutOptions = [
+    { value: 2000, label: '2s timeout' },
+    { value: 5000, label: '5s timeout' },
+    { value: 10000, label: '10s timeout' },
+    { value: 30000, label: '30s timeout' },
+  ];
+
+  readonly sandboxDetails = [
+    'Scripts run inside an isolated Web Worker — they cannot access the main DOM, document, cookies, localStorage, or IndexedDB.',
+    'Runs enforce a hard execution timeout, manual cancellation via worker termination, and output limits (200 log lines / 128 KB).',
+    'Network requests (fetch) inside the worker remain subject to browser CORS and mixed-content rules.',
+  ];
 
   ngOnInit(): void {
-    this.toolState = new ToolState(this.instanceService, this.instanceId, 'script-runner');
+    this.toolState = new ToolState(this.instanceService, this.instanceId, 'js-playground');
     this.restoreToolState(this.toolState.state());
     this.stateFingerprint = JSON.stringify(this.readToolState());
+  }
+
+  ngOnDestroy(): void {
+    this.activeAbortController?.abort();
+    this.activeAbortController = null;
   }
 
   ngDoCheck(): void {
@@ -85,11 +114,21 @@ export class ScriptRunner implements OnInit, DoCheck {
     this.saveToolState();
   }
 
+  setTimeoutMs(value: number): void {
+    this.timeoutMs = Number(value) || 5000;
+    this.saveToolState();
+  }
+
   private readToolState(): ToolStateSnapshot {
     return {
       input: { inputs: this.inputs, script: this.script, scriptName: this.scriptName, definition: this.definition() },
-      output: { result: this.result(), status: this.status() === 'running' ? 'idle' : this.status() },
-      options: { inputType: this.inputType },
+      output: {
+        result: this.result(),
+        status: this.status() === 'running' ? 'idle' : this.status(),
+        durationMs: this.durationMs(),
+        truncated: this.truncated(),
+      },
+      options: { inputType: this.inputType, timeoutMs: this.timeoutMs },
     };
   }
 
@@ -100,7 +139,10 @@ export class ScriptRunner implements OnInit, DoCheck {
     this.definition.set(state.input['definition']);
     this.result.set(state.output['result'] ?? '');
     this.status.set(state.output['status'] ?? 'idle');
+    this.durationMs.set(state.output['durationMs'] ?? null);
+    this.truncated.set(Boolean(state.output['truncated']));
     this.inputType = state.options['inputType'] ?? 'json';
+    this.timeoutMs = Number(state.options['timeoutMs'] ?? 5000);
   }
 
   setInputType(type: 'json' | 'object') {
@@ -117,16 +159,27 @@ export class ScriptRunner implements OnInit, DoCheck {
   }
 
   async execute() {
+    this.activeAbortController?.abort();
+    const controller = new AbortController();
+    this.activeAbortController = controller;
+
     this.status.set('running');
+    this.durationMs.set(null);
+    this.truncated.set(false);
+
     try {
       let options: ScriptRunOptions;
       if (this.inputType === 'json') {
         const clean = this.inputs.trim();
         const parsed = clean ? JSON.parse(clean) : {};
-        options = { inputs: parsed };
+        options = { inputs: parsed, timeoutMs: this.timeoutMs, signal: controller.signal };
       } else {
-        // Evaluate object literal safely inside the sandboxed iframe
-        options = { rawInputs: this.inputs, isObjectInput: true };
+        options = {
+          rawInputs: this.inputs,
+          isObjectInput: true,
+          timeoutMs: this.timeoutMs,
+          signal: controller.signal,
+        };
       }
 
       const output = await runScript(this.script, options);
@@ -152,24 +205,52 @@ export class ScriptRunner implements OnInit, DoCheck {
       }
 
       this.result.set(outputText);
+      this.durationMs.set(output.durationMs);
+      this.truncated.set(output.truncated);
       this.status.set('success');
     } catch (error) {
-      const err = error as Error & { logs?: string[] };
-      let errorText = `Script failed: ${err?.message || String(error)}`;
-      if (err?.logs && err.logs.length > 0) {
-        errorText = `--- Console Logs ---\n${err.logs.join('\n')}\n\n` + errorText;
+      const err = error as Error & { logs?: string[]; truncated?: boolean };
+      if (controller.signal.aborted) {
+        this.result.set('Execution cancelled by user.');
+        this.status.set('cancelled');
+      } else {
+        let errorText = `Script failed: ${err?.message || String(error)}`;
+        if (err?.logs && err.logs.length > 0) {
+          errorText = `--- Console Logs ---\n${err.logs.join('\n')}\n\n` + errorText;
+        }
+        this.result.set(errorText);
+        this.truncated.set(Boolean(err?.truncated));
+        this.status.set('error');
       }
-      this.result.set(errorText);
-      this.status.set('error');
+    } finally {
+      if (this.activeAbortController === controller) {
+        this.activeAbortController = null;
+      }
+    }
+    this.saveToolState();
+  }
+
+  cancelExecution(): void {
+    this.activeAbortController?.abort();
+  }
+
+  clearOutput(): void {
+    this.result.set('');
+    this.durationMs.set(null);
+    this.truncated.set(false);
+    if (this.status() !== 'running') {
+      this.status.set('idle');
     }
     this.saveToolState();
   }
 
   reset() {
+    this.activeAbortController?.abort();
     this.scriptName = DEFAULT_NAME;
     this.inputs = DEFAULT_INPUTS;
     this.script = DEFAULT_SCRIPT;
     this.inputType = 'json';
+    this.timeoutMs = 5000;
     this.definition.set(
       JSON.stringify(
         {
@@ -182,6 +263,8 @@ export class ScriptRunner implements OnInit, DoCheck {
       ),
     );
     this.result.set('');
+    this.durationMs.set(null);
+    this.truncated.set(false);
     this.status.set('idle');
     this.saveToolState();
   }
@@ -234,3 +317,5 @@ export class ScriptRunner implements OnInit, DoCheck {
     this.saveToolState();
   }
 }
+
+export { ScriptRunner as JsPlayground };

@@ -1,0 +1,389 @@
+<div class="unified-diff-shell">
+  <!-- Top Mode Bar -->
+  <div class="diff-topbar">
+    <div class="mode-tabs" role="tablist" aria-label="Diff mode">
+      @for (m of modes; track m.id) {
+        <button
+          type="button"
+          class="mode-tab"
+          role="tab"
+          [attr.aria-selected]="activeMode() === m.id"
+          [class.active]="activeMode() === m.id"
+          (click)="setMode(m.id)"
+        >
+          <mat-icon>{{ m.icon }}</mat-icon>
+          <span>{{ m.label }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="topbar-controls">
+      @if (activeMode() === 'code') {
+        <select
+          class="compact-select"
+          [ngModel]="codeLanguage()"
+          (ngModelChange)="codeLanguage.set($event)"
+          aria-label="Code language"
+        >
+          @for (lang of languages; track lang.id) {
+            <option [value]="lang.id">{{ lang.label }}</option>
+          }
+        </select>
+      }
+
+      @if (activeMode() === 'sql') {
+        <select
+          class="compact-select"
+          [ngModel]="sqlDialect()"
+          (ngModelChange)="sqlDialect.set($event)"
+          aria-label="Target SQL dialect"
+        >
+          @for (d of dialects; track d.id) {
+            <option [value]="d.id">{{ d.label }}</option>
+          }
+        </select>
+        <label class="inline-check">
+          <input type="checkbox" [ngModel]="sqlIncludeDrops()" (ngModelChange)="sqlIncludeDrops.set($event)" />
+          <span>Include DROP</span>
+        </label>
+        <label class="inline-check">
+          <input type="checkbox" [ngModel]="sqlWrapTx()" (ngModelChange)="sqlWrapTx.set($event)" />
+          <span>Transaction</span>
+        </label>
+      }
+
+      @if (activeMode() === 'json') {
+        <button type="button" matButton="outlined" class="compact-btn" (click)="sortAndFormatJsonInputs()">
+          <mat-icon>sort_by_alpha</mat-icon>
+          <span>Sort Keys &amp; Format</span>
+        </button>
+      }
+
+      @if (activeMode() === 'code' || (activeMode() === 'json' && jsonViewMode() === 'visual') || (activeMode() === 'openapi' && openApiView() === 'spec-diff')) {
+        <div class="seg-group" aria-label="Diff layout">
+          <button
+            type="button"
+            class="seg-btn"
+            [class.active]="renderSideBySide()"
+            (click)="renderSideBySide.set(true)"
+          >Side-by-Side</button>
+          <button
+            type="button"
+            class="seg-btn"
+            [class.active]="!renderSideBySide()"
+            (click)="renderSideBySide.set(false)"
+          >Inline</button>
+        </div>
+      }
+
+      <div class="direction-toggle-group diff-swap-group">
+        <span class="diff-swap-label">{{
+          activeMode() === 'code'
+            ? 'Original'
+            : activeMode() === 'json'
+              ? 'JSON A'
+              : activeMode() === 'openapi'
+                ? 'Base'
+                : 'Source'
+        }}</span>
+        <button
+          type="button"
+          class="direction-swap-btn"
+          (click)="swapSides()"
+          matTooltip="Swap left and right inputs"
+          aria-label="Swap left and right inputs"
+        >
+          <mat-icon>swap_horiz</mat-icon>
+        </button>
+        <span class="diff-swap-label">{{
+          activeMode() === 'code'
+            ? 'Modified'
+            : activeMode() === 'json'
+              ? 'JSON B'
+              : 'Target'
+        }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODE 1: CODE / TEXT DIFF -->
+  @if (activeMode() === 'code') {
+    <div class="diff-body diff-body--full">
+      <app-diff-editor
+        [original]="codeOriginal()"
+        [modified]="codeModified()"
+        (originalChange)="codeOriginal.set($event)"
+        (modifiedChange)="codeModified.set($event)"
+        [language]="codeLanguage()"
+        [renderSideBySide]="renderSideBySide()"
+        originalTitle="Original"
+        modifiedTitle="Modified"
+        ariaLabel="Code diff editor"
+      />
+    </div>
+  }
+
+  <!-- MODE 2: JSON DIFF -->
+  @if (activeMode() === 'json') {
+    <div class="diff-split-workspace">
+      <div class="dual-inputs">
+        <div class="pane">
+          <div class="pane-label">JSON A (Original)</div>
+          <app-code-editor [value]="jsonLeft()" (valueChange)="jsonLeft.set($event)" language="json" ariaLabel="JSON A" />
+        </div>
+        <div class="pane">
+          <div class="pane-label">JSON B (Modified)</div>
+          <app-code-editor [value]="jsonRight()" (valueChange)="jsonRight.set($event)" language="json" ariaLabel="JSON B" />
+        </div>
+      </div>
+
+      <div class="result-section">
+        <div class="result-header">
+          <div class="result-header-left">
+            <span class="result-title">Comparison</span>
+            @if (jsonDiffAnalysis().error) {
+              <span class="badge badge-danger">{{ jsonDiffAnalysis().error }}</span>
+            } @else if (jsonDiffAnalysis().changeCount === 0) {
+              <span class="badge badge-success">Identical</span>
+            } @else {
+              <span class="badge badge-warn">{{ jsonDiffAnalysis().changeCount }} difference(s)</span>
+            }
+          </div>
+          <div class="seg-group">
+            <button type="button" class="seg-btn" [class.active]="jsonViewMode() === 'visual'" (click)="jsonViewMode.set('visual')">
+              Visual Diff
+            </button>
+            <button type="button" class="seg-btn" [class.active]="jsonViewMode() === 'semantic'" (click)="jsonViewMode.set('semantic')">
+              Semantic Changes
+            </button>
+          </div>
+        </div>
+
+        @if (jsonViewMode() === 'visual') {
+          <div class="diff-body diff-body--result">
+            <app-diff-editor
+              [original]="jsonLeft()"
+              [modified]="jsonRight()"
+              [readOnly]="true"
+              [originalReadOnly]="true"
+              language="json"
+              [renderSideBySide]="renderSideBySide()"
+              originalTitle="JSON A"
+              modifiedTitle="JSON B"
+            />
+          </div>
+        } @else {
+          <div class="diff-body diff-body--result">
+            <app-code-editor
+              [value]="jsonDiffAnalysis().error || jsonDiffAnalysis().summary"
+              [readOnly]="true"
+              language="plaintext"
+              ariaLabel="JSON semantic diff summary"
+            />
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- MODE 3: OPENAPI DIFF -->
+  @if (activeMode() === 'openapi') {
+    <div class="diff-split-workspace">
+      <div class="dual-inputs">
+        <div class="pane">
+          <div class="pane-label">Base OpenAPI Spec (JSON / YAML)</div>
+          <app-code-editor [value]="openApiBase()" (valueChange)="openApiBase.set($event)" language="yaml" ariaLabel="Base OpenAPI Spec" />
+        </div>
+        <div class="pane">
+          <div class="pane-label">Target OpenAPI Spec (JSON / YAML)</div>
+          <app-code-editor [value]="openApiTarget()" (valueChange)="openApiTarget.set($event)" language="yaml" ariaLabel="Target OpenAPI Spec" />
+        </div>
+      </div>
+
+      <div class="result-section">
+        <div class="result-header">
+          <div class="result-header-left">
+            <span class="result-title">API Differences</span>
+            @if (openApiDiffAnalysis().error) {
+              <span class="badge badge-danger">{{ openApiDiffAnalysis().error }}</span>
+            } @else if (openApiDiffAnalysis().result; as res) {
+              <span class="badge badge-danger">{{ res.breakingCount }} Breaking</span>
+              <span class="badge badge-success">{{ res.nonBreakingCount }} Non-breaking</span>
+              @if (res.infoCount > 0) {
+                <span class="badge badge-neutral">{{ res.infoCount }} Info</span>
+              }
+            }
+          </div>
+
+          <div class="result-header-actions">
+            @if (openApiView() === 'changes') {
+              <div class="seg-group">
+                <button type="button" class="seg-btn" [class.active]="openApiFilter() === 'all'" (click)="openApiFilter.set('all')">All</button>
+                <button type="button" class="seg-btn" [class.active]="openApiFilter() === 'breaking'" (click)="openApiFilter.set('breaking')">Breaking</button>
+                <button type="button" class="seg-btn" [class.active]="openApiFilter() === 'non-breaking'" (click)="openApiFilter.set('non-breaking')">Non-breaking</button>
+              </div>
+            }
+            <div class="seg-group">
+              <button type="button" class="seg-btn" [class.active]="openApiView() === 'changes'" (click)="openApiView.set('changes')">Changes</button>
+              <button type="button" class="seg-btn" [class.active]="openApiView() === 'spec-diff'" (click)="openApiView.set('spec-diff')">Raw Spec Diff</button>
+            </div>
+          </div>
+        </div>
+
+        @if (openApiView() === 'changes') {
+          <div class="scroll-cards">
+            @if (openApiDiffAnalysis().error) {
+              <div class="empty-msg">{{ openApiDiffAnalysis().error }}</div>
+            } @else if (filteredOpenApiChanges().length === 0) {
+              <div class="empty-msg">No OpenAPI differences match the current filter.</div>
+            } @else {
+              @for (ch of filteredOpenApiChanges(); track ch.id) {
+                <div class="diff-card" [class.breaking]="ch.impact === 'breaking'">
+                  <div class="diff-card-head">
+                    <span class="impact-pill" [class]="'impact-' + ch.impact">{{ ch.impact }}</span>
+                    <span class="kind-pill">{{ ch.kind }}</span>
+                    <strong class="card-target">{{ ch.target }}</strong>
+                  </div>
+                  <div class="card-summary">{{ ch.summary }}</div>
+                  @if (ch.details.length > 0) {
+                    <ul class="card-details">
+                      @for (d of ch.details; track d) {
+                        <li>{{ d }}</li>
+                      }
+                    </ul>
+                  }
+                </div>
+              }
+            }
+          </div>
+        } @else {
+          <div class="diff-body diff-body--result">
+            <app-diff-editor
+              [original]="openApiDiffAnalysis().result?.normalizedBaseJson ?? openApiBase()"
+              [modified]="openApiDiffAnalysis().result?.normalizedTargetJson ?? openApiTarget()"
+              [readOnly]="true"
+              [originalReadOnly]="true"
+              language="json"
+              [renderSideBySide]="renderSideBySide()"
+              originalTitle="Base Spec"
+              modifiedTitle="Target Spec"
+            />
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- MODE 4: SQL SCHEMA DIFF -->
+  @if (activeMode() === 'sql') {
+    <div class="diff-split-workspace">
+      <div class="dual-inputs">
+        <div class="pane">
+          <div class="pane-label">Source DDL (Current)</div>
+          <app-code-editor [value]="sqlSourceDdl()" (valueChange)="sqlSourceDdl.set($event)" language="sql" ariaLabel="Source DDL" />
+        </div>
+        <div class="pane">
+          <div class="pane-label">Target DDL (Desired)</div>
+          <app-code-editor [value]="sqlTargetDdl()" (valueChange)="sqlTargetDdl.set($event)" language="sql" ariaLabel="Target DDL" />
+        </div>
+      </div>
+
+      <div class="result-section">
+        <div class="result-header">
+          <div class="result-header-left">
+            <span class="result-title">Schema Diff</span>
+            <span class="badge badge-success">+{{ sqlDiffResult().addedTablesCount }} Added</span>
+            <span class="badge badge-danger">-{{ sqlDiffResult().removedTablesCount }} Removed</span>
+            <span class="badge badge-warn">~{{ sqlDiffResult().modifiedTablesCount }} Modified</span>
+            @if (sqlDiffResult().hasDestructiveChanges) {
+              <span class="badge badge-danger">Destructive changes</span>
+            }
+          </div>
+
+          <div class="result-header-actions">
+            <div class="seg-group">
+              <button type="button" class="seg-btn" [class.active]="sqlView() === 'summary'" (click)="sqlView.set('summary')">
+                Schema Changes
+              </button>
+              <button type="button" class="seg-btn" [class.active]="sqlView() === 'script'" (click)="sqlView.set('script')">
+                Migration Script
+              </button>
+            </div>
+            @if (sqlView() === 'script') {
+              <button type="button" matButton="outlined" class="compact-btn" (click)="copyMigrationScript()">
+                <mat-icon>{{ copiedMigration() ? 'check' : 'content_copy' }}</mat-icon>
+                <span>{{ copiedMigration() ? 'Copied' : 'Copy SQL' }}</span>
+              </button>
+              <button type="button" matButton="outlined" class="compact-btn" (click)="downloadMigrationScript()">
+                <mat-icon>download</mat-icon>
+                <span>Download</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (sqlDiffResult().sourceDiagnostics.length > 0 || sqlDiffResult().targetDiagnostics.length > 0) {
+          <div class="diag-banner">
+            <mat-icon>warning_amber</mat-icon>
+            <div>
+              @for (d of sqlDiffResult().sourceDiagnostics; track $index) {
+                <div>Source line {{ d.line }}:{{ d.column }} — {{ d.message }}</div>
+              }
+              @for (d of sqlDiffResult().targetDiagnostics; track $index) {
+                <div>Target line {{ d.line }}:{{ d.column }} — {{ d.message }}</div>
+              }
+            </div>
+          </div>
+        }
+
+        @if (sqlView() === 'summary') {
+          <div class="scroll-cards">
+            @if (sqlDiffResult().tableDiffs.length === 0) {
+              <div class="empty-msg">Source and target schemas are identical.</div>
+            } @else {
+              @for (tbl of sqlDiffResult().tableDiffs; track tbl.tableKey) {
+                <div class="diff-card" [class.breaking]="tbl.kind === 'removed'">
+                  <div class="diff-card-head">
+                    <span class="kind-pill" [class]="'kind-' + tbl.kind">{{ tbl.kind }}</span>
+                    <strong class="card-target">{{ tbl.schema ? tbl.schema + '.' + tbl.tableName : tbl.tableName }}</strong>
+                  </div>
+
+                  @if (tbl.primaryKeyDiff; as pk) {
+                    <div class="sub-diff">
+                      <strong>PK ({{ pk.kind }}):</strong> {{ pk.details.join('; ') }}
+                    </div>
+                  }
+
+                  @for (fk of tbl.foreignKeyDiffs; track $index) {
+                    <div class="sub-diff">
+                      <strong>FK {{ fk.label }} ({{ fk.kind }}):</strong> {{ fk.details.join('; ') }}
+                    </div>
+                  }
+
+                  @if (tbl.columnDiffs.length > 0) {
+                    <ul class="card-details">
+                      @for (col of tbl.columnDiffs; track col.columnName) {
+                        <li>
+                          <code>{{ col.columnName }}</code> ({{ col.kind }}): {{ col.changes.join(' · ') }}
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+              }
+            }
+          </div>
+        } @else {
+          <div class="diff-body diff-body--result">
+            <app-code-editor
+              [value]="sqlDiffResult().migrationScript"
+              [readOnly]="true"
+              language="sql"
+              ariaLabel="Generated SQL migration script"
+            />
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
