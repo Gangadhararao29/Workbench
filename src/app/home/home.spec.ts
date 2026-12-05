@@ -43,7 +43,7 @@ describe('Home', () => {
     const versionBadge = compiled.querySelector('.badge-version');
 
     expect(betaBadge?.textContent).toContain('Beta');
-    expect(versionBadge?.textContent).toContain('v0.1.0');
+    expect(versionBadge?.textContent).toContain('v26.12');
   });
 
   it('navigates to tool page when openTool is called', () => {
@@ -51,10 +51,45 @@ describe('Home', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/tools', 'json-formatter']);
   });
 
-  it('switches tabs to upcoming features', () => {
-    component.activeHomeTab.set('upcoming');
+  it('renders tabs with Changelog immediately to the left of Feedback and no Upcoming Features', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const tabs = Array.from(compiled.querySelectorAll('[role="tab"]')).map((el) =>
+      el.textContent?.trim(),
+    );
+
+    expect(tabs.length).toBe(3);
+    expect(tabs[0]).toContain('Available Tools');
+    expect(tabs[1]).toContain('Changelog');
+    expect(tabs[2]).toContain('Feedback');
+    expect(compiled.textContent).not.toContain('Upcoming Features');
+  });
+
+  it('switches tabs to changelog and renders app-changelog', () => {
+    component.activeHomeTab.set('changelog');
     fixture.detectChanges();
-    expect(component.activeHomeTab()).toBe('upcoming');
+    expect(component.activeHomeTab()).toBe('changelog');
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('app-changelog')).toBeTruthy();
+  });
+
+  it('supports arrow-key navigation across tabs', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const toolsTab = compiled.querySelector('#tab-tools') as HTMLButtonElement;
+    toolsTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    fixture.detectChanges();
+    expect(component.activeHomeTab()).toBe('changelog');
+
+    const changelogTab = compiled.querySelector('#tab-changelog') as HTMLButtonElement;
+    changelogTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    fixture.detectChanges();
+    expect(component.activeHomeTab()).toBe('feedback');
+  });
+
+  it('renders GitHub contribute link in footer', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const githubLink = compiled.querySelector('footer.home-contribute-footer a.github-link-btn') as HTMLAnchorElement;
+    expect(githubLink).toBeTruthy();
+    expect(githubLink.href).toContain('https://github.com/Gangadhararao29/client');
   });
 
   it('switches tabs to feedback and renders app-feedback', () => {

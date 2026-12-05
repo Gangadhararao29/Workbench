@@ -31,9 +31,16 @@ describe('General tool state restoration', () => {
     expect(component.diffDateB()).toBe('+3d');
     expect(component.activeTab()).toBe('math');
     expect(component.unit()).toBe('iso');
+    component.setTab('business');
+    component.businessStart.set('2026-01-05T09:00:00Z');
+    component.businessEnd.set('2026-01-16T17:30:00Z');
+    component.addHolidays(['2026-01-09']);
+    expect(component.businessDurationResult().data?.businessDays).toBe(9);
+    expect(component.businessDurationResult().data?.holidayDaysExcluded).toBe(1);
     component.unit.set('seconds');
     fixture.detectChanges();
     expect(instanceService.getState(instance.id)?.options['unit']).toBe('seconds');
+    expect(instanceService.getState(instance.id)?.options['activeTab']).toBe('business');
     fixture.destroy();
   });
 

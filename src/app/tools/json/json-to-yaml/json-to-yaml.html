@@ -62,7 +62,7 @@
 
       <button
         type="button"
-        mat-stroked-button
+        matButton="outlined"
         class="action-btn"
         (click)="formatInput()"
         [disabled]="!input()"
@@ -74,7 +74,7 @@
       @if (mode() === 'json-to-yaml') {
         <button
           type="button"
-          mat-stroked-button
+          matButton="outlined"
           class="action-btn"
           (click)="minifyInput()"
           [disabled]="!input()"
@@ -86,7 +86,7 @@
 
       <button
         type="button"
-        mat-stroked-button
+        matButton="outlined"
         class="action-btn"
         (click)="clear()"
         [disabled]="!input() && !result()"
@@ -159,7 +159,7 @@
 
           <button
             type="button"
-            mat-stroked-button
+            matButton="outlined"
             class="action-btn download-btn"
             (click)="downloadResult()"
             [disabled]="!result()"
@@ -170,8 +170,7 @@
 
           <button
             type="button"
-            mat-flat-button
-            color="primary"
+            matButton="filled"
             class="copy-btn"
             [class.copied]="copied()"
             (click)="copyResult()"

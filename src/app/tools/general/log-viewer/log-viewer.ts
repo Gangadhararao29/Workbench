@@ -2,9 +2,6 @@ import { Component, Injector, Input, OnInit, signal, computed } from '@angular/c
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatSelectModule } from '@angular/material/select';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 
@@ -120,9 +117,6 @@ function makeEntry(partial: Partial<LogEntry> & { rawLine: string }): LogEntry {
     FormsModule,
     MatButtonModule,
     MatIconModule,
-    MatTooltipModule,
-    MatSelectModule,
-    MatFormFieldModule,
   ],
   templateUrl: './log-viewer.html',
   styleUrls: ['./log-viewer.css'],
@@ -166,8 +160,6 @@ fail: MyApp.Services.PaymentService[3]
       (state) => this.restoreToolState(state),
       this.injector,
     );
-    // TODO: replace with a real fetch keyed on instanceId, e.g.
-    // this.logsService.fetchLogs(this.instanceId).subscribe(text => { this.rawLogs = text; this.parseLogs(); });
     if (this.rawLogs) this.parseLogs();
   }
 

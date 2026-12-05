@@ -2,16 +2,18 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ToolPage } from './tool-page';
 import { InstanceService } from '../../core/tool/tool-instance';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
+import { BehaviorSubject } from 'rxjs';
 
 describe('ToolPage', () => {
   let component: ToolPage;
   let fixture: ComponentFixture<ToolPage>;
   let instanceService: InstanceService;
   let router: Router;
+  let paramMap$: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
   beforeEach(async () => {
     try { window?.localStorage?.clear(); } catch {}
+    paramMap$ = new BehaviorSubject(convertToParamMap({ toolType: 'json-formatter' }));
 
     await TestBed.configureTestingModule({
       imports: [ToolPage],
@@ -20,8 +22,8 @@ describe('ToolPage', () => {
         {
           provide: ActivatedRoute,
           useValue: {
-            paramMap: of(convertToParamMap({ toolType: 'json-formatter' }))
-          }
+            paramMap: paramMap$.asObservable(),
+          },
         },
         {
           provide: Router,
@@ -57,11 +59,13 @@ describe('ToolPage', () => {
   });
 
   it('should add a new instance for this tool when addInstance is called', () => {
+    expect(component.selectedInstance()?.label).toBe('Tab 1');
+
     component.addInstance();
     fixture.detectChanges();
 
     expect(component.scopedInstances()).toHaveLength(2);
-    expect(component.selectedInstance()?.label).toContain('Formatter 2');
+    expect(component.selectedInstance()?.label).toBe('Tab 2');
   });
 
   it('should clone the current instance with identical config', () => {
@@ -98,5 +102,35 @@ describe('ToolPage', () => {
 
     expect(instanceService.instances()).toHaveLength(0);
     expect(router.navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('shows workshop loader while lazy component is resolving and renders once loaded', async () => {
+    await component.ensureToolLoaded('json-formatter');
+    fixture.detectChanges();
+    expect(component.getToolComponent('json-formatter')).toBeDefined();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.workshop-loader')).toBeNull();
+  });
+
+  it('shows the instance tab bar by default for multi-tab tools', () => {
+    expect(component.supportsMultipleTabs()).toBe(true);
+    const bar = (fixture.nativeElement as HTMLElement).querySelector('.tool-instance-bar');
+    expect(bar).not.toBeNull();
+    expect(bar?.querySelector('.tab-action-btn')?.textContent).toContain('Add tab');
+  });
+
+  it('hides the instance tab bar and prevents extra tabs when supportsMultipleTabs is false', async () => {
+    paramMap$.next(convertToParamMap({ toolType: 'http-request-builder' }));
+    await instanceService.ready;
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.supportsMultipleTabs()).toBe(false);
+    expect(component.scopedInstances()).toHaveLength(1);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.tool-instance-bar')).toBeNull();
+
+    component.addInstance();
+    component.cloneInstance();
+    fixture.detectChanges();
+    expect(component.scopedInstances()).toHaveLength(1);
   });
 });

@@ -1,0 +1,272 @@
+import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { AppDataService, type ParsedBackup } from '../../core/app-data.service';
+import { findToolDefinition } from '../../core/tool/tool-registry';
+
+type ConfirmKind = 'restore-backup' | 'reset-preferences' | 'clear-closed-tabs' | 'reset-app-data';
+
+interface PendingConfirmDialog {
+  kind: ConfirmKind;
+  title: string;
+  message: string;
+  details: string[];
+  confirmLabel: string;
+  destructive: boolean;
+  parsedBackup?: ParsedBackup;
+}
+
+interface StatusBanner {
+  tone: 'success' | 'error';
+  message: string;
+}
+
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+
+@Component({
+  selector: 'app-home-options-panel',
+  standalone: true,
+  imports: [CommonModule, MatIconModule, MatTooltipModule],
+  templateUrl: './home-options-panel.html',
+  styleUrls: ['./home-options-panel.css'],
+})
+export class HomeOptionsPanel {
+  readonly appData = inject(AppDataService);
+
+  private readonly confirmDialog = viewChild<ElementRef<HTMLDialogElement>>('confirmDialog');
+  private readonly cancelDialogBtn = viewChild<ElementRef<HTMLButtonElement>>('cancelDialogBtn');
+  private readonly restoreFileInput = viewChild<ElementRef<HTMLInputElement>>('restoreFileInput');
+
+  readonly busy = signal(false);
+  readonly status = signal<StatusBanner | null>(null);
+  readonly pendingDialog = signal<PendingConfirmDialog | null>(null);
+
+  clearStatus(): void {
+    this.status.set(null);
+  }
+
+  async onBackupData(): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.status.set(null);
+    try {
+      const stats = await this.appData.downloadBackupAsync();
+      this.status.set({
+        tone: 'success',
+        message: `Backup downloaded (${stats.openTabs} open, ${stats.closedTabs} closed, ${stats.favoriteTools} favorites).`,
+      });
+    } catch {
+      this.status.set({
+        tone: 'error',
+        message: 'Failed to export IndexedDB backup.',
+      });
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  triggerRestorePicker(): void {
+    if (this.busy()) return;
+    this.restoreFileInput()?.nativeElement.click();
+  }
+
+  async onRestoreFileSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement | null;
+    const file = input?.files?.[0];
+    if (input) {
+      input.value = '';
+    }
+    if (!file) return;
+
+    this.status.set(null);
+    if (file.size > MAX_FILE_BYTES) {
+      this.status.set({
+        tone: 'error',
+        message: 'Selected backup file exceeds the 25 MB size limit.',
+      });
+      return;
+    }
+
+    try {
+      const raw = await file.text();
+      const parsed = this.appData.parseBackup(raw);
+      const { stats } = parsed;
+      const exportedDate = this.formatTimestamp(stats.exportedAt);
+
+      this.openConfirmModal({
+        kind: 'restore-backup',
+        title: 'Restore IndexedDB backup?',
+        message: 'This will replace your current open tabs, recently closed tabs, tool states, and saved settings.',
+        details: [
+          `Open tabs: ${stats.openTabs}`,
+          `Recently closed tabs: ${stats.closedTabs}`,
+          `Favorite tools: ${stats.favoriteTools}`,
+          `Exported: ${exportedDate}`,
+        ],
+        confirmLabel: 'Restore backup',
+        destructive: true,
+        parsedBackup: parsed,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unable to read backup file.';
+      this.status.set({ tone: 'error', message });
+    }
+  }
+
+  reopenTab(id: string): void {
+    this.appData.reopenClosedTab(id);
+  }
+
+  removeClosedTab(id: string): void {
+    this.appData.deleteClosedTab(id);
+  }
+
+  promptClearClosedTabs(): void {
+    const count = this.appData.closedTabsCount();
+    if (count === 0 || this.busy()) return;
+    this.openConfirmModal({
+      kind: 'clear-closed-tabs',
+      title: 'Clear recently closed tabs?',
+      message: `This will permanently remove ${count} recently closed ${count === 1 ? 'tab' : 'tabs'} from history. Open tabs and preferences will stay intact.`,
+      details: [],
+      confirmLabel: 'Clear closed tabs',
+      destructive: true,
+    });
+  }
+
+  promptResetPreferences(): void {
+    if (this.busy()) return;
+    this.openConfirmModal({
+      kind: 'reset-preferences',
+      title: 'Reset local preferences?',
+      message: 'This will restore default local preferences while keeping your open and closed tabs.',
+      details: [
+        'Theme reverts to system preference',
+        'Sidebar favorite tools cleared',
+        'External tool bookmarks cleared',
+      ],
+      confirmLabel: 'Reset preferences',
+      destructive: true,
+    });
+  }
+
+  promptResetAppData(): void {
+    if (this.busy()) return;
+    this.openConfirmModal({
+      kind: 'reset-app-data',
+      title: 'Reset all app data?',
+      message: 'This permanently wipes all locally stored IndexedDB workspaces and browser preferences. This action cannot be undone.',
+      details: [
+        `All open tabs (${this.appData.openTabsCount()}) and tool states`,
+        `All recently closed tabs (${this.appData.closedTabsCount()})`,
+        `All favorite tools (${this.appData.favoriteToolsCount()}) and local preferences`,
+      ],
+      confirmLabel: 'Reset app data',
+      destructive: true,
+    });
+  }
+
+  toolCategoryLabel(toolType: string): string {
+    return findToolDefinition(toolType)?.group.label ?? 'Tool';
+  }
+
+  formatClosedTime(closedAt?: number): string {
+    if (!closedAt) return 'Closed';
+    const diffMs = Date.now() - closedAt;
+    if (diffMs < 60_000) return 'Just now';
+    const mins = Math.floor(diffMs / 60_000);
+    if (mins < 60) return `${mins}m ago`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    return `${days}d ago`;
+  }
+
+  private formatTimestamp(iso: string): string {
+    const parsed = new Date(iso);
+    return Number.isNaN(parsed.getTime()) ? iso : parsed.toLocaleString();
+  }
+
+  private openConfirmModal(dialog: PendingConfirmDialog): void {
+    this.pendingDialog.set(dialog);
+    queueMicrotask(() => {
+      const dialogEl = this.confirmDialog()?.nativeElement;
+      if (!dialogEl) return;
+      dialogEl.returnValue = '';
+      if (!dialogEl.open) {
+        dialogEl.showModal();
+      }
+      this.cancelDialogBtn()?.nativeElement.focus();
+    });
+  }
+
+  onDialogCancel(): void {
+    const dialogEl = this.confirmDialog()?.nativeElement;
+    if (dialogEl) {
+      dialogEl.returnValue = 'cancel';
+    }
+  }
+
+  onDialogClose(): void {
+    const dialogEl = this.confirmDialog()?.nativeElement;
+    const result = dialogEl?.returnValue ?? '';
+    if (dialogEl) {
+      dialogEl.returnValue = '';
+    }
+    const pending = this.pendingDialog();
+    this.pendingDialog.set(null);
+    if (result === 'confirm' && pending) {
+      void this.executeConfirmedAction(pending);
+    }
+  }
+
+  private async executeConfirmedAction(pending: PendingConfirmDialog): Promise<void> {
+    this.busy.set(true);
+    this.status.set(null);
+    try {
+      switch (pending.kind) {
+        case 'restore-backup': {
+          if (!pending.parsedBackup) return;
+          const stats = await this.appData.restoreBackupAsync(pending.parsedBackup);
+          this.status.set({
+            tone: 'success',
+            message: `Restored ${stats.openTabs} open tabs, ${stats.closedTabs} closed tabs, and ${stats.favoriteTools} favorites.`,
+          });
+          break;
+        }
+        case 'clear-closed-tabs': {
+          this.appData.clearRecentlyClosedTabs();
+          this.status.set({
+            tone: 'success',
+            message: 'Recently closed tabs cleared.',
+          });
+          break;
+        }
+        case 'reset-preferences': {
+          await this.appData.resetLocalPreferencesAsync();
+          this.status.set({
+            tone: 'success',
+            message: 'Local preferences reset to defaults.',
+          });
+          break;
+        }
+        case 'reset-app-data': {
+          await this.appData.resetAppDataAsync();
+          this.status.set({
+            tone: 'success',
+            message: 'All app data and local preferences have been reset.',
+          });
+          break;
+        }
+      }
+    } catch {
+      this.status.set({
+        tone: 'error',
+        message: 'Operation failed. Please try again.',
+      });
+    } finally {
+      this.busy.set(false);
+    }
+  }
+}

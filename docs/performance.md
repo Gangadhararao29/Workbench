@@ -1,49 +1,37 @@
-# Workbench Performance Baseline & Roadmap
+# Workbench Performance Baseline & Optimization Plan
 
-## 1. Baseline Performance Metrics (v0.1.0)
+## Current Bundle Baseline (`26.12`)
 
-Recorded on: **2026-09-05**  
-Environment: Production build (`ng build`) via `@angular/build:application` (Vite + Rolldown/esbuild under Angular 22).
+Measured from the production build (`npm run build` via `@angular/build:application`) in `dist/Workbench/browser/`:
 
-### 1.1 Bundle Sizes (Initial Load)
-| Asset | Raw Size | Estimated Transfer (Gzip / Brotli) | Notes |
-|---|---|---|---|
-| `main-*.js` | **7.10 MB** | **1.40 MB** | Contains all 31 tools and dependencies |
-| `styles-*.css` | **378.89 kB** | **104.29 kB** | Angular Material + Tailwind CSS |
-| `chunk-*.js` | **1.21 kB** | **505 B** | Runtime helper |
-| **Total Initial Load** | **7.48 MB** | **1.50 MB** | Eagerly fetched on landing |
-
-### 1.2 Build Performance
-- **Build Duration**: `54.8 seconds`
-- **Lazy Chunks Generated**: 93 chunks (Monaco editor language syntaxes and Tree-sitter WASM artifacts)
+| Asset | Raw Size | Notes |
+|---|---|---|
+| `main-*.js` | **7.44 MB** (`7,614.2 KB`) | Eagerly bundles all 29 registered tools and engines |
+| `styles-*.css` | **378.71 KB** | Angular Material + Tailwind CSS |
+| Lazy/worker chunks | 96 additional JS files | Monaco language workers, Tree-sitter WASM, and split chunks |
 
 ---
 
-## 2. Heavy Dependencies Audit
+## Primary Bundle Drivers
 
-The initial 7.10 MB main bundle is heavily dominated by libraries eagerly imported by tool components:
+`src/app/core/tool/tool-registry.ts` currently imports all 29 tool components statically, pulling heavy parser and editor packages into `main-*.js` on initial load:
 
-1. **Monaco Editor (`monaco-editor`)**: Full syntax highlighter, workers, and editor core.
-2. **Tree-sitter WASM (`web-tree-sitter`, `tree-sitter-c-sharp`)**: C# AST parsing engine.
-3. **TypeScript AST (`ts-morph`)**: Abstract syntax tree manipulation for C# → TypeScript generator.
-4. **API Spec Parsers (`@apidevtools/swagger-parser`, `openapi3-ts`)**: JSON Schema and OpenAPI 3.0 resolution.
-5. **Formatters (`prettier`, `sql-formatter`)**: Multi-dialect SQL & JavaScript/TypeScript formatters.
-6. **Crypto & Token Parsing (`jose`, `jwt-decode`)**: Cryptographic signature validation and JWT decoding.
-
----
-
-## 3. Optimization Targets
-
-| Metric | Baseline (v0.1.0) | Phase 1-3 Target | Target Status |
-|---|---|---|---|
-| Initial JS Bundle | 7.10 MB | **< 1.0 MB** | In progress (Tool dynamic loading) |
-| Initial Gzip Transfer | 1.50 MB | **< 300 kB** | Planned (Lazy tool chunks) |
-| Time to Interactive (TTI) | ~2.5s on desktop | **< 800ms** | Planned |
-| Tool Chunk Loading | Eager (All upfront) | **On-demand** (Upon tab open) | Architectural redesign |
+1. **Monaco Editor (`monaco-editor`)** — Editor core, syntax highlighters, and worker wiring.
+2. **Tree-sitter WASM (`web-tree-sitter`, `tree-sitter-c-sharp`)** — C# AST parsing.
+3. **TypeScript AST (`ts-morph`)** — C# to TypeScript / model generation.
+4. **OpenAPI Parsers (`@apidevtools/swagger-parser`, `openapi3-ts`, `js-yaml`)** — Schema parsing and dereferencing.
+5. **Formatters & Diffing (`prettier`, `sql-formatter`, `jsondiffpatch`, `quicktype-core`)** — Multi-language formatting and code generation.
+6. **JWT / Crypto (`jose`, `jwt-decode`)** — Token decoding and verification.
 
 ---
 
-## 4. Lazy Loading Strategy
-1. **Tool Page Dynamic Component Loading**: Convert tool components from static imports to dynamic imports (`() => import(...)`).
-2. **Heavy Engine Dynamic Imports**: Load `prettier`, `ts-morph`, and `swagger-parser` inside engine methods via dynamic `import()` rather than module-level static imports.
-3. **Monaco & Tree-Sitter Deferral**: Initialize Monaco editor and fetch Tree-sitter WASM only after the host component renders.
+## Optimization Targets & Strategy
+
+| Metric | Current Baseline | Target |
+|---|---|---|
+| Initial JS (`main-*.js`) | 7.44 MB | **< 1.0 MB** |
+| Tool component loading | Eager (static imports) | **On-demand** when opening `/tools/:toolType` |
+
+1. **Lazy Tool Registration:** Replace eager `component: Type<any>` references in `ToolDefinition` with dynamic `loadComponent: () => import(...)` loaders resolved by `ToolPage`.
+2. **Dynamic Engine Imports:** Load heavy packages (`prettier`, `ts-morph`, `@apidevtools/swagger-parser`, `quicktype-core`) inside async engine methods via dynamic `import()` instead of top-level imports.
+3. **Deferred Editor & WASM Boot:** Keep Monaco workers and Tree-sitter WASM initialization deferred until a tool needing them mounts.

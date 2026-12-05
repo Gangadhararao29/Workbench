@@ -1,16 +1,16 @@
-import { Component, Injector, Input, OnInit, computed, effect, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Injector, Input, OnInit, computed, effect, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import { generateCSharpModelFromSql, SqlToCSharpOptions } from '../../../core/engines/sql-to-csharp-engine';
 import { ToolState } from '../../../core/tool/tool-state';
 
 @Component({
   selector: 'app-sql-to-csharp',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatButtonModule, CodeEditor],
+  imports: [MatIconModule, MatButtonModule, CodeEditor],
   templateUrl: './sql-to-csharp.html',
   styleUrls: ['./sql-to-csharp.css'],
 })
@@ -23,11 +23,13 @@ export class SqlToCsharp implements OnInit {
   copied = signal(false);
   errorMessage = signal<string | null>(null);
   private toolState = signal<ToolState | null>(null);
+  private lastConversionSignature: string | null = null;
 
   constructor(private instanceService: InstanceService, private injector: Injector) {
     effect(() => {
-      // Re-run conversion reactively whenever input or sidebar options change
-      this.convert();
+      this.input();
+      this.options();
+      untracked(() => this.convert());
     });
   }
 
@@ -47,7 +49,6 @@ export class SqlToCsharp implements OnInit {
       },
       this.injector,
     );
-    this.convert();
   }
 
   options = computed(
@@ -56,26 +57,23 @@ export class SqlToCsharp implements OnInit {
   );
 
   copyResult() {
-    const text = this.result();
-    if (!text) return;
-    navigator.clipboard
-      .writeText(text)
-      .then(() => {
-        this.copied.set(true);
-        setTimeout(() => this.copied.set(false), 1500);
-      })
-      .catch(() => {});
+    copyWithSignal(this.result(), this.copied, 1500);
   }
 
   convert(): void {
     const raw = this.input().trim();
+    const options = this.options();
+    const signature = JSON.stringify([raw, options]);
+    if (signature === this.lastConversionSignature) return;
+    this.lastConversionSignature = signature;
+
     if (!raw) {
       this.result.set('');
       this.errorMessage.set(null);
       return;
     }
 
-    const res = generateCSharpModelFromSql(raw, this.options());
+    const res = generateCSharpModelFromSql(raw, options);
     if (res.error) {
       this.errorMessage.set(res.error);
       this.result.set(`// Error: ${res.error}`);

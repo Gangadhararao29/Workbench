@@ -5,6 +5,12 @@
 :host {
   display: block;
   width: 100%;
+  --mat-button-toggle-height: 38px;
+  --mat-button-toggle-background-color: transparent;
+  --mat-button-toggle-text-color: var(--mat-sys-on-surface);
+  --mat-button-toggle-selected-state-background-color: var(--mat-sys-primary);
+  --mat-button-toggle-selected-state-text-color: var(--mat-sys-on-primary);
+  --mat-button-toggle-state-layer-color: var(--mat-sys-primary);
 }
 
 /* Controls Grid & Form Inputs (like guid-generator) */
@@ -71,10 +77,7 @@
   margin: 0;
 }
 
-/* Button toggle groups: align icon + label, centered perfectly with comfortable padding */
-::ng-deep .mat-button-toggle-group {
-  min-height: 38px;
-}
+/* Button toggle groups: M3 token overrides + icon/label alignment */
 
 ::ng-deep .mat-button-toggle-button {
   display: flex !important;
@@ -111,24 +114,9 @@
   line-height: 1;
 }
 
-:host ::ng-deep .mat-button-toggle-checked {
-  background: var(--mat-sys-primary) !important;
-  color: var(--mat-sys-on-primary) !important;
-}
-
-:host ::ng-deep .mat-button-toggle-checked mat-icon {
-  color: var(--mat-sys-on-primary) !important;
-}
-
-:host ::ng-deep .mat-button-toggle:not(.mat-button-toggle-checked):hover {
-  background: var(--mat-sys-surface-container-high) !important;
-  color: var(--mat-sys-primary) !important;
-}
-
 /* Output tab toggle group sits directly on the card header, not a floating pill */
-::ng-deep .output-tabs-toggle .mat-button-toggle-group {
-  border: none;
-  background: transparent;
+.output-tabs-toggle {
+  --mat-button-toggle-divider-color: transparent;
 }
 
 /* Editor surface must fill all remaining vertical space in the output card */

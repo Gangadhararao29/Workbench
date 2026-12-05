@@ -1,31 +1,42 @@
-import { Component, signal, computed, inject } from '@angular/core';
+import { Component, signal, computed, inject, ElementRef, viewChildren } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import {
   TOOL_GROUPS,
-  UPCOMING_GROUPS,
   matchesToolSearch,
 } from '../core/tool/tool-registry';
+import { ChangelogComponent } from './changelog/changelog';
 import { FeedbackComponent } from './feedback/feedback';
 import { InstanceService } from '../core/tool/tool-instance';
+
+export type HomeTab = 'tools' | 'changelog' | 'feedback';
+
+const HOME_TAB_ORDER: readonly HomeTab[] = ['tools', 'changelog', 'feedback'];
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, RouterModule, MatIconModule, MatButtonModule, FeedbackComponent],
+  imports: [
+    CommonModule,
+    RouterModule,
+    MatIconModule,
+    MatButtonModule,
+    ChangelogComponent,
+    FeedbackComponent,
+  ],
   templateUrl: './home.html',
   styleUrls: ['./home.css'],
 })
 export class Home {
   private instanceService = inject(InstanceService);
   private router = inject(Router);
+  private tabButtons = viewChildren<ElementRef<HTMLButtonElement>>('tabBtn');
 
   readonly toolGroups = TOOL_GROUPS;
-  readonly upcomingGroups = UPCOMING_GROUPS;
-  readonly version = '0.1.0';
-  activeHomeTab = signal<'tools' | 'upcoming' | 'feedback'>('tools');
+  readonly version = '26.12';
+  activeHomeTab = signal<HomeTab>('tools');
 
   searchQuery = this.instanceService.searchQuery;
 
@@ -44,6 +55,30 @@ export class Home {
     this.router.navigate(['/tools', toolType]);
   }
 
+  onTabKeydown(event: KeyboardEvent, currentTab: HomeTab): void {
+    const currentIndex = HOME_TAB_ORDER.indexOf(currentTab);
+    if (currentIndex === -1) return;
+
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % HOME_TAB_ORDER.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + HOME_TAB_ORDER.length) % HOME_TAB_ORDER.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = HOME_TAB_ORDER.length - 1;
+    }
+
+    if (nextIndex === null) return;
+    event.preventDefault();
+
+    const nextTab = HOME_TAB_ORDER[nextIndex];
+    this.activeHomeTab.set(nextTab);
+    const btn = this.tabButtons()[nextIndex]?.nativeElement;
+    btn?.focus();
+    btn?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }
 
   clearSearch(): void {
     this.searchQuery.set('');

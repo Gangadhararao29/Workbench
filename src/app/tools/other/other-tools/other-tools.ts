@@ -1,8 +1,7 @@
 import { Component, Input, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { copyWithKeySignal } from '../../../shared/browser-utils';
 
 export interface ExternalToolItem {
   name: string;
@@ -464,7 +463,7 @@ export const EXTERNAL_TOOLS: ExternalToolItem[] = [
 @Component({
   selector: 'app-other-tools',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, MatTooltipModule],
+  imports: [MatIconModule, MatTooltipModule],
   templateUrl: './other-tools.html',
   styleUrls: ['./other-tools.css'],
 })
@@ -540,21 +539,9 @@ export class OtherTools {
     return this.tools.filter((t) => t.category === catId).length;
   }
 
-  async copyUrl(url: string, event?: Event): Promise<void> {
+  copyUrl(url: string, event?: Event): void {
     event?.stopPropagation();
-    try {
-      if (navigator?.clipboard?.writeText) {
-        await navigator.clipboard.writeText(url);
-      }
-    } catch {
-      // Fallback or ignore
-    }
-    this.copiedUrl.set(url);
-    setTimeout(() => {
-      if (this.copiedUrl() === url) {
-        this.copiedUrl.set(null);
-      }
-    }, 2000);
+    copyWithKeySignal(url, url, this.copiedUrl);
   }
 
   toggleFavorite(url: string, event?: Event): void {

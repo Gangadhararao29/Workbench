@@ -19,7 +19,7 @@
 				<span>Favorites ({{ favorites().size }})</span>
 			</button>
 
-			<button type="button" mat-flat-button color="primary" class="btn-add-snippet" (click)="openAddForm()">
+			<button type="button" matButton="filled" class="btn-add-snippet" (click)="openAddForm()">
 				<mat-icon>add</mat-icon>
 				<span>Add Snippet</span>
 			</button>
@@ -70,8 +70,8 @@
 		}
 
 		<div class="form-actions">
-			<button mat-button type="button" (click)="cancelAddForm()">Cancel</button>
-			<button mat-raised-button color="primary" type="button" (click)="submitSnippet()">Save Snippet</button>
+			<button matButton type="button" (click)="cancelAddForm()">Cancel</button>
+			<button matButton="filled" type="button" (click)="submitSnippet()">Save Snippet</button>
 		</div>
 	</div>
 	}
@@ -127,7 +127,7 @@
 			</div>
 			<p>No matching SQL patterns found.</p>
 			@if (showFavoritesOnly()) {
-			<button mat-stroked-button (click)="toggleFavoritesFilter()">Show all snippets</button>
+			<button matButton="outlined" (click)="toggleFavoritesFilter()">Show all snippets</button>
 			}
 		</div>
 		}

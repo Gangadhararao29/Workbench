@@ -47,7 +47,7 @@
         <button class="dialect-btn" [class.active]="dialect() === 'oracle'" (click)="setDialect('oracle')" type="button" matTooltip="Oracle SQL syntax">Oracle</button>
       </div>
 
-      <button mat-stroked-button (click)="reset()" class="btn-reset-header" matTooltip="Reset builder to default state">
+      <button matButton="outlined" (click)="reset()" class="btn-reset-header" matTooltip="Reset builder to default state">
         <mat-icon>restart_alt</mat-icon> Reset
       </button>
     </div>
@@ -150,14 +150,14 @@
                     />
                     <span>Raw</span>
                   </label>
-                  <button mat-icon-button color="warn" (click)="removePair($index)" class="btn-delete" aria-label="Delete field" matTooltip="Remove field">
+                  <button matIconButton (click)="removePair($index)" class="btn-delete btn-error" aria-label="Delete field" matTooltip="Remove field">
                     <mat-icon>delete</mat-icon>
                   </button>
                 </div>
               } @empty {
                 <div class="no-clauses-prompt">No fields added yet.</div>
               }
-              <button mat-stroked-button (click)="addPair()" class="btn-add">
+              <button matButton="outlined" (click)="addPair()" class="btn-add">
                 <mat-icon>add</mat-icon> Add Field
               </button>
             </div>
@@ -208,14 +208,14 @@
                       aria-label="Join Condition"
                     />
                   }
-                  <button mat-icon-button color="warn" (click)="removeJoin($index)" class="btn-delete" aria-label="Delete Join" matTooltip="Remove join">
+                  <button matIconButton (click)="removeJoin($index)" class="btn-delete btn-error" aria-label="Delete Join" matTooltip="Remove join">
                     <mat-icon>delete</mat-icon>
                   </button>
                 </div>
               } @empty {
                 <div class="no-clauses-prompt">No table joins configured.</div>
               }
-              <button mat-stroked-button (click)="addJoin()" class="btn-add">
+              <button matButton="outlined" (click)="addJoin()" class="btn-add">
                 <mat-icon>add</mat-icon> Add Join
               </button>
             </div>
@@ -294,7 +294,7 @@
                     />
                   }
 
-                  <button mat-icon-button color="warn" (click)="removeWhere($index)" class="btn-delete" aria-label="Delete Filter" matTooltip="Remove filter">
+                  <button matIconButton (click)="removeWhere($index)" class="btn-delete btn-error" aria-label="Delete Filter" matTooltip="Remove filter">
                     <mat-icon>delete</mat-icon>
                   </button>
                 </div>
@@ -307,7 +307,7 @@
                   }
                 </div>
               }
-              <button mat-stroked-button (click)="addWhere()" class="btn-add margin-top">
+              <button matButton="outlined" (click)="addWhere()" class="btn-add margin-top">
                 <mat-icon>add</mat-icon> Add Filter Condition
               </button>
             </div>
@@ -396,12 +396,12 @@
                       <option value="NULLS FIRST">NULLS FIRST</option>
                       <option value="NULLS LAST">NULLS LAST</option>
                     </select>
-                    <button mat-icon-button color="warn" (click)="removeOrderBy($index)" class="btn-delete" aria-label="Delete Sort" matTooltip="Remove sort">
+                    <button matIconButton (click)="removeOrderBy($index)" class="btn-delete btn-error" aria-label="Delete Sort" matTooltip="Remove sort">
                       <mat-icon>delete</mat-icon>
                     </button>
                   </div>
                 }
-                <button mat-stroked-button (click)="addOrderBy()" class="btn-add">
+                <button matButton="outlined" (click)="addOrderBy()" class="btn-add">
                   <mat-icon>add</mat-icon> Add Sort Column
                 </button>
               </div>
@@ -481,7 +481,7 @@
           <!-- Right: Regenerate & Copy icon buttons -->
           <div class="console-actions">
             <button 
-              mat-icon-button 
+              matIconButton 
               (click)="regenerate()" 
               class="btn-icon-action" 
               [class.spinning]="isRegenerating()"
@@ -492,7 +492,7 @@
             </button>
 
             <button 
-              mat-icon-button 
+              matIconButton 
               (click)="copySql()" 
               class="btn-icon-action btn-icon-copy"
               [class.copied]="copied()"

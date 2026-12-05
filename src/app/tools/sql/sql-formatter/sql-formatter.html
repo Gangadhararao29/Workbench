@@ -1,5 +1,4 @@
 <div class="tool-surface-inner">
-
   <!-- Input SQL Section -->
   <div class="field">
     <div class="field-header">
@@ -11,32 +10,50 @@
         </button>
       </div>
     </div>
-    <app-code-editor [value]="input()" language="sql" ariaLabel="SQL input"
-      (valueChange)="onInputChange($event)"></app-code-editor>
+    <app-code-editor
+      [value]="input()"
+      language="sql"
+      ariaLabel="SQL input"
+      (valueChange)="onInputChange($event)"
+    ></app-code-editor>
   </div>
 
   <!-- Compact toolbar: result label + copy left, format buttons right -->
   <div class="toolbar-row">
     <div class="result-header">
       <span class="result-label">Formatted SQL</span>
-      <button class="btn-copy-result" [class.copied]="copied()" (click)="copyResult()" title="Copy result">
+      <button
+        class="btn-copy-result"
+        [class.copied]="copied()"
+        (click)="copyResult()"
+        title="Copy result"
+      >
         <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
       </button>
     </div>
 
     <div class="format-actions">
-      <button mat-stroked-button (click)="minify()" [class.active-mode]="mode() === 'minified'"
-        matTooltip="Remove all whitespace">
+      <button
+        [matButton]="mode() === 'minified' ? 'filled' : 'outlined'"
+        (click)="minify()"
+        matTooltip="Remove all whitespace"
+      >
         <mat-icon>compress</mat-icon>
         <span>Minify</span>
       </button>
-      <button mat-stroked-button (click)="compact()" [class.active-mode]="mode() === 'compact'"
-        matTooltip="Single-line per clause">
+      <button
+        [matButton]="mode() === 'compact' ? 'filled' : 'outlined'"
+        (click)="compact()"
+        matTooltip="Single-line per clause"
+      >
         <mat-icon>view_headline</mat-icon>
         <span>Compact</span>
       </button>
-      <button mat-flat-button color="primary" (click)="format()" [class.active-mode]="mode() === 'pretty'"
-        matTooltip="Pretty-print SQL">
+      <button
+        [matButton]="mode() === 'pretty' ? 'filled' : 'outlined'"
+        (click)="format()"
+        matTooltip="Pretty-print SQL"
+      >
         <mat-icon>auto_fix_high</mat-icon>
         <span>Format</span>
       </button>
@@ -45,7 +62,11 @@
 
   <!-- Result Section: grows to fill remaining space -->
   <div class="field grow">
-    <app-code-editor [value]="result()" language="sql" ariaLabel="SQL result" [readOnly]="true"></app-code-editor>
+    <app-code-editor
+      [value]="result()"
+      language="sql"
+      ariaLabel="SQL result"
+      [readOnly]="true"
+    ></app-code-editor>
   </div>
-
 </div>

@@ -1,9 +1,541 @@
 <div class="tool-surface-inner">
-  <div class="controls">
-    <label>Count <input type="number" min="1" max="1000" [ngModel]="count" (ngModelChange)="setCount($event)" /></label>
-    <label>Casing <select [ngModel]="casing" (ngModelChange)="setCasing($event)"><option value="lower">lowercase</option><option value="upper">UPPERCASE</option></select></label>
-    <label>Format <select [ngModel]="format" (ngModelChange)="setFormat($event)"><option value="plain">Plain text</option><option value="sql">SQL IN</option><option value="csharp">C# array</option><option value="json">JSON array</option><option value="typescript">TypeScript array</option></select></label>
+  <!-- Centralized polite live region for clipboard announcements -->
+  <span class="visually-hidden" role="status" aria-live="polite">{{ copyAnnouncement() }}</span>
+
+  <!-- Mode Navigation Tabs -->
+  <div class="guid-tab-bar" role="tablist" aria-label="GUID tool modes">
+    <button
+      type="button"
+      id="tab-guid-generate"
+      role="tab"
+      class="tab-btn"
+      [class.active]="activeTab() === 'generate'"
+      [attr.aria-selected]="activeTab() === 'generate'"
+      aria-controls="panel-guid-generate"
+      (click)="setTab('generate')"
+      (keydown)="onTabKeydown($event, 'generate')"
+    >
+      <mat-icon aria-hidden="true">auto_awesome</mat-icon>
+      <span>Generator</span>
+    </button>
+    <button
+      type="button"
+      id="tab-guid-convert"
+      role="tab"
+      class="tab-btn"
+      [class.active]="activeTab() === 'convert'"
+      [attr.aria-selected]="activeTab() === 'convert'"
+      aria-controls="panel-guid-convert"
+      (click)="setTab('convert')"
+      (keydown)="onTabKeydown($event, 'convert')"
+    >
+      <mat-icon aria-hidden="true">transform</mat-icon>
+      <span>Converter &amp; Inspector</span>
+    </button>
   </div>
-  <button mat-raised-button color="primary" (click)="generate()">Generate GUIDs</button>
-  <pre class="code-result">{{ result() }}</pre>
+
+  <!-- TAB 1: GENERATOR -->
+  @if (activeTab() === 'generate') {
+    <div id="panel-guid-generate" role="tabpanel" aria-labelledby="tab-guid-generate" class="guid-panel">
+      <!-- Card 1: Generate GUIDs + Inline Options -->
+      <section class="guid-card" aria-labelledby="generate-heading">
+        <div class="card-top-row">
+          <div class="card-title-group">
+            <h2 id="generate-heading" class="card-title">Generate GUIDs</h2>
+            <p class="card-subtitle">Generate RFC 4122 / 9562 UUIDs and format them inline.</p>
+          </div>
+          <div class="card-actions format-actions">
+            <button type="button" matButton="filled" (click)="generate()">
+              <mat-icon aria-hidden="true">refresh</mat-icon>
+              <span>Generate GUIDs</span>
+            </button>
+            <button type="button" matButton="outlined" (click)="reset()">
+              <mat-icon aria-hidden="true">restart_alt</mat-icon>
+              <span>Reset</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Inline Options Grid (replaces sidebar options cleanly inside the main window) -->
+        <div class="options-grid">
+          <!-- Count -->
+          <div class="option-block">
+            <label for="guid-count" class="option-label">Count</label>
+            <div class="count-row">
+              <input
+                id="guid-count"
+                name="guidCount"
+                type="number"
+                class="guid-number-input"
+                min="1"
+                max="1000"
+                [ngModel]="count"
+                (ngModelChange)="setCount($event)"
+              />
+              <div class="preset-chips" role="group" aria-label="Quick count presets">
+                @for (preset of countPresets; track preset) {
+                  <button
+                    type="button"
+                    class="preset-chip"
+                    [class.active]="count === preset"
+                    [attr.aria-pressed]="count === preset"
+                    (click)="setQuickCount(preset)"
+                  >
+                    {{ preset }}
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Output Format -->
+          <div class="option-block">
+            <label for="guid-format" class="option-label">Output format</label>
+            <select
+              id="guid-format"
+              name="guidFormat"
+              class="guid-select"
+              [ngModel]="format"
+              (ngModelChange)="setFormat($event)"
+            >
+              @for (opt of formatOptions; track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- UUID Version (4 options -> visible radio pills) -->
+          <fieldset class="option-fieldset">
+            <legend class="option-label">UUID version</legend>
+            <div class="segmented-group">
+              @for (ver of versionOptions; track ver.value) {
+                <label class="segment-option" [class.active]="version === ver.value">
+                  <input
+                    type="radio"
+                    name="guidVersion"
+                    [value]="ver.value"
+                    [checked]="version === ver.value"
+                    (change)="setVersion(ver.value)"
+                  />
+                  <span>{{ ver.label }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <!-- Casing (2 options -> visible radio pills) -->
+          <fieldset class="option-fieldset" [disabled]="format === 'base64'">
+            <legend class="option-label">Casing</legend>
+            <div class="segmented-group">
+              <label class="segment-option" [class.active]="casing === 'lower'">
+                <input
+                  type="radio"
+                  name="guidCasing"
+                  value="lower"
+                  [checked]="casing === 'lower'"
+                  [disabled]="format === 'base64'"
+                  (change)="setCasing('lower')"
+                />
+                <span>Lowercase</span>
+              </label>
+              <label class="segment-option" [class.active]="casing === 'upper'">
+                <input
+                  type="radio"
+                  name="guidCasing"
+                  value="upper"
+                  [checked]="casing === 'upper'"
+                  [disabled]="format === 'base64'"
+                  (change)="setCasing('upper')"
+                />
+                <span>Uppercase</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Wrapper (4 options -> visible radio pills) -->
+          <fieldset class="option-fieldset option-span-wide" [disabled]="format === 'base64'">
+            <legend class="option-label">Wrapper</legend>
+            <div class="segmented-group">
+              @for (wrap of wrapperOptions; track wrap.value) {
+                <label class="segment-option" [class.active]="wrapper === wrap.value">
+                  <input
+                    type="radio"
+                    name="guidWrapper"
+                    [value]="wrap.value"
+                    [checked]="wrapper === wrap.value"
+                    [disabled]="format === 'base64'"
+                    (change)="setWrapper(wrap.value)"
+                  />
+                  <span>{{ wrap.label }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <!-- Hyphens toggle -->
+          <div class="option-block option-checkbox-block">
+            <span class="option-label">Separator</span>
+            <label class="checkbox-pill" [class.disabled]="format === 'base64'">
+              <input
+                id="guid-hyphens"
+                name="guidHyphens"
+                type="checkbox"
+                [checked]="hyphens"
+                [disabled]="format === 'base64'"
+                (change)="setHyphens($any($event.target).checked)"
+              />
+              <span>Include hyphens (-)</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: Result -->
+      <section class="guid-card result-card" aria-labelledby="result-heading">
+        <div class="card-top-row">
+          <div class="result-title-group">
+            <h2 id="result-heading" class="card-title">Result</h2>
+            <span class="meta-pill">
+              {{ generatedCountDisplay() }} {{ generatedCountDisplay() === 1 ? 'GUID' : 'GUIDs' }}
+              &middot; {{ formatLabel(format) }}
+            </span>
+          </div>
+
+          <div class="result-actions">
+            <button
+              type="button"
+              class="guid-action-btn"
+              (click)="useGeneratedInConverter()"
+              [disabled]="!result()"
+              matTooltip="Open generated GUIDs in Converter & Inspector"
+            >
+              <mat-icon aria-hidden="true">transform</mat-icon>
+              <span>Inspect / Convert</span>
+            </button>
+            <button
+              type="button"
+              class="guid-action-btn"
+              (click)="downloadFormatted(result(), format, 'guids')"
+              [disabled]="!result()"
+              matTooltip="Download result file"
+            >
+              <mat-icon aria-hidden="true">download</mat-icon>
+              <span>Download</span>
+            </button>
+            <button
+              type="button"
+              class="guid-copy-btn"
+              [attr.data-copied]="copiedKey() === 'main-result' ? '' : null"
+              [attr.data-failed]="copyFailedKey() === 'main-result' ? '' : null"
+              (click)="copyText(result(), 'main-result')"
+            >
+              <mat-icon aria-hidden="true">
+                {{
+                  copiedKey() === 'main-result'
+                    ? 'check'
+                    : copyFailedKey() === 'main-result'
+                      ? 'error_outline'
+                      : 'content_copy'
+                }}
+              </mat-icon>
+              <span>
+                {{
+                  copiedKey() === 'main-result'
+                    ? 'Copied'
+                    : copyFailedKey() === 'main-result'
+                      ? 'Copy failed'
+                      : 'Copy'
+                }}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <pre class="guid-result-pre" tabindex="0" aria-label="Generated GUIDs output">{{ result() }}</pre>
+      </section>
+    </div>
+  }
+
+  <!-- TAB 2: CONVERTER & INSPECTOR -->
+  @if (activeTab() === 'convert') {
+    <div id="panel-guid-convert" role="tabpanel" aria-labelledby="tab-guid-convert" class="guid-panel">
+      <!-- Input Card -->
+      <section class="guid-card" aria-labelledby="convert-input-heading">
+        <div class="field-header">
+          <label id="convert-input-heading" for="guid-convert-input">
+            Input GUID(s) — Single or Bulk
+          </label>
+          <div class="input-actions">
+            <button type="button" class="action-link-btn" (click)="loadSample('v4')">
+              <mat-icon aria-hidden="true">casino</mat-icon>
+              <span>Sample v4</span>
+            </button>
+            <button type="button" class="action-link-btn" (click)="loadSample('v7')">
+              <mat-icon aria-hidden="true">schedule</mat-icon>
+              <span>Sample v7</span>
+            </button>
+            <button type="button" class="action-link-btn" (click)="loadSample('batch')">
+              <mat-icon aria-hidden="true">list</mat-icon>
+              <span>Sample Batch</span>
+            </button>
+            @if (result()) {
+              <button type="button" class="action-link-btn" (click)="useGeneratedInConverter()">
+                <mat-icon aria-hidden="true">input</mat-icon>
+                <span>Use Generated</span>
+              </button>
+            }
+            <button type="button" class="action-link-btn" (click)="clearConverter()">
+              <mat-icon aria-hidden="true">clear_all</mat-icon>
+              <span>Clear</span>
+            </button>
+          </div>
+        </div>
+
+        <textarea
+          id="guid-convert-input"
+          name="guidConvertInput"
+          class="guid-textarea"
+          rows="4"
+          [ngModel]="convertInput()"
+          (ngModelChange)="convertInput.set($event)"
+          placeholder="Paste a single GUID (standard, {braces}, no hyphens, urn:uuid:, Base64, Guid.Parse(...)) or paste a list / SQL IN / JSON array to batch-convert..."
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+        ></textarea>
+      </section>
+
+      <!-- Single GUID Inspection -->
+      @if (singleParsed(); as inspected) {
+        <div class="meta-cards-grid">
+          <div class="meta-card">
+            <span class="meta-card-label">Status</span>
+            <span class="meta-card-value status-valid-text">
+              <mat-icon aria-hidden="true">check_circle</mat-icon>
+              Valid GUID
+            </span>
+          </div>
+          <div class="meta-card">
+            <span class="meta-card-label">Version</span>
+            <span class="meta-card-value">{{ inspected.versionLabel }}</span>
+          </div>
+          <div class="meta-card">
+            <span class="meta-card-label">Variant</span>
+            <span class="meta-card-value">{{ inspected.variantLabel }}</span>
+          </div>
+          @if (inspected.timestampIso) {
+            <div class="meta-card">
+              <span class="meta-card-label">Embedded Timestamp (UTC)</span>
+              <span class="meta-card-value mono-val">{{ inspected.timestampIso }}</span>
+            </div>
+          }
+        </div>
+
+        <section class="guid-card" aria-labelledby="formats-table-heading">
+          <div class="card-top-row">
+            <h2 id="formats-table-heading" class="card-title">All Converted Formats</h2>
+          </div>
+
+          <div class="formats-table-wrap">
+            <table class="formats-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="col-format">Format</th>
+                  <th scope="col">Value</th>
+                  <th scope="col" class="col-action">Copy</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of inspectorRows(); track row.key) {
+                  <tr>
+                    <td>
+                      <div class="format-cell-name">{{ row.label }}</div>
+                      <div class="format-cell-hint">{{ row.hint }}</div>
+                    </td>
+                    <td>
+                      <code class="format-value-code">{{ row.value }}</code>
+                    </td>
+                    <td class="col-action">
+                      <button
+                        type="button"
+                        class="btn-copy-row"
+                        [attr.data-copied]="copiedKey() === 'row-' + row.key ? '' : null"
+                        [attr.data-failed]="copyFailedKey() === 'row-' + row.key ? '' : null"
+                        [attr.aria-label]="'Copy ' + row.label"
+                        (click)="copyText(row.value, 'row-' + row.key)"
+                      >
+                        <mat-icon aria-hidden="true">
+                          {{
+                            copiedKey() === 'row-' + row.key
+                              ? 'check'
+                              : copyFailedKey() === 'row-' + row.key
+                                ? 'error_outline'
+                                : 'content_copy'
+                          }}
+                        </mat-icon>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      } @else if (batchParsed().guids.length > 0) {
+        <!-- Batch Conversion -->
+        <section class="guid-card" aria-labelledby="batch-convert-heading">
+          <div class="card-top-row">
+            <div class="result-title-group">
+              <h2 id="batch-convert-heading" class="card-title">Batch Converter</h2>
+              <span class="meta-pill">
+                {{ batchParsed().guids.length }} valid {{ batchParsed().guids.length === 1 ? 'GUID' : 'GUIDs' }}
+              </span>
+            </div>
+            <div class="result-actions">
+              <button
+                type="button"
+                class="guid-action-btn"
+                (click)="downloadFormatted(batchConvertedOutput(), convertFormat(), 'converted-guids')"
+              >
+                <mat-icon aria-hidden="true">download</mat-icon>
+                <span>Download</span>
+              </button>
+              <button
+                type="button"
+                class="guid-copy-btn"
+                [attr.data-copied]="copiedKey() === 'batch-result' ? '' : null"
+                [attr.data-failed]="copyFailedKey() === 'batch-result' ? '' : null"
+                (click)="copyText(batchConvertedOutput(), 'batch-result')"
+              >
+                <mat-icon aria-hidden="true">
+                  {{
+                    copiedKey() === 'batch-result'
+                      ? 'check'
+                      : copyFailedKey() === 'batch-result'
+                        ? 'error_outline'
+                        : 'content_copy'
+                  }}
+                </mat-icon>
+                <span>
+                  {{
+                    copiedKey() === 'batch-result'
+                      ? 'Copied'
+                      : copyFailedKey() === 'batch-result'
+                        ? 'Copy failed'
+                        : 'Copy'
+                  }}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          @if (batchParsed().invalidTokens.length > 0) {
+            <div class="warning-banner" role="alert">
+              <mat-icon aria-hidden="true">warning_amber</mat-icon>
+              <span>
+                Ignored {{ batchParsed().invalidTokens.length }} unrecognized token(s):
+                {{ batchParsed().invalidTokens.slice(0, 5).join(', ') }}
+              </span>
+            </div>
+          }
+
+          <div class="options-grid batch-options-grid">
+            <div class="option-block">
+              <label for="convert-format" class="option-label">Target format</label>
+              <select
+                id="convert-format"
+                name="convertFormat"
+                class="guid-select"
+                [ngModel]="convertFormat()"
+                (ngModelChange)="convertFormat.set($event)"
+              >
+                @for (opt of formatOptions; track opt.value) {
+                  <option [value]="opt.value">{{ opt.label }}</option>
+                }
+              </select>
+            </div>
+
+            <fieldset class="option-fieldset" [disabled]="convertFormat() === 'base64'">
+              <legend class="option-label">Casing</legend>
+              <div class="segmented-group">
+                <label class="segment-option" [class.active]="convertCasing() === 'lower'">
+                  <input
+                    type="radio"
+                    name="convertCasing"
+                    value="lower"
+                    [checked]="convertCasing() === 'lower'"
+                    [disabled]="convertFormat() === 'base64'"
+                    (change)="convertCasing.set('lower')"
+                  />
+                  <span>Lowercase</span>
+                </label>
+                <label class="segment-option" [class.active]="convertCasing() === 'upper'">
+                  <input
+                    type="radio"
+                    name="convertCasing"
+                    value="upper"
+                    [checked]="convertCasing() === 'upper'"
+                    [disabled]="convertFormat() === 'base64'"
+                    (change)="convertCasing.set('upper')"
+                  />
+                  <span>Uppercase</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset class="option-fieldset" [disabled]="convertFormat() === 'base64'">
+              <legend class="option-label">Wrapper</legend>
+              <div class="segmented-group">
+                @for (wrap of wrapperOptions; track wrap.value) {
+                  <label class="segment-option" [class.active]="convertWrapper() === wrap.value">
+                    <input
+                      type="radio"
+                      name="convertWrapper"
+                      [value]="wrap.value"
+                      [checked]="convertWrapper() === wrap.value"
+                      [disabled]="convertFormat() === 'base64'"
+                      (change)="convertWrapper.set(wrap.value)"
+                    />
+                    <span>{{ wrap.label }}</span>
+                  </label>
+                }
+              </div>
+            </fieldset>
+
+            <div class="option-block option-checkbox-block">
+              <span class="option-label">Separator</span>
+              <label class="checkbox-pill" [class.disabled]="convertFormat() === 'base64'">
+                <input
+                  id="convert-hyphens"
+                  name="convertHyphens"
+                  type="checkbox"
+                  [checked]="convertHyphens()"
+                  [disabled]="convertFormat() === 'base64'"
+                  (change)="convertHyphens.set($any($event.target).checked)"
+                />
+                <span>Include hyphens (-)</span>
+              </label>
+            </div>
+          </div>
+
+          <pre class="guid-result-pre" tabindex="0" aria-label="Batch converted GUIDs">{{ batchConvertedOutput() }}</pre>
+        </section>
+      } @else if (singleInvalidInspection(); as invalid) {
+        <div class="error-banner" role="alert">
+          <mat-icon aria-hidden="true">error_outline</mat-icon>
+          <div class="error-text">
+            <strong>Unable to parse GUID</strong>
+            <p>{{ invalid.error }}</p>
+          </div>
+        </div>
+      } @else {
+        <div class="empty-converter-hint">
+          <mat-icon aria-hidden="true">info_outline</mat-icon>
+          <p>
+            Paste any GUID above to inspect its version, variant, and embedded v7 timestamp, or paste multiple GUIDs (lines, SQL IN, JSON, C#) to convert them in bulk.
+          </p>
+        </div>
+      }
+    </div>
+  }
 </div>

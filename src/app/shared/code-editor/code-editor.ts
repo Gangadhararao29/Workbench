@@ -11,65 +11,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import * as monaco from 'monaco-editor';
-
-// ---------------------------------------------------------------------------
-// Worker configuration
-// Monaco's editor.worker.js is a classic script (not ESM), so we must NOT
-// use { type: 'module' }. We also suppress the type error with a cast.
-// ---------------------------------------------------------------------------
-
-let workerConfigured = false;
-
-function monacoWorkerUrl(path: string): URL {
-  return new URL(`assets/monaco/vs/${path}`, document.baseURI);
-}
-
-function configureMonacoWorkers() {
-  if (workerConfigured) return;
-  (globalThis as any).MonacoEnvironment = {
-    getWorker(_: string, label: string) {
-      if (typeof Worker === 'undefined') {
-        return {
-          postMessage: () => {},
-          addEventListener: () => {},
-          removeEventListener: () => {},
-          terminate: () => {},
-          onmessage: null,
-          onerror: null,
-        } as any;
-      }
-      if (label === 'json') {
-        return new Worker(
-          monacoWorkerUrl('language/json/json.worker.js'),
-          { type: 'module' }
-        );
-      }
-      if (label === 'css' || label === 'scss' || label === 'less') {
-        return new Worker(
-          monacoWorkerUrl('language/css/css.worker.js'),
-          { type: 'module' }
-        );
-      }
-      if (label === 'html' || label === 'handlebars' || label === 'razor') {
-        return new Worker(
-          monacoWorkerUrl('language/html/html.worker.js'),
-          { type: 'module' }
-        );
-      }
-      if (label === 'typescript' || label === 'javascript') {
-        return new Worker(
-          monacoWorkerUrl('language/typescript/ts.worker.js'),
-          { type: 'module' }
-        );
-      }
-      return new Worker(
-        monacoWorkerUrl('editor/editor.worker.js'),
-        { type: 'module' }
-      );
-    },
-  };
-  workerConfigured = true;
-}
+import { configureMonacoWorkers } from '../monaco-workers';
 
 // ---------------------------------------------------------------------------
 // Component
@@ -124,10 +66,9 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
   private cursorSubscription?: monaco.IDisposable;
   private resizeObserver?: ResizeObserver;
   private layoutRafId: number | null = null;
-  // Track the value we last pushed INTO the editor so we can avoid
-  // re-setting it when the change originated from the editor itself,
-  // which would otherwise create an infinite update loop.
-  private lastPushedValue: string | undefined;
+  private layoutTimerIds: ReturnType<typeof setTimeout>[] = [];
+  // Guard against re-emitting valueChange when we programmatically call setValue().
+  private isSettingValue = false;
 
   isResizing = false;
   private startY = 0;
@@ -155,6 +96,7 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
       lineNumbers: this.lineNumbers,
       automaticLayout: true,
       minimap: { enabled: false },
+      stickyScroll: { enabled: typeof Worker !== 'undefined' },
       fontSize: 14,
       padding: { top: 12, bottom: 12 },
       scrollBeyondLastLine: false,
@@ -168,19 +110,16 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
     this.resizeObserver = new ResizeObserver(() => this.scheduleLayout());
     this.resizeObserver.observe(this.editorHost.nativeElement);
     this.scheduleLayout();
-    setTimeout(() => this.scheduleLayout(), 50);
-    setTimeout(() => this.scheduleLayout(), 150);
-    setTimeout(() => this.scheduleLayout(), 400);
-
-    this.lastPushedValue = this.value;
+    this.layoutTimerIds.push(
+      setTimeout(() => this.scheduleLayout(), 50),
+      setTimeout(() => this.scheduleLayout(), 150),
+      setTimeout(() => this.scheduleLayout(), 400)
+    );
 
     this.changeSubscription = this.editor.onDidChangeModelContent(() => {
+      if (this.isSettingValue) return;
       const current = this.editor?.getValue() ?? '';
-      // Only emit if the change came from user interaction, not from us
-      // calling setValue() — avoids the infinite loop.
-      if (current !== this.lastPushedValue) {
-        this.valueChange.emit(current);
-      }
+      this.valueChange.emit(current);
     });
 
     this.clickSubscription = this.editor.onMouseDown((e) => {
@@ -269,8 +208,12 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
       // Only call setValue when the value genuinely differs from what the
       // editor currently holds, to prevent cursor-jumping on every keystroke.
       if (incoming !== this.editor.getValue()) {
-        this.lastPushedValue = incoming;
-        this.editor.setValue(incoming);
+        this.isSettingValue = true;
+        try {
+          this.editor.setValue(incoming);
+        } finally {
+          this.isSettingValue = false;
+        }
         this.scheduleLayout();
         setTimeout(() => this.scheduleLayout(), 50);
         setTimeout(() => this.scheduleLayout(), 150);
@@ -298,6 +241,10 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy() {
+    for (const timerId of this.layoutTimerIds) {
+      clearTimeout(timerId);
+    }
+    this.layoutTimerIds = [];
     if (this.layoutRafId !== null) {
       cancelAnimationFrame(this.layoutRafId);
       this.layoutRafId = null;

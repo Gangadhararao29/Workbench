@@ -4,10 +4,11 @@ import {
   findToolDefinition,
   hasSidebarOptions,
   isSidebarOpenByDefault,
-  toolLabelFor,
+  supportsMultipleTabs,
   ToolDefinition,
 } from './tool-registry';
 import { WorkspaceStorage } from '../workspace-storage';
+import { resolveToolMigration } from './tool-migration';
 import { defaultToolStateFor } from './tool-state-defaults';
 import type { ToolStateSnapshot } from './tool-state';
 
@@ -64,11 +65,21 @@ export class ToolInstanceService {
     try {
       effect(() => {
         if (!this.hydrated()) return;
-        this.storage.set(STORAGE_KEY, this._instances(), 'workspaces');
+        const instances = this._instances();
+        if (instances.length === 0) {
+          this.storage.remove(STORAGE_KEY, 'workspaces');
+        } else {
+          this.storage.set(STORAGE_KEY, instances, 'workspaces');
+        }
       });
       effect(() => {
         if (!this.hydrated()) return;
-        this.storage.set(ACTIVE_STORAGE_KEY, this._activeId(), 'workspaces');
+        const activeId = this._activeId();
+        if (activeId === null) {
+          this.storage.remove(ACTIVE_STORAGE_KEY, 'workspaces');
+        } else {
+          this.storage.set(ACTIVE_STORAGE_KEY, activeId, 'workspaces');
+        }
       });
     } catch {
       // Handled when constructed outside of Angular injection context in unit tests
@@ -82,27 +93,80 @@ export class ToolInstanceService {
         this.storage.getAsync<ToolInstance[]>(STORAGE_KEY, [], 'workspaces'),
         this.storage.getAsync<string | null>(ACTIVE_STORAGE_KEY, null, 'workspaces'),
       ]);
-      if (instances.length > 0) this._instances.set(instances);
-      if (activeId && instances.some((instance) => instance.id === activeId)) {
+      const validInstances = instances
+        .map((instance) => {
+          const migrated = resolveToolMigration(instance.toolType, instance.state);
+          const def = findToolDefinition(migrated.toolType);
+          if (!def) return null;
+          return {
+            ...instance,
+            toolType: migrated.toolType,
+            groupId: def.group.id,
+            state: migrated.state ?? instance.state,
+          };
+        })
+        .filter((instance): instance is ToolInstance => instance !== null);
+      const seenSingleTabTypes = new Set<string>();
+      const preferredSingleTabIds = new Set<string>();
+      if (activeId) {
+        const activeCandidate = validInstances.find((i) => i.id === activeId && !i.closedAt);
+        if (activeCandidate && !supportsMultipleTabs(activeCandidate.toolType)) {
+          preferredSingleTabIds.add(activeCandidate.id);
+          seenSingleTabTypes.add(activeCandidate.toolType);
+        }
+      }
+      const archivedAt = Date.now();
+      const normalizedInstances = validInstances.map((instance) => {
+        if (instance.closedAt || supportsMultipleTabs(instance.toolType)) {
+          return instance;
+        }
+        if (preferredSingleTabIds.has(instance.id)) {
+          return instance;
+        }
+        if (seenSingleTabTypes.has(instance.toolType)) {
+          return { ...instance, closedAt: archivedAt };
+        }
+        seenSingleTabTypes.add(instance.toolType);
+        return instance;
+      });
+      this._instances.set(normalizedInstances);
+      if (
+        activeId &&
+        normalizedInstances.some((instance) => instance.id === activeId && !instance.closedAt)
+      ) {
         this._activeId.set(activeId);
+      } else {
+        this._activeId.set(null);
       }
     } finally {
       this.hydrated.set(true);
     }
   }
 
+  async rehydrate(): Promise<void> {
+    this.hydrated.set(false);
+    await this.hydrateFromIndexedDb();
+  }
+
   open(toolType: string, groupId?: string): ToolInstance {
-    const def = findToolDefinition(toolType);
+    const resolvedType = resolveToolMigration(toolType).toolType;
+    if (!supportsMultipleTabs(resolvedType)) {
+      const existing = this.instances().find((i) => i.toolType === resolvedType);
+      if (existing) {
+        this.select(existing.id);
+        return existing;
+      }
+    }
+    const def = findToolDefinition(resolvedType);
     const resolvedGroup = groupId || def?.group.id || 'general';
-    const count = this.instances().filter((i) => i.toolType === toolType).length;
 
     const instance: ToolInstance = {
       id: crypto.randomUUID(),
-      toolType,
+      toolType: resolvedType,
       groupId: resolvedGroup,
-      label: count === 0 ? toolLabelFor(toolType) : `${toolLabelFor(toolType)} ${count + 1}`,
-      config: defaultConfigFor(toolType),
-      state: defaultToolStateFor(toolType) ?? { input: {}, output: {}, options: {} },
+      label: this.nextTabLabel(resolvedType),
+      config: defaultConfigFor(resolvedType),
+      state: defaultToolStateFor(resolvedType) ?? { input: {}, output: {}, options: {} },
       version: 1,
       createdAt: Date.now(),
     };
@@ -114,13 +178,12 @@ export class ToolInstanceService {
 
   clone(id: string): ToolInstance | null {
     const target = this._instances().find((i) => i.id === id);
-    if (!target) return null;
-    const count = this.instances().filter((i) => i.toolType === target.toolType).length + 1;
+    if (!target || !supportsMultipleTabs(target.toolType)) return null;
     const cloned: ToolInstance = {
       id: crypto.randomUUID(),
       toolType: target.toolType,
       groupId: target.groupId,
-      label: `${toolLabelFor(target.toolType)} ${count}`,
+      label: this.nextTabLabel(target.toolType),
       config: JSON.parse(JSON.stringify(target.config || {})),
       state: target.state ? JSON.parse(JSON.stringify(target.state)) : {},
       version: target.version ?? 1,
@@ -129,6 +192,23 @@ export class ToolInstanceService {
     this._instances.update((list) => [...list, cloned]);
     this.select(cloned.id);
     return cloned;
+  }
+
+  private nextTabLabel(toolType: string): string {
+    const existing = this.instances().filter((i) => i.toolType === toolType);
+    const usedLabels = new Set(existing.map((i) => i.label));
+    let maxIndex = 0;
+    for (const inst of existing) {
+      const match = /^Tab (\d+)$/i.exec(inst.label.trim());
+      if (match) {
+        maxIndex = Math.max(maxIndex, Number(match[1]));
+      }
+    }
+    let next = Math.max(existing.length + 1, maxIndex + 1);
+    while (usedLabels.has(`Tab ${next}`)) {
+      next++;
+    }
+    return `Tab ${next}`;
   }
 
   close(id: string) {
@@ -163,15 +243,38 @@ export class ToolInstanceService {
     this.rightDrawerOpened.set(false);
   }
 
-  reopen(id: string) {
+  reopen(id: string): ToolInstance | null {
+    const target = this._instances().find((i) => i.id === id);
+    if (!target) return null;
+    const now = Date.now();
+    const singleTab = !supportsMultipleTabs(target.toolType);
     this._instances.update((list) =>
-      list.map((i) => (i.id === id ? { ...i, closedAt: undefined } : i)),
+      list.map((i) => {
+        if (i.id === id) {
+          return { ...i, closedAt: undefined };
+        }
+        if (singleTab && i.toolType === target.toolType && !i.closedAt) {
+          return { ...i, closedAt: now };
+        }
+        return i;
+      }),
     );
     this.select(id);
+    return this._instances().find((i) => i.id === id) ?? null;
   }
 
   deleteArchived(id: string) {
     this._instances.update((list) => list.filter((i) => i.id !== id));
+  }
+
+  clearArchived() {
+    this._instances.update((list) => list.filter((i) => !i.closedAt));
+  }
+
+  resetAll() {
+    this._instances.set([]);
+    this._activeId.set(null);
+    this.searchQuery.set('');
   }
 
   select(id: string) {
@@ -188,7 +291,11 @@ export class ToolInstanceService {
 
   goHome() {
     this._activeId.set(null);
-    this.rightDrawerOpened.set(false);
+    // this.rightDrawerOpened.set(false);
+  }
+
+  clearSelection() {
+    this._activeId.set(null);
   }
 
   updateLabel(id: string, label: string) {
@@ -216,7 +323,9 @@ export class ToolInstanceService {
       options: { ...current.options, ...patch.options },
     };
     const unchanged = (section: keyof ToolStateSnapshot) =>
-      Object.entries(patch[section] ?? {}).every(([key, value]) => Object.is(current[section][key], value));
+      Object.entries(patch[section] ?? {}).every(([key, value]) =>
+        Object.is(current[section][key], value),
+      );
     if (unchanged('input') && unchanged('output') && unchanged('options')) return;
 
     this._instances.update((list) =>
@@ -250,9 +359,22 @@ export class ToolInstanceService {
   importWorkspace(raw: string) {
     const workspace = JSON.parse(raw) as { instances?: ToolInstance[]; favorites?: string[] };
     if (!Array.isArray(workspace.instances)) throw new Error('Workspace instances are invalid.');
-    this._instances.set(workspace.instances);
+    const migratedInstances = workspace.instances
+      .map((instance) => {
+        const migrated = resolveToolMigration(instance.toolType, instance.state);
+        const def = findToolDefinition(migrated.toolType);
+        if (!def) return null;
+        return {
+          ...instance,
+          toolType: migrated.toolType,
+          groupId: def.group.id,
+          state: migrated.state ?? instance.state,
+        };
+      })
+      .filter((instance): instance is ToolInstance => instance !== null);
+    this._instances.set(migratedInstances);
     this.storage.set('workbench.favorite-tools', workspace.favorites ?? []);
-    this.storage.set(STORAGE_KEY, workspace.instances, 'workspaces');
+    this.storage.set(STORAGE_KEY, migratedInstances, 'workspaces');
   }
 }
 

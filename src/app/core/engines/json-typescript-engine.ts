@@ -1,4 +1,5 @@
 import { formatTypescript } from './typescript-formatter';
+import { runQuicktype } from './quicktype-helper';
 
 export interface JsonToTypescriptOptions {
   rootName?: string;
@@ -8,35 +9,17 @@ export interface JsonToTypescriptOptions {
 export async function convertJsonToTypescript(
   nameOrOptions: string | JsonToTypescriptOptions,
   value: Record<string, unknown> | string,
-  asTypeLegacy?: boolean
+  asTypeLegacy?: boolean,
 ): Promise<string> {
-  const rootName = typeof nameOrOptions === 'string' ? nameOrOptions : (nameOrOptions.rootName || 'Root');
-  const asType = typeof nameOrOptions === 'string' ? Boolean(asTypeLegacy) : Boolean(nameOrOptions.asType);
+  const rootName =
+    typeof nameOrOptions === 'string' ? nameOrOptions : nameOrOptions.rootName || 'Root';
+  const asType =
+    typeof nameOrOptions === 'string' ? Boolean(asTypeLegacy) : Boolean(nameOrOptions.asType);
 
-  const [{ quicktype }, { InputData, jsonInputForTargetLanguage }] = await Promise.all([
-    import('quicktype-core/dist/esm/Run.js'),
-    import('quicktype-core/dist/esm/input/Inputs.js'),
-  ]);
-
-  const sample = typeof value === 'string' ? value : JSON.stringify(value);
-  const jsonInput = jsonInputForTargetLanguage('typescript');
-  await jsonInput.addSource({
-    name: rootName.trim() || 'Root',
-    samples: [sample],
+  const rawCode = await runQuicktype('typescript', rootName, value, {
+    'just-types': 'true',
+    ...(asType ? { 'prefer-types': 'true' } : {}),
   });
 
-  const inputData = new InputData();
-  inputData.addInput(jsonInput);
-
-  const result = await quicktype({
-    inputData,
-    lang: 'typescript',
-    rendererOptions: {
-      'just-types': 'true',
-      ...(asType ? { 'prefer-types': 'true' } : {}),
-    },
-  });
-
-  const rawCode = result.lines.join('\n').trim();
   return formatTypescript(rawCode);
 }

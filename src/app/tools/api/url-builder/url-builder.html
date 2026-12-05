@@ -1,0 +1,130 @@
+<div class="url-builder-shell">
+  <!-- Parse existing URL -->
+  <div class="url-card">
+    <div class="card-head">
+      <span class="card-title">Parse or Paste URL</span>
+      <button type="button" matButton="outlined" class="mini-btn" (click)="syncRawFromBuilt()">
+        <mat-icon>sync</mat-icon> Sync from Built URL
+      </button>
+    </div>
+    <input
+      type="text"
+      class="url-main-input"
+      [ngModel]="rawUrl()"
+      (ngModelChange)="parseFromRawUrl($event)"
+      placeholder="https://api.example.com/v1/resource?page=1#top"
+      spellcheck="false"
+    />
+    @if (parseError()) {
+      <div class="error-hint">{{ parseError() }}</div>
+    }
+  </div>
+
+  <!-- Structured URL Parts -->
+  <div class="url-card">
+    <div class="card-head">
+      <span class="card-title">URL Components</span>
+    </div>
+    <div class="parts-grid">
+      <label class="field">
+        <span>Scheme / Protocol</span>
+        <select [ngModel]="protocol()" (ngModelChange)="protocol.set($event)" class="part-input">
+          <option value="https">https</option>
+          <option value="http">http</option>
+          <option value="wss">wss</option>
+          <option value="ws">ws</option>
+        </select>
+      </label>
+      <label class="field field-wide">
+        <span>Host</span>
+        <input type="text" [ngModel]="host()" (ngModelChange)="host.set($event)" class="part-input" placeholder="api.example.com" />
+      </label>
+      <label class="field">
+        <span>Port</span>
+        <input type="text" [ngModel]="port()" (ngModelChange)="port.set($event)" class="part-input" placeholder="443" />
+      </label>
+      <label class="field field-wide">
+        <span>Path</span>
+        <input type="text" [ngModel]="pathname()" (ngModelChange)="pathname.set($event)" class="part-input" placeholder="/v1/users" />
+      </label>
+      <label class="field">
+        <span>Fragment (#hash)</span>
+        <input type="text" [ngModel]="hash()" (ngModelChange)="hash.set($event)" class="part-input" placeholder="section" />
+      </label>
+      <label class="field">
+        <span>Username (optional)</span>
+        <input type="text" [ngModel]="username()" (ngModelChange)="username.set($event)" class="part-input" />
+      </label>
+      <label class="field">
+        <span>Password (optional)</span>
+        <input type="password" [ngModel]="password()" (ngModelChange)="password.set($event)" class="part-input" />
+      </label>
+    </div>
+  </div>
+
+  <!-- Query Parameters -->
+  <div class="url-card">
+    <div class="card-head">
+      <span class="card-title">Query Parameters ({{ params().length }})</span>
+      <button type="button" matButton="outlined" class="mini-btn" (click)="addParam()">
+        <mat-icon>add</mat-icon> Add Param
+      </button>
+    </div>
+
+    @if (params().length === 0) {
+      <div class="empty-params">No query parameters. Click "Add Param" to append one.</div>
+    } @else {
+      <div class="params-list">
+        @for (p of params(); track $index; let i = $index) {
+          <div class="param-row">
+            <input
+              type="checkbox"
+              [ngModel]="p.enabled"
+              (ngModelChange)="updateParam(i, { enabled: $event })"
+              aria-label="Enable parameter"
+            />
+            <input
+              type="text"
+              class="part-input"
+              [ngModel]="p.key"
+              (ngModelChange)="updateParam(i, { key: $event })"
+              placeholder="Key"
+            />
+            <input
+              type="text"
+              class="part-input"
+              [ngModel]="p.value"
+              (ngModelChange)="updateParam(i, { value: $event })"
+              placeholder="Value"
+            />
+            <button type="button" class="del-btn" (click)="removeParam(i)" aria-label="Remove parameter">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Built URL Output -->
+  <div class="url-card output-card">
+    <div class="card-head">
+      <span class="card-title">Built URL</span>
+    </div>
+    <div class="built-url-field">
+      <pre class="built-url-preview" [class.placeholder]="!builtUrl()">{{ builtUrl() || 'Enter a host above to build a URL.' }}</pre>
+      <button
+        type="button"
+        class="built-url-copy-btn"
+        [class.copied]="copied()"
+        [disabled]="!builtUrl()"
+        (click)="copyBuiltUrl()"
+        [matTooltip]="copied() ? 'Copied!' : 'Copy Built URL'"
+        aria-label="Copy Built URL"
+      >
+        <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+      </button>
+      <span class="sr-only" role="status" aria-live="polite">{{ copied() ? 'Copied' : '' }}</span>
+    </div>
+  </div>
+</div>

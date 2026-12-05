@@ -7,7 +7,6 @@
 .tool-surface-inner {
   display: flex;
   width: 100%;
-  /* max-width: 1000px; */
   height: 100%;
   flex: 1 1 0;
   flex-direction: column;
@@ -20,7 +19,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   flex-shrink: 0;
   min-height: 38px;
 }
@@ -72,18 +72,25 @@
 .format-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
+  min-width: 0;
+  --mat-button-filled-container-height: 36px;
+  --mat-button-filled-container-shape: 8px;
+  --mat-button-filled-horizontal-padding: 16px;
+  --mat-button-outlined-container-height: 36px;
+  --mat-button-outlined-container-shape: 8px;
+  --mat-button-outlined-horizontal-padding: 16px;
+  --mat-button-outlined-outline-color: var(--mat-sys-outline);
+  --mat-button-outlined-label-text-color: var(--mat-sys-on-surface-variant);
 }
 
 .format-actions button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
-  padding: 0 16px;
   font-size: 13px;
   font-weight: 500;
-  border-radius: 8px;
   margin: 0 2px;
   transition: all 0.15s ease;
 }
@@ -95,32 +102,18 @@
   margin: 0;
 }
 
-.format-actions button[mat-stroked-button] {
-  border-color: var(--mat-sys-outline);
-  background: transparent;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.format-actions button[mat-stroked-button]:hover {
+.format-actions button.mat-mdc-outlined-button:hover {
   background: var(--mat-sys-surface-container-high);
-  border-color: var(--mat-sys-primary);
-  color: var(--mat-sys-primary);
+  --mat-button-outlined-outline-color: var(--mat-sys-primary);
+  --mat-button-outlined-label-text-color: var(--mat-sys-primary);
 }
 
-.format-actions button[mat-flat-button][color='primary'] {
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-}
-
-.format-actions button[mat-flat-button][color='primary']:hover {
-  background: color-mix(in srgb, var(--mat-sys-primary) 88%, var(--mat-sys-on-primary));
-}
-
-/* Active mode highlight (for formatter-style toggles) */
-.format-actions button.active-mode {
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
-  border-color: var(--mat-sys-secondary-container);
+.format-actions button.mat-mdc-unelevated-button:hover {
+  --mat-button-filled-container-color: color-mix(
+    in srgb,
+    var(--mat-sys-primary) 88%,
+    var(--mat-sys-on-primary)
+  );
 }
 
 /* ── Inline text action link buttons (Sample, Clear, etc.) ────────────── */
@@ -155,6 +148,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .field-header label {
@@ -171,53 +166,13 @@
   gap: 2px;
 }
 
-/* ── Copy icon button (small, used in toolbar-row) ────────────────────── */
-/* ── Floating copy button (overlaid on code boxes) ───────────────────────── */
-/* Usage: .code-box-wrapper > .btn-copy-float */
+/* ── Code boxes ──────────────────────────────────────────────────────── */
 .code-box-wrapper {
   position: relative;
   border-radius: 8px;
   overflow: hidden;
   border: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface-container-low);
-}
-
-.btn-copy-float {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  background: color-mix(in srgb, var(--mat-sys-surface) 88%, transparent);
-  backdrop-filter: blur(6px);
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 6px;
-  color: var(--mat-sys-on-surface);
-  padding: 4px 8px;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--mat-sys-shadow) 8%, transparent);
-  transition: all 0.15s ease;
-}
-
-.btn-copy-float:hover {
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-  border-color: var(--mat-sys-primary);
-}
-
-.btn-copy-float.copied {
-  background: color-mix(in srgb, var(--mat-sys-tertiary) 15%, var(--mat-sys-surface-container));
-  color: var(--mat-sys-tertiary);
-  border-color: color-mix(in srgb, var(--mat-sys-tertiary) 40%, transparent);
-}
-
-.btn-copy-float mat-icon {
-  font-size: 14px;
-  width: 14px;
-  height: auto;
 }
 
 /* ── Small icon copy button ──────────────────────────────────────────────── */
@@ -269,8 +224,7 @@
   min-height: 0;
 }
 
-.field.grow app-code-editor,
-app-code-editor.result-editor {
+.field.grow app-code-editor {
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -330,16 +284,7 @@ app-code-editor.result-editor {
   outline: none;
 }
 
-/* ── Pill / segment tab group ────────────────────────────────────────────── */
-/* Usage: wrap .format-pill elements in a .pill-group */
-.pill-group {
-  display: flex;
-  background: var(--mat-sys-surface-container-high);
-  border-radius: 8px;
-  padding: 2px;
-  border: 1px solid var(--mat-sys-outline-variant);
-}
-
+/* ── Pill / segment toggles ──────────────────────────────────────────────── */
 .format-pill {
   border: none;
   background: transparent;
@@ -363,16 +308,7 @@ app-code-editor.result-editor {
   font-weight: 700;
 }
 
-/* ── Tab bar (nav-style) ─────────────────────────────────────────────────── */
-.tab-bar {
-  display: flex;
-  gap: 4px;
-  background: var(--mat-sys-surface-container);
-  padding: 3px;
-  border-radius: 10px;
-  border: 1px solid var(--mat-sys-outline-variant);
-}
-
+/* ── Tab buttons ─────────────────────────────────────────────────────────── */
 .tab-btn {
   flex: 1;
   display: inline-flex;
@@ -422,27 +358,6 @@ app-code-editor.result-editor {
   color: var(--mat-sys-on-secondary-container);
   font-size: 11px;
   font-weight: 700;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 10px;
-}
-
-.actions button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.actions button mat-icon {
-  font-size: 18px;
-  width: 18px;
-  height: auto;
-  margin: 0;
 }
 
 .status-message {
@@ -951,4 +866,73 @@ app-code-editor.result-editor {
   font-size: 13px;
   color: var(--mat-sys-on-surface-variant);
   margin: 0;
+}
+
+/* ── Bi-directional Mode & Swap Toggle Group (matches JSON ↔ YAML) ───────── */
+.direction-toggle-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--mat-sys-surface-container);
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.direction-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: none;
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.direction-btn mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: auto;
+}
+
+.direction-btn:hover {
+  color: var(--mat-sys-on-surface);
+}
+
+.direction-btn.active {
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--mat-sys-shadow) 20%, transparent);
+}
+
+.direction-swap-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.direction-swap-btn mat-icon {
+  font-size: 19px;
+  width: 19px;
+  height: auto;
+}
+
+.direction-swap-btn:hover {
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-primary);
+  transform: rotate(180deg);
 }

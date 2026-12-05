@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { App } from './app';
-import { Router } from '@angular/router';
+import { provideRouter, RouteReuseStrategy, Router } from '@angular/router';
 import { InstanceService } from './core/tool/tool-instance';
+import { routes } from './app.routes';
+import { WorkbenchRouteReuseStrategy } from './core/route-reuse.strategy';
 
 describe('App', () => {
   let component: App;
@@ -65,5 +67,182 @@ describe('App', () => {
     const initial = component.isDark();
     component.toggleTheme();
     expect(component.isDark()).toBe(!initial);
+  });
+
+  it('places tool search inside the tools sidebar rather than the top toolbar', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.app-toolbar .search-input')).toBeNull();
+    expect(compiled.querySelector('app-tool-sidebar .sidebar-search-input')).toBeTruthy();
+  });
+
+  it('displays active tool category, name, and description in the toolbar and clears it on goHome', () => {
+    component.openTool('json-formatter', 'json');
+    instanceService.open('json-formatter', 'json');
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.tool-header-title')?.textContent?.trim()).toBe('JSON - Formatter');
+    expect(compiled.querySelector('.tool-header-subtitle')?.textContent?.trim()).toBe(
+      'Format, validate, and inspect JSON.',
+    );
+
+    (compiled.querySelector('.toolbar-brand') as HTMLButtonElement).click();
+    fixture.detectChanges();
+
+    expect(compiled.querySelector('.toolbar-tool-header')).toBeNull();
+    expect(instanceService.activeInstance()).toBeNull();
+  });
+
+  it('renders a separate home options panel in the right drawer when on home', () => {
+    expect(component.isHomeRoute()).toBe(true);
+    expect(component.canOpenRightPanel()).toBe(true);
+
+    component.toggleRight();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(component.rightDrawer.opened).toBe(true);
+    expect(compiled.querySelector('app-home-options-panel')).toBeTruthy();
+    expect(compiled.querySelector('app-options-panel')).toBeNull();
+  });
+
+  it('renders text labels on toolbar control buttons', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const toolbarText = compiled.querySelector('.app-toolbar')?.textContent ?? '';
+
+    expect(toolbarText).toContain('Hide tools');
+    expect(toolbarText).toContain('Show options');
+    expect(toolbarText).toMatch(/Light|Dark/);
+  });
+
+  it('uses the terminal logo on the brand button and navigates home when clicked', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const brandBtn = compiled.querySelector('.toolbar-brand') as HTMLButtonElement;
+    const logoIcon = brandBtn.querySelector('.app-icon');
+
+    expect(brandBtn).toBeTruthy();
+    expect(logoIcon?.textContent?.trim()).toBe('terminal');
+
+    brandBtn.click();
+    expect(router.navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('adapts labels and drawer behavior when switching to compact viewport without a separate Home button', () => {
+    component.isCompact.set(true);
+    component.leftDrawerOpened.set(false);
+    instanceService.setRightDrawer(false);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const navText = compiled.querySelector('.toolbar-nav')?.textContent ?? '';
+
+    expect(navText).toContain('Tools');
+    expect(navText).not.toContain('Home');
+    expect(navText).toContain('Options');
+    expect(component.leftDrawer.mode).toBe('over');
+    expect(component.rightDrawer.mode).toBe('over');
+  });
+});
+
+describe('App navigation with RouteReuseStrategy', () => {
+  let component: App;
+  let fixture: ComponentFixture<App>;
+  let router: Router;
+  let instanceService: InstanceService;
+
+  beforeEach(async () => {
+    try { window?.localStorage?.clear(); } catch {}
+
+    await TestBed.configureTestingModule({
+      imports: [App],
+      providers: [
+        provideRouter(routes),
+        { provide: RouteReuseStrategy, useClass: WorkbenchRouteReuseStrategy },
+      ],
+    }).compileComponents();
+
+    router = TestBed.inject(Router);
+    instanceService = TestBed.inject(InstanceService);
+    await instanceService.ready;
+    fixture = TestBed.createComponent(App);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+  });
+
+  it('restores active instance and options panel when returning to the same tool from Home', async () => {
+    await router.navigate(['/tools', 'json-formatter']);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(instanceService.activeInstance()?.toolType).toBe('json-formatter');
+    expect(instanceService.rightDrawerOpened()).toBe(true);
+    expect(compiled.querySelector('app-options-panel')).toBeTruthy();
+
+    // Go Home while options drawer stays open with Home options
+    component.goHome();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.isHomeRoute()).toBe(true);
+    expect(instanceService.activeInstance()).toBeNull();
+    expect(instanceService.rightDrawerOpened()).toBe(true);
+    expect(compiled.querySelector('app-home-options-panel')).toBeTruthy();
+    expect(compiled.querySelector('app-options-panel')).toBeNull();
+
+    // Navigate back to the same tool (json-formatter)
+    component.openTool('json-formatter', 'json');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.isHomeRoute()).toBe(false);
+    expect(instanceService.activeInstance()?.toolType).toBe('json-formatter');
+    expect(instanceService.rightDrawerOpened()).toBe(true);
+    expect(component.canOpenRightPanel()).toBe(true);
+    expect(compiled.querySelector('app-options-panel')).toBeTruthy();
+    expect(compiled.querySelector('app-home-options-panel')).toBeNull();
+  });
+
+  it('restores the previously active tab when returning to a multi-tab tool from Home', async () => {
+    await router.navigate(['/tools', 'json-formatter']);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const secondTab = instanceService.open('json-formatter', 'json');
+    fixture.detectChanges();
+    expect(instanceService.activeInstance()?.id).toBe(secondTab.id);
+
+    component.goHome();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(instanceService.activeInstance()).toBeNull();
+
+    await router.navigate(['/tools', 'json-formatter']);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(instanceService.activeInstance()?.id).toBe(secondTab.id);
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-options-panel')).toBeTruthy();
+  });
+
+  it('closes the right drawer when returning to a tool without sidebar options after opening Home options', async () => {
+    await router.navigate(['/tools', 'guid-generator']);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(instanceService.rightDrawerOpened()).toBe(false);
+
+    component.goHome();
+    await fixture.whenStable();
+    component.toggleRight();
+    fixture.detectChanges();
+    expect(instanceService.rightDrawerOpened()).toBe(true);
+
+    await router.navigate(['/tools', 'guid-generator']);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(instanceService.activeInstance()?.toolType).toBe('guid-generator');
+    expect(instanceService.rightDrawerOpened()).toBe(false);
   });
 });

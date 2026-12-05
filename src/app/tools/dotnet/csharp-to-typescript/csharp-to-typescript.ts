@@ -1,18 +1,18 @@
-import { Component, Input, Injector, OnInit, computed, effect, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, Input, Injector, OnInit, computed, effect, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { convertCsharpToTypescript } from '../../../core/engines/csharp-typescript-engine';
 import { formatTypescript } from '../../../core/engines/typescript-formatter';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
-import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
+import { ToolState } from '../../../core/tool/tool-state';
 
 @Component({
   selector: 'app-csharp-to-typescript',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatButtonModule, MatTooltipModule, CodeEditor],
+  imports: [MatIconModule, MatButtonModule, MatTooltipModule, CodeEditor],
   templateUrl: './csharp-to-typescript.html',
   styleUrls: ['./csharp-to-typescript.css']
 })
@@ -33,13 +33,16 @@ export class CsharpToTypescript implements OnInit {
   private injector: Injector;
 
   private runId = 0;
+  private lastOptionsSignature: string | null = null;
 
   constructor(private instanceService: InstanceService, injector: Injector) {
     this.injector = injector;
     effect(() => {
-      // Re-run whenever sidebar options change
-      this.options();
-      this.format();
+      if (!this.toolState()) return;
+      const signature = JSON.stringify(this.options());
+      if (signature === this.lastOptionsSignature) return;
+      this.lastOptionsSignature = signature;
+      untracked(() => this.format());
     });
   }
 
@@ -61,7 +64,6 @@ export class CsharpToTypescript implements OnInit {
       },
       this.injector,
     );
-    this.format();
   }
 
   onInputChange(value: string) {
@@ -76,13 +78,7 @@ export class CsharpToTypescript implements OnInit {
   }
 
   copyResult() {
-    const text = this.result();
-    if (text) {
-      navigator.clipboard.writeText(text).then(() => {
-        this.copied.set(true);
-        setTimeout(() => this.copied.set(false), 1500);
-      });
-    }
+    copyWithSignal(this.result(), this.copied, 1500);
   }
 
   async format() {

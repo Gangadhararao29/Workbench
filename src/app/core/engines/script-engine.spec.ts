@@ -1,125 +1,119 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { runScript } from './script-engine';
 
-describe('script-engine', () => {
-  it('should export runScript function', () => {
-    expect(typeof runScript).toBe('function');
+class MockWorker {
+  static instances: MockWorker[] = [];
+  listeners: Record<string, Array<(e: any) => void>> = {};
+  postedMessages: any[] = [];
+  terminated = false;
+
+  constructor(public url: string) {
+    MockWorker.instances.push(this);
+  }
+
+  addEventListener(type: string, cb: (e: any) => void) {
+    (this.listeners[type] ??= []).push(cb);
+  }
+
+  removeEventListener(type: string, cb: (e: any) => void) {
+    this.listeners[type] = (this.listeners[type] ?? []).filter((fn) => fn !== cb);
+  }
+
+  postMessage(data: any) {
+    this.postedMessages.push(data);
+  }
+
+  emitMessage(data: any) {
+    (this.listeners['message'] ?? []).forEach((fn) => fn({ data }));
+  }
+
+  terminate() {
+    this.terminated = true;
+  }
+}
+
+describe('script-engine (Web Worker sandbox)', () => {
+  const originalWorker = globalThis.Worker;
+  const originalCreateObjectURL = URL.createObjectURL;
+  const originalRevokeObjectURL = URL.revokeObjectURL;
+
+  beforeEach(() => {
+    MockWorker.instances = [];
+    (globalThis as any).Worker = MockWorker;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-worker');
+    URL.revokeObjectURL = vi.fn();
   });
 
-  it('should reject with timeout when iframe does not respond within timeoutMs', async () => {
-    await expect(
-      runScript('return 1 + 1;', {}, 50),
-    ).rejects.toThrow('Script timed out.');
+  afterEach(() => {
+    (globalThis as any).Worker = originalWorker;
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
+    vi.restoreAllMocks();
   });
 
-  it('should resolve with value and logs when iframe posts back a successful result', async () => {
-    const runPromise = runScript('console.log("hello"); return 42;', { a: 1 }, 1000);
+  it('rejects and terminates worker when timeout expires', async () => {
+    const promise = runScript('while(true){}', {}, 40);
+    const worker = MockWorker.instances[0];
+    expect(worker).toBeDefined();
 
-    const iframe = document.querySelector('iframe') as HTMLIFrameElement;
-    expect(iframe).not.toBeNull();
-
-    // Intercept postMessage to get the execution ID
-    let executionId = '';
-    const contentWindow = iframe.contentWindow;
-    if (contentWindow) {
-      vi.spyOn(contentWindow, 'postMessage').mockImplementation((data: any) => {
-        if (data && data.id) {
-          executionId = data.id;
-        }
-      });
-    }
-
-    // Trigger iframe load
-    iframe.dispatchEvent(new Event('load'));
-
-    // Simulate iframe message back to window
-    window.dispatchEvent(
-      new MessageEvent('message', {
-        source: iframe.contentWindow,
-        data: {
-          source: 'workbench-script-result',
-          id: executionId,
-          value: 42,
-          logs: ['hello'],
-          isUndefined: false,
-        },
-      }),
-    );
-
-    const result = await runPromise;
-    expect(result.value).toBe(42);
-    expect(result.logs).toEqual(['hello']);
-    expect(result.isUndefined).toBe(false);
-
-    // Verify iframe is cleaned up from DOM
-    expect(document.querySelector('iframe')).toBeNull();
+    await expect(promise).rejects.toThrow('Script timed out after 40ms.');
+    expect(worker.terminated).toBe(true);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-worker');
   });
 
-  it('should reject with error and attach logs when script execution throws in iframe', async () => {
-    const runPromise = runScript('throw new Error("Boom");', {}, 1000);
-    const iframe = document.querySelector('iframe') as HTMLIFrameElement;
-    expect(iframe).not.toBeNull();
+  it('cancels execution immediately when AbortSignal aborts', async () => {
+    const controller = new AbortController();
+    const promise = runScript('return 1;', { signal: controller.signal, timeoutMs: 5000 });
+    const worker = MockWorker.instances[0];
 
-    let executionId = '';
-    if (iframe.contentWindow) {
-      vi.spyOn(iframe.contentWindow, 'postMessage').mockImplementation((data: any) => {
-        if (data && data.id) {
-          executionId = data.id;
-        }
-      });
-    }
-
-    iframe.dispatchEvent(new Event('load'));
-
-    window.dispatchEvent(
-      new MessageEvent('message', {
-        source: iframe.contentWindow,
-        data: {
-          source: 'workbench-script-result',
-          id: executionId,
-          error: 'Error: Boom',
-          logs: ['[ERROR] Boom'],
-        },
-      }),
-    );
-
-    await expect(runPromise).rejects.toThrow('Error: Boom');
-    expect(document.querySelector('iframe')).toBeNull();
+    controller.abort();
+    await expect(promise).rejects.toThrow('Script cancelled by user.');
+    expect(worker.terminated).toBe(true);
   });
 
-  it('should handle undefined return values with isUndefined flag', async () => {
-    const runPromise = runScript('console.log("no return");', {}, 1000);
-    const iframe = document.querySelector('iframe') as HTMLIFrameElement;
-    expect(iframe).not.toBeNull();
+  it('resolves value, logs, truncated flag, and durationMs from worker response', async () => {
+    const promise = runScript('console.log("hello"); return 42;', { inputs: { todoId: 7 }, maxLogLines: 50 });
+    const worker = MockWorker.instances[0];
+    const posted = worker.postedMessages[0];
 
-    let executionId = '';
-    if (iframe.contentWindow) {
-      vi.spyOn(iframe.contentWindow, 'postMessage').mockImplementation((data: any) => {
-        if (data && data.id) {
-          executionId = data.id;
-        }
-      });
-    }
+    expect(posted.inputs).toEqual({ todoId: 7 });
+    expect(posted.maxLogLines).toBe(50);
 
-    iframe.dispatchEvent(new Event('load'));
+    worker.emitMessage({
+      type: 'workbench-worker-result',
+      id: posted.id,
+      value: 42,
+      logs: ['hello'],
+      isUndefined: false,
+      truncated: false,
+      durationMs: 3,
+    });
 
-    window.dispatchEvent(
-      new MessageEvent('message', {
-        source: iframe.contentWindow,
-        data: {
-          source: 'workbench-script-result',
-          id: executionId,
-          value: undefined,
-          logs: ['no return'],
-          isUndefined: true,
-        },
-      }),
-    );
+    const res = await promise;
+    expect(res).toEqual({
+      value: 42,
+      logs: ['hello'],
+      isUndefined: false,
+      truncated: false,
+      durationMs: 3,
+    });
+    expect(worker.terminated).toBe(true);
+  });
 
-    const result = await runPromise;
-    expect(result.value).toBeUndefined();
-    expect(result.isUndefined).toBe(true);
-    expect(result.logs).toEqual(['no return']);
+  it('propagates worker error and logs when script throws', async () => {
+    const promise = runScript('throw new Error("Boom");', {});
+    const worker = MockWorker.instances[0];
+    const posted = worker.postedMessages[0];
+
+    worker.emitMessage({
+      type: 'workbench-worker-result',
+      id: posted.id,
+      error: 'Error: Boom',
+      logs: ['[ERROR] Boom'],
+    });
+
+    await expect(promise).rejects.toThrow('Error: Boom');
+    expect(worker.terminated).toBe(true);
   });
 });

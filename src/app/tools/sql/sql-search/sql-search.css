@@ -1,4 +1,4 @@
-﻿:host {
+:host {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -46,22 +46,15 @@
   padding: 6px 32px 6px 36px;
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 8px;
-  background: var(--mat-sys-surface-container-lowest);
+  background: light-dark(var(--mat-sys-surface-container-lowest), var(--mat-sys-surface-container));
   color: var(--mat-sys-on-surface);
   font: inherit;
   font-size: 14px;
   outline: none;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--mat-sys-shadow) 4%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--mat-sys-shadow) light-dark(4%, 25%), transparent);
   transition:
     border-color 0.15s ease,
     box-shadow 0.15s ease;
-}
-
-body.dark-theme .search-input-wrapper input {
-  background: var(--mat-sys-surface-container);
-  border-color: var(--mat-sys-outline-variant);
-  color: var(--mat-sys-on-surface);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--mat-sys-shadow) 25%, transparent);
 }
 
 .search-input-wrapper input::placeholder {
@@ -114,22 +107,15 @@ body.dark-theme .search-input-wrapper input {
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
-  background: var(--mat-sys-surface-container-lowest);
+  background: light-dark(var(--mat-sys-surface-container-lowest), var(--mat-sys-surface-container));
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 8px;
   color: var(--mat-sys-on-surface-variant);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--mat-sys-shadow) 3%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--mat-sys-shadow) light-dark(3%, 20%), transparent);
   transition: all 0.15s ease;
-}
-
-body.dark-theme .filter-fav-btn {
-  background: var(--mat-sys-surface-container);
-  border-color: var(--mat-sys-outline-variant);
-  color: var(--mat-sys-on-surface-variant);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--mat-sys-shadow) 20%, transparent);
 }
 
 .filter-fav-btn:hover {
@@ -304,7 +290,7 @@ body.dark-theme .filter-fav-btn {
 
 .pattern-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
   gap: 16px;
 }
 
@@ -451,11 +437,7 @@ body.dark-theme .filter-fav-btn {
    ========================================================================== */
 
 .code-box-wrapper {
-  position: relative;
   border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid var(--mat-sys-outline-variant);
-  background: var(--mat-sys-surface-container-low);
 }
 
 .sql-code {
@@ -540,25 +522,11 @@ body.dark-theme .filter-fav-btn {
   gap: 12px;
 }
 
-.empty-icon-wrapper {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--mat-sys-surface-container-high);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .empty-icon {
-  font-size: 26px;
-  width: 26px;
-  height: 26px;
   line-height: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--mat-sys-on-surface-variant);
   opacity: 0.85;
 }
 

@@ -1,17 +1,18 @@
 import { Component, Injector, Input, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 import {
   generateApiClient,
   FRAMEWORK_OPTIONS,
   ApiGeneratorConfig,
+  BaseUrlStrategy,
   SupportedFramework,
   AnyPattern,
   GenerationMode,
@@ -24,7 +25,6 @@ type OutputTab = 'client' | 'dtos' | 'tests' | 'usage';
   selector: 'app-api-generator',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     MatButtonModule,
     MatButtonToggleModule,
@@ -50,6 +50,9 @@ export class ApiGenerator implements OnInit {
   resourceName = signal('Product');
   endpoint = signal('/api/products');
   method = signal<'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'>('GET');
+  baseUrlStrategy = signal<BaseUrlStrategy>('relative');
+  sampleJson = signal('');
+  showSampleJson = signal(false);
 
   // Streamlined Options
   includeErrorHandling = signal(true);
@@ -70,7 +73,6 @@ export class ApiGenerator implements OnInit {
 
   // Copy feedback state
   copied = signal(false);
-  private copyTimeout: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private instanceService: InstanceService, private injector: Injector) {}
 
@@ -89,6 +91,8 @@ export class ApiGenerator implements OnInit {
       method: this.method(),
       endpoint: this.endpoint(),
       resourceName: this.resourceName(),
+      baseUrlStrategy: this.baseUrlStrategy(),
+      sampleJson: this.sampleJson(),
       includeErrorHandling: this.includeErrorHandling(),
       includeCancellation: this.includeCancellation(),
       includeAuth: this.includeAuth(),
@@ -138,12 +142,14 @@ export class ApiGenerator implements OnInit {
         resourceName: this.resourceName(),
         endpoint: this.endpoint(),
         method: this.method(),
+        sampleJson: this.sampleJson(),
       },
       output: {},
       options: {
         framework: this.framework(),
         pattern: this.pattern(),
         mode: this.mode(),
+        baseUrlStrategy: this.baseUrlStrategy(),
         includeErrorHandling: this.includeErrorHandling(),
         includeCancellation: this.includeCancellation(),
         includeAuth: this.includeAuth(),
@@ -161,6 +167,8 @@ export class ApiGenerator implements OnInit {
     this.resourceName.set(state.input['resourceName']);
     this.endpoint.set(state.input['endpoint']);
     this.method.set(state.input['method']);
+    this.sampleJson.set(state.input['sampleJson'] ?? '');
+    this.baseUrlStrategy.set((state.options['baseUrlStrategy'] as BaseUrlStrategy) ?? 'relative');
     this.includeErrorHandling.set(state.options['includeErrorHandling']);
     this.includeCancellation.set(state.options['includeCancellation']);
     this.includeAuth.set(state.options['includeAuth']);
@@ -185,36 +193,6 @@ export class ApiGenerator implements OnInit {
   }
 
   copyCode(): void {
-    const code = this.activeCode();
-    if (!code) return;
-
-    navigator.clipboard.writeText(code).then(() => {
-      this.copied.set(true);
-      if (this.copyTimeout) clearTimeout(this.copyTimeout);
-      this.copyTimeout = setTimeout(() => this.copied.set(false), 2000);
-    });
-  }
-
-  downloadCode(): void {
-    const code = this.activeCode();
-    if (!code) return;
-
-    const ext = this.getFileExtension();
-    const filename = `${this.resourceName().toLowerCase() || 'api-client'}.${this.activeTab()}.${ext}`;
-    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  private getFileExtension(): string {
-    if (this.activeTab() === 'usage') {
-      if (this.framework() === 'react') return 'tsx';
-      if (this.framework() === 'vue') return 'vue';
-    }
-    return 'ts';
+    copyWithSignal(this.activeCode(), this.copied);
   }
 }

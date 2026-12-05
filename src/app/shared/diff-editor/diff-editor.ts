@@ -11,62 +11,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import * as monaco from 'monaco-editor';
-
-let workerConfigured = false;
-
-function monacoWorkerUrl(path: string): URL {
-  return new URL(`assets/monaco/vs/${path}`, document.baseURI);
-}
-
-function configureMonacoWorkers() {
-  if (workerConfigured || (globalThis as any).MonacoEnvironment?.getWorker) {
-    workerConfigured = true;
-    return;
-  }
-  (globalThis as any).MonacoEnvironment = {
-    getWorker(_: string, label: string) {
-      if (typeof Worker === 'undefined') {
-        return {
-          postMessage: () => {},
-          addEventListener: () => {},
-          removeEventListener: () => {},
-          terminate: () => {},
-          onmessage: null,
-          onerror: null,
-        } as any;
-      }
-      if (label === 'json') {
-        return new Worker(
-          monacoWorkerUrl('language/json/json.worker.js'),
-          { type: 'module' }
-        );
-      }
-      if (label === 'css' || label === 'scss' || label === 'less') {
-        return new Worker(
-          monacoWorkerUrl('language/css/css.worker.js'),
-          { type: 'module' }
-        );
-      }
-      if (label === 'html' || label === 'handlebars' || label === 'razor') {
-        return new Worker(
-          monacoWorkerUrl('language/html/html.worker.js'),
-          { type: 'module' }
-        );
-      }
-      if (label === 'typescript' || label === 'javascript') {
-        return new Worker(
-          monacoWorkerUrl('language/typescript/ts.worker.js'),
-          { type: 'module' }
-        );
-      }
-      return new Worker(
-        monacoWorkerUrl('editor/editor.worker.js'),
-        { type: 'module' }
-      );
-    },
-  };
-  workerConfigured = true;
-}
+import { configureMonacoWorkers } from '../monaco-workers';
 
 @Component({
   selector: 'app-diff-editor',
@@ -117,6 +62,7 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
   private resizeObserver?: ResizeObserver;
   private themeObserver?: MutationObserver;
   private layoutRafId: number | null = null;
+  private layoutTimerIds: ReturnType<typeof setTimeout>[] = [];
 
   private lastPushedOriginal: string | undefined;
   private lastPushedModified: string | undefined;
@@ -146,6 +92,7 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
       lineNumbers: this.lineNumbers,
       automaticLayout: true,
       minimap: { enabled: false },
+      stickyScroll: { enabled: typeof Worker !== 'undefined' },
       fontSize: 14,
       padding: { top: 10, bottom: 10 },
       scrollBeyondLastLine: false,
@@ -178,8 +125,10 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
     this.resizeObserver = new ResizeObserver(() => this.scheduleLayout());
     this.resizeObserver.observe(this.editorHost.nativeElement);
     this.scheduleLayout();
-    setTimeout(() => this.scheduleLayout(), 50);
-    setTimeout(() => this.scheduleLayout(), 150);
+    this.layoutTimerIds.push(
+      setTimeout(() => this.scheduleLayout(), 50),
+      setTimeout(() => this.scheduleLayout(), 150)
+    );
 
     // Sync theme with body dark-theme class
     this.themeObserver = new MutationObserver(() => {
@@ -236,6 +185,10 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy() {
+    for (const timerId of this.layoutTimerIds) {
+      clearTimeout(timerId);
+    }
+    this.layoutTimerIds = [];
     if (this.layoutRafId !== null) {
       cancelAnimationFrame(this.layoutRafId);
       this.layoutRafId = null;

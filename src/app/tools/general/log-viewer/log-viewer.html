@@ -40,11 +40,11 @@
         }
 
         <span class="action-buttons flex items-center gap-2">
-          <button mat-stroked-button (click)="clearLogs()" class="me-2">
+          <button matButton="outlined" (click)="clearLogs()" class="me-2">
             <mat-icon>clear_all</mat-icon> Clear
           </button>
 
-          <button mat-raised-button color="primary" (click)="parseLogs()">
+          <button matButton="filled" (click)="parseLogs()">
             <mat-icon>terminal</mat-icon> Parse Logs
           </button>
         </span>

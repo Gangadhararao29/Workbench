@@ -3,6 +3,7 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  min-width: 0;
   height: 100%;
 }
 
@@ -11,6 +12,7 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  min-width: 0;
   height: 100%;
   overflow: hidden;
   background: var(--mat-sys-surface-container-low);
@@ -114,25 +116,45 @@
 .tab-actions {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   margin-left: 8px;
+  flex-shrink: 0;
 }
 
 .tab-action-btn {
-  width: 32px !important;
-  height: 32px !important;
-  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-high);
   color: var(--mat-sys-on-surface-variant);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .tab-action-btn:hover {
+  background: var(--mat-sys-surface-container-highest);
+  border-color: var(--mat-sys-primary);
   color: var(--mat-sys-primary);
 }
 
 .tab-action-btn mat-icon {
-  font-size: 18px;
-  width: 18px;
+  font-size: 16px;
+  width: 16px;
   height: auto;
+  flex-shrink: 0;
 }
 
 /* ── Tool Surface ─────────────────────────────────────────────────────── */
@@ -142,6 +164,7 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  min-width: 0;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 6px 8px;
@@ -154,6 +177,7 @@
   flex-direction: column;
   flex: 1 0 auto;
   min-height: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -162,6 +186,7 @@
   flex-direction: column;
   flex: 1 0 auto;
   min-height: 100%;
+  min-width: 0;
   width: 100%;
 }
 
@@ -169,10 +194,145 @@
   display: none !important;
 }
 
-@media (max-width: 760px) {
-  .tool-surface {
-    padding: 6px 8px;
+/* ── Workshop Lazy-Load Indicator ─────────────────────────────────────── */
+
+.workshop-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 280px;
+  padding: 32px 16px;
+  text-align: center;
+  gap: 10px;
+  animation: workshop-fade-in 0.18s ease-out;
+}
+
+.workshop-gears {
+  position: relative;
+  width: 78px;
+  height: 58px;
+  margin-bottom: 4px;
+}
+
+.gear-primary {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  font-size: 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  color: var(--mat-sys-primary);
+  animation: gear-spin-cw 3.6s linear infinite;
+}
+
+.gear-secondary {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  font-size: 28px !important;
+  width: 28px !important;
+  height: 28px !important;
+  color: var(--mat-sys-tertiary, var(--mat-sys-secondary));
+  animation: gear-spin-ccw 2.6s linear infinite;
+}
+
+.workshop-wrench {
+  position: absolute;
+  right: 12px;
+  top: 2px;
+  font-size: 18px !important;
+  width: 18px !important;
+  height: 18px !important;
+  color: var(--mat-sys-on-surface-variant);
+  animation: wrench-nudge 1.8s ease-in-out infinite;
+}
+
+.workshop-loader-title {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--mat-sys-on-surface);
+}
+
+.workshop-loader-subtitle {
+  font-size: 0.82rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.workshop-shimmer-track {
+  width: 180px;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--mat-sys-surface-container-highest);
+}
+
+.workshop-shimmer-bar {
+  width: 45%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--mat-sys-primary),
+    transparent
+  );
+  animation: workshop-shimmer 1.15s ease-in-out infinite;
+}
+
+.workshop-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--mat-sys-error) 12%, transparent);
+}
+
+.workshop-error-icon {
+  font-size: 28px !important;
+  width: 28px !important;
+  height: 28px !important;
+  color: var(--mat-sys-error);
+}
+
+@keyframes gear-spin-cw {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes gear-spin-ccw {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes wrench-nudge {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(12deg); }
+}
+
+@keyframes workshop-shimmer {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(250%); }
+}
+
+@keyframes workshop-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gear-primary,
+  .gear-secondary,
+  .workshop-wrench,
+  .workshop-shimmer-bar,
+  .workshop-loader {
+    animation: none !important;
   }
 }
+
 
 

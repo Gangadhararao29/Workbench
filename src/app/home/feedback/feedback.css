@@ -348,6 +348,8 @@ textarea {
 }
 
 .btn-text {
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
   background: transparent;
   border: none;
@@ -355,6 +357,9 @@ textarea {
   font-family: inherit;
   font-size: 0.78rem;
   font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   padding: 2px 6px;
   border-radius: 4px;
@@ -363,7 +368,13 @@ textarea {
 .btn-text mat-icon {
   font-size: 16px;
   width: 16px;
-  height: auto;
+  height: 16px;
+  line-height: 16px;
+  flex: none;
+}
+
+.btn-text span {
+  text-box: trim-both cap alphabetic;
 }
 
 .btn-text:hover {
@@ -543,7 +554,7 @@ textarea {
 .success-icon {
   font-size: 38px;
   width: 38px;
-  height: 38px;
+  height: auto;
   color: var(--color-success);
 }
 

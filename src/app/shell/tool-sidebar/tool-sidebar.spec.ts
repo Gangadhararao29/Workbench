@@ -36,8 +36,8 @@ describe('ToolSidebar', () => {
   });
 
   it('should allow activeToolType input to override current url', () => {
-    component.activeToolType = 'json-diff';
-    expect(component.isToolActive('json-diff')).toBe(true);
+    component.activeToolType = 'diff';
+    expect(component.isToolActive('diff')).toBe(true);
     expect(component.isToolActive('sql-formatter')).toBe(false);
   });
 
@@ -72,6 +72,34 @@ describe('ToolSidebar', () => {
   it('should return empty list when no tool matches search query', () => {
     component.searchQuery = 'xyznonexistenttoolterm123';
     expect(component.filteredGroups.length).toBe(0);
+  });
+
+  it('should render search input and emit searchQueryChange on input', () => {
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    const input = compiled.querySelector('.sidebar-search-input') as HTMLInputElement;
+    expect(input).toBeTruthy();
+
+    const emitted: string[] = [];
+    component.searchQueryChange.subscribe((v) => emitted.push(v));
+
+    input.value = 'json';
+    input.dispatchEvent(new Event('input'));
+    expect(emitted).toEqual(['json']);
+    expect(component.searchQuery).toBe('json');
+  });
+
+  it('should not render a standalone Home button in the sidebar', () => {
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.sidebar-home-btn')).toBeNull();
+  });
+
+  it('should filter by selected category and expand it', () => {
+    component.onCategoryChange('sql');
+    expect(component.filteredGroups).toHaveLength(1);
+    expect(component.filteredGroups[0].id).toBe('sql');
+    expect(component.isGroupExpanded(component.filteredGroups[0])).toBe(true);
   });
 });
 

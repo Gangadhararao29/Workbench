@@ -1,48 +1,85 @@
 <div class="tool-page-container">
-
-  <!-- Scoped Tabs Bar -->
-  <div class="tool-instance-bar">
-    <div class="tabs-scroll-area">
-      @for (instance of scopedInstances(); track instance.id) {
-      <div class="scoped-tab" [class.active]="selectedInstance()?.id === instance.id"
-        (click)="selectInstance(instance.id)" [attr.aria-selected]="selectedInstance()?.id === instance.id" role="tab">
-        <span class="tab-label">{{ instance.label }}</span>
-        @if (scopedInstances().length > 1) {
-        <button class="tab-close-btn" (click)="closeInstance(instance.id, $event)" matTooltip="Close Tab"
-          aria-label="Close tab">
-          <mat-icon>close</mat-icon>
-        </button>
+  @if (supportsMultipleTabs()) {
+    <!-- Scoped Tabs Bar -->
+    <div class="tool-instance-bar">
+      <div class="tabs-scroll-area">
+        @for (instance of scopedInstances(); track instance.id) {
+          <div
+            class="scoped-tab"
+            [class.active]="selectedInstance()?.id === instance.id"
+            (click)="selectInstance(instance.id)"
+            [attr.aria-selected]="selectedInstance()?.id === instance.id"
+            role="tab"
+          >
+            <span class="tab-label">{{ instance.label }}</span>
+            @if (scopedInstances().length > 1) {
+              <button
+                class="tab-close-btn"
+                (click)="closeInstance(instance.id, $event)"
+                matTooltip="Close Tab"
+                aria-label="Close tab"
+              >
+                <mat-icon>close</mat-icon>
+              </button>
+            }
+          </div>
         }
       </div>
-      }
-    </div>
 
-    <div class="tab-actions">
-      <button mat-icon-button class="tab-action-btn" (click)="addInstance()" matTooltip="New Tab" aria-label="New tab">
-        <mat-icon>add</mat-icon>
-      </button>
-      <!-- <button
-        mat-icon-button
-        class="tab-action-btn"
-        (click)="cloneInstance()"
-        matTooltip="Duplicate Tab"
-        aria-label="Duplicate tab"
-      >
-        <mat-icon>content_copy</mat-icon>
-      </button> -->
+      <div class="tab-actions">
+        <button
+          type="button"
+          class="tab-action-btn"
+          (click)="addInstance()"
+          matTooltip="Add tab"
+          aria-label="Add tab"
+        >
+          <mat-icon aria-hidden="true">add</mat-icon>
+          <span>Add tab</span>
+        </button>
+      </div>
     </div>
-  </div>
+  }
 
   <!-- Active Tool Rendering: Keep-alive for all open instances, display only selected tab -->
   <div class="tool-surface">
     @for (inst of instanceService.instances(); track inst.id) {
-    <div class="instance-container" [class.active-instance]="inst.id === selectedInstance()?.id"
-      [hidden]="inst.id !== selectedInstance()?.id">
-      @if (getToolComponent(inst.toolType); as comp) {
-      <ng-container *ngComponentOutlet="comp; inputs: { instanceId: inst.id }" />
-      }
-    </div>
+      <div
+        class="instance-container"
+        [class.active-instance]="inst.id === selectedInstance()?.id"
+        [hidden]="inst.id !== selectedInstance()?.id"
+      >
+        @if (getToolComponent(inst.toolType); as comp) {
+          <ng-container *ngComponentOutlet="comp; inputs: { instanceId: inst.id }" />
+        } @else if (failedComponents()[inst.toolType]) {
+          <div class="workshop-loader workshop-loader--error" role="alert">
+            <div class="workshop-badge">
+              <mat-icon class="workshop-error-icon">build_circle</mat-icon>
+            </div>
+            <div class="workshop-loader-title">Could not load {{ getToolLabel(inst.toolType) }}</div>
+            <div class="workshop-loader-subtitle">
+              Check your network connection if this module has not been cached offline yet.
+            </div>
+            <button matButton="filled" type="button" (click)="retryLoad(inst.toolType)">
+              <mat-icon>refresh</mat-icon>
+              Retry
+            </button>
+          </div>
+        } @else {
+          <div class="workshop-loader" role="status" aria-live="polite">
+            <div class="workshop-gears" aria-hidden="true">
+              <mat-icon class="gear-primary">settings</mat-icon>
+              <mat-icon class="gear-secondary">settings</mat-icon>
+              <mat-icon class="workshop-wrench">build</mat-icon>
+            </div>
+            <div class="workshop-loader-title">Setting up {{ getToolLabel(inst.toolType) }}</div>
+            <div class="workshop-loader-subtitle">Loading tool module locally in your browser...</div>
+            <div class="workshop-shimmer-track" aria-hidden="true">
+              <div class="workshop-shimmer-bar"></div>
+            </div>
+          </div>
+        }
+      </div>
     }
   </div>
-
 </div>

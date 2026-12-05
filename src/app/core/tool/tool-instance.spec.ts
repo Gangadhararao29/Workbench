@@ -70,6 +70,146 @@ describe('ToolInstanceService', () => {
     expect(restoredService.activeInstance()?.id).toBe(savedInstance.id);
   });
 
+  it('discards persisted instances for removed tools during hydration', async () => {
+    const storage = new WorkspaceStorage();
+    const savedInstances = [
+      {
+        id: 'current-instance',
+        toolType: 'json-formatter',
+        label: 'JSON Formatter',
+        groupId: 'json',
+        config: {},
+        state: { input: {}, output: {}, options: {} },
+      },
+      {
+        id: 'removed-instance',
+        toolType: 'ef-linq',
+        label: 'LINQ & query assistant',
+        groupId: 'ef',
+        config: {},
+        state: { input: {}, output: {}, options: {} },
+      },
+    ];
+    vi.spyOn(storage, 'getAsync').mockImplementation(async <T>(key: string, fallback: T): Promise<T> => {
+      const value = key === 'workbench.instances'
+        ? savedInstances
+        : key === 'workbench.active-instance'
+          ? 'removed-instance'
+          : fallback;
+      return value as T;
+    });
+
+    const restoredService = new ToolInstanceService(storage);
+    await restoredService.ready;
+
+    expect(restoredService.instances().map((instance) => instance.id)).toEqual(['current-instance']);
+    expect(restoredService.activeInstance()).toBeNull();
+  });
+
+  it('migrates retired sql-query-builder instances to sql-formatter and normalizes groupId', async () => {
+    const storage = new WorkspaceStorage();
+    const savedInstances = [
+      {
+        id: 'legacy-qb',
+        toolType: 'sql-query-builder',
+        label: 'Query builder',
+        groupId: 'sql',
+        config: {},
+        state: {
+          input: {},
+          output: { document: 'SELECT id, name FROM users;' },
+          options: {},
+        },
+      },
+      {
+        id: 'legacy-ef',
+        toolType: 'ef-configuration',
+        label: 'Entity configuration',
+        groupId: 'ef',
+        config: {},
+        state: { input: {}, output: {}, options: {} },
+      },
+    ];
+    vi.spyOn(storage, 'getAsync').mockImplementation(async <T>(key: string, fallback: T): Promise<T> => {
+      const value = key === 'workbench.instances' ? savedInstances : fallback;
+      return value as T;
+    });
+
+    const restoredService = new ToolInstanceService(storage);
+    await restoredService.ready;
+
+    const migratedQb = restoredService.instances().find((i) => i.id === 'legacy-qb');
+    expect(migratedQb?.toolType).toBe('sql-formatter');
+    expect(migratedQb?.state.input['document']).toBe('SELECT id, name FROM users;');
+
+    const migratedEf = restoredService.instances().find((i) => i.id === 'legacy-ef');
+    expect(migratedEf?.groupId).toBe('dotnet');
+  });
+
+  it('migrates legacy json-diff instances into unified diff in json mode', async () => {
+    const storage = new WorkspaceStorage();
+    const savedInstances = [
+      {
+        id: 'legacy-jdiff',
+        toolType: 'json-diff',
+        label: 'Diff',
+        groupId: 'json',
+        config: {},
+        state: {
+          input: { left: '{"a":1}', right: '{"a":2}' },
+          output: {},
+          options: { viewMode: 'semantic', renderSideBySide: false },
+        },
+      },
+    ];
+    vi.spyOn(storage, 'getAsync').mockImplementation(async <T>(key: string, fallback: T): Promise<T> => {
+      return (key === 'workbench.instances' ? savedInstances : fallback) as T;
+    });
+
+    const restoredService = new ToolInstanceService(storage);
+    await restoredService.ready;
+
+    const migrated = restoredService.instances().find((i) => i.id === 'legacy-jdiff');
+    expect(migrated?.toolType).toBe('diff');
+    expect(migrated?.groupId).toBe('general');
+    expect(migrated?.state.input['jsonLeft']).toBe('{"a":1}');
+    expect(migrated?.state.options['mode']).toBe('json');
+    expect(migrated?.state.options['jsonViewMode']).toBe('semantic');
+  });
+
+  it('migrates legacy csv-to-json instances into json-to-csv in csv-to-json mode', async () => {
+    const storage = new WorkspaceStorage();
+    const savedInstances = [
+      {
+        id: 'legacy-csv',
+        toolType: 'csv-to-json',
+        label: 'CSV → JSON',
+        groupId: 'json',
+        config: {},
+        state: {
+          input: { csvInput: 'id;name\n1;Ada' },
+          output: {},
+          options: { delimiter: ';', hasHeader: true, inferTypes: false, trimFields: true },
+        },
+      },
+    ];
+    vi.spyOn(storage, 'getAsync').mockImplementation(async <T>(key: string, fallback: T): Promise<T> => {
+      return (key === 'workbench.instances' ? savedInstances : fallback) as T;
+    });
+
+    const restoredService = new ToolInstanceService(storage);
+    await restoredService.ready;
+
+    const migrated = restoredService.instances().find((i) => i.id === 'legacy-csv');
+    expect(migrated?.toolType).toBe('json-to-csv');
+    expect(migrated?.groupId).toBe('json');
+    expect(migrated?.state.input['document']).toBe('id;name\n1;Ada');
+    expect(migrated?.state.options['mode']).toBe('csv-to-json');
+    expect(migrated?.state.options['delimiter']).toBe(';');
+    expect(migrated?.state.options['inferTypes']).toBe(false);
+    expect(migrated?.state.options['trimFields']).toBe(true);
+  });
+
   it('opens and selects a tool instance with default configuration and sidebar state', () => {
     service.open('sql-formatter', 'sql');
 
@@ -133,7 +273,18 @@ describe('ToolInstanceService', () => {
     expect(created.id).toBeTruthy();
     expect(created.toolType).toBe('json-formatter');
     expect(created.groupId).toBe('json');
-    expect(created.label).toBe('Formatter');
+    expect(created.label).toBe('Tab 1');
+  });
+
+  it('names sequential tabs Tab 1, Tab 2, Tab 3 without colliding after close', () => {
+    const first = service.open('json-formatter', 'json');
+    const second = service.open('json-formatter', 'json');
+    expect(first.label).toBe('Tab 1');
+    expect(second.label).toBe('Tab 2');
+
+    service.close(first.id);
+    const third = service.open('json-formatter', 'json');
+    expect(third.label).toBe('Tab 3');
   });
 
   it('clones an instance with copied options and distinct identity', () => {
@@ -146,7 +297,7 @@ describe('ToolInstanceService', () => {
     expect(cloned!.id).not.toBe(original.id);
     expect(cloned!.toolType).toBe('json-formatter');
     expect(cloned!.groupId).toBe('json');
-    expect(cloned!.label).toContain('Formatter 2');
+    expect(cloned!.label).toBe('Tab 2');
     expect(cloned!.state?.['options']).toEqual({ indent: '4 spaces', sortKeys: true });
 
     // Verify mutating cloned options does not affect original
@@ -189,5 +340,66 @@ describe('ToolInstanceService', () => {
   it('returns null when cloning a non-existent instance', () => {
     const result = service.clone('non-existent-id');
     expect(result).toBeNull();
+  });
+
+  it('reuses existing instance and blocks cloning when supportsMultipleTabs is false', () => {
+    const first = service.open('http-request-builder', 'api');
+    const second = service.open('http-request-builder', 'api');
+
+    expect(second.id).toBe(first.id);
+    expect(service.instances().filter((i) => i.toolType === 'http-request-builder')).toHaveLength(1);
+    expect(service.clone(first.id)).toBeNull();
+  });
+
+  it('archives previous open single-tab instance when reopening an archived one', () => {
+    const archived = service.open('http-request-builder', 'api');
+    service.close(archived.id);
+    const current = service.open('http-request-builder', 'api');
+
+    const reopened = service.reopen(archived.id);
+
+    expect(reopened?.id).toBe(archived.id);
+    expect(service.instances().filter((i) => i.toolType === 'http-request-builder').map((i) => i.id)).toEqual([
+      archived.id,
+    ]);
+    expect(service.archived().some((i) => i.id === current.id)).toBe(true);
+  });
+
+  it('deduplicates multiple open single-tab instances during hydration', async () => {
+    const storage = new WorkspaceStorage();
+    const savedInstances = [
+      {
+        id: 'http-1',
+        toolType: 'http-request-builder',
+        label: 'HTTP Client',
+        groupId: 'api',
+        config: {},
+        state: { input: {}, output: {}, options: {} },
+      },
+      {
+        id: 'http-2',
+        toolType: 'http-request-builder',
+        label: 'HTTP Client 2',
+        groupId: 'api',
+        config: {},
+        state: { input: {}, output: {}, options: {} },
+      },
+    ];
+    vi.spyOn(storage, 'getAsync').mockImplementation(async <T>(key: string, fallback: T): Promise<T> => {
+      const value =
+        key === 'workbench.instances'
+          ? savedInstances
+          : key === 'workbench.active-instance'
+            ? 'http-2'
+            : fallback;
+      return value as T;
+    });
+
+    const restoredService = new ToolInstanceService(storage);
+    await restoredService.ready;
+
+    expect(restoredService.instances().map((i) => i.id)).toEqual(['http-2']);
+    expect(restoredService.archived().map((i) => i.id)).toEqual(['http-1']);
+    expect(restoredService.activeInstance()?.id).toBe('http-2');
   });
 });

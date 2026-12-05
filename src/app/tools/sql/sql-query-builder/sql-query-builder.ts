@@ -5,7 +5,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
-import { formatSql, compactSql, minifySql } from '../../../core/engines/sql-formatter-engine';
+import { copyWithSignal } from '../../../shared/browser-utils';
+import { formatSqlByMode } from '../../../core/engines/sql-formatter-engine';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 
@@ -221,12 +222,7 @@ export class SqlQueryBuilder implements OnInit {
 
   // Copy compiled SQL to clipboard
   copySql() {
-    const sql = this.generatedSql();
-    if (sql) {
-      navigator.clipboard.writeText(sql);
-      this.copied.set(true);
-      setTimeout(() => this.copied.set(false), 2000);
-    }
+    copyWithSignal(this.generatedSql(), this.copied);
   }
 
   // Reset to default sample
@@ -561,31 +557,7 @@ export class SqlQueryBuilder implements OnInit {
   });
 
   // Generated SQL formatted or minified according to preference
-  generatedSql = computed(() => {
-    const raw = this.rawSql();
-    if (!raw) return '';
-
-    const formatMode = this.outputFormat();
-    if (formatMode === 'minified') {
-      return minifySql(raw);
-    }
-
-    if (formatMode === 'compact') {
-      return compactSql(raw, {
-        uppercaseKeywords: true
-      });
-    }
-
-    // Default 'formatted' mode
-    try {
-      return formatSql(raw, {
-        dialect: this.dialect(),
-        uppercaseKeywords: true,
-        breakOnCommas: true,
-        indent: '2 spaces'
-      });
-    } catch {
-      return raw;
-    }
-  });
+  generatedSql = computed(() =>
+    formatSqlByMode(this.rawSql(), this.outputFormat(), this.dialect()),
+  );
 }

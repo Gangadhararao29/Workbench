@@ -1,6 +1,6 @@
 import { Component, Injector, Input, OnInit, computed, signal, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -23,13 +23,14 @@ export type { MatchDetail };
 @Component({
   selector: 'app-regex-tester',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule],
   templateUrl: './regex-tester.html',
   styleUrls: ['./regex-tester.css'],
 })
 export class RegexTester implements OnInit {
   @Input({ required: true }) instanceId!: string;
   private injector = inject(Injector);
+  private route = inject(ActivatedRoute, { optional: true });
   private toolState: ToolState | null = null;
 
   public instanceService = inject(InstanceService);
@@ -49,6 +50,16 @@ export class RegexTester implements OnInit {
       (state) => this.restoreToolState(state),
       this.injector,
     );
+
+    const qp = this.route?.snapshot?.queryParamMap;
+    const qPattern = qp?.get('pattern');
+    if (qPattern) {
+      this.pattern.set(qPattern);
+      const qFlags = qp?.get('flags');
+      if (qFlags !== null && qFlags !== undefined) this.flags.set(qFlags);
+      const qSample = qp?.get('sample');
+      if (qSample) this.testCases.set([{ id: '1', text: qSample }]);
+    }
   }
 
   private readToolState(): ToolStateSnapshot {

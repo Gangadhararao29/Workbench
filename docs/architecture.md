@@ -1,123 +1,76 @@
 # Workbench Architecture
 
-## 1. Overview & Vision
-Workbench is an open-source, client-side developer workbench designed to provide high-performance, privacy-first developer utilities directly in the browser. 
-
-Unlike traditional multi-page web tools or SaaS utilities that transmit proprietary source code, credentials, and payloads to remote servers, Workbench processes transformations entirely client-side using WebAssembly, TypeScript AST analysis, Monaco Editor, and pure JavaScript parsing engines.
+Workbench is a client-side Angular 22 developer workspace (`26.12`). All parsing, formatting, generation, and state persistence run in the browser without a custom backend.
 
 ---
 
-## 2. Architecture: Current vs Target
+## High-Level Layers
 
-### Current State (Baseline v0.1.0)
 ```text
-                         ┌───────────────────────┐
-                         │   Angular Shell (App) │
-                         └───────────┬───────────┘
-                                     │
-                         ┌───────────▼───────────┐
-                         │       Tool Page       │
-                         │ (Imports all 31 tools)│
-                         └───────────┬───────────┘
-                                     │
-           ┌─────────────────────────┼─────────────────────────┐
-           │ Static @switch          │                         │
-    ┌──────▼───────┐          ┌──────▼───────┐          ┌──────▼───────┐
-    │ SqlFormatter │          │ JsonFormatter│          │  ...31 tools │
-    └──────┬───────┘          └──────┬───────┘          └──────┬───────┘
-           │                         │                         │
-           └─────────────────────────┼─────────────────────────┘
-                                     │
-                         ┌───────────▼───────────┐
-                         │    InstanceService    │
-                         │(State & LocalStorage) │
-                         └───────────────────────┘
-```
-
-#### Bottlenecks in Baseline
-- **Monolithic Component Imports**: `ToolPage` statically imports all 31 tool components, inflating the initial bundle to **7.48 MB**.
-- **Switch Statement Explosion**: Adding a new tool required modifying 5+ files across tool registry, default configurations, router, tool page switch statement, and options panel switch statement.
-- **Tight Coupling**: Tool components mix state synchronization, engine calls, and UI presentation.
-
----
-
-### Target State (Phase 1 & Beyond)
-```text
-                       ┌──────────────┐
-                       │     Shell    │
-                       └───────┬──────┘
-                               │
-                       ┌───────▼──────┐
-                       │   Workspace  │
-                       └───────┬──────┘
-                               │
-                  ┌────────────┴────────────┐
-                  │                         │
-           ┌──────▼───────┐         ┌──────▼───────┐
-           │ Tool Registry│         │Instance State│
-           │(Self-registry│         │ (Versioning &│
-           │ & Lazy Load) │         │  Migrations) │
-           └──────┬───────┘         └──────┬───────┘
-                  │                         │
-                  └────────────┬────────────┘
-                               │
-                        ┌──────▼──────┐
-                        │ Tool Engine │
-                        │(Pure domain)│
-                        └──────┬──────┘
-                               │
-                     ┌─────────▼─────────┐
-                     │ IndexedDB / Dexie │
-                     └───────────────────┘
+Angular Shell (src/app/app.ts, src/app/shell/)
+├── ToolSidebar & Home Dashboard (src/app/shell/tool-sidebar/, src/app/home/)
+├── ToolPage (src/app/shell/tool-page/) -> NgComponentOutlet
+│   └── Tool Components (src/app/tools/<group>/<tool>/)
+├── OptionsPanel & HomeOptionsPanel (src/app/shell/options-panel/, src/app/home/home-options-panel/)
+└── Core Services & Engines (src/app/core/)
+    ├── ToolRegistry & ToolState (src/app/core/tool/)
+    ├── Pure Engines (src/app/core/engines/)
+    └── WorkspaceStorage & AppDataService -> IndexedDB (Dexie)
 ```
 
 ---
 
-## 3. Core Domain Abstractions
+## Core Abstractions
 
-### 3.1 `ToolDefinition`
-A declaration of a tool's capabilities, metadata, and lazy-loading boundaries:
+### `ToolDefinition` (`src/app/core/tool/tool-registry.ts`)
+
+Tools register declaratively with `registerTool()` instead of wiring route switches across shell components:
+
 ```ts
 export interface ToolDefinition<TConfig = Record<string, any>> {
   type: string;
+  name: string;
   label: string;
   description: string;
   groupId: string;
   icon?: string;
   keywords?: string[];
   defaultConfig?: TConfig;
-  loadComponent: () => Promise<Type<any>> | Type<any>;
-  loadOptionsComponent?: () => Promise<Type<any>> | Type<any>;
+  hasSidebarOptions?: boolean;
+  defaultSidebarOpen?: boolean;
+  component: Type<any>;
 }
 ```
 
-### 3.2 `ToolInstance`
-An active or archived tab instance in the workspace:
+- **Current state:** `INITIAL_TOOLS` registers 29 tools across 8 groups using direct `component` class references, rendered dynamically in `ToolPage` via `NgComponentOutlet`.
+- **Target optimization:** Convert `component` imports to lazy dynamic `import()` factories so heavy tool dependencies load on demand (see [performance.md](performance.md)).
+
+### `ToolInstance` & `ToolState` (`src/app/core/tool/`)
+
+Each open or recently closed workspace tab is stored as a `ToolInstance`:
+
 ```ts
 export interface ToolInstance<TConfig = Record<string, any>> {
-  id: string;               // Unique instance ID (UUID v4)
-  toolType: string;         // Target ToolDefinition.type
-  label: string;            // Tab label (user-editable)
-  groupId: string;          // Category / group identifier
-  config: TConfig;          // Tool configuration snapshot
-  version?: number;         // Schema version for future state migrations
-  createdAt?: number;       // Unix epoch creation timestamp
-  closedAt?: number;        // Epoch when tab was closed/archived
+  id: string;
+  toolType: string;
+  label: string;
+  groupId: string;
+  config: TConfig;
+  state: ToolStateSnapshot; // { input, output, options }
+  version?: number;
+  createdAt?: number;
+  closedAt?: number;
 }
 ```
 
-### 3.3 `ToolRegistry`
-Central catalog implementing registration and discovery:
-- Allows any tool module to self-register: `registerTool(definition)`
-- Resolves definitions and groups dynamically
-- Facilitates code-splitting: tool components and heavy libraries are loaded only when an instance of that tool is opened.
+- `ToolInstanceService` (`InstanceService`) manages active, scoped, and archived tabs (up to 50 closed tabs) using Angular signals.
+- `ToolState` merges persisted instance state with defaults from `defaultToolStateFor()` (`src/app/core/tool/tool-state-defaults.ts`).
 
 ---
 
-## 4. Separation of Concerns: UI vs Engines
-1. **Engines (`src/app/core/engines/`)**:
-   Pure, framework-agnostic TypeScript functions/classes responsible for parsing, transformations, and formatting. Tested in isolation without Angular dependencies.
-2. **Components (`src/app/tools/**/`)**:
-   Responsible strictly for user interactions, Monaco Editor instances, error banners, and reactivity with Angular Signals.
-3. **Shell & Workspace (`src/app/shell/`, `src/app/core/`)**:
-   Manages tab lifecycles, sidebar navigation, options drawers, and persistence to `IndexedDB` / `localStorage`.
+## Separation of Concerns
+
+1. **Engines (`src/app/core/engines/`)** — Pure TypeScript transformation, parsing, and formatting modules tested independently of Angular UI.
+2. **Tools (`src/app/tools/<group>/<tool>/`)** — Standalone presentation components accepting `@Input({ required: true }) instanceId!: string`, connecting UI signals and shared editors (`src/app/shared/`) to `ToolState`.
+3. **Shell (`src/app/shell/`)** — Navigation toolbar, `ToolSidebar`, `ToolPage` tab workspace, and `OptionsPanel`.
+4. **Persistence (`src/app/core/workspace-storage.ts`, `src/app/core/app-data.service.ts`)** — `WorkspaceStorage` persists `settings` and `workspaces` tables in IndexedDB via Dexie (with in-memory fallback); `AppDataService` handles favorites, theme state (`workbench.theme` in `localStorage` for pre-paint theme boot in `src/index.html`), recently closed tabs, and full backup export/import.

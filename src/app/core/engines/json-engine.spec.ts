@@ -6,6 +6,7 @@ import {
   validateJson,
   safeJsonParse,
   sortJsonKeys,
+  locateJsonError,
 } from './json-engine';
 
 describe('json-engine', () => {
@@ -112,6 +113,16 @@ describe('json-engine', () => {
       const input = '{"z": 10, "a": {"b": 2, "a": 1}}';
       const output = formatJson(input, { sortKeys: true, indent: 2 });
       expect(output).toBe('{\n  "a": {\n    "a": 1,\n    "b": 2\n  },\n  "z": 10\n}');
+    });
+  });
+
+  describe('locateJsonError', () => {
+    it('returns null for valid JSON and line/column location for invalid JSON', () => {
+      expect(locateJsonError('{"ok": true}')).toBeNull();
+      const err = locateJsonError('{\n  "a": 1,\n}');
+      expect(err).not.toBeNull();
+      expect(err!.line).toBeGreaterThanOrEqual(2);
+      expect(err!.message).toContain('line');
     });
   });
 });

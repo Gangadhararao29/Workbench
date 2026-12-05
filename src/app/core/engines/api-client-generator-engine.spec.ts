@@ -245,4 +245,26 @@ describe('API Client Generator Engine', () => {
     expect(result.clientCode).toContain('export function useProduct(');
     expect(result.clientCode).toContain('export function useCreateProduct()');
   });
+
+  it('infers typed DTO interfaces when sampleJson is supplied', () => {
+    const result = generateApiClient({
+      framework: 'angular',
+      pattern: 'full-service',
+      mode: 'crud',
+      method: 'GET',
+      endpoint: '/api/orders',
+      resourceName: 'Order',
+      sampleJson: JSON.stringify({
+        id: 101,
+        orderNumber: 'ORD-101',
+        paid: true,
+        customer: { id: 7, email: 'ada@example.com' },
+      }),
+    });
+
+    expect(result.dtosCode).toContain('export interface OrderDto');
+    expect(result.dtosCode).toContain('orderNumber: string;');
+    expect(result.dtosCode).toContain('export interface OrderCustomerDto');
+    expect(result.dtosCode).toContain("export type CreateOrderRequest = Omit<OrderDto, 'id'>;");
+  });
 });

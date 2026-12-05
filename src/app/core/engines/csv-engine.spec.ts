@@ -1,0 +1,71 @@
+import { describe, it, expect } from 'vitest';
+import {
+  CSV_PRESETS,
+  csvToJson,
+  detectCsvOrJsonFormat,
+  jsonToCsv,
+  normalizeCsv,
+  parseCsvRows,
+} from './csv-engine';
+
+describe('csv-engine (RFC 4180)', () => {
+  it('handles quoted values, embedded commas, escaped quotes, and embedded line breaks', () => {
+    const csv = [
+      'id,name,notes',
+      '1,"Lovelace, Ada","Line 1\nLine ""2"" with, comma"',
+      '2,"Hopper, Grace","Compiler pioneer"',
+    ].join('\r\n');
+
+    const rows = parseCsvRows(csv);
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toEqual(['1', 'Lovelace, Ada', 'Line 1\nLine "2" with, comma']);
+
+    const { json, rowCount, headers } = csvToJson(csv);
+    expect(rowCount).toBe(2);
+    expect(headers).toEqual(['id', 'name', 'notes']);
+    const parsed = JSON.parse(json);
+    expect(parsed[0]).toEqual({
+      id: 1,
+      name: 'Lovelace, Ada',
+      notes: 'Line 1\nLine "2" with, comma',
+    });
+  });
+
+  it('supports custom delimiters and round-trips nested JSON back to RFC 4180 CSV', () => {
+    const json = JSON.stringify([
+      { id: 1, user: { name: 'Ada, A.', role: 'admin' }, bio: 'Hello "World"\nLine 2' },
+    ]);
+
+    const { csv, columns } = jsonToCsv(json, { flattenNested: true });
+    expect(columns).toEqual(['id', 'user.name', 'user.role', 'bio']);
+    expect(csv).toContain('"Ada, A."');
+    expect(csv).toContain('"Hello ""World""\nLine 2"');
+
+    const back = JSON.parse(csvToJson(csv).json);
+    expect(back[0]['user.name']).toBe('Ada, A.');
+    expect(back[0]['bio']).toBe('Hello "World"\nLine 2');
+  });
+
+  it('supports indent, compact, and sortKeys options in csvToJson', () => {
+    const csv = 'z,a\n1,2';
+    expect(csvToJson(csv, { sortKeys: true, compact: true }).json).toBe('[{"a":2,"z":1}]');
+    expect(csvToJson(csv, { indent: 4 }).json).toBe(JSON.stringify([{ z: 1, a: 2 }], null, 4));
+  });
+
+  it('normalizes CSV rows and detects JSON vs CSV formats', () => {
+    expect(normalizeCsv('a,b\r\n1\r\n2,3')).toBe('a,b\n1,\n2,3');
+    expect(detectCsvOrJsonFormat('[{"id":1}]')).toBe('json');
+    expect(detectCsvOrJsonFormat('id,name\n1,Ada')).toBe('csv');
+    expect(detectCsvOrJsonFormat('   ')).toBe('unknown');
+  });
+
+  it('has valid round-tripping presets', () => {
+    for (const preset of CSV_PRESETS) {
+      const { csv } = jsonToCsv(preset.json, { flattenNested: true });
+      expect(csv).toBe(preset.csv);
+      expect(() => JSON.parse(csvToJson(preset.csv).json)).not.toThrow();
+    }
+  });
+});
+
+

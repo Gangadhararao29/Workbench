@@ -1,11 +1,12 @@
 import { Component, Injector, Input, OnInit, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
-import { formatSql, compactSql, minifySql } from '../../../core/engines/sql-formatter-engine';
+import { copyWithSignal } from '../../../shared/browser-utils';
+import { formatSqlByMode } from '../../../core/engines/sql-formatter-engine';
+import { parseSqlDdl, type ParserDiagnostic } from '../../../core/engines/sql-ddl-parser';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 
@@ -34,7 +35,6 @@ export type OutputFormat = 'formatted' | 'compact' | 'minified';
   selector: 'app-sql-generator',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     MatButtonModule,
     MatIconModule,
@@ -57,6 +57,7 @@ export class SqlGenerator implements OnInit {
   tableName = signal<string>('');
   tableSchema = signal<string>('dbo');
   columns = signal<SqlColumn[]>([]);
+  ddlDiagnostics = signal<ParserDiagnostic[]>([]);
 
   // Generation Options
   dialect = signal<SqlDialect>('tsql');
@@ -65,7 +66,7 @@ export class SqlGenerator implements OnInit {
   includeNolock = signal<boolean>(false);
   includePagination = signal<boolean>(false);
   pageSize = signal<number>(20);
-  offsetValue = signal<string>('@Skip');
+  offsetValue = signal<number>(0);
   includeOrderBy = signal<boolean>(true);
   useSquareBrackets = signal<boolean>(true);
   softDeleteColumn = signal<string>('IsActive');
@@ -75,7 +76,6 @@ export class SqlGenerator implements OnInit {
   activeOutputTab = signal<OutputTab>('select');
   outputFormat = signal<OutputFormat>('formatted');
   copied = signal<boolean>(false);
-  isRegenerating = signal<boolean>(false);
 
   // Debounce timer handle for DDL parsing
   private _parseTimer: ReturnType<typeof setTimeout> | null = null;
@@ -202,167 +202,53 @@ export class SqlGenerator implements OnInit {
 
   parseDdl() {
     const ddl = this.ddlInput().trim();
-    if (!ddl) return;
+    if (!ddl) {
+      this.ddlDiagnostics.set([]);
+      return;
+    }
 
-    // ── 1. Extract Table Name & Schema using header-only regex ──────────────
-    // We only match up to the first '(' so nested parens can't confuse it.
-    const headerMatch = ddl.match(
-      /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:\[?([\w$#]+)\]?\.)?\[?([\w$#]+)\]?\s*\(/i,
+    const hasCreateTable = /\bCREATE\s+(?:OR\s+REPLACE\s+)?(?:TEMPORARY\s+|TEMP\s+|GLOBAL\s+TEMPORARY\s+)?TABLE\b/i.test(
+      ddl,
     );
-    let schema = 'dbo';
-    let table = 'TableName';
+    const normalizedSql = hasCreateTable ? ddl : `CREATE TABLE dbo.TableName (\n${ddl}\n);`;
+    const parsed = parseSqlDdl(normalizedSql, this.dialect());
+    this.ddlDiagnostics.set(parsed.diagnostics);
 
-    if (headerMatch) {
-      if (headerMatch[1]) schema = headerMatch[1];
-      table = headerMatch[2];
+    const table = parsed.tables[0];
+    if (!table) {
+      this.columns.set([]);
+      return;
     }
 
-    this.tableSchema.set(schema);
-    this.tableName.set(table);
+    this.tableSchema.set(table.schema || 'dbo');
+    this.tableName.set(table.name || 'TableName');
 
-    // ── 2. Extract Table Body via bracket-depth scan ────────────────────────
-    // Find the position of the first '(' after CREATE TABLE name
-    const bodyStart = headerMatch
-      ? ddl.indexOf('(', headerMatch.index! + headerMatch[0].length - 1)
-      : -1;
-
-    let body = '';
-    if (bodyStart !== -1) {
-      let depth = 0;
-      let bodyEnd = -1;
-      for (let i = bodyStart; i < ddl.length; i++) {
-        if (ddl[i] === '(') depth++;
-        else if (ddl[i] === ')') {
-          depth--;
-          if (depth === 0) {
-            bodyEnd = i;
-            break;
-          }
-        }
+    const parsedCols: SqlColumn[] = table.columns.map((col) => {
+      const fullType = col.fullType;
+      const baseType = col.baseType.toUpperCase();
+      let defaultValue = col.defaultValue;
+      if (defaultValue && defaultValue.startsWith('(') && defaultValue.endsWith(')')) {
+        defaultValue = defaultValue.slice(1, -1).trim();
       }
-      body = bodyEnd !== -1 ? ddl.slice(bodyStart + 1, bodyEnd) : ddl.slice(bodyStart + 1);
-    } else {
-      // No CREATE TABLE header at all — treat entire input as column list
-      body = ddl;
-    }
+      if (defaultValue === '') defaultValue = undefined;
 
-    // ── 3. Extract Primary Key columns from table-level CONSTRAINT block ─────
-    const pkSet = new Set<string>();
-    const pkMatches = body.matchAll(
-      /(?:CONSTRAINT\s+\[?\w+\]?\s+)?PRIMARY\s+KEY(?:\s+CLUSTERED|\s+NONCLUSTERED)?\s*\(([^)]+)\)/gi,
-    );
-    for (const match of pkMatches) {
-      match[1].split(',').forEach((c) => {
-        const col = c
-          .trim()
-          .replace(/^\[|\]$/g, '')
-          .split(/\s+/)[0];
-        if (col) pkSet.add(col.toLowerCase());
-      });
-    }
-
-    // ── 4. Split body into individual column/constraint tokens ───────────────
-    const lines = this.splitColumnLines(body);
-    const parsedCols: SqlColumn[] = [];
-
-    for (const line of lines) {
-      const cleanLine = line.trim();
-      if (!cleanLine) continue;
-
-      // Skip table-level constraints
-      if (
-        /^(CONSTRAINT|PRIMARY\s+KEY|FOREIGN\s+KEY|UNIQUE|INDEX|KEY\s+\w|CHECK)\b/i.test(cleanLine)
-      ) {
-        continue;
-      }
-
-      // ── Column pattern ──────────────────────────────────────────────────────
-      // Captures:  [1] ColName   [2] fullType   [3] rest
-      // Handles both plain types (INT, NVARCHAR(50)) and SSMS-bracketed types
-      // ([int], [varchar](50), [datetime]) produced by SSMS "Script Table as".
-      const colMatch = cleanLine.match(
-        /^\[?([\w@#$]+)\]?\s+(\[?[A-Za-z_][\w]*\]?(?:\s*\([^)]*\))?)(\s[\s\S]*)?$/i,
-      );
-      if (!colMatch) continue;
-
-      const colName = colMatch[1];
-      // Normalize fullType: strip surrounding brackets from the base type name
-      // e.g. [varchar](50) → varchar(50),  [int] → int
-      const fullType = colMatch[2].trim().replace(/^\[([A-Za-z_][\w]*)\]/, '$1');
-      const rest = colMatch[3] || '';
-
-      // IDENTITY / SERIAL / AUTO_INCREMENT detection
-      const isIdentity =
-        /IDENTITY(?:\s*\([^)]*\))?/i.test(rest) ||
-        /AUTO_INCREMENT/i.test(rest) ||
-        /\bSERIAL\b/i.test(fullType);
-
-      // Primary key detection: inline keyword OR table-level CONSTRAINT
-      const isInlinePk = /\bPRIMARY\s+KEY\b/i.test(rest);
-      const isPk = isInlinePk || pkSet.has(colName.toLowerCase());
-
-      // Nullable — NOT NULL wins; PK columns are implicitly NOT NULL
-      const nullable = !/\bNOT\s+NULL\b/i.test(rest) && !isPk;
-
-      // ── Default value extraction ─────────────────────────────────────────
-      // Handles: DEFAULT 1   DEFAULT ('USD')   DEFAULT (GETUTCDATE())
-      // Strategy: find DEFAULT keyword, then collect the token or parenthesised
-      // expression that follows it.
-      let defaultValue: string | undefined;
-      const defIdx = rest.search(/\bDEFAULT\b/i);
-      if (defIdx !== -1) {
-        const afterDef = rest.slice(defIdx + 7).trimStart();
-        if (afterDef.startsWith('(')) {
-          // Parenthesised default — walk to matching ')'
-          let d = 0,
-            end = 0;
-          for (let k = 0; k < afterDef.length; k++) {
-            if (afterDef[k] === '(') d++;
-            else if (afterDef[k] === ')') {
-              d--;
-              if (d === 0) {
-                end = k;
-                break;
-              }
-            }
-          }
-          defaultValue = afterDef.slice(1, end).trim();
-        } else {
-          // Bare token default (e.g. DEFAULT 0, DEFAULT 'Active')
-          defaultValue = afterDef.split(/[\s,)]/)[0].replace(/^'|'$/g, '');
-        }
-        if (defaultValue === '') defaultValue = undefined;
-      }
-
-      // Add CONSTRAINT inline default: CONSTRAINT [DF_x] DEFAULT (...)
-      if (!defaultValue) {
-        const constraintDef = rest.match(/CONSTRAINT\s+\[?\w+\]?\s+DEFAULT\s+\(([^)]+)\)/i);
-        if (constraintDef) defaultValue = constraintDef[1].trim();
-      }
-
-      // Strip brackets + precision to get base type: [varchar](50) → VARCHAR
-      const baseType = fullType
-        .replace(/\s*\(.*$/, '')
-        .replace(/^\[|\]$/g, '')
-        .toUpperCase();
-      const sampleVal = this.generateSampleValue(colName, baseType, defaultValue);
-
-      parsedCols.push({
-        name: colName,
+      const sampleVal = this.generateSampleValue(col.name, baseType, defaultValue);
+      return {
+        name: col.name,
         type: baseType,
-        fullType: fullType,
-        nullable,
-        isPrimaryKey: isPk,
-        isIdentity,
+        fullType,
+        nullable: col.nullable,
+        isPrimaryKey: col.isPrimaryKey,
+        isIdentity: col.isIdentity,
         defaultValue,
         sampleValue: sampleVal,
         originalSampleValue: sampleVal,
         selectedInSelect: true,
-        selectedInInsert: !isIdentity,
-        selectedInUpdate: !isIdentity && !isPk,
-        isWhereKey: isPk,
-      });
-    }
+        selectedInInsert: !col.isIdentity,
+        selectedInUpdate: !col.isIdentity && !col.isPrimaryKey,
+        isWhereKey: col.isPrimaryKey,
+      };
+    });
 
     // If no PK detected, mark first Id-like column or first column as WHERE key
     if (parsedCols.length > 0 && !parsedCols.some((c) => c.isWhereKey)) {
@@ -371,51 +257,6 @@ export class SqlGenerator implements OnInit {
     }
 
     this.columns.set(parsedCols);
-  }
-
-  /**
-   * Splits the table body into individual column/constraint tokens.
-   * Only splits on commas at bracket-depth 0 — never splits on newlines,
-   * so multi-line column definitions stay intact.
-   */
-  private splitColumnLines(body: string): string[] {
-    const lines: string[] = [];
-    let current = '';
-    let depth = 0;
-    let inSingleQuote = false;
-
-    for (let i = 0; i < body.length; i++) {
-      const ch = body[i];
-
-      if (ch === "'" && !inSingleQuote) {
-        inSingleQuote = true;
-        current += ch;
-      } else if (ch === "'" && inSingleQuote) {
-        // Handle escaped single quotes ('')
-        if (body[i + 1] === "'") {
-          current += "''";
-          i++;
-        } else {
-          inSingleQuote = false;
-          current += ch;
-        }
-      } else if (!inSingleQuote && ch === '(') {
-        depth++;
-        current += ch;
-      } else if (!inSingleQuote && ch === ')') {
-        depth--;
-        current += ch;
-      } else if (!inSingleQuote && depth === 0 && ch === ',') {
-        // Top-level comma = column/constraint separator
-        if (current.trim()) lines.push(current.trim());
-        current = '';
-      } else {
-        // All other characters — including \r and \n — are part of current token
-        current += ch;
-      }
-    }
-    if (current.trim()) lines.push(current.trim());
-    return lines;
   }
 
   /** Strips surrounding SQL parentheses and quotes from a column default definition. */
@@ -542,19 +383,8 @@ export class SqlGenerator implements OnInit {
       // Re-parse DDL to restore true default schema, column selections, and sample/default values
       this.parseDdl();
     } else if (this.activeInputTab() === 'ssms' && this.ssmsInput().trim()) {
-      // Re-parse SSMS data without altering active output tab
-      const raw = this.ssmsInput().trim();
-      const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-      if (lines.length > 0) {
-        const firstLine = lines[0];
-        const separator = firstLine.includes('\t') ? '\t' : (firstLine.includes(',') ? ',' : '\t');
-        const headers = firstLine
-          .split(separator)
-          .map((h) => h.trim().replace(/^\[|\]$/g, '').replace(/^"|"$/g, ''))
-          .filter(Boolean);
-        const firstDataRow = lines.length > 1 ? lines[1].split(separator).map((v) => v.trim()) : [];
-        this.buildColumnsFromSsmsHeaders(headers, firstDataRow);
-      }
+      const { headers, rows } = this.parsedSsmsData();
+      this.buildColumnsFromSsmsHeaders(headers, rows[0] ?? []);
     } else {
       // Fallback if no raw input is present
       this.columns.update((cols) => {
@@ -590,10 +420,10 @@ export class SqlGenerator implements OnInit {
     const dial = this.dialect();
     const brackets = this.useSquareBrackets();
     if (!brackets) return name;
-    if (dial === 'tsql') return `[${name}]`;
-    if (dial === 'postgres') return `"${name}"`;
-    if (dial === 'mysql') return `\`${name}\``;
-    return `[${name}]`;
+    if (dial === 'tsql') return `[${name.replace(/]/g, ']]')}]`;
+    if (dial === 'postgres' || dial === 'sqlite') return `"${name.replace(/"/g, '""')}"`;
+    if (dial === 'mysql') return `\`${name.replace(/`/g, '``')}\``;
+    return name;
   }
 
   get fullTableName(): string {
@@ -638,7 +468,9 @@ export class SqlGenerator implements OnInit {
       return trimmed;
     }
 
-    const escaped = trimmed.replace(/'/g, "''");
+    const escaped = this.dialect() === 'mysql'
+      ? trimmed.replace(/\\/g, '\\\\').replace(/'/g, "''")
+      : trimmed.replace(/'/g, "''");
     return `'${escaped}'`;
   }
 
@@ -652,12 +484,58 @@ export class SqlGenerator implements OnInit {
     if (this.activeInputTab() === 'ssms' && this.parsedSsmsData().rows.length > 0) {
       return this.formatSqlLiteral(c.sampleValue, c.type);
     }
-    return `@${c.name}`;
+    if (this.dialect() === 'postgres') {
+      const index = this.columns().findIndex((column) => column.name === c.name);
+      return `$${Math.max(index + 1, 1)}`;
+    }
+    return this.dialect() === 'mysql' || this.dialect() === 'sqlite' ? '?' : `@${c.name}`;
   }
 
-  /** True when the generated SQL should use real literal values instead of @params. */
-  get usingRealValues(): boolean {
-    return this.activeInputTab() === 'ssms' && this.parsedSsmsData().rows.length > 0;
+  private variableDeclarations(cols: SqlColumn[]): string {
+    if (!this.declareVarsAtTop() || this.activeInputTab() !== 'ddl' || this.dialect() !== 'tsql') {
+      return '';
+    }
+    const uniqueCols = Array.from(new Map(cols.map((col) => [col.name, col])).values());
+    if (uniqueCols.length === 0) return '';
+    return (
+      '-- =============================================\n' +
+      '-- Declare Variables\n' +
+      '-- =============================================\n' +
+      uniqueCols
+        .map((col) => {
+          const sample = this.formatSqlLiteral(col.sampleValue, col.type);
+          return `DECLARE @${col.name} ${col.fullType} = ${sample};`;
+        })
+        .join('\n') +
+      '\n\n'
+    );
+  }
+
+  private parseDelimitedRow(line: string, delimiter: string): string[] {
+    const values: string[] = [];
+    let value = '';
+    let quoted = false;
+    let wasQuoted = false;
+    for (let index = 0; index < line.length; index++) {
+      const character = line[index];
+      if (character === '"') {
+        if (quoted && line[index + 1] === '"') {
+          value += '"';
+          index++;
+        } else {
+          quoted = !quoted;
+          wasQuoted = true;
+        }
+      } else if (character === delimiter && !quoted) {
+        values.push(wasQuoted ? value : value.trim());
+        value = '';
+        wasQuoted = false;
+      } else {
+        value += character;
+      }
+    }
+    values.push(wasQuoted ? value : value.trim());
+    return values;
   }
 
   // ==========================================
@@ -670,25 +548,23 @@ export class SqlGenerator implements OnInit {
     this.ssmsInput.set(value);
     const firstLine = value.trim().split(/\r?\n/)[0] || '';
     const isTabSep = firstLine.includes('\t');
-    const isCommaSep = firstLine.split(',').length > 2;
+    const isCommaSep = this.parseDelimitedRow(firstLine, ',').length > 1;
     if (!isTabSep && !isCommaSep) return;
 
     this.activeOutputTab.set('ssms_batch');
 
     const separator = isTabSep ? '\t' : ',';
-    const headers = firstLine
-      .split(separator)
+    const headers = this.parseDelimitedRow(firstLine, separator)
       .map((h) =>
         h
-          .trim()
           .replace(/^\[|\]$/g, '')
-          .replace(/^"|"$/g, ''),
+          .trim(),
       )
       .filter(Boolean);
 
     // Parse first data row to infer types
-    const lines = value.trim().split(/\r?\n/).filter(Boolean);
-    const firstDataRow = lines.length > 1 ? lines[1].split(separator).map((v) => v.trim()) : [];
+    const lines = value.split(/\r?\n/).filter((line) => line.trim());
+    const firstDataRow = lines.length > 1 ? this.parseDelimitedRow(lines[1], separator) : [];
 
     this.buildColumnsFromSsmsHeaders(headers, firstDataRow);
   }
@@ -765,25 +641,25 @@ export class SqlGenerator implements OnInit {
     if (!raw) return { headers: [], rows: [] };
 
     // Auto-detect separator: prefer tab, then comma
-    const lines = raw
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .filter(Boolean);
+    const lines = raw.split(/\r?\n/).filter((line) => line.trim());
     if (lines.length === 0) return { headers: [], rows: [] };
 
     const firstLine = lines[0];
-    const separator = firstLine.includes('\t') ? '\t' : firstLine.includes(',') ? ',' : '\t';
+    const separator = firstLine.includes('\t')
+      ? '\t'
+      : this.parseDelimitedRow(firstLine, ',').length > 1
+        ? ','
+        : '\t';
 
-    const headers = firstLine.split(separator).map((h) =>
+    const headers = this.parseDelimitedRow(firstLine, separator).map((h) =>
       h
-        .trim()
         .replace(/^\[|\]$/g, '')
-        .replace(/^"|"$/g, ''),
+        .trim(),
     );
     const rows: string[][] = [];
 
     for (let i = 1; i < lines.length; i++) {
-      const rowParts = lines[i].split(separator).map((v) => v.trim().replace(/^"|"$/g, ''));
+      const rowParts = this.parseDelimitedRow(lines[i], separator);
       if (rowParts.some((p) => p !== '')) rows.push(rowParts);
     }
 
@@ -800,6 +676,7 @@ export class SqlGenerator implements OnInit {
     const selCols = cols.filter((c) => c.selectedInSelect);
     const whereCols = cols.filter((c) => c.isWhereKey);
     const table = this.fullTableName;
+    const varDecls = this.variableDeclarations([...selCols, ...whereCols]);
     const nolock = this.includeNolock() && this.dialect() === 'tsql' ? ' WITH (NOLOCK)' : '';
 
     const colList =
@@ -826,13 +703,17 @@ export class SqlGenerator implements OnInit {
 
     let pagingClause = '';
     if (this.includePagination()) {
-      if (!orderClause) {
+      if (this.dialect() === 'tsql' && !orderClause) {
         orderClause = `\nORDER BY (SELECT NULL)`;
       }
-      pagingClause = `\nOFFSET ${this.offsetValue().trim() || '0'} ROWS\nFETCH NEXT ${Math.max(1, this.pageSize())} ROWS ONLY`;
+      const offset = Math.max(0, Number(this.offsetValue()) || 0);
+      const pageSize = Math.max(1, Math.floor(Number(this.pageSize()) || 1));
+      pagingClause = this.dialect() === 'tsql'
+        ? `\nOFFSET ${offset} ROWS\nFETCH NEXT ${pageSize} ROWS ONLY`
+        : `\nLIMIT ${pageSize} OFFSET ${offset}`;
     }
 
-    return `SELECT\n${colList}\nFROM ${table}${nolock}${whereClause}${orderClause}${pagingClause};`;
+    return varDecls + `SELECT\n${colList}\nFROM ${table}${nolock}${whereClause}${orderClause}${pagingClause};`;
   });
 
   // 2. INSERT QUERY — simple parameterized @param style (no DECLARE, no SSMS data rows)
@@ -844,29 +725,40 @@ export class SqlGenerator implements OnInit {
     const guard = this.guardCondition();
 
     if (insCols.length === 0) {
+      if (this.dialect() === 'mysql') {
+        return `-- No columns selected for INSERT.\nINSERT INTO ${table} () VALUES ();`;
+      }
       return `-- No columns selected for INSERT.\nINSERT INTO ${table} DEFAULT VALUES;`;
     }
 
+    const varDecls = this.variableDeclarations([...insCols, ...whereCols]);
     const colNames = insCols.map((c) => `    ${this.formatIdentifier(c.name)}`).join(',\n');
     const colValues = insCols.map((c) => `    ${this.valueExpr(c)}`).join(',\n');
-
+    const columnNames = insCols.map((c) => this.formatIdentifier(c.name)).join(', ');
+    const values = insCols.map((c) => this.valueExpr(c)).join(', ');
     let body = `INSERT INTO ${table} (\n${colNames}\n)\nVALUES (\n${colValues}\n);`;
 
     if (guard === 'if_not_exists') {
-      const checkCols = whereCols.length > 0 ? whereCols : insCols.slice(0, 1);
-      const checkCondition = checkCols
-        .map((c) => `${this.formatIdentifier(c.name)} = ${this.valueExpr(c)}`)
-        .join(' AND ');
-      body =
-        `IF NOT EXISTS (\n    SELECT 1 FROM ${table} WHERE ${checkCondition}\n)\n` +
-        `BEGIN\n    INSERT INTO ${table} (\n    ` +
-        insCols.map((c) => this.formatIdentifier(c.name)).join(', ') +
-        `\n    )\n    VALUES (\n    ` +
-        insCols.map((c) => this.valueExpr(c)).join(', ') +
-        `\n    );\nEND`;
+      if (this.dialect() === 'mysql') {
+        body = `INSERT IGNORE INTO ${table} (${columnNames}) VALUES (${values});`;
+      } else if (this.dialect() === 'sqlite') {
+        body = `INSERT OR IGNORE INTO ${table} (${columnNames}) VALUES (${values});`;
+      } else if (this.dialect() === 'postgres') {
+        const conflictCols = (whereCols.length > 0 ? whereCols : insCols.slice(0, 1))
+          .map((col) => this.formatIdentifier(col.name)).join(', ');
+        body = `INSERT INTO ${table} (${columnNames}) VALUES (${values}) ON CONFLICT (${conflictCols}) DO NOTHING;`;
+      } else {
+        const checkCols = whereCols.length > 0 ? whereCols : insCols.slice(0, 1);
+        const checkCondition = checkCols
+          .map((c) => `${this.formatIdentifier(c.name)} = ${this.valueExpr(c)}`)
+          .join(' AND ');
+        body =
+          `IF NOT EXISTS (\n    SELECT 1 FROM ${table} WHERE ${checkCondition}\n)\n` +
+          `BEGIN\n    INSERT INTO ${table} (\n    ${columnNames}\n    )\n    VALUES (\n    ${values}\n    );\nEND`;
+      }
     }
 
-    return body;
+    return varDecls + body;
   });
 
   // 3. UPDATE QUERY
@@ -876,27 +768,15 @@ export class SqlGenerator implements OnInit {
     const whereCols = cols.filter((c) => c.isWhereKey);
     const table = this.fullTableName;
     const guard = this.guardCondition();
-    const declareVars = this.declareVarsAtTop();
 
     if (updCols.length === 0) {
       return `-- No columns selected for UPDATE.`;
     }
-
-    let varDecls = '';
-    if (declareVars && this.activeInputTab() === 'ddl') {
-      const varsToDeclare = Array.from(new Set([...updCols, ...whereCols]));
-      varDecls =
-        '-- =============================================\n' +
-        '-- Declare Variables\n' +
-        '-- =============================================\n' +
-        varsToDeclare
-          .map((c) => {
-            const sample = this.formatSqlLiteral(c.sampleValue, c.type);
-            return `DECLARE @${c.name} ${c.fullType} = ${sample};`;
-          })
-          .join('\n') +
-        '\n\n';
+    if (whereCols.length === 0) {
+      return `-- BLOCKED: Select at least one WHERE key before generating an UPDATE.`;
     }
+
+    const varDecls = this.variableDeclarations([...updCols, ...whereCols]);
 
     const setClauses = updCols
       .map((c) => `    ${this.formatIdentifier(c.name)} = ${this.valueExpr(c)}`)
@@ -911,7 +791,7 @@ export class SqlGenerator implements OnInit {
 
     let body = `UPDATE ${table}\nSET\n${setClauses}${whereClause};`;
 
-    if (guard === 'if_not_exists' && whereCols.length > 0) {
+    if (guard === 'if_not_exists' && whereCols.length > 0 && this.dialect() === 'tsql') {
       const checkCondition = whereCols
         .map((c) => `${this.formatIdentifier(c.name)} = ${this.valueExpr(c)}`)
         .join(' AND ');
@@ -926,24 +806,13 @@ export class SqlGenerator implements OnInit {
     const cols = this.columns();
     const whereCols = cols.filter((c) => c.isWhereKey);
     const table = this.fullTableName;
-    const declareVars = this.declareVarsAtTop();
     const softDelCol = this.softDeleteColumn();
     const isSoft = this.enableSoftDelete();
 
-    let varDecls = '';
-    if (declareVars && whereCols.length > 0 && this.activeInputTab() === 'ddl') {
-      varDecls =
-        '-- =============================================\n' +
-        '-- Declare Variables\n' +
-        '-- =============================================\n' +
-        whereCols
-          .map((c) => {
-            const sample = this.formatSqlLiteral(c.sampleValue, c.type);
-            return `DECLARE @${c.name} ${c.fullType} = ${sample};`;
-          })
-          .join('\n') +
-        '\n\n';
+    if (whereCols.length === 0) {
+      return `-- BLOCKED: Select at least one WHERE key before generating a DELETE.`;
     }
+    const varDecls = this.variableDeclarations(whereCols);
 
     const whereClause =
       whereCols.length > 0
@@ -970,23 +839,29 @@ export class SqlGenerator implements OnInit {
     const updCols = cols.filter((c) => c.selectedInUpdate);
     const whereCols = cols.filter((c) => c.isWhereKey);
     const table = this.fullTableName;
-    const declareVars = this.declareVarsAtTop();
     const guard = this.guardCondition();
+    const varDecls = this.variableDeclarations([...insCols, ...updCols, ...whereCols]);
 
-    let varDecls = '';
-    if (declareVars && this.activeInputTab() === 'ddl') {
-      const varsToDeclare = Array.from(new Set([...insCols, ...updCols, ...whereCols]));
-      varDecls =
-        '-- =============================================\n' +
-        '-- Declare Variables\n' +
-        '-- =============================================\n' +
-        varsToDeclare
-          .map((c) => {
-            const sample = this.formatSqlLiteral(c.sampleValue, c.type);
-            return `DECLARE @${c.name} ${c.fullType} = ${sample};`;
-          })
-          .join('\n') +
-        '\n\n';
+    if (cols.length === 0 || insCols.length === 0) {
+      return `-- No insertable columns selected for UPSERT.`;
+    }
+
+    if (this.dialect() !== 'tsql') {
+      const keyCols = whereCols.length > 0 ? whereCols : [cols[0]];
+      if (this.dialect() === 'mysql') {
+        const assignments = updCols.map((col) =>
+          `${this.formatIdentifier(col.name)} = VALUES(${this.formatIdentifier(col.name)})`,
+        );
+        return `INSERT INTO ${table} (${insCols.map((col) => this.formatIdentifier(col.name)).join(', ')}) VALUES (${insCols.map((col) => this.valueExpr(col)).join(', ')})${assignments.length ? ` ON DUPLICATE KEY UPDATE ${assignments.join(', ')}` : ''};`;
+      }
+      const conflictCols = keyCols.map((col) => this.formatIdentifier(col.name)).join(', ');
+      const assignments = updCols.map((col) =>
+        `${this.formatIdentifier(col.name)} = EXCLUDED.${this.formatIdentifier(col.name)}`,
+      );
+      const conflictAction = assignments.length
+        ? `DO UPDATE SET ${assignments.join(', ')}`
+        : 'DO NOTHING';
+      return `INSERT INTO ${table} (${insCols.map((col) => this.formatIdentifier(col.name)).join(', ')}) VALUES (${insCols.map((col) => this.valueExpr(col)).join(', ')}) ON CONFLICT (${conflictCols}) ${conflictAction};`;
     }
 
     if (guard === 'merge') {
@@ -1007,17 +882,23 @@ export class SqlGenerator implements OnInit {
       const insNames = insCols.map((c) => this.formatIdentifier(c.name)).join(', ');
       const insValues = insCols.map((c) => `Source.${this.formatIdentifier(c.name)}`).join(', ');
 
+      if (matchKey.length === 0) {
+        return `-- BLOCKED: Select at least one match key before generating MERGE.`;
+      }
+
       const sourceCols = Array.from(new Set([...matchKey, ...insCols, ...updCols]));
       const sourceSelect = sourceCols
         .map((c) => `${this.valueExpr(c)} AS ${this.formatIdentifier(c.name)}`)
         .join(', ');
 
+      const matchedClause = setClauses
+        ? `WHEN MATCHED THEN\n    UPDATE SET\n${setClauses}\n`
+        : '';
       const mergeBody =
         `MERGE INTO ${table} AS Target\n` +
         `USING (SELECT ${sourceSelect}) AS Source\n` +
         `ON (${onCondition})\n` +
-        `WHEN MATCHED THEN\n` +
-        `    UPDATE SET\n${setClauses}\n` +
+        matchedClause +
         `WHEN NOT MATCHED THEN\n` +
         `    INSERT (${insNames})\n` +
         `    VALUES (${insValues});`;
@@ -1061,7 +942,6 @@ export class SqlGenerator implements OnInit {
     const data = this.parsedSsmsData();
     const cols = this.columns();
     const table = this.fullTableName;
-    const whereCols = cols.filter((c) => c.isWhereKey);
 
     if (data.headers.length === 0 || data.rows.length === 0) {
       return `-- No SSMS tabular data detected.\n-- Paste rows copied with headers from SSMS grid (Tab-separated) into the SSMS Data Input box.`;
@@ -1152,37 +1032,12 @@ export class SqlGenerator implements OnInit {
   });
 
   // Formatted Output SQL
-  generatedSql = computed(() => {
-    const raw = this.activeRawSql();
-    if (!raw) return '';
-
-    const formatMode = this.outputFormat();
-    if (formatMode === 'minified') {
-      return minifySql(raw);
-    }
-    if (formatMode === 'compact') {
-      return compactSql(raw, { uppercaseKeywords: true });
-    }
-
-    try {
-      return formatSql(raw, {
-        dialect: this.dialect(),
-        uppercaseKeywords: true,
-        breakOnCommas: true,
-        indent: '2 spaces',
-      });
-    } catch {
-      return raw;
-    }
-  });
+  generatedSql = computed(() =>
+    formatSqlByMode(this.activeRawSql(), this.outputFormat(), this.dialect()),
+  );
 
   // Copy to Clipboard
   copySql() {
-    const sql = this.generatedSql();
-    if (sql) {
-      navigator.clipboard.writeText(sql);
-      this.copied.set(true);
-      setTimeout(() => this.copied.set(false), 2000);
-    }
+    copyWithSignal(this.generatedSql(), this.copied);
   }
 }

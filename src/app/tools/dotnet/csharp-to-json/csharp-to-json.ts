@@ -1,9 +1,9 @@
 import { Component, Injector, Input, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import { convertCsharpToJson } from '../../../core/engines/csharp-json-engine';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState } from '../../../core/tool/tool-state';
@@ -11,7 +11,7 @@ import { ToolState } from '../../../core/tool/tool-state';
 @Component({
   selector: 'app-csharp-to-json',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatButtonModule, MatTooltipModule, CodeEditor],
+  imports: [MatIconModule, MatButtonModule, MatTooltipModule, CodeEditor],
   templateUrl: './csharp-to-json.html',
   styleUrls: ['./csharp-to-json.css']
 })
@@ -56,13 +56,7 @@ export class CsharpToJson implements OnInit {
   }
 
   copyResult() {
-    const text = this.result();
-    if (text) {
-      navigator.clipboard.writeText(text).then(() => {
-        this.copied.set(true);
-        setTimeout(() => this.copied.set(false), 1500);
-      });
-    }
+    copyWithSignal(this.result(), this.copied, 1500);
   }
 
   convert() {

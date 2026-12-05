@@ -1,35 +1,57 @@
 import { describe, it, expect } from 'vitest';
-import { generateEfDbContext, parseEntityNames } from './ef-dbcontext-engine';
+import { generateDbContext } from './ef-dbcontext-engine';
 
 describe('ef-dbcontext-engine', () => {
-  it('should parse entity names from comma separated text or class definitions', () => {
-    expect(parseEntityNames('Customer, Order, Product')).toEqual(['Customer', 'Order', 'Product']);
-    expect(parseEntityNames('public class Invoice { } public record Item { }')).toEqual(['Invoice', 'Item']);
-  });
+  it('generates DbContext and DI registration from C# entity classes', () => {
+    const entities = `
+      public class Customer
+      {
+          public int Id { get; set; }
+          public bool IsDeleted { get; set; }
+      }
 
-  it('should generate DbContext class with DbSets and assembly configuration', () => {
-    const code = generateEfDbContext('Customer, Order', {
-      contextName: 'ShopDbContext',
-      namespace: 'Shop.Data',
-      provider: 'PostgreSql',
-    });
+      public class Order
+      {
+          public int Id { get; set; }
+      }
+    `;
 
-    expect(code).toContain('public class ShopDbContext : DbContext');
-    expect(code).toContain('public DbSet<Customer> Customers => Set<Customer>();');
-    expect(code).toContain('public DbSet<Order> Orders => Set<Order>();');
-    expect(code).toContain('options.UseNpgsql(connectionString');
-    expect(code).toContain('public class ShopDbContextFactory : IDesignTimeDbContextFactory<ShopDbContext>');
-  });
-
-  it('should generate auditable stamping and soft delete filters when enabled', () => {
-    const code = generateEfDbContext('User', {
-      includeAuditInterceptor: true,
+    const res = generateDbContext(entities, {
+      contextName: 'CommerceDbContext',
+      namespace: 'Commerce.Infrastructure',
+      provider: 'postgres',
+      inputMode: 'csharp',
       includeSoftDeleteFilter: true,
     });
 
-    expect(code).toContain('public interface IAuditableEntity');
-    expect(code).toContain('public interface ISoftDeletable');
-    expect(code).toContain('entry.Entity.CreatedAtUtc = now;');
-    expect(code).toContain('entry.Entity.IsDeleted = true;');
+    expect(res.entitiesDetected).toEqual(['Customer', 'Order']);
+    expect(res.dbContextCode).toContain('public sealed class CommerceDbContext(DbContextOptions<CommerceDbContext> options)');
+    expect(res.dbContextCode).toContain('public DbSet<Customer> Customers => Set<Customer>();');
+    expect(res.dbContextCode).toContain('public DbSet<Order> Orders => Set<Order>();');
+    expect(res.dbContextCode).toContain('HasQueryFilter(e => !e.IsDeleted)');
+    expect(res.diRegistrationCode).toContain('UseNpgsql');
+  });
+
+  it('generates DbContext and inline Fluent configuration from SQL DDL', () => {
+    const ddl = `
+      CREATE TABLE dbo.Product (
+        Id INT PRIMARY KEY,
+        Name NVARCHAR(150) NOT NULL,
+        Price DECIMAL(18, 2) NOT NULL
+      );
+    `;
+
+    const res = generateDbContext(ddl, {
+      contextName: 'CatalogDbContext',
+      provider: 'sqlserver',
+      inputMode: 'sql',
+      applyConfigurationsFromAssembly: false,
+    });
+
+    expect(res.entitiesDetected).toEqual(['Product']);
+    expect(res.dbContextCode).toContain('entity.ToTable("Product", "dbo")');
+    expect(res.dbContextCode).toContain('entity.Property(e => e.Name).HasMaxLength(150).IsRequired()');
+    expect(res.dbContextCode).toContain('entity.Property(e => e.Price).IsRequired().HasPrecision(18, 2)');
+    expect(res.diRegistrationCode).toContain('UseSqlServer');
   });
 });

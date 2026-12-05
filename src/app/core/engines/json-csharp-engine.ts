@@ -1,3 +1,5 @@
+import { runQuicktype } from './quicktype-helper';
+
 export interface JsonToCsharpOptions {
   rootName?: string;
   namespace?: string;
@@ -12,31 +14,10 @@ export async function convertJsonToCsharp(
   const namespace = typeof nameOrOptions === 'object' && nameOrOptions.namespace ? nameOrOptions.namespace : 'Workbench.Models';
   const arrayType = typeof nameOrOptions === 'object' && nameOrOptions.arrayType ? nameOrOptions.arrayType : 'list';
 
-  const [{ quicktype }, { InputData, jsonInputForTargetLanguage }] = await Promise.all([
-    import('quicktype-core/dist/esm/Run.js'),
-    import('quicktype-core/dist/esm/input/Inputs.js'),
-  ]);
-
-  const sample = typeof value === 'string' ? value : JSON.stringify(value);
-  const jsonInput = jsonInputForTargetLanguage('csharp');
-  await jsonInput.addSource({
-    name: rootName.trim() || 'Root',
-    samples: [sample],
+  return runQuicktype('csharp', rootName, value, {
+    'just-types': 'true',
+    'csharp-version': '6',
+    namespace: namespace.trim() || 'Workbench.Models',
+    'array-type': arrayType === 'array' ? 'array' : 'list',
   });
-
-  const inputData = new InputData();
-  inputData.addInput(jsonInput);
-
-  const result = await quicktype({
-    inputData,
-    lang: 'csharp',
-    rendererOptions: {
-      'just-types': 'true',
-      'csharp-version': '6',
-      'namespace': namespace.trim() || 'Workbench.Models',
-      'array-type': arrayType === 'array' ? 'array' : 'list',
-    },
-  });
-
-  return result.lines.join('\n').trim();
 }

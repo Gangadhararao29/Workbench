@@ -1,9 +1,9 @@
-import { Component, Injector, Input, OnInit, computed, effect, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, Injector, Input, OnInit, computed, effect, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import {
   generateEfConfiguration,
   PRESET_CUSTOMER_ORDERS,
@@ -17,7 +17,7 @@ import { defaultToolStateFor } from '../../../core/tool/tool-state-defaults';
 @Component({
   selector: 'app-ef-configuration',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
+  imports: [MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
   templateUrl: './ef-configuration.html',
   styleUrls: ['./ef-configuration.css'],
 })
@@ -29,12 +29,13 @@ export class EfConfiguration implements OnInit {
   activeTab = signal<'fluent' | 'annotations' | 'both'>('fluent');
   copied = signal(false);
   private toolState = signal<ToolState | null>(null);
+  private lastGenerationSignature: string | null = null;
 
   constructor(private instanceService: InstanceService, private injector: Injector) {
     effect(() => {
       // Re-run whenever config changes in the options panel
       this.options();
-      this.generate();
+      untracked(() => this.generate());
     });
   }
 
@@ -58,7 +59,7 @@ export class EfConfiguration implements OnInit {
       },
       this.injector,
     );
-    this.generate();
+    this.generate(true);
   }
 
   onInputChange(val: string): void {
@@ -87,16 +88,14 @@ export class EfConfiguration implements OnInit {
   }
 
   copyResult(): void {
-    const text = this.result();
-    if (text) {
-      navigator.clipboard.writeText(text).then(() => {
-        this.copied.set(true);
-        setTimeout(() => this.copied.set(false), 1500);
-      });
-    }
+    copyWithSignal(this.result(), this.copied, 1500);
   }
 
-  generate(): void {
+  generate(force = false): void {
+    const signature = JSON.stringify([this.input(), this.options(), this.activeTab()]);
+    if (!force && signature === this.lastGenerationSignature) return;
+    this.lastGenerationSignature = signature;
+
     const generated = generateEfConfiguration(this.input(), this.options(), this.activeTab());
     this.result.set(generated);
     this.toolState()?.updateOutput({ document: generated });

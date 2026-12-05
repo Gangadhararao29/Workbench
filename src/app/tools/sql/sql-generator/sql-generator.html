@@ -49,6 +49,12 @@
           Could not parse columns. Check the DDL syntax or click <strong>Parse &amp; Sync</strong> manually.
         </div>
         }
+        @for (diag of ddlDiagnostics(); track $index) {
+        <div class="parse-error-hint">
+          <mat-icon>warning_amber</mat-icon>
+          <span>Line {{ diag.line }}:{{ diag.column }} — {{ diag.message }}</span>
+        </div>
+        }
       </div>
       }
 
@@ -297,8 +303,16 @@
             </div>
             <div class="option-info">
               <span class="option-title">Enable Pagination</span>
-              <span class="option-desc">Adds OFFSET @Skip ROWS FETCH NEXT 20 ROWS ONLY</span>
+              <span class="option-desc">Adds a dialect-appropriate limit and offset</span>
             </div>
+          </div>
+          <div class="pagination-controls">
+            <label class="ctrl-label" for="sql-page-size">Page size</label>
+            <input id="sql-page-size" type="number" min="1" step="1" [ngModel]="pageSize()"
+              (ngModelChange)="pageSize.set($event)" />
+            <label class="ctrl-label" for="sql-offset">Offset</label>
+            <input id="sql-offset" type="number" min="0" step="1" [ngModel]="offsetValue()"
+              (ngModelChange)="offsetValue.set($event)" />
           </div>
 
           <!-- Soft Delete -->
@@ -366,7 +380,7 @@
         </div>
 
         <div class="out-toolbar-right">
-          <button mat-flat-button color="primary" class="copy-btn" (click)="copySql()">
+          <button matButton="filled" class="copy-btn" (click)="copySql()">
             <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
             {{ copied() ? 'Copied!' : 'SQL' }}
           </button>

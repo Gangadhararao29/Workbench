@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { convertJsonToTypescript } from '../../../core/engines/json-typescript-engine';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import { ToolState } from '../../../core/tool/tool-state';
 import { defaultToolStateFor } from '../../../core/tool/tool-state-defaults';
 
@@ -23,10 +24,7 @@ export class JsonToTypescript implements OnInit {
   result = computed(() => this.toolState()?.state().output['document'] ?? '');
   copied = signal(false);
   copyResult() {
-    navigator.clipboard.writeText(this.result()).then(() => {
-      this.copied.set(true);
-      setTimeout(() => this.copied.set(false), 1500);
-    });
+    copyWithSignal(this.result(), this.copied, 1500);
   }
 
   constructor(private instanceService: InstanceService) {}

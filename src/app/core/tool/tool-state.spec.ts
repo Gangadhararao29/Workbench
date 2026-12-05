@@ -13,6 +13,7 @@ describe('ToolState', () => {
       'json-to-typescript',
       'json-to-csharp',
       'json-to-yaml',
+      'json-to-csv',
       'sql-formatter',
       'csharp-to-typescript',
       'csharp-to-json',
@@ -24,8 +25,6 @@ describe('ToolState', () => {
       'sql-query-builder',
       'ef-configuration',
       'ef-migrations',
-      'ef-linq',
-      'ef-dbcontext',
     ];
 
     for (const toolType of toolTypes) {

@@ -1,0 +1,206 @@
+<div class="tool-surface-inner">
+  <!-- Top Bar: Quick Sample Templates & Presets -->
+  <div class="top-bar">
+    <div class="presets-section">
+      <span class="section-label">
+        <mat-icon aria-hidden="true">auto_stories</mat-icon>
+        <span>Templates:</span>
+      </span>
+      <div class="preset-pills" role="group" aria-label="Sample templates">
+        @for (preset of presets; track preset.name) {
+          <button
+            type="button"
+            class="preset-pill"
+            [class.active]="activePreset() === preset.name"
+            [attr.aria-pressed]="activePreset() === preset.name"
+            (click)="loadPreset(preset.name)"
+            matTooltip="{{ preset.description }}">
+            {{ preset.name }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Direction & Utility Control Bar -->
+  <div class="conversion-controls-bar" role="toolbar" aria-label="JSON and CSV conversion controls">
+    <div class="mode-toggle-group" role="group" aria-label="Conversion direction">
+      <button
+        type="button"
+        class="mode-btn"
+        [class.active]="mode() === 'json-to-csv'"
+        [attr.aria-pressed]="mode() === 'json-to-csv'"
+        (click)="setMode('json-to-csv')"
+        matTooltip="Convert JSON input into CSV">
+        <mat-icon aria-hidden="true">data_object</mat-icon>
+        <span>JSON &rarr; CSV</span>
+      </button>
+
+      <button
+        type="button"
+        class="swap-btn"
+        (click)="swapDirection()"
+        aria-label="Swap conversion direction and flip input and output"
+        matTooltip="Swap conversion direction and flip input/output">
+        <mat-icon aria-hidden="true">swap_horiz</mat-icon>
+      </button>
+
+      <button
+        type="button"
+        class="mode-btn"
+        [class.active]="mode() === 'csv-to-json'"
+        [attr.aria-pressed]="mode() === 'csv-to-json'"
+        (click)="setMode('csv-to-json')"
+        matTooltip="Convert CSV input into JSON">
+        <mat-icon aria-hidden="true">table_chart</mat-icon>
+        <span>CSV &rarr; JSON</span>
+      </button>
+    </div>
+
+    <div class="quick-actions-group" role="group" aria-label="Editor actions">
+      <label class="action-btn upload-btn" matTooltip="Upload a JSON, CSV, or TSV file">
+        <mat-icon aria-hidden="true">upload_file</mat-icon>
+        <span>Upload</span>
+        <input type="file" (change)="handleFileUpload($event)" accept=".json,.csv,.tsv,.txt" hidden />
+      </label>
+
+      <button
+        type="button"
+        matButton="outlined"
+        class="action-btn"
+        (click)="formatInput()"
+        [disabled]="!input()"
+        [matTooltip]="mode() === 'json-to-csv' ? 'Format / Beautify JSON input' : 'Normalize CSV rows and quoting'">
+        <mat-icon aria-hidden="true">auto_fix_high</mat-icon>
+        <span>Beautify</span>
+      </button>
+
+      @if (mode() === 'json-to-csv') {
+        <button
+          type="button"
+          matButton="outlined"
+          class="action-btn"
+          (click)="minifyInput()"
+          [disabled]="!input()"
+          matTooltip="Minify JSON input into a single line">
+          <mat-icon aria-hidden="true">compress</mat-icon>
+          <span>Minify</span>
+        </button>
+      }
+
+      <button
+        type="button"
+        matButton="outlined"
+        class="action-btn"
+        (click)="clear()"
+        [disabled]="!input() && !result()"
+        matTooltip="Clear input and result">
+        <mat-icon aria-hidden="true">clear</mat-icon>
+        <span>Clear</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Banner -->
+  @if (errorMessage()) {
+    <div class="error-banner" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <div class="error-content">
+        <span class="error-title">Syntax / Parse Error:</span>
+        <span class="error-text">{{ errorMessage() }}</span>
+      </div>
+    </div>
+  }
+
+  <!-- Dual-Pane Editors Layout -->
+  <div class="editors-grid">
+    <!-- Left Pane: Input Editor -->
+    <div class="editor-pane input-pane">
+      <div class="pane-header">
+        <div class="pane-title">
+          <mat-icon aria-hidden="true">{{ mode() === 'json-to-csv' ? 'data_object' : 'table_chart' }}</mat-icon>
+          <span>{{ mode() === 'json-to-csv' ? 'JSON Input' : 'CSV Input (RFC 4180)' }}</span>
+        </div>
+        @if (stats(); as s) {
+          <div class="pane-stats">
+            @if (mode() === 'csv-to-json') {
+              <span class="stat-pill">{{ s.rowCount === 1 ? '1 row' : s.rowCount + ' rows' }}</span>
+            }
+            <span class="stat-pill">{{ s.inLines }} lines</span>
+            <span class="stat-pill">{{ formatBytes(s.inBytes) }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="editor-wrapper">
+        <app-code-editor
+          [value]="input()"
+          [language]="inputLanguage()"
+          [ariaLabel]="mode() === 'json-to-csv' ? 'JSON input editor' : 'CSV input editor'"
+          [resizable]="false"
+          (valueChange)="onInputChange($event)">
+        </app-code-editor>
+      </div>
+    </div>
+
+    <!-- Right Pane: Output Editor -->
+    <div class="editor-pane output-pane">
+      <div class="pane-header">
+        <div class="pane-title">
+          <mat-icon aria-hidden="true">{{ mode() === 'json-to-csv' ? 'table_chart' : 'data_object' }}</mat-icon>
+          <span>{{ mode() === 'json-to-csv' ? 'CSV Output' : 'JSON Output' }}</span>
+        </div>
+
+        <div class="pane-actions">
+          @if (stats(); as s) {
+            <div class="pane-stats">
+              @if (mode() === 'json-to-csv') {
+                <span class="stat-pill">{{ s.rowCount === 1 ? '1 row' : s.rowCount + ' rows' }}</span>
+              }
+              <span class="stat-pill">{{ s.outLines }} lines</span>
+              <span class="stat-pill">{{ formatBytes(s.outBytes) }}</span>
+              @if (s.inBytes > 0 && s.outBytes > 0) {
+                <span class="stat-pill ratio-pill" [class.reduced]="s.diffPct < 0">
+                  {{ s.diffPct > 0 ? '+' + s.diffPct + '%' : s.diffPct + '%' }}
+                </span>
+              }
+            </div>
+          }
+
+          <button
+            type="button"
+            matButton="outlined"
+            class="action-btn download-btn"
+            (click)="downloadResult()"
+            [disabled]="!result()"
+            matTooltip="Download output file">
+            <mat-icon aria-hidden="true">download</mat-icon>
+            <span>Download</span>
+          </button>
+
+          <button
+            type="button"
+            matButton="filled"
+            class="copy-btn"
+            [class.copied]="copied()"
+            (click)="copyResult()"
+            [disabled]="!result()"
+            matTooltip="Copy output to clipboard">
+            <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+            <span>{{ copied() ? 'Copied!' : 'Copy' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="editor-wrapper">
+        <app-code-editor
+          [value]="result()"
+          [language]="outputLanguage()"
+          [ariaLabel]="mode() === 'json-to-csv' ? 'CSV output editor' : 'JSON output editor'"
+          [readOnly]="true"
+          [resizable]="false">
+        </app-code-editor>
+      </div>
+    </div>
+  </div>
+</div>

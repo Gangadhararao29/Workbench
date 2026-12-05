@@ -1,4 +1,5 @@
 import { YAML_PRESETS } from '../engines/yaml-engine';
+import { CSV_PRESETS } from '../engines/csv-engine';
 import { PRESET_CUSTOMER_ORDERS } from '../engines/ef-configuration-engine';
 import { SAMPLE_OPENAPI_SPEC } from '../engines/openapi-engine';
 import type { ToolStateSnapshot } from './tool-state';
@@ -16,12 +17,62 @@ const jsonPathSample = JSON.stringify(
 );
 
 const yamlPreset = YAML_PRESETS.find((preset) => preset.name === 'App Config') ?? YAML_PRESETS[0];
+const csvPreset = CSV_PRESETS.find((preset) => preset.name === 'Users Directory') ?? CSV_PRESETS[0];
 
 const defaults: Record<string, ToolStateSnapshot> = {
   'json-formatter': {
     input: { document: '{"id":1,"name":"admin","roles":["read","write"]}' },
     output: { document: '' },
     options: { indent: '2 spaces', sortKeys: false },
+  },
+  diff: {
+    input: {
+      codeOriginal: 'export function greet(name: string) {\n  return `Hello, ${name}`;\n}',
+      codeModified: 'export function greet(name: string, title?: string) {\n  return `Hello, ${title ? title + " " : ""}${name}`;\n}',
+      jsonLeft: '[\n  { "id": 1, "name": "Ada", "role": "admin" },\n  { "id": 2, "name": "Bob", "role": "user" }\n]',
+      jsonRight: '[\n  { "id": 2, "name": "Bob", "role": "manager" },\n  { "id": 1, "name": "Ada", "role": "admin" },\n  { "id": 3, "name": "Charlie", "role": "guest" }\n]',
+      openApiBase: JSON.stringify({
+        openapi: '3.0.3',
+        info: { title: 'Sample API', version: '1.0.0' },
+        paths: {
+          '/users': {
+            get: { summary: 'List users', responses: { '200': { description: 'OK' } } },
+            delete: { summary: 'Delete all users', responses: { '204': { description: 'Deleted' } } },
+          },
+        },
+      }, null, 2),
+      openApiTarget: JSON.stringify({
+        openapi: '3.0.3',
+        info: { title: 'Sample API', version: '2.0.0' },
+        paths: {
+          '/users': {
+            get: {
+              summary: 'List users',
+              parameters: [{ name: 'active', in: 'query', required: false, schema: { type: 'boolean' } }],
+              responses: { '200': { description: 'OK' } },
+            },
+          },
+          '/users/{id}': {
+            get: { summary: 'Get user', responses: { '200': { description: 'OK' } } },
+          },
+        },
+      }, null, 2),
+      sqlSourceDdl: 'CREATE TABLE dbo.Users (\n  Id INT IDENTITY(1,1) NOT NULL,\n  Name NVARCHAR(100) NOT NULL,\n  LegacyFlag BIT NULL,\n  CONSTRAINT PK_Users PRIMARY KEY (Id)\n);',
+      sqlTargetDdl: 'CREATE TABLE dbo.Users (\n  Id INT IDENTITY(1,1) NOT NULL,\n  Name NVARCHAR(200) NOT NULL,\n  Email NVARCHAR(255) NOT NULL,\n  RoleId INT NOT NULL,\n  CONSTRAINT PK_Users PRIMARY KEY (Id),\n  CONSTRAINT FK_Users_Roles FOREIGN KEY (RoleId) REFERENCES dbo.Roles(Id)\n);\n\nCREATE TABLE dbo.Roles (\n  Id INT PRIMARY KEY,\n  Name NVARCHAR(60) NOT NULL\n);',
+    },
+    output: {},
+    options: {
+      mode: 'code',
+      renderSideBySide: true,
+      codeLanguage: 'typescript',
+      jsonViewMode: 'visual',
+      openApiFilter: 'all',
+      openApiView: 'changes',
+      sqlDialect: 'tsql',
+      sqlIncludeDrops: true,
+      sqlWrapTx: true,
+      sqlView: 'summary',
+    },
   },
   'json-diff': {
     input: {
@@ -58,6 +109,30 @@ const defaults: Record<string, ToolStateSnapshot> = {
       forceQuotes: false,
       compactJson: false,
     },
+  },
+  'json-to-csv': {
+    input: { document: csvPreset.json, activePreset: csvPreset.name },
+    output: { document: '', errorMessage: '' },
+    options: {
+      mode: 'json-to-csv',
+      delimiter: ',',
+      includeHeader: true,
+      flattenNested: true,
+      escapeFormula: false,
+      hasHeader: true,
+      inferTypes: true,
+      trimFields: false,
+      indent: '2 spaces',
+      sortKeys: false,
+      compactJson: false,
+    },
+  },
+  'xml-formatter': {
+    input: {
+      xmlInput: '<?xml version="1.0" encoding="UTF-8"?><catalog><book id="101"><title>Clean Code</title><price>34.99</price></book></catalog>',
+    },
+    output: {},
+    options: { indent: 2, compact: false },
   },
   'sql-formatter': {
     input: {
@@ -97,17 +172,32 @@ const defaults: Record<string, ToolStateSnapshot> = {
     options: { braceStyle: 'allman', indent: '4 spaces' },
   },
   'feature-generator': {
-    input: { feature: 'Product', namespace: 'MyApp' },
+    input: {
+      feature: 'Product',
+      namespace: 'MyApp',
+      properties: [
+        { name: 'Name', type: 'string', required: true, maxLength: 200 },
+        { name: 'Price', type: 'decimal', required: true },
+      ],
+    },
     output: { document: '' },
     options: {
+      architectureStyle: 'clean',
       includeEntity: true,
       includeDto: true,
+      includeRequestResponse: true,
+      includeRepositoryInterface: true,
       includeRepository: true,
+      includeServiceInterface: true,
       includeService: true,
       includeController: true,
+      includeValidator: true,
+      includeMapping: true,
       includeConfiguration: true,
-      includeFrontend: true,
+      includeTests: true,
+      includeFrontend: false,
       frontendFramework: 'angular',
+      selectedFilePath: '',
     },
   },
   'sql-to-csharp': {
@@ -195,12 +285,6 @@ const defaults: Record<string, ToolStateSnapshot> = {
       runtime: 'linux-x64',
       scriptOutputFile: 'migrations.sql',
       bundleOutputFile: 'efbundle.exe',
-      customSnippetType: 'sql',
-      customSqlUp: 'UPDATE Customers SET Status = 1 WHERE Status IS NULL;',
-      customSqlDown: 'UPDATE Customers SET Status = NULL WHERE Status = 1;',
-      customTable: 'Customers',
-      customColumn: 'Status',
-      customType: 'int',
     },
     output: { document: '' },
     options: {
@@ -217,44 +301,27 @@ const defaults: Record<string, ToolStateSnapshot> = {
       useDataAnnotations: false,
     },
   },
-  'ef-linq': {
-    input: {
-      entityName: 'Customer',
-      contextVar: 'context',
-      tagText: 'GetActiveCustomersWithOrders',
-      includeNavigation: 'Orders',
-      thenIncludeNav: 'OrderItems',
-      filteredIncludeCondition: 'o.TotalAmount > 100',
-      batchCondition: 'c.Status == CustomerStatus.Pending && c.CreatedAtUtc < cutoffDate',
-      pageNumber: 1,
-      pageSize: 20,
-      searchFilter: '',
-    },
-    output: { document: '' },
+  'ef-dbcontext-generator': {
+    input: { source: PRESET_CUSTOMER_ORDERS },
+    output: {},
     options: {
-      asNoTracking: true,
-      useCancellationToken: true,
-      useTagWith: true,
-      wrapInHandler: false,
-      viewMode: 'patterns',
-      activePattern: 'eager-loading',
-      syntaxStyle: 'method',
+      inputMode: 'csharp',
+      contextName: 'AppDbContext',
+      namespace: 'MyApp.Infrastructure.Persistence',
+      provider: 'sqlserver',
+      applyFromAssembly: true,
+      includeAuditing: true,
+      includeSoftDelete: false,
+      activeOutputTab: 'dbcontext',
     },
   },
-  'ef-dbcontext': {
-    input: { entitiesText: 'Customer\nOrder\nProduct\nCategory\nOrderItem\nUser\nRole' },
-    output: { document: '' },
-    options: {
-      contextName: 'AppDbContext',
-      namespace: 'MyApp.Infrastructure.Data',
-      provider: 'SqlServer',
-      useAssemblyConfigurations: true,
-      includeAuditInterceptor: true,
-      includeSoftDeleteFilter: true,
-      includeDiExtension: true,
-      includeDesignTimeFactory: true,
-      useDbContextPool: true,
+  'linq-assistant': {
+    input: {
+      sqlInput: "SELECT o.Id, o.OrderNumber AS Number, o.TotalAmount\nFROM Orders o\nWHERE o.Status IN ('Paid', 'Shipped') AND o.DeletedAt IS NULL\nORDER BY o.CreatedAt DESC\nLIMIT 20;",
+      contextVar: 'dbContext',
     },
+    output: {},
+    options: { activeTab: 'translate' },
   },
   'openapi-inspector': {
     input: { document: SAMPLE_OPENAPI_SPEC },
@@ -298,7 +365,6 @@ const defaults: Record<string, ToolStateSnapshot> = {
       responseBody: '',
       rawResponse: '',
       responseLanguage: 'json',
-      resultStatus: '',
       errorMessage: '',
       history: [],
     },
@@ -331,6 +397,29 @@ const defaults: Record<string, ToolStateSnapshot> = {
     output: { document: '', errorMessage: '' },
     options: { technology: 'csharp', type: 'httpclient' },
   },
+  'url-builder': {
+    input: {
+      rawUrl: 'https://api.example.com:8443/v1/orders?status=open&page=2&sort=desc#summary',
+      protocol: 'https',
+      username: '',
+      password: '',
+      host: 'api.example.com',
+      port: '8443',
+      pathname: '/v1/orders',
+      hash: 'summary',
+      params: [
+        { key: 'status', value: 'open', enabled: true },
+        { key: 'page', value: '2', enabled: true },
+        { key: 'sort', value: 'desc', enabled: true },
+      ],
+    },
+    output: { builtUrl: '' },
+    options: {
+      encodingMode: 'rfc3986',
+      trailingSlash: 'preserve',
+      sortParams: false,
+    },
+  },
   'timestamp-converter': {
     input: {
       timestamp: Math.floor(Date.now() / 1000).toString(),
@@ -349,6 +438,9 @@ const defaults: Record<string, ToolStateSnapshot> = {
       mathSeconds: 0,
       diffDateA: 'now',
       diffDateB: '+7d',
+      businessStart: '2026-01-05T09:00:00Z',
+      businessEnd: '2026-01-16T17:30:00Z',
+      businessHolidays: [],
     },
     output: {},
     options: {
@@ -385,28 +477,44 @@ const defaults: Record<string, ToolStateSnapshot> = {
     output: {},
     options: { activeLevel: 'all', searchQuery: '', selectedFormat: 'auto' },
   },
-  'script-runner': {
+  'js-playground': {
     input: {
       inputs: '{\n  "todoId": 1\n}',
-      script: 'const id = inputs.todoId || 1;\nconst res = await fetch("https://jsonplaceholder.typicode.com/todos/" + id);\nif (!res.ok) throw new Error("HTTP error! status: " + res.status);\nconst data = await res.json();\nreturn {\n  success: true,\n  title: data.title,\n  completed: data.completed\n};',
+      script: 'const id = inputs.todoId || 1;\nconsole.log("Fetching todo", id);\nconst res = await fetch("https://jsonplaceholder.typicode.com/todos/" + id);\nif (!res.ok) throw new Error("HTTP error! status: " + res.status);\nconst data = await res.json();\nreturn {\n  success: true,\n  title: data.title,\n  completed: data.completed\n};',
       scriptName: 'Fetch TODO (Async Demo)',
-      definition: '{\n  "name": "Fetch TODO (Async Demo)",\n  "inputs": {\n    "todoId": 1\n  },\n  "script": "const id = inputs.todoId || 1;\\nconst res = await fetch(\\"https://jsonplaceholder.typicode.com/todos/\\" + id);\\nif (!res.ok) throw new Error(\\"HTTP error! status: \\" + res.status);\\nconst data = await res.json();\\nreturn {\\n  success: true,\\n  title: data.title,\\n  completed: data.completed\\n};"\n}',
+      definition: '{\n  "name": "Fetch TODO (Async Demo)",\n  "inputs": {\n    "todoId": 1\n  },\n  "script": "const id = inputs.todoId || 1;\\nconsole.log(\\"Fetching todo\\", id);\\nconst res = await fetch(\\"https://jsonplaceholder.typicode.com/todos/\\" + id);\\nif (!res.ok) throw new Error(\\"HTTP error! status: \\" + res.status);\\nconst data = await res.json();\\nreturn {\\n  success: true,\\n  title: data.title,\\n  completed: data.completed\\n};"\n}',
     },
-    output: { result: '', status: 'idle' },
-    options: { inputType: 'json' },
+    output: { result: '', status: 'idle', durationMs: null, truncated: false },
+    options: { inputType: 'json', timeoutMs: 5000 },
   },
   'guid-generator': {
-    input: { count: 1 },
+    input: {
+      count: 5,
+      rawGuids: [],
+      convertInput: '',
+    },
     output: { result: '' },
-    options: { casing: 'lower', format: 'plain' },
+    options: {
+      activeTab: 'generate',
+      version: 'v4',
+      casing: 'lower',
+      format: 'plain',
+      hyphens: true,
+      wrapper: 'none',
+      convertFormat: 'sql',
+      convertCasing: 'lower',
+      convertHyphens: true,
+      convertWrapper: 'none',
+    },
   },
   'api-generator': {
-    input: { resourceName: 'Product', endpoint: '/api/products', method: 'GET' },
+    input: { resourceName: 'Product', endpoint: '/api/products', method: 'GET', sampleJson: '' },
     output: {},
     options: {
       framework: 'angular',
       pattern: 'signals-resource',
       mode: 'crud',
+      baseUrlStrategy: 'relative',
       includeErrorHandling: true,
       includeCancellation: true,
       includeAuth: true,
@@ -414,6 +522,31 @@ const defaults: Record<string, ToolStateSnapshot> = {
       includeTsDoc: true,
       activeTab: 'client',
     },
+  },
+  'url-encoder': {
+    input: { inputText: 'https://api.example.com/search?q=hello world&tag=a+b' },
+    output: {},
+    options: { action: 'encode', mode: 'component', lineByLine: false },
+  },
+  'base64-codec': {
+    input: { inputText: 'Workbench client-side developer utilities 🚀' },
+    output: {},
+    options: { action: 'encode', urlSafe: false, omitPadding: false },
+  },
+  'html-escape': {
+    input: { inputText: '<div class="banner">Tom &amp; Jerry</div>' },
+    output: {},
+    options: { action: 'escape', includeSpaces: false },
+  },
+  'hash-generator': {
+    input: { inputText: 'Workbench', hmacKey: '' },
+    output: {},
+    options: { outputFormat: 'hex', uppercase: false },
+  },
+  'cron-helper': {
+    input: { expression: '*/15 * * * *' },
+    output: {},
+    options: { format: 'unix5', timeZone: 'UTC' },
   },
 };
 

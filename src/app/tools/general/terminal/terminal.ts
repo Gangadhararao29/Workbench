@@ -2,11 +2,11 @@ import { Component, Injector, Input, OnInit, signal, computed, effect } from '@a
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { BrowserLimitationBanner } from '../../../shared/browser-limitation-banner/browser-limitation-banner';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 
-type Category = 'git' | 'docker' | 'npm' | 'dotnet' | 'k8s';
+type Category = 'git' | 'docker' | 'k8s' | 'dotnet' | 'npm' | 'angular' | 'sql';
 
 interface CommandParam {
   key: string;
@@ -25,7 +25,7 @@ interface CommandTemplate {
 @Component({
   selector: 'app-terminal-tool',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [FormsModule, MatButtonModule, MatIconModule, BrowserLimitationBanner],
   templateUrl: './terminal.html',
   styleUrls: ['./terminal.css'],
 })
@@ -825,6 +825,66 @@ export class TerminalTool implements OnInit {
           { key: 'podName', label: 'Target Pod Name', default: 'my-app-pod-123' },
           { key: 'remotePath', label: 'Destination Pod Path', default: '/app/config.json' },
           { key: 'namespace', label: 'Namespace', default: 'default' },
+        ],
+        level: 'advanced',
+      },
+    ],
+    angular: [
+      {
+        name: 'Serve Development App',
+        description: 'Start the Angular development server with live reload.',
+        command: 'ng serve --port {port}',
+        params: [{ key: 'port', label: 'Port', default: '4200' }],
+        level: 'basic',
+      },
+      {
+        name: 'Generate Standalone Component',
+        description: 'Scaffold a new Angular component.',
+        command: 'ng generate component {path}',
+        params: [{ key: 'path', label: 'Component Path', default: 'shared/data-card' }],
+        level: 'basic',
+      },
+      {
+        name: 'Run Production Build',
+        description: 'Compile production bundle with optimization.',
+        command: 'ng build --configuration {config}',
+        params: [{ key: 'config', label: 'Configuration', default: 'production' }],
+        level: 'basic',
+      },
+      {
+        name: 'Run Unit Tests Once',
+        description: 'Execute Angular unit tests in single-run mode.',
+        command: 'ng test --watch=false',
+        params: [],
+        level: 'basic',
+      },
+    ],
+    sql: [
+      {
+        name: 'Inspect Table Columns (SQL Server)',
+        description: 'Query column names, types, and nullability from INFORMATION_SCHEMA.',
+        command: "SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME = '{tableName}';",
+        params: [{ key: 'tableName', label: 'Table Name', default: 'Orders' }],
+        level: 'basic',
+      },
+      {
+        name: 'Find Duplicate Values',
+        description: 'Group and count rows with duplicate business keys.',
+        command: 'SELECT {columnName}, COUNT(*) AS cnt FROM {tableName} GROUP BY {columnName} HAVING COUNT(*) > 1;',
+        params: [
+          { key: 'columnName', label: 'Column Name', default: 'Email' },
+          { key: 'tableName', label: 'Table Name', default: 'Users' },
+        ],
+        level: 'basic',
+      },
+      {
+        name: 'sqlcmd Execute Query',
+        description: 'Run a SQL query via sqlcmd CLI.',
+        command: 'sqlcmd -S {server} -d {database} -E -Q "{query}"',
+        params: [
+          { key: 'server', label: 'Server', default: 'localhost' },
+          { key: 'database', label: 'Database', default: 'AppDb' },
+          { key: 'query', label: 'Query', default: 'SELECT TOP 10 * FROM dbo.Users' },
         ],
         level: 'advanced',
       },

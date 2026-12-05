@@ -1,10 +1,11 @@
 import { Component, Injector, Input, OnInit, computed, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { UpperCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 import {
@@ -22,7 +23,7 @@ import {
 @Component({
   selector: 'app-curl-converter',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
+  imports: [UpperCasePipe, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
   templateUrl: './curl-converter.html',
   styleUrls: ['./curl-converter.css']
 })
@@ -147,17 +148,8 @@ export class CurlConverter implements OnInit {
     }
   }
 
-  async copyResult(): Promise<void> {
-    const res = this.result();
-    if (!res) return;
-
-    try {
-      await navigator.clipboard.writeText(res);
-      this.copied.set(true);
-      setTimeout(() => this.copied.set(false), 2000);
-    } catch {
-      // Fallback
-    }
+  copyResult(): void {
+    copyWithSignal(this.result(), this.copied);
   }
 
   clear(): void {
