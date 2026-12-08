@@ -3,6 +3,7 @@ import { JsonPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
 import { copyWithKeySignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
@@ -25,6 +26,7 @@ import {
     FormsModule,
     MatButtonModule,
     MatIconModule,
+    MatTooltipModule,
     CodeEditor,
   ],
   templateUrl: './jwt-inspector.html',

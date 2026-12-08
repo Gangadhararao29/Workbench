@@ -79,9 +79,9 @@
           </button>
         </div>
 
-        <button matButton="outlined" class="copy-result-btn" (click)="copyResult()"
+        <button type="button" matButton="outlined" class="btn-copy btn-copy--sm" [class.copied]="copied()" (click)="copyResult()"
           [disabled]="!result() || !!errorMsg()" aria-label="Copy JSONPath result">
-          <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+          <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
           <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
         </button>
       </div>

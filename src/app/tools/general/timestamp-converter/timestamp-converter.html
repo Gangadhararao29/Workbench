@@ -28,10 +28,11 @@
         <span>{{ tickerRunning() ? 'Pause' : 'Resume' }}</span>
       </button>
 
-      <button type="button" matButton="outlined" class="ticker-action-btn"
+      <button type="button" matButton="outlined" class="ticker-action-btn btn-copy btn-copy--lg"
+        [class.copied]="isCopied('live-epoch')"
         (click)="copyText(liveData().unixMilliseconds, 'live-epoch')"
         matTooltip="Copy current Unix timestamp in milliseconds">
-        <mat-icon>{{ isCopied('live-epoch') ? 'check' : 'content_copy' }}</mat-icon>
+        <mat-icon aria-hidden="true">{{ isCopied('live-epoch') ? 'check' : 'content_copy' }}</mat-icon>
         <span>{{ isCopied('live-epoch') ? 'Copied' : 'Copy ms' }}</span>
       </button>
 
@@ -198,9 +199,10 @@
                 <code class="val-code highlight">{{ out.unixMilliseconds }}</code>
               </td>
               <td class="format-act-col">
-                <button type="button" class="btn-copy-row" (click)="copyText(out.unixMilliseconds, 'unixMs')"
-                  matTooltip="Copy milliseconds">
-                  <mat-icon>{{ isCopied('unixMs') ? 'check' : 'content_copy' }}</mat-icon>
+                <button type="button" class="btn-copy-icon btn-copy-icon--bordered" [class.copied]="isCopied('unixMs')"
+                  (click)="copyText(out.unixMilliseconds, 'unixMs')"
+                  [matTooltip]="isCopied('unixMs') ? 'Copied!' : 'Copy milliseconds'" aria-label="Copy milliseconds">
+                  <mat-icon aria-hidden="true">{{ isCopied('unixMs') ? 'check' : 'content_copy' }}</mat-icon>
                 </button>
               </td>
             </tr>
@@ -215,9 +217,10 @@
                 <code class="val-code val-iso">{{ out.isoUtc }}</code>
               </td>
               <td class="format-act-col">
-                <button type="button" class="btn-copy-row" (click)="copyText(out.isoUtc, 'isoUtc')"
-                  matTooltip="Copy ISO UTC">
-                  <mat-icon>{{ isCopied('isoUtc') ? 'check' : 'content_copy' }}</mat-icon>
+                <button type="button" class="btn-copy-icon btn-copy-icon--bordered" [class.copied]="isCopied('isoUtc')"
+                  (click)="copyText(out.isoUtc, 'isoUtc')"
+                  [matTooltip]="isCopied('isoUtc') ? 'Copied!' : 'Copy ISO UTC'" aria-label="Copy ISO UTC">
+                  <mat-icon aria-hidden="true">{{ isCopied('isoUtc') ? 'check' : 'content_copy' }}</mat-icon>
                 </button>
               </td>
             </tr>
@@ -232,9 +235,10 @@
                 <code class="val-code">{{ out.isoLocal }}</code>
               </td>
               <td class="format-act-col">
-                <button type="button" class="btn-copy-row" (click)="copyText(out.isoLocal, 'isoLocal')"
-                  matTooltip="Copy Local ISO">
-                  <mat-icon>{{ isCopied('isoLocal') ? 'check' : 'content_copy' }}</mat-icon>
+                <button type="button" class="btn-copy-icon btn-copy-icon--bordered" [class.copied]="isCopied('isoLocal')"
+                  (click)="copyText(out.isoLocal, 'isoLocal')"
+                  [matTooltip]="isCopied('isoLocal') ? 'Copied!' : 'Copy Local ISO'" aria-label="Copy Local ISO">
+                  <mat-icon aria-hidden="true">{{ isCopied('isoLocal') ? 'check' : 'content_copy' }}</mat-icon>
                 </button>
               </td>
             </tr>
@@ -249,9 +253,10 @@
                 <code class="val-code">{{ out.rfc2822 }}</code>
               </td>
               <td class="format-act-col">
-                <button type="button" class="btn-copy-row" (click)="copyText(out.rfc2822, 'rfc2822')"
-                  matTooltip="Copy RFC 2822">
-                  <mat-icon>{{ isCopied('rfc2822') ? 'check' : 'content_copy' }}</mat-icon>
+                <button type="button" class="btn-copy-icon btn-copy-icon--bordered" [class.copied]="isCopied('rfc2822')"
+                  (click)="copyText(out.rfc2822, 'rfc2822')"
+                  [matTooltip]="isCopied('rfc2822') ? 'Copied!' : 'Copy RFC 2822'" aria-label="Copy RFC 2822">
+                  <mat-icon aria-hidden="true">{{ isCopied('rfc2822') ? 'check' : 'content_copy' }}</mat-icon>
                 </button>
               </td>
             </tr>
@@ -266,9 +271,10 @@
                 <span class="val-text">{{ out.localString }}</span>
               </td>
               <td class="format-act-col">
-                <button type="button" class="btn-copy-row" (click)="copyText(out.localString, 'localStr')"
-                  matTooltip="Copy Local String">
-                  <mat-icon>{{ isCopied('localStr') ? 'check' : 'content_copy' }}</mat-icon>
+                <button type="button" class="btn-copy-icon btn-copy-icon--bordered" [class.copied]="isCopied('localStr')"
+                  (click)="copyText(out.localString, 'localStr')"
+                  [matTooltip]="isCopied('localStr') ? 'Copied!' : 'Copy Local String'" aria-label="Copy Local String">
+                  <mat-icon aria-hidden="true">{{ isCopied('localStr') ? 'check' : 'content_copy' }}</mat-icon>
                 </button>
               </td>
             </tr>
@@ -283,9 +289,10 @@
                 <code class="val-code">{{ out.sqlUtc }}</code>
               </td>
               <td class="format-act-col">
-                <button type="button" class="btn-copy-row" (click)="copyText(out.sqlUtc, 'sqlUtc')"
-                  matTooltip="Copy SQL UTC">
-                  <mat-icon>{{ isCopied('sqlUtc') ? 'check' : 'content_copy' }}</mat-icon>
+                <button type="button" class="btn-copy-icon btn-copy-icon--bordered" [class.copied]="isCopied('sqlUtc')"
+                  (click)="copyText(out.sqlUtc, 'sqlUtc')"
+                  [matTooltip]="isCopied('sqlUtc') ? 'Copied!' : 'Copy SQL UTC'" aria-label="Copy SQL UTC">
+                  <mat-icon aria-hidden="true">{{ isCopied('sqlUtc') ? 'check' : 'content_copy' }}</mat-icon>
                 </button>
               </td>
             </tr>
@@ -300,9 +307,10 @@
                 <code class="val-code">{{ out.utcString }}</code>
               </td>
               <td class="format-act-col">
-                <button type="button" class="btn-copy-row" (click)="copyText(out.utcString, 'utcStr')"
-                  matTooltip="Copy UTC String">
-                  <mat-icon>{{ isCopied('utcStr') ? 'check' : 'content_copy' }}</mat-icon>
+                <button type="button" class="btn-copy-icon btn-copy-icon--bordered" [class.copied]="isCopied('utcStr')"
+                  (click)="copyText(out.utcString, 'utcStr')"
+                  [matTooltip]="isCopied('utcStr') ? 'Copied!' : 'Copy UTC String'" aria-label="Copy UTC String">
+                  <mat-icon aria-hidden="true">{{ isCopied('utcStr') ? 'check' : 'content_copy' }}</mat-icon>
                 </button>
               </td>
             </tr>
@@ -367,10 +375,10 @@
 
         <div class="tz-card-footer">
           <code class="tz-iso">{{ tz.isoString }}</code>
-          <button type="button" class="btn-copy-mini"
+          <button type="button" class="btn-copy-icon btn-copy-icon--sm" [class.copied]="isCopied('tz-' + tz.id)"
             (click)="copyText(tz.formattedDateTime + ' (' + tz.offsetFormatted + ')', 'tz-' + tz.id)"
-            matTooltip="Copy timezone time">
-            <mat-icon>{{ isCopied('tz-' + tz.id) ? 'check' : 'content_copy' }}</mat-icon>
+            [matTooltip]="isCopied('tz-' + tz.id) ? 'Copied!' : 'Copy timezone time'" aria-label="Copy timezone time">
+            <mat-icon aria-hidden="true">{{ isCopied('tz-' + tz.id) ? 'check' : 'content_copy' }}</mat-icon>
           </button>
         </div>
       </div>

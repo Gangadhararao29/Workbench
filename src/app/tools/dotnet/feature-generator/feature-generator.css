@@ -59,7 +59,7 @@
   width: 200px;
 }
 
-.fg-input {
+.fg-input:not(select) {
   height: 34px;
   width: 100%;
   padding: 0 10px;
@@ -74,13 +74,18 @@
   transition: border-color 0.2s, box-shadow 0.2s;
 }
 
-.fg-input:focus {
+.fg-input:not(select):focus {
   border-color: var(--mat-sys-primary);
   box-shadow: 0 0 0 1px var(--mat-sys-primary);
 }
 
+select.fg-input {
+  width: 100%;
+  min-width: 0;
+}
+
 @media (forced-colors: active) {
-  .fg-input:focus-visible {
+  .fg-input:not(select):focus-visible {
     outline: 2px solid Highlight;
   }
 }
@@ -135,10 +140,6 @@
   gap: 6px;
   font-size: 0.82rem;
   cursor: pointer;
-}
-
-.fg-fw-select {
-  height: 30px;
 }
 
 .fg-props-section {

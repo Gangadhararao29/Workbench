@@ -20,7 +20,6 @@
     <div class="topbar-controls">
       @if (activeMode() === 'code') {
         <select
-          class="compact-select"
           [ngModel]="codeLanguage()"
           (ngModelChange)="codeLanguage.set($event)"
           aria-label="Code language"
@@ -45,7 +44,6 @@
 
       @if (activeMode() === 'sql') {
         <select
-          class="compact-select"
           [ngModel]="sqlDialect()"
           (ngModelChange)="sqlDialect.set($event)"
           aria-label="Target SQL dialect"
@@ -557,10 +555,11 @@
               <button
                 type="button"
                 matButton="outlined"
-                class="compact-btn"
+                class="compact-btn btn-copy"
+                [class.copied]="copiedMigration()"
                 (click)="copyMigrationScript()"
               >
-                <mat-icon>{{ copiedMigration() ? 'check' : 'content_copy' }}</mat-icon>
+                <mat-icon aria-hidden="true">{{ copiedMigration() ? 'check' : 'content_copy' }}</mat-icon>
                 <span>{{ copiedMigration() ? 'Copied' : 'Copy SQL' }}</span>
               </button>
               <button

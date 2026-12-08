@@ -149,8 +149,7 @@
   gap: 8px;
 }
 
-.guid-number-input,
-.guid-select {
+.guid-number-input {
   box-sizing: border-box;
   min-block-size: 36px;
   padding: 6px 10px;
@@ -174,7 +173,6 @@
 }
 
 .guid-number-input:focus,
-.guid-select:focus,
 .guid-textarea:focus {
   border-color: var(--mat-sys-primary);
   box-shadow: 0 0 0 1px var(--mat-sys-primary);
@@ -182,17 +180,14 @@
 
 @media (forced-colors: active) {
   .guid-number-input:focus-visible,
-  .guid-select:focus-visible,
   .guid-textarea:focus-visible {
     outline: 2px solid Highlight;
   }
 }
 
 .guid-result-pre:focus-visible,
-.guid-copy-btn:focus-visible,
 .guid-action-btn:focus-visible,
-.preset-chip:focus-visible,
-.btn-copy-row:focus-visible {
+.preset-chip:focus-visible {
   outline: 2px solid var(--mat-sys-primary);
   outline-offset: 2px;
 }
@@ -318,15 +313,14 @@
   gap: 8px;
 }
 
-.guid-action-btn,
-.guid-copy-btn {
+.guid-action-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-inline-size: 32px;
-  min-block-size: 34px;
-  padding: 6px 12px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
   border-radius: 8px;
   border: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface-container-high);
@@ -338,8 +332,7 @@
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.guid-action-btn:hover:not(:disabled),
-.guid-copy-btn:hover {
+.guid-action-btn:hover:not(:disabled) {
   background: var(--mat-sys-surface-container-highest);
   border-color: var(--mat-sys-primary);
   color: var(--mat-sys-primary);
@@ -350,20 +343,7 @@
   cursor: not-allowed;
 }
 
-.guid-copy-btn[data-copied] {
-  background: color-mix(in srgb, var(--mat-sys-tertiary) 16%, var(--mat-sys-surface-container-high));
-  border-color: var(--mat-sys-tertiary);
-  color: var(--mat-sys-tertiary);
-}
-
-.guid-copy-btn[data-failed] {
-  background: color-mix(in srgb, var(--mat-sys-error) 14%, var(--mat-sys-surface-container-high));
-  border-color: var(--mat-sys-error);
-  color: var(--mat-sys-error);
-}
-
-.guid-action-btn mat-icon,
-.guid-copy-btn mat-icon {
+.guid-action-btn mat-icon {
   font-size: 16px;
   width: 16px;
   height: auto;
@@ -516,43 +496,6 @@
   word-break: break-all;
 }
 
-.btn-copy-row {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-inline-size: 32px;
-  min-block-size: 32px;
-  padding: 4px;
-  border-radius: 6px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  background: transparent;
-  color: var(--mat-sys-on-surface-variant);
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.btn-copy-row:hover {
-  background: var(--mat-sys-surface-container-highest);
-  border-color: var(--mat-sys-primary);
-  color: var(--mat-sys-primary);
-}
-
-.btn-copy-row[data-copied] {
-  border-color: var(--mat-sys-tertiary);
-  color: var(--mat-sys-tertiary);
-}
-
-.btn-copy-row[data-failed] {
-  border-color: var(--mat-sys-error);
-  color: var(--mat-sys-error);
-}
-
-.btn-copy-row mat-icon {
-  font-size: 16px;
-  width: 16px;
-  height: auto;
-}
-
 .warning-banner {
   display: flex;
   align-items: center;
@@ -585,8 +528,8 @@
   .preset-chip,
   .segment-option,
   .guid-action-btn,
-  .guid-copy-btn,
-  .btn-copy-row {
+  .btn-copy,
+  .btn-copy-icon {
     transition: none;
   }
 }

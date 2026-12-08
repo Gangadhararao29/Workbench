@@ -1,0 +1,97 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { InstanceService } from '../../../core/tool/tool-instance';
+import {
+  TERMINAL_COMMANDS,
+  formatCommandTemplate,
+  matchesCommandSearch,
+} from '../../../core/references/terminal-commands';
+import { TerminalTool } from './terminal';
+
+describe('TerminalTool', () => {
+  let instanceService: InstanceService;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [TerminalTool] }).compileComponents();
+    instanceService = TestBed.inject(InstanceService);
+    await instanceService.ready;
+  });
+
+  it('shows single-line descriptions in the list without repeating them on the right, and puts icon copy inside command box', () => {
+    const instance = instanceService.open('terminal');
+    const fixture: ComponentFixture<TerminalTool> = TestBed.createComponent(TerminalTool);
+    fixture.componentRef.setInput('instanceId', instance.id);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelectorAll('.cmd-item-preview').length).toBe(0);
+    expect(compiled.querySelectorAll('.cmd-row-actions').length).toBe(0);
+    expect(compiled.querySelector('.cmd-summary-desc')).toBeNull();
+
+    const descriptions = compiled.querySelectorAll('.cmd-item-desc');
+    expect(descriptions.length).toBeGreaterThan(0);
+
+    const commandBox = compiled.querySelector('.console-command-box');
+    expect(commandBox?.querySelector('.console-output')?.textContent).toContain(
+      'git clone https://github.com/user/repo.git',
+    );
+    expect(commandBox?.querySelector('.console-copy-btn')).not.toBeNull();
+  });
+
+  it('supports searching across all categories and surfaces cross-category match hint', () => {
+    const instance = instanceService.open('terminal');
+    const fixture: ComponentFixture<TerminalTool> = TestBed.createComponent(TerminalTool);
+    fixture.componentRef.setInput('instanceId', instance.id);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    component.setCategory('git');
+    component.searchQuery.set('port-forward');
+    fixture.detectChanges();
+
+    expect(component.filteredCommands()).toEqual([]);
+    expect(component.otherCategoryMatchCount()).toBeGreaterThan(0);
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.cross-category-hint')?.textContent).toContain('View all');
+
+    component.setCategory('all');
+    fixture.detectChanges();
+    expect(component.filteredCommands().some((c) => c.id === 'k8s-port-forward')).toBe(true);
+  });
+
+  it('toggles starred favorites, filters by starred, and resets parameter overrides', () => {
+    const instance = instanceService.open('terminal');
+    const fixture: ComponentFixture<TerminalTool> = TestBed.createComponent(TerminalTool);
+    fixture.componentRef.setInput('instanceId', instance.id);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    component.updateParam('repoUrl', 'https://github.com/org/custom.git');
+    expect(component.hasCustomParams()).toBe(true);
+    expect(component.generatedCommand()).toBe('git clone https://github.com/org/custom.git');
+
+    component.resetParams();
+    expect(component.hasCustomParams()).toBe(false);
+    expect(component.generatedCommand()).toBe('git clone https://github.com/user/repo.git');
+
+    component.toggleFavorite('git-status');
+    component.toggleFavoritesOnly();
+    fixture.detectChanges();
+
+    expect(component.filteredCommands().map((c) => c.id)).toEqual(['git-status']);
+    expect(instanceService.getState(instance.id)?.options['favorites']).toContain('git-status');
+  });
+
+  it('formats stash syntax and optional blank parameters cleanly', () => {
+    const stashApply = TERMINAL_COMMANDS.find((c) => c.id === 'git-stash-apply')!;
+    expect(formatCommandTemplate(stashApply, { stashIndex: '2' })).toBe(
+      'git stash apply stash@{2}',
+    );
+
+    const gitDiff = TERMINAL_COMMANDS.find((c) => c.id === 'git-diff')!;
+    expect(formatCommandTemplate(gitDiff, { filePath: '' })).toBe('git diff');
+
+    const portWin = TERMINAL_COMMANDS.find((c) => c.id === 'shell-port-windows')!;
+    expect(matchesCommandSearch(portWin, 'powershell port')).toBeGreaterThan(0);
+  });
+});

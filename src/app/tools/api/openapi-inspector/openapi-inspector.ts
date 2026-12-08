@@ -16,11 +16,6 @@ import {
   OpenApiSchemaDetail,
   SAMPLE_OPENAPI_SPEC,
 } from '../../../core/engines/openapi-engine';
-import {
-  diffOpenApiSpecs,
-  type OpenApiChangeImpact,
-  type OpenApiDiffResult,
-} from '../../../core/engines/openapi-diff-engine';
 
 export interface EndpointGroup {
   name: string;
@@ -38,97 +33,6 @@ export interface MethodCountStats {
   [key: string]: number;
 }
 
-const SAMPLE_COMPARE_SPEC = JSON.stringify(
-  {
-    openapi: '3.0.3',
-    info: {
-      title: 'Petstore API',
-      description: 'Updated v2 API specification for comparison.',
-      version: '2.0.0',
-    },
-    servers: [{ url: 'https://api.petstore.io/v2', description: 'Production Server v2' }],
-    tags: [
-      { name: 'pets', description: 'Operations about pets' },
-      { name: 'store', description: 'Store orders and inventory' },
-    ],
-    paths: {
-      '/pets': {
-        get: {
-          tags: ['pets'],
-          summary: 'List all pets',
-          parameters: [
-            { name: 'limit', in: 'query', required: false, schema: { type: 'integer', default: 20 } },
-            {
-              name: 'status',
-              in: 'query',
-              required: true,
-              schema: { type: 'string', enum: ['available', 'pending'] },
-            },
-          ],
-          responses: {
-            '200': {
-              description: 'List of pets',
-              content: {
-                'application/json': {
-                  schema: { type: 'array', items: { $ref: '#/components/schemas/Pet' } },
-                },
-              },
-            },
-          },
-        },
-        post: {
-          tags: ['pets'],
-          summary: 'Create a new pet',
-          security: [{ bearerAuth: [] }],
-          requestBody: {
-            description: 'Pet data to create',
-            required: true,
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/Pet' } } },
-          },
-          responses: {
-            '201': { description: 'Pet created successfully' },
-          },
-        },
-      },
-      '/pets/{petId}': {
-        get: {
-          tags: ['pets'],
-          summary: 'Get pet by ID',
-          parameters: [
-            { name: 'petId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
-          ],
-          responses: {
-            '200': {
-              description: 'Pet details',
-              content: { 'application/json': { schema: { $ref: '#/components/schemas/Pet' } } },
-            },
-          },
-        },
-      },
-    },
-    components: {
-      securitySchemes: {
-        bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
-      },
-      schemas: {
-        Pet: {
-          type: 'object',
-          required: ['name', 'category', 'tag'],
-          properties: {
-            id: { type: 'string', format: 'uuid' },
-            name: { type: 'string' },
-            category: { type: 'string' },
-            tag: { type: 'string' },
-            status: { type: 'string', enum: ['available', 'pending', 'adopted'] },
-          },
-        },
-      },
-    },
-  },
-  null,
-  2,
-);
-
 @Component({
   selector: 'app-openapi-inspector',
   standalone: true,
@@ -145,7 +49,6 @@ export class OpenapiInspector implements OnInit, OnDestroy {
   private copyTimeout: ReturnType<typeof setTimeout> | null = null;
 
   input = signal(SAMPLE_OPENAPI_SPEC);
-  compareSpec = signal('');
   inspection = signal<OpenApiInspection | null>(null);
   error = signal('');
 
@@ -159,7 +62,7 @@ export class OpenapiInspector implements OnInit, OnDestroy {
   editorLanguage = computed(() => (this.detectedFormat() === 'YAML' ? 'yaml' : 'json'));
 
   // UI state
-  activeTab = signal<'endpoints' | 'schemas' | 'overview' | 'diff'>('endpoints');
+  activeTab = signal<'endpoints' | 'schemas' | 'overview'>('endpoints');
   groupBy = signal<'tag' | 'path' | 'method' | 'flat'>('tag');
   searchQuery = signal('');
   schemaSearchQuery = signal('');
@@ -168,10 +71,6 @@ export class OpenapiInspector implements OnInit, OnDestroy {
   selectedServerUrl = signal('');
   curlMultiline = signal(true);
   specEditorCollapsed = signal(false);
-
-  // Integrated Diff options
-  diffFilter = signal<'all' | OpenApiChangeImpact>('all');
-  diffDirection = signal<'current-as-base' | 'current-as-target'>('current-as-base');
 
   // Server URL inline editing
   editingServer = signal(false);
@@ -203,7 +102,6 @@ export class OpenapiInspector implements OnInit, OnDestroy {
     return {
       input: {
         document: this.input(),
-        compareSpec: this.compareSpec(),
       },
       output: { error: this.error() },
       options: {
@@ -216,17 +114,19 @@ export class OpenapiInspector implements OnInit, OnDestroy {
         expandedEndpoints: [...this.expandedEndpoints()],
         collapsedGroups: [...this.collapsedGroups()],
         specEditorCollapsed: this.specEditorCollapsed(),
-        diffFilter: this.diffFilter(),
-        diffDirection: this.diffDirection(),
       },
     };
   }
 
   private restoreToolState(state: ToolStateSnapshot): void {
     this.input.set(state.input['document'] ?? SAMPLE_OPENAPI_SPEC);
-    this.compareSpec.set(state.input['compareSpec'] ?? '');
     this.error.set(state.output['error'] ?? '');
-    this.activeTab.set(state.options['activeTab'] ?? 'endpoints');
+    const restoredTab = state.options['activeTab'];
+    this.activeTab.set(
+      restoredTab === 'endpoints' || restoredTab === 'schemas' || restoredTab === 'overview'
+        ? restoredTab
+        : 'endpoints',
+    );
     this.groupBy.set(state.options['groupBy'] ?? 'tag');
     this.searchQuery.set(state.options['searchQuery'] ?? '');
     this.selectedMethod.set(state.options['selectedMethod'] ?? 'ALL');
@@ -235,8 +135,6 @@ export class OpenapiInspector implements OnInit, OnDestroy {
     this.expandedEndpoints.set(new Set(state.options['expandedEndpoints'] ?? []));
     this.collapsedGroups.set(new Set(state.options['collapsedGroups'] ?? []));
     this.specEditorCollapsed.set(state.options['specEditorCollapsed'] ?? false);
-    this.diffFilter.set(state.options['diffFilter'] ?? 'all');
-    this.diffDirection.set(state.options['diffDirection'] ?? 'current-as-base');
   }
 
   setGroupBy(mode: 'tag' | 'path' | 'method' | 'flat'): void {
@@ -283,10 +181,6 @@ export class OpenapiInspector implements OnInit, OnDestroy {
     this.selectedServerUrl.set('');
     this.collapsedGroups.set(new Set());
     this.inspect();
-  }
-
-  loadSampleCompare() {
-    this.compareSpec.set(SAMPLE_COMPARE_SPEC);
   }
 
   formatJson() {
@@ -459,56 +353,6 @@ export class OpenapiInspector implements OnInit, OnDestroy {
     }
     return counts;
   });
-
-  // Integrated OpenAPI Diff computation (only computes when diff tab is active & comparison spec provided)
-  diffAnalysis = computed<{ result: OpenApiDiffResult | null; error: string | null }>(() => {
-    if (this.activeTab() !== 'diff') {
-      return { result: null, error: null };
-    }
-    const baseInput = this.input().trim();
-    const otherInput = this.compareSpec().trim();
-    if (!baseInput || !otherInput) {
-      return { result: null, error: null };
-    }
-    const baseSpec = this.diffDirection() === 'current-as-base' ? baseInput : otherInput;
-    const targetSpec = this.diffDirection() === 'current-as-base' ? otherInput : baseInput;
-    try {
-      const result = diffOpenApiSpecs(baseSpec, targetSpec);
-      return { result, error: null };
-    } catch (err) {
-      return { result: null, error: (err as Error).message };
-    }
-  });
-
-  filteredDiffChanges = computed(() => {
-    const res = this.diffAnalysis().result;
-    if (!res) return [];
-    const filter = this.diffFilter();
-    return filter === 'all' ? res.changes : res.changes.filter((c) => c.impact === filter);
-  });
-
-  toggleDiffDirection(): void {
-    this.diffDirection.update((d) =>
-      d === 'current-as-base' ? 'current-as-target' : 'current-as-base',
-    );
-  }
-
-  async copyDiffSummary(): Promise<void> {
-    const res = this.diffAnalysis().result;
-    if (!res) return;
-    const lines = [
-      `# OpenAPI Diff: ${res.baseTitle} v${res.baseVersion} -> ${res.targetTitle} v${res.targetVersion}`,
-      `Breaking: ${res.breakingCount} | Non-breaking: ${res.nonBreakingCount} | Info: ${res.infoCount}`,
-      '',
-      ...res.changes.map(
-        (c) =>
-          `- [${c.impact.toUpperCase()}] (${c.category} ${c.kind}) ${c.target}: ${c.summary}${
-            c.details.length ? '\n  - ' + c.details.join('\n  - ') : ''
-          }`,
-      ),
-    ];
-    await this.copyText(lines.join('\n'), 'diff-summary');
-  }
 
   toggleEndpoint(id: string) {
     const current = new Set(this.expandedEndpoints());

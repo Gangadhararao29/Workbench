@@ -19,7 +19,6 @@
     </div>
     <div class="header-actions">
       <select
-        class="timeout-select"
         [ngModel]="timeoutMs"
         (ngModelChange)="setTimeoutMs($event)"
         [disabled]="status() === 'running'"

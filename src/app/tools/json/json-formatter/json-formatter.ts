@@ -2,6 +2,7 @@ import { Component, Input, OnDestroy, OnInit, computed, signal } from '@angular/
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
 import { copyWithKeySignal, copyWithSignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
@@ -27,7 +28,7 @@ export interface JsonTreeNode {
 @Component({
   selector: 'app-json-formatter',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatIconModule, CodeEditor],
+  imports: [CommonModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
   templateUrl: './json-formatter.html',
   styleUrls: ['./json-formatter.css'],
 })

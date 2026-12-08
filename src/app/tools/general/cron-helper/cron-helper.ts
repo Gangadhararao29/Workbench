@@ -31,7 +31,7 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
             </button>
           </div>
 
-          <select class="tz-select" [ngModel]="timeZone()" (ngModelChange)="timeZone.set($event)" aria-label="Timezone">
+          <select [ngModel]="timeZone()" (ngModelChange)="timeZone.set($event)" aria-label="Timezone">
             @for (tz of timeZones; track tz) {
               <option [value]="tz">{{ tz }}</option>
             }
@@ -47,8 +47,8 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
             placeholder="*/15 * * * *"
             spellcheck="false"
           />
-          <button type="button" matButton="outlined" (click)="copyExpr()">
-            <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+          <button type="button" matButton="outlined" class="btn-copy btn-copy--lg" [class.copied]="copied()" (click)="copyExpr()">
+            <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
             <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
           </button>
         </div>
@@ -102,16 +102,15 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
     .seg-btn { border: none; background: transparent; color: var(--mat-sys-on-surface-variant); padding: 6px 12px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
     .seg-btn:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
     .seg-btn.active { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
-    .tz-select { height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font-size: 0.82rem; box-sizing: border-box; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
     .expr-row { display: flex; gap: 8px; }
     .expr-input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font-family: 'Roboto Mono', monospace; font-size: 1rem; font-weight: 600; box-sizing: border-box; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
-    .tz-select:focus, .expr-input:focus { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
+    .expr-input:focus { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
     .preset-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .chip-lbl { font-size: 0.78rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); }
     .chip-btn { border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); border-radius: 999px; padding: 3px 10px; font-size: 0.76rem; cursor: pointer; outline: none; transition: border-color 0.15s, color 0.15s, box-shadow 0.15s; }
     .chip-btn:hover { border-color: var(--mat-sys-primary); color: var(--mat-sys-primary); }
     .chip-btn:focus-visible { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
-    @media (forced-colors: active) { .tz-select:focus-visible, .expr-input:focus-visible, .chip-btn:focus-visible { outline: 2px solid Highlight; } }
+    @media (forced-colors: active) { .expr-input:focus-visible, .chip-btn:focus-visible { outline: 2px solid Highlight; } }
     .cron-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .field-list { display: flex; flex-direction: column; gap: 6px; }
     .field-item { display: grid; grid-template-columns: 110px 80px 1fr; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; background: var(--mat-sys-surface); font-size: 0.8rem; }

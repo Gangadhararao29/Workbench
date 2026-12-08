@@ -23,8 +23,8 @@ describe('ToolState', () => {
       'sql-generator',
       'sql-search',
       'sql-query-builder',
-      'ef-configuration',
       'ef-migrations',
+      'ef-cheatsheet',
     ];
 
     for (const toolType of toolTypes) {

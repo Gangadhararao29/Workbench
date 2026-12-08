@@ -23,7 +23,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     version: '26.12',
     date: 'December 2026',
     summary:
-      'New developer tools across JSON, .NET/EF, API, Frontend, General, and References, lazy tool loading, Home Options backup/restore, and shell improvements.',
+      'New developer tools across JSON, API, Frontend, General, and References (including EF Core Cheatsheet), lazy tool loading, engine and reference upgrades, Home Options backup/restore, and Material 3 UI refinements.',
     isLatest: true,
     entries: [
       {
@@ -34,39 +34,39 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       },
       {
         category: 'Added',
-        title: 'New .NET, EF Core & General tools',
+        title: 'New General & Reference tools',
         description:
-          'Added EF DbContext Generator, LINQ Assistant, NuGet Helper, Unified Diff, Hash & HMAC Generator, Cron Helper, Random Data Generator, and Regex Library.',
+          'Added EF Core Cheatsheet, Unified Diff (with OpenAPI & SQL Schema diff modes), Hash & HMAC Generator, Cron Helper, Random Data Generator, and Regex Library.',
       },
       {
         category: 'Added',
-        title: 'Home Options & Changelog',
+        title: 'Home Options, Changelog & dismissible banners',
         description:
-          'Added IndexedDB workspace backup/restore, recently closed tab history, local data resets, and an in-app Changelog.',
+          'Added IndexedDB workspace backup/restore, recently closed tab history, local data resets, an in-app Changelog, and dismissible browser-limitation banners.',
       },
       {
         category: 'Improved',
-        title: 'Upgraded tools & lazy loading',
+        title: 'Upgraded tools, engines & references',
         description:
-          'Added lazy tool loading, GUID v7/converter, HTTP collections & environments, Feature Generator file tree, JSON tree/worker mode, and Date/Time business days.',
+          'Added lazy tool loading, CLI Cheatsheet overhaul (All view, starred favorites, flags, Shell & Net), Regex Library Logs & Config and VS Code filter, XML Formatter stats/actions, EF Migrations executable copy, GUID v7/converter, HTTP collections & environments, Feature Generator file tree, and JSON tree/worker mode.',
       },
       {
         category: 'Improved',
         title: 'Navigation shell & Material 3 UI',
         description:
-          'Refined the top toolbar and category-filtered sidebar, added pre-paint dark theme, and consolidated shared CSS and utility helpers.',
+          'Refined the top toolbar and category-filtered sidebar, added pre-paint dark theme, and unified native selects, copy buttons, Swagger-standard HTTP method tokens, and shared CSS.',
       },
       {
         category: 'Fixed',
-        title: 'JS Playground isolation & editor stability',
+        title: 'Reactivity, isolation & stability',
         description:
-          'Moved script execution to an isolated Web Worker with cancellation/timeout support and fixed Monaco worker cleanup and responsive layouts.',
+          'Fixed Feature Generator reactive sidebar options, tool sidebar drawer state across Home and tab switches, JS Playground Web Worker isolation, Monaco worker cleanup, and engine edge cases.',
       },
       {
         category: 'Changed',
-        title: 'Reorganized groups & tool migrations',
+        title: 'Streamlined tool lineup & migrations',
         description:
-          'Grouped tools into streamlined categories (including References), added single-tab mode for reference tools, and migrated legacy tool routes.',
+          'Consolidated References, retired EF Entity Configuration, EF DbContext Generator, LINQ Assistant, NuGet Package Helper, and OpenAPI Viewer diff tab (dedicated OpenAPI diff lives in Unified Diff), and migrated legacy routes.',
       },
     ],
   },

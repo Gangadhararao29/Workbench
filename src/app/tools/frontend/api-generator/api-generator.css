@@ -98,7 +98,7 @@
   min-width: 170px;
 }
 
-.ag-input {
+.ag-input:not(select) {
   height: 34px;
   padding: 0 10px;
   border-radius: 6px;
@@ -111,8 +111,13 @@
   outline: none;
 }
 
-.ag-input:focus {
+.ag-input:not(select):focus {
   border-color: var(--mat-sys-primary);
+}
+
+select.ag-input {
+  width: 100%;
+  min-width: 0;
 }
 
 .ag-actions {
@@ -178,7 +183,6 @@
 
 .ag-drawer-select select {
   width: auto;
-  height: 30px;
 }
 
 .ag-drawer-error {

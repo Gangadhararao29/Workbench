@@ -73,13 +73,13 @@
         <div class="editor-actions">
           <button
             type="button"
-            matIconButton
-            class="fg-copy-icon-btn"
-            matTooltip="Copy file"
+            class="btn-copy-icon"
+            [class.copied]="copiedFile()"
+            [matTooltip]="copiedFile() ? 'Copied!' : 'Copy file'"
             aria-label="Copy file"
             (click)="copyCurrentFile()"
           >
-            <mat-icon>{{ copiedFile() ? 'check' : 'content_copy' }}</mat-icon>
+            <mat-icon aria-hidden="true">{{ copiedFile() ? 'check' : 'content_copy' }}</mat-icon>
           </button>
         </div>
       </div>

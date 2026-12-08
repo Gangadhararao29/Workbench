@@ -75,30 +75,6 @@
   flex-wrap: wrap;
 }
 
-.compact-select {
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font-size: 0.82rem;
-  box-sizing: border-box;
-  outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.compact-select:focus {
-  border-color: var(--mat-sys-primary);
-  box-shadow: 0 0 0 1px var(--mat-sys-primary);
-}
-
-@media (forced-colors: active) {
-  .compact-select:focus-visible {
-    outline: 2px solid Highlight;
-  }
-}
-
 .inline-check {
   display: inline-flex;
   align-items: center;

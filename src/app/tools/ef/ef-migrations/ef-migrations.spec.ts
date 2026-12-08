@@ -107,8 +107,21 @@ describe('EfMigrations', () => {
     try {
       component.copyResult();
       expect(writeTextSpy).toHaveBeenCalledWith(component.result());
+
+      component.copyExecutable();
+      expect(writeTextSpy).toHaveBeenCalledWith(component.executableCommands());
+      expect(component.executableCommands()).not.toContain('#');
+      expect(component.executableCommands()).toContain('dotnet ef migrations add');
     } finally {
       Object.assign(navigator, { clipboard: originalClipboard });
     }
+  });
+
+  it('should include --no-build on scaffold when enabled', () => {
+    component.setAction('scaffold');
+    component.noBuild = true;
+    component.generate();
+    expect(component.result()).toContain('dotnet ef dbcontext scaffold');
+    expect(component.result()).toContain('--no-build');
   });
 });

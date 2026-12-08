@@ -132,6 +132,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  --mat-button-outlined-container-height: 36px;
+  --mat-button-outlined-container-shape: 8px;
+  --mat-button-filled-container-height: 36px;
+  --mat-button-filled-container-shape: 8px;
 }
 
 .ticker-action-btn {
@@ -278,8 +282,7 @@
 }
 
 .main-text-input,
-.text-input,
-.select-input {
+.text-input {
   width: 100%;
   box-sizing: border-box;
   padding: 6px 8px;
@@ -292,9 +295,12 @@
   transition: border-color 0.15s ease;
 }
 
+select.select-input {
+  width: 100%;
+}
+
 .main-text-input:focus,
-.text-input:focus,
-.select-input:focus {
+.text-input:focus {
   outline: none;
   border-color: var(--mat-sys-primary);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--mat-sys-primary) 20%, transparent);
@@ -566,31 +572,6 @@
   color: var(--mat-sys-on-surface);
 }
 
-.btn-copy-row {
-  background: transparent;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 6px;
-  padding: 4px;
-  cursor: pointer;
-  color: var(--mat-sys-on-surface-variant);
-  transition: all 0.15s ease;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.btn-copy-row:hover {
-  background: var(--mat-sys-surface-container-highest);
-  color: var(--mat-sys-primary);
-  border-color: var(--mat-sys-primary);
-}
-
-.btn-copy-row mat-icon {
-  font-size: 16px;
-  width: 16px;
-  height: auto;
-}
-
 /* Calendar Meta Grid */
 .calendar-meta-grid {
   display: grid;
@@ -740,27 +721,6 @@
 .tz-iso {
   font-size: 11px;
   color: var(--mat-sys-outline);
-}
-
-.btn-copy-mini {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: var(--mat-sys-on-surface-variant);
-  padding: 2px;
-  display: inline-flex;
-  align-items: center;
-  transition: color 0.15s ease;
-}
-
-.btn-copy-mini:hover {
-  color: var(--mat-sys-primary);
-}
-
-.btn-copy-mini mat-icon {
-  font-size: 16px;
-  width: 16px;
-  height: auto;
 }
 
 /* ==========================================================================

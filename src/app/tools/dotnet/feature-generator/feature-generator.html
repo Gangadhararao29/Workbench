@@ -17,9 +17,9 @@
         <mat-icon>category</mat-icon>
         <span>{{ showConfigDrawer() ? 'Hide Entity Properties' : 'Entity Properties' }}</span>
       </button>
-      <button type="button" matButton="outlined" (click)="copyResult()">
-        <mat-icon>{{ copiedAll() ? 'check' : 'content_copy' }}</mat-icon>
-        <span>{{ copiedAll() ? 'Copied All!' : 'Copy Bundle' }}</span>
+      <button type="button" matButton="outlined" class="btn-copy" [class.copied]="copiedAll()" (click)="copyResult()">
+        <mat-icon aria-hidden="true">{{ copiedAll() ? 'check' : 'content_copy' }}</mat-icon>
+        <span>{{ copiedAll() ? 'Copied' : 'Copy Bundle' }}</span>
       </button>
     </div>
   </div>

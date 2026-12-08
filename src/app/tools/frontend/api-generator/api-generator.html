@@ -93,9 +93,9 @@
         <mat-icon>{{ showOpenApiImport() ? 'expand_less' : 'description' }}</mat-icon>
         <span>{{ showOpenApiImport() ? 'Hide OpenAPI' : 'OpenAPI' }}</span>
       </button>
-      <button type="button" matButton="outlined" (click)="copyBundle()" matTooltip="Copy all generated files">
-        <mat-icon>{{ copiedAll() ? 'check' : 'content_copy' }}</mat-icon>
-        <span>{{ copiedAll() ? 'Copied All!' : 'Copy Bundle' }}</span>
+      <button type="button" matButton="outlined" class="btn-copy" [class.copied]="copiedAll()" (click)="copyBundle()" matTooltip="Copy all generated files">
+        <mat-icon aria-hidden="true">{{ copiedAll() ? 'check' : 'content_copy' }}</mat-icon>
+        <span>{{ copiedAll() ? 'Copied' : 'Copy Bundle' }}</span>
       </button>
     </div>
   </div>

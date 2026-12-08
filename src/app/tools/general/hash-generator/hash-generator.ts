@@ -78,8 +78,8 @@ interface HashRow {
               }
             </div>
             <code class="hash-val">{{ row.value }}</code>
-            <button type="button" matButton="outlined" class="mini-btn" (click)="copyHash(row)">
-              <mat-icon>{{ copiedAlg() === row.algorithm ? 'check' : 'content_copy' }}</mat-icon>
+            <button type="button" matButton="outlined" class="btn-copy btn-copy--sm" [class.copied]="copiedAlg() === row.algorithm" (click)="copyHash(row)">
+              <mat-icon aria-hidden="true">{{ copiedAlg() === row.algorithm ? 'check' : 'content_copy' }}</mat-icon>
               <span>{{ copiedAlg() === row.algorithm ? 'Copied' : 'Copy' }}</span>
             </button>
           </div>
@@ -109,7 +109,6 @@ interface HashRow {
     .hash-meta { display: flex; flex-direction: column; gap: 2px; font-size: 0.82rem; }
     .warn-note { font-size: 0.7rem; color: #d97706; }
     .hash-val { font-family: 'Roboto Mono', monospace; font-size: 0.8rem; word-break: break-all; }
-    .mini-btn { height: 28px !important; font-size: 0.76rem !important; }
     @media (max-width: 780px) { .hash-row { grid-template-columns: 1fr; } }
   `],
 })

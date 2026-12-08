@@ -88,10 +88,10 @@
         <div class="card-footer">
           <span class="tool-tag">{{ tool.tag }}</span>
           <div class="card-actions">
-            <button type="button" class="action-btn copy-btn" [class.copied]="copiedUrl() === tool.url"
+            <button type="button" class="btn-copy btn-copy--sm" [class.copied]="copiedUrl() === tool.url"
               (click)="copyUrl(tool.url, $event)" [matTooltip]="copiedUrl() === tool.url ? 'Copied!' : 'Copy link'"
               aria-label="Copy tool URL">
-              <mat-icon>{{ copiedUrl() === tool.url ? 'check' : 'content_copy' }}</mat-icon>
+              <mat-icon aria-hidden="true">{{ copiedUrl() === tool.url ? 'check' : 'content_copy' }}</mat-icon>
               <span>{{ copiedUrl() === tool.url ? 'Copied' : 'Copy' }}</span>
             </button>
             <a [href]="tool.url" target="_blank" rel="noopener noreferrer" class="action-btn visit-btn"
@@ -149,10 +149,10 @@
         <div class="card-footer">
           <span class="tool-tag">{{ tool.tag }}</span>
           <div class="card-actions">
-            <button type="button" class="action-btn copy-btn" [class.copied]="copiedUrl() === tool.url"
+            <button type="button" class="btn-copy btn-copy--sm" [class.copied]="copiedUrl() === tool.url"
               (click)="copyUrl(tool.url, $event)" [matTooltip]="copiedUrl() === tool.url ? 'Copied!' : 'Copy link'"
               aria-label="Copy tool URL">
-              <mat-icon>{{ copiedUrl() === tool.url ? 'check' : 'content_copy' }}</mat-icon>
+              <mat-icon aria-hidden="true">{{ copiedUrl() === tool.url ? 'check' : 'content_copy' }}</mat-icon>
               <span>{{ copiedUrl() === tool.url ? 'Copied' : 'Copy' }}</span>
             </button>
             <a [href]="tool.url" target="_blank" rel="noopener noreferrer" class="action-btn visit-btn"
@@ -202,10 +202,10 @@
         <div class="card-footer">
           <span class="tool-tag">{{ tool.tag }}</span>
           <div class="card-actions">
-            <button type="button" class="action-btn copy-btn" [class.copied]="copiedUrl() === tool.url"
+            <button type="button" class="btn-copy btn-copy--sm" [class.copied]="copiedUrl() === tool.url"
               (click)="copyUrl(tool.url, $event)" [matTooltip]="copiedUrl() === tool.url ? 'Copied!' : 'Copy link'"
               aria-label="Copy tool URL">
-              <mat-icon>{{ copiedUrl() === tool.url ? 'check' : 'content_copy' }}</mat-icon>
+              <mat-icon aria-hidden="true">{{ copiedUrl() === tool.url ? 'check' : 'content_copy' }}</mat-icon>
               <span>{{ copiedUrl() === tool.url ? 'Copied' : 'Copy' }}</span>
             </button>
             <a [href]="tool.url" target="_blank" rel="noopener noreferrer" class="action-btn visit-btn"

@@ -1,4 +1,4 @@
-import { Component, Injector, Input, OnInit, computed, effect, signal, untracked } from '@angular/core';
+import { Component, Injector, Input, OnInit, computed, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -22,16 +22,23 @@ type CliMode = 'dotnet' | 'pmc';
     MatIconModule,
     MatTooltipModule,
     MatSlideToggleModule,
-    BrowserLimitationBanner
+    BrowserLimitationBanner,
   ],
   templateUrl: './ef-migrations.html',
-  styleUrls: ['./ef-migrations.css']
+  styleUrls: ['./ef-migrations.css'],
 })
 export class EfMigrations implements OnInit {
   @Input({ required: true }) instanceId!: string;
 
+  readonly knownProviders = [
+    'Microsoft.EntityFrameworkCore.SqlServer',
+    'Npgsql.EntityFrameworkCore.PostgreSQL',
+    'Pomelo.EntityFrameworkCore.MySql',
+    'Microsoft.EntityFrameworkCore.Sqlite',
+  ];
+
   activeAction = signal<CliAction>('add');
-  cliMode = signal<CliMode>('dotnet'); // 'dotnet' (dotnet ef) or 'pmc' (PowerShell Add-Migration)
+  cliMode = signal<CliMode>('dotnet');
 
   // Form Fields
   migrationName = 'AddCustomerAddressAndIndexes';
@@ -42,7 +49,8 @@ export class EfMigrations implements OnInit {
   startupProject = 'src/WebApi';
   contextName = 'AppDbContext';
   outputDir = 'Data/Migrations';
-  connectionString = 'Server=localhost;Database=AppDb;Trusted_Connection=True;TrustServerCertificate=True;';
+  connectionString =
+    'Server=localhost;Database=AppDb;Trusted_Connection=True;TrustServerCertificate=True;';
   provider = 'Microsoft.EntityFrameworkCore.SqlServer';
   runtime = 'linux-x64';
   scriptOutputFile = 'migrations.sql';
@@ -57,25 +65,26 @@ export class EfMigrations implements OnInit {
 
   result = signal('');
   commandOutputLines = computed(() => this.result().split('\n'));
+  executableCommands = computed(() =>
+    this.commandOutputLines()
+      .filter((line) => line.trim().length > 0 && !this.isCommentLine(line))
+      .join('\n'),
+  );
   copied = signal(false);
+  copiedExecutable = signal(false);
   private toolState = signal<ToolState | null>(null);
   private lastGenerationSignature: string | null = null;
 
-  constructor(private instanceService: InstanceService, private injector: Injector) {
-    effect(() => {
-      const options = this.options();
-      untracked(() => {
-        this.applyOptions(options);
-        this.generate();
-      });
-    });
-  }
+  constructor(
+    private instanceService: InstanceService,
+    private injector: Injector,
+  ) {}
 
-  options = computed(() =>
-    this.toolState()?.state().options ?? defaultToolStateFor('ef-migrations')!.options
+  options = computed(
+    () => this.toolState()?.state().options ?? defaultToolStateFor('ef-migrations')!.options,
   );
 
-  ngOnInit() {
+  ngOnInit(): void {
     const toolState = new ToolState(this.instanceService, this.instanceId, 'ef-migrations');
     this.toolState.set(toolState);
     toolState.connect(
@@ -113,6 +122,10 @@ export class EfMigrations implements OnInit {
       output: { document: this.result() },
       options: {
         ...this.options(),
+        project: this.project,
+        startupProject: this.startupProject,
+        contextName: this.contextName,
+        provider: this.provider,
         activeAction: this.activeAction(),
         cliMode: this.cliMode(),
         idempotent: this.idempotent,
@@ -125,28 +138,28 @@ export class EfMigrations implements OnInit {
   }
 
   private restoreToolState(state: ToolStateSnapshot): void {
-    this.migrationName = state.input['migrationName'];
-    this.targetMigration = state.input['targetMigration'];
-    this.fromMigration = state.input['fromMigration'];
-    this.toMigration = state.input['toMigration'];
-    this.outputDir = state.input['outputDir'];
-    this.connectionString = state.input['connectionString'];
-    this.runtime = state.input['runtime'];
-    this.scriptOutputFile = state.input['scriptOutputFile'];
-    this.bundleOutputFile = state.input['bundleOutputFile'];
+    this.migrationName = state.input['migrationName'] ?? this.migrationName;
+    this.targetMigration = state.input['targetMigration'] ?? '';
+    this.fromMigration = state.input['fromMigration'] ?? '';
+    this.toMigration = state.input['toMigration'] ?? '';
+    this.outputDir = state.input['outputDir'] ?? this.outputDir;
+    this.connectionString = state.input['connectionString'] ?? this.connectionString;
+    this.runtime = state.input['runtime'] ?? this.runtime;
+    this.scriptOutputFile = state.input['scriptOutputFile'] ?? this.scriptOutputFile;
+    this.bundleOutputFile = state.input['bundleOutputFile'] ?? this.bundleOutputFile;
     const savedAction = state.options['activeAction'];
     this.activeAction.set(
       ['add', 'update', 'script', 'remove', 'scaffold', 'bundle'].includes(savedAction)
         ? savedAction
         : 'add',
     );
-    this.cliMode.set(state.options['cliMode']);
-    this.idempotent = state.options['idempotent'];
-    this.noBuild = state.options['noBuild'];
-    this.verbose = state.options['verbose'];
-    this.force = state.options['force'];
-    this.useDataAnnotations = state.options['useDataAnnotations'];
-    this.result.set(state.output['document']);
+    this.cliMode.set(state.options['cliMode'] ?? 'dotnet');
+    this.idempotent = state.options['idempotent'] ?? true;
+    this.noBuild = state.options['noBuild'] ?? false;
+    this.verbose = state.options['verbose'] ?? false;
+    this.force = state.options['force'] ?? false;
+    this.useDataAnnotations = state.options['useDataAnnotations'] ?? false;
+    this.result.set(state.output['document'] ?? '');
   }
 
   private applyOptions(options: Record<string, any>): void {
@@ -160,12 +173,16 @@ export class EfMigrations implements OnInit {
     copyWithSignal(this.result(), this.copied, 1500);
   }
 
-  setAction(action: CliAction) {
+  copyExecutable(): void {
+    copyWithSignal(this.executableCommands(), this.copiedExecutable, 1500);
+  }
+
+  setAction(action: CliAction): void {
     this.activeAction.set(action);
     this.generate();
   }
 
-  setMode(mode: CliMode) {
+  setMode(mode: CliMode): void {
     this.cliMode.set(mode);
     this.generate();
   }
@@ -174,141 +191,153 @@ export class EfMigrations implements OnInit {
     return line.trimStart().startsWith('#');
   }
 
-  generate() {
+  generate(): void {
     const snapshot = untracked(() => this.readToolState());
     const signature = JSON.stringify([snapshot.input, snapshot.options]);
     if (signature === this.lastGenerationSignature) return;
     this.lastGenerationSignature = signature;
 
     const action = this.activeAction();
-    const mode = this.cliMode();
+    const commands =
+      this.cliMode() === 'dotnet'
+        ? this.generateDotnetCli(action)
+        : this.generatePmc(action);
 
-    if (mode === 'dotnet') {
-      this.generateDotnetCli(action);
-    } else {
-      this.generatePmc(action);
-    }
+    this.result.set(commands.join('\n'));
     this.toolState()?.save(this.readToolState());
   }
 
-  private generateDotnetCli(action: CliAction) {
+  private dotnetFlags(includeNoBuild = true, includeContext = true): string {
     const p = this.project.trim() ? `-p "${this.project.trim()}"` : '';
     const s = this.startupProject.trim() ? `-s "${this.startupProject.trim()}"` : '';
-    const c = this.contextName.trim() ? `-c ${this.contextName.trim()}` : '';
-    const nb = this.noBuild ? '--no-build' : '';
+    const c = includeContext && this.contextName.trim() ? `-c ${this.contextName.trim()}` : '';
+    const nb = includeNoBuild && this.noBuild ? '--no-build' : '';
     const v = this.verbose ? '-v' : '';
-    const common = [p, s, c, nb, v].filter(Boolean).join(' ');
+    return [p, s, c, nb, v].filter(Boolean).join(' ');
+  }
 
-    const commands: string[] = [];
+  private pmcFlags(): string {
+    const p = this.project.trim() ? `-Project "${this.project.trim()}"` : '';
+    const s = this.startupProject.trim() ? `-StartupProject "${this.startupProject.trim()}"` : '';
+    const c = this.contextName.trim() ? `-Context "${this.contextName.trim()}"` : '';
+    const v = this.verbose ? '-Verbose' : '';
+    return [p, s, c, v].filter(Boolean).join(' ');
+  }
+
+  private generateDotnetCli(action: CliAction): string[] {
+    const common = this.dotnetFlags();
 
     switch (action) {
       case 'add': {
         const name = this.migrationName.trim() || 'InitialMigration';
         const o = this.outputDir.trim() ? `-o "${this.outputDir.trim()}"` : '';
-        commands.push(`# Add a new migration`);
-        commands.push(`dotnet ef migrations add ${name} ${[common, o].filter(Boolean).join(' ')}`);
-        commands.push('');
-        commands.push(`# Verify build and pending migrations list:`);
-        commands.push(`dotnet ef migrations list ${common}`);
-        break;
+        return [
+          '# Add a new migration',
+          `dotnet ef migrations add ${name} ${[common, o].filter(Boolean).join(' ')}`.trim(),
+          '',
+          '# Verify build and pending migrations list:',
+          `dotnet ef migrations list ${common}`.trim(),
+        ];
       }
       case 'update': {
         const target = this.targetMigration.trim();
-        const conn = this.connectionString.trim() ? `--connection "${this.connectionString.trim()}"` : '';
-        commands.push(`# Update database to the latest (or specific) migration`);
-        commands.push(`dotnet ef database update ${target ? target + ' ' : ''}${[common, conn].filter(Boolean).join(' ')}`);
-        commands.push('');
-        commands.push(`# Useful Rollback Tips:`);
-        commands.push(`# Rollback to initial empty DB: dotnet ef database update 0 ${common}`);
+        const conn = this.connectionString.trim()
+          ? `--connection "${this.connectionString.trim()}"`
+          : '';
+        const lines = [
+          '# Update database to the latest (or specific) migration',
+          `dotnet ef database update ${target ? target + ' ' : ''}${[common, conn].filter(Boolean).join(' ')}`.trim(),
+          '',
+          '# Useful Rollback Tips:',
+          `# Rollback to initial empty DB: dotnet ef database update 0 ${common}`.trim(),
+        ];
         if (target) {
-          commands.push(`# Rollback to target '${target}': dotnet ef database update ${target} ${common}`);
+          lines.push(`# Rollback to target '${target}': dotnet ef database update ${target} ${common}`.trim());
         }
-        break;
+        return lines;
       }
       case 'script': {
         const out = this.scriptOutputFile.trim() ? `-o "${this.scriptOutputFile.trim()}"` : '';
         const idemp = this.idempotent ? '--idempotent' : '';
-        const from = this.fromMigration.trim() ? this.fromMigration.trim() : '';
-        const to = this.toMigration.trim() ? this.toMigration.trim() : '';
+        const from = this.fromMigration.trim();
+        const to = this.toMigration.trim();
         const range = from && to ? `${from} ${to}` : from ? from : to ? `0 ${to}` : '';
-
-        commands.push(`# Generate idempotent SQL deployment script for CI/CD or DBA review`);
-        commands.push(`dotnet ef migrations script ${range ? range + ' ' : ''}${[idemp, out, common].filter(Boolean).join(' ')}`);
-        break;
+        return [
+          '# Generate idempotent SQL deployment script for CI/CD or DBA review',
+          `dotnet ef migrations script ${range ? range + ' ' : ''}${[idemp, out, common].filter(Boolean).join(' ')}`.trim(),
+        ];
       }
       case 'remove': {
         const f = this.force ? '--force' : '';
-        commands.push(`# Revert the last created migration (before applying to DB)`);
-        commands.push(`dotnet ef migrations remove ${[f, common].filter(Boolean).join(' ')}`);
-        break;
+        return [
+          '# Revert the last created migration (before applying to DB)',
+          `dotnet ef migrations remove ${[f, common].filter(Boolean).join(' ')}`.trim(),
+        ];
       }
       case 'scaffold': {
         const conn = `"${this.connectionString.trim() || 'Server=localhost;Database=AppDb;'}"`;
         const prov = this.provider.trim() || 'Microsoft.EntityFrameworkCore.SqlServer';
         const o = this.outputDir.trim() ? `-o "${this.outputDir.trim()}"` : '-o Models';
-        const cOpt = this.contextName.trim() ? `-c ${this.contextName.trim()}` : '';
         const da = this.useDataAnnotations ? '--data-annotations' : '';
         const f = this.force ? '--force' : '';
-
-        commands.push(`# Reverse Engineer (Scaffold) entities & DbContext from existing database`);
-        commands.push(`dotnet ef dbcontext scaffold ${conn} ${prov} ${[o, cOpt, p, s, da, f].filter(Boolean).join(' ')}`);
-        break;
+        return [
+          '# Reverse Engineer (Scaffold) entities & DbContext from existing database',
+          `dotnet ef dbcontext scaffold ${conn} ${prov} ${[o, this.dotnetFlags(true, true), da, f].filter(Boolean).join(' ')}`.trim(),
+        ];
       }
       case 'bundle': {
         const out = this.bundleOutputFile.trim() ? `-o "${this.bundleOutputFile.trim()}"` : '';
         const r = this.runtime.trim() ? `-r ${this.runtime.trim()}` : '';
         const f = this.force ? '--force' : '';
-
-        commands.push(`# Create a self-contained migration executable bundle (perfect for container startup / pipelines)`);
-        commands.push(`dotnet ef migrations bundle ${[out, r, f, common].filter(Boolean).join(' ')}`);
-        commands.push('');
-        commands.push(`# Run the generated bundle against target database:`);
-        commands.push(`./${this.bundleOutputFile.trim() || 'efbundle'} --connection "${this.connectionString.trim()}"`);
-        break;
+        return [
+          '# Create a self-contained migration executable bundle (for container startup / pipelines)',
+          `dotnet ef migrations bundle ${[out, r, f, common].filter(Boolean).join(' ')}`.trim(),
+          '',
+          '# Run the generated bundle against target database:',
+          `./${this.bundleOutputFile.trim() || 'efbundle'} --connection "${this.connectionString.trim()}"`,
+        ];
       }
     }
-
-    this.result.set(commands.join('\n'));
   }
 
-  private generatePmc(action: CliAction) {
-    const p = this.project.trim() ? `-Project "${this.project.trim()}"` : '';
-    const s = this.startupProject.trim() ? `-StartupProject "${this.startupProject.trim()}"` : '';
-    const c = this.contextName.trim() ? `-Context "${this.contextName.trim()}"` : '';
-    const v = this.verbose ? '-Verbose' : '';
-    const common = [p, s, c, v].filter(Boolean).join(' ');
-
-    const commands: string[] = [];
+  private generatePmc(action: CliAction): string[] {
+    const common = this.pmcFlags();
 
     switch (action) {
       case 'add': {
         const name = this.migrationName.trim() || 'InitialMigration';
         const o = this.outputDir.trim() ? `-OutputDir "${this.outputDir.trim()}"` : '';
-        commands.push(`# Package Manager Console (PMC) - Add Migration`);
-        commands.push(`Add-Migration ${name} ${[common, o].filter(Boolean).join(' ')}`);
-        break;
+        return [
+          '# Package Manager Console (PMC) - Add Migration',
+          `Add-Migration ${name} ${[common, o].filter(Boolean).join(' ')}`.trim(),
+        ];
       }
       case 'update': {
         const target = this.targetMigration.trim();
-        const conn = this.connectionString.trim() ? `-Connection "${this.connectionString.trim()}"` : '';
-        commands.push(`# Package Manager Console (PMC) - Update Database`);
-        commands.push(`Update-Database ${target ? '-TargetMigration "' + target + '" ' : ''}${[common, conn].filter(Boolean).join(' ')}`);
-        break;
+        const conn = this.connectionString.trim()
+          ? `-Connection "${this.connectionString.trim()}"`
+          : '';
+        return [
+          '# Package Manager Console (PMC) - Update Database',
+          `Update-Database ${target ? '-TargetMigration "' + target + '" ' : ''}${[common, conn].filter(Boolean).join(' ')}`.trim(),
+        ];
       }
       case 'script': {
         const out = this.scriptOutputFile.trim() ? `-Output "${this.scriptOutputFile.trim()}"` : '';
         const idemp = this.idempotent ? '-Idempotent' : '';
         const from = this.fromMigration.trim() ? `-From "${this.fromMigration.trim()}"` : '';
         const to = this.toMigration.trim() ? `-To "${this.toMigration.trim()}"` : '';
-        commands.push(`# Package Manager Console (PMC) - Script Migration`);
-        commands.push(`Script-Migration ${[from, to, idemp, out, common].filter(Boolean).join(' ')}`);
-        break;
+        return [
+          '# Package Manager Console (PMC) - Script Migration',
+          `Script-Migration ${[from, to, idemp, out, common].filter(Boolean).join(' ')}`.trim(),
+        ];
       }
       case 'remove': {
         const f = this.force ? '-Force' : '';
-        commands.push(`# Package Manager Console (PMC) - Remove Migration`);
-        commands.push(`Remove-Migration ${[f, common].filter(Boolean).join(' ')}`);
-        break;
+        return [
+          '# Package Manager Console (PMC) - Remove Migration',
+          `Remove-Migration ${[f, common].filter(Boolean).join(' ')}`.trim(),
+        ];
       }
       case 'scaffold': {
         const conn = `"${this.connectionString.trim() || 'Server=localhost;Database=AppDb;'}"`;
@@ -316,24 +345,20 @@ export class EfMigrations implements OnInit {
         const o = this.outputDir.trim() ? `-OutputDir "${this.outputDir.trim()}"` : '-OutputDir "Models"';
         const da = this.useDataAnnotations ? '-DataAnnotations' : '';
         const f = this.force ? '-Force' : '';
-        commands.push(`# Package Manager Console (PMC) - Scaffold DbContext`);
-        commands.push(`Scaffold-DbContext ${conn} ${prov} ${[o, c, p, s, da, f].filter(Boolean).join(' ')}`);
-        break;
+        return [
+          '# Package Manager Console (PMC) - Scaffold DbContext',
+          `Scaffold-DbContext ${conn} ${prov} ${[o, common, da, f].filter(Boolean).join(' ')}`.trim(),
+        ];
       }
       case 'bundle': {
         const out = this.bundleOutputFile.trim() ? `-o "${this.bundleOutputFile.trim()}"` : '';
         const r = this.runtime.trim() ? `-r ${this.runtime.trim()}` : '';
         const f = this.force ? '--force' : '';
-        const pCli = this.project.trim() ? `-p "${this.project.trim()}"` : '';
-        const sCli = this.startupProject.trim() ? `-s "${this.startupProject.trim()}"` : '';
-        const cCli = this.contextName.trim() ? `-c ${this.contextName.trim()}` : '';
-        commands.push(`# Note: Migration bundles are created via the dotnet CLI tool:`);
-        commands.push(`dotnet ef migrations bundle ${[out, r, f, pCli, sCli, cCli].filter(Boolean).join(' ')}`);
-        break;
+        return [
+          '# Note: Migration bundles are created via the dotnet CLI tool:',
+          `dotnet ef migrations bundle ${[out, r, f, this.dotnetFlags(true, true)].filter(Boolean).join(' ')}`.trim(),
+        ];
       }
     }
-
-    this.result.set(commands.join('\n'));
   }
-
 }

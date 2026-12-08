@@ -212,11 +212,6 @@
   flex-wrap: wrap;
 }
 
-.copy-result-btn {
-  height: 28px;
-  font-size: 12px;
-}
-
 .view-switch {
   display: inline-flex;
   align-items: center;

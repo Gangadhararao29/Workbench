@@ -26,18 +26,18 @@ describe('OpenapiInspector', () => {
     fixture?.destroy();
   });
 
-  it('inspects sample OpenAPI spec and supports integrated diff workflow', () => {
+  it('inspects sample OpenAPI spec and switches between inspector tabs', () => {
     expect(component.inspection()?.title).toBe('Petstore API');
     expect(component.inspection()?.endpoints.length).toBeGreaterThan(0);
+    expect(component.inspection()?.schemas.length).toBeGreaterThan(0);
 
-    component.activeTab.set('diff');
-    component.loadSampleCompare();
+    component.activeTab.set('schemas');
     fixture.detectChanges();
+    expect(component.activeTab()).toBe('schemas');
 
-    const diff = component.diffAnalysis();
-    expect(diff.error).toBeNull();
-    expect(diff.result?.breakingCount).toBeGreaterThan(0);
-    expect(component.filteredDiffChanges().length).toBeGreaterThan(0);
+    component.activeTab.set('overview');
+    fixture.detectChanges();
+    expect(component.activeTab()).toBe('overview');
   });
 
   it('reports clear error for invalid OpenAPI specs', () => {

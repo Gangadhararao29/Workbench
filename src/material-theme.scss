@@ -33,34 +33,54 @@ html {
   --color-info-container:     rgba(59, 130, 246, 0.12);
   --color-info-border:        rgba(59, 130, 246, 0.30);
 
-  /* HTTP Method tokens */
-  --method-get-bg:            rgba(34, 197, 94, 0.15);
-  --method-get-fg:            #16a34a;
-  --method-get-border:        rgba(34, 197, 94, 0.30);
+  /* HTTP Method tokens (Swagger/OpenAPI standard) */
+  --method-get-bg:            rgba(37, 99, 235, 0.12);
+  --method-get-fg:            #1d4ed8;
+  --method-get-border:        rgba(37, 99, 235, 0.30);
+  --method-get-solid-bg:      #1d4ed8;
+  --method-get-solid-fg:      #ffffff;
 
-  --method-post-bg:           rgba(59, 130, 246, 0.15);
-  --method-post-fg:           #2563eb;
-  --method-post-border:       rgba(59, 130, 246, 0.30);
+  --method-post-bg:           rgba(22, 163, 74, 0.13);
+  --method-post-fg:           #15803d;
+  --method-post-border:       rgba(22, 163, 74, 0.32);
+  --method-post-solid-bg:     #15803d;
+  --method-post-solid-fg:     #ffffff;
 
-  --method-put-bg:            rgba(245, 158, 11, 0.15);
-  --method-put-fg:            #d97706;
-  --method-put-border:        rgba(245, 158, 11, 0.30);
+  --method-put-bg:            rgba(217, 119, 6, 0.13);
+  --method-put-fg:            #b45309;
+  --method-put-border:        rgba(217, 119, 6, 0.34);
+  --method-put-solid-bg:      #b45309;
+  --method-put-solid-fg:      #ffffff;
 
-  --method-patch-bg:          rgba(147, 51, 234, 0.15);
-  --method-patch-fg:          #9333ea;
-  --method-patch-border:      rgba(147, 51, 234, 0.30);
+  --method-patch-bg:          rgba(13, 148, 136, 0.13);
+  --method-patch-fg:          #0f766e;
+  --method-patch-border:      rgba(13, 148, 136, 0.32);
+  --method-patch-solid-bg:    #0f766e;
+  --method-patch-solid-fg:    #ffffff;
 
-  --method-delete-bg:         rgba(239, 68, 68, 0.15);
-  --method-delete-fg:         #dc2626;
-  --method-delete-border:     rgba(239, 68, 68, 0.30);
+  --method-delete-bg:         rgba(220, 38, 38, 0.12);
+  --method-delete-fg:         #b91c1c;
+  --method-delete-border:     rgba(220, 38, 38, 0.32);
+  --method-delete-solid-bg:   #dc2626;
+  --method-delete-solid-fg:   #ffffff;
 
-  --method-head-bg:           rgba(8, 145, 178, 0.15);
-  --method-head-fg:           #0891b2;
-  --method-head-border:       rgba(8, 145, 178, 0.30);
+  --method-head-bg:           rgba(147, 51, 234, 0.12);
+  --method-head-fg:           #7e22ce;
+  --method-head-border:       rgba(147, 51, 234, 0.30);
+  --method-head-solid-bg:     #7e22ce;
+  --method-head-solid-fg:     #ffffff;
 
-  --method-options-bg:        rgba(124, 58, 237, 0.15);
-  --method-options-fg:        #7c3aed;
-  --method-options-border:    rgba(124, 58, 237, 0.30);
+  --method-options-bg:        rgba(79, 70, 229, 0.12);
+  --method-options-fg:        #4338ca;
+  --method-options-border:    rgba(79, 70, 229, 0.30);
+  --method-options-solid-bg:  #4338ca;
+  --method-options-solid-fg:  #ffffff;
+
+  --method-default-bg:        rgba(100, 116, 139, 0.13);
+  --method-default-fg:        #475569;
+  --method-default-border:    rgba(100, 116, 139, 0.32);
+  --method-default-solid-bg:  #475569;
+  --method-default-solid-fg:  #ffffff;
 
   /* Parameter location tokens */
   --param-path-bg:            rgba(245, 158, 11, 0.15);
@@ -119,14 +139,54 @@ body.dark-theme {
   --color-info-container:     rgba(59, 130, 246, 0.18);
   --color-info-border:        rgba(96, 165, 250, 0.40);
 
-  /* HTTP method tokens — dark */
-  --method-get-fg:            #4ade80;
-  --method-post-fg:           #60a5fa;
+  /* HTTP method tokens — dark (Swagger/OpenAPI standard) */
+  --method-get-bg:            rgba(59, 130, 246, 0.18);
+  --method-get-fg:            #60a5fa;
+  --method-get-border:        rgba(96, 165, 250, 0.38);
+  --method-get-solid-bg:      #60a5fa;
+  --method-get-solid-fg:      #0c1f3d;
+
+  --method-post-bg:           rgba(34, 197, 94, 0.18);
+  --method-post-fg:           #4ade80;
+  --method-post-border:       rgba(74, 222, 128, 0.38);
+  --method-post-solid-bg:     #4ade80;
+  --method-post-solid-fg:     #052e16;
+
+  --method-put-bg:            rgba(245, 158, 11, 0.18);
   --method-put-fg:            #fbbf24;
-  --method-patch-fg:          #c084fc;
+  --method-put-border:        rgba(251, 191, 36, 0.38);
+  --method-put-solid-bg:      #fbbf24;
+  --method-put-solid-fg:      #451a03;
+
+  --method-patch-bg:          rgba(20, 184, 166, 0.18);
+  --method-patch-fg:          #2dd4bf;
+  --method-patch-border:      rgba(45, 212, 191, 0.38);
+  --method-patch-solid-bg:    #2dd4bf;
+  --method-patch-solid-fg:    #042f2e;
+
+  --method-delete-bg:         rgba(239, 68, 68, 0.18);
   --method-delete-fg:         #f87171;
-  --method-head-fg:           #22d3ee;
-  --method-options-fg:        #c084fc;
+  --method-delete-border:     rgba(248, 113, 113, 0.38);
+  --method-delete-solid-bg:   #f87171;
+  --method-delete-solid-fg:   #450a0a;
+
+  --method-head-bg:           rgba(168, 85, 247, 0.18);
+  --method-head-fg:           #c084fc;
+  --method-head-border:       rgba(192, 132, 252, 0.38);
+  --method-head-solid-bg:     #c084fc;
+  --method-head-solid-fg:     #2e1065;
+
+  --method-options-bg:        rgba(99, 102, 241, 0.18);
+  --method-options-fg:        #818cf8;
+  --method-options-border:    rgba(129, 140, 248, 0.38);
+  --method-options-solid-bg:  #818cf8;
+  --method-options-solid-fg:  #1e1b4b;
+
+  --method-default-bg:        rgba(148, 163, 184, 0.18);
+  --method-default-fg:        #cbd5e1;
+  --method-default-border:    rgba(148, 163, 184, 0.38);
+  --method-default-solid-bg:  #94a3b8;
+  --method-default-solid-fg:  #0f172a;
 
   /* Parameter location tokens — dark */
   --param-path-fg:            #fbbf24;

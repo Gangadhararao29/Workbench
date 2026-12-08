@@ -13,11 +13,10 @@ import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState } from '../../../core/tool/tool-state';
 import { defaultToolStateFor } from '../../../core/tool/tool-state-defaults';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
-import { copyWithSignal, downloadTextFile, formatBytes } from '../../../shared/browser-utils';
+import { copyWithSignal, formatBytes } from '../../../shared/browser-utils';
 import {
   jsonToYaml,
   yamlToJson,
-  detectFormat,
   YAML_PRESETS,
   YamlPreset
 } from '../../../core/engines/yaml-engine';
@@ -237,48 +236,6 @@ export class JsonToYaml implements OnInit {
 
   copyResult(): void {
     copyWithSignal(this.result(), this.copied);
-  }
-
-  downloadResult(): void {
-    const text = this.result();
-    if (!text) return;
-
-    const isYaml = this.outputLanguage() === 'yaml';
-    downloadTextFile(
-      text,
-      isYaml ? 'output.yaml' : 'output.json',
-      isYaml ? 'text/yaml' : 'application/json',
-    );
-  }
-
-  handleFileUpload(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    const file = target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      const content = reader.result as string;
-      if (content) {
-        // Auto-detect direction based on file extension or content
-        if (file.name.endsWith('.yaml') || file.name.endsWith('.yml')) {
-          this.toolState()?.updateOptions({ mode: 'yaml-to-json' });
-        } else if (file.name.endsWith('.json')) {
-          this.toolState()?.updateOptions({ mode: 'json-to-yaml' });
-        } else {
-          const detected = detectFormat(content);
-          if (detected === 'yaml') {
-            this.toolState()?.updateOptions({ mode: 'yaml-to-json' });
-          } else if (detected === 'json') {
-            this.toolState()?.updateOptions({ mode: 'json-to-yaml' });
-          }
-        }
-        this.updateInput(content, '');
-        this.convert();
-      }
-      target.value = '';
-    };
-    reader.readAsText(file);
   }
 
   formatBytes(bytes: number): string {

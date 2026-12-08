@@ -259,7 +259,7 @@
           <!-- Guard Condition -->
           <div class="option-group-card">
             <label class="ctrl-label">Data Checking / Guard Condition</label>
-            <select class="custom-select" [ngModel]="guardCondition()" (ngModelChange)="guardCondition.set($event)">
+            <select [ngModel]="guardCondition()" (ngModelChange)="guardCondition.set($event)" aria-label="Data checking or guard condition">
               <option value="none">None (Standard INSERT / UPDATE)</option>
               <option value="if_not_exists">IF NOT EXISTS (Guard on Insert)</option>
               <option value="if_exists_else">IF EXISTS ... UPDATE ... ELSE ... INSERT (UPSERT)</option>
@@ -371,7 +371,7 @@
         </div>
 
         <div class="toolbar-dialect-inline">
-          <select class="custom-select" [ngModel]="dialect()" (ngModelChange)="setDialect($event)">
+          <select [ngModel]="dialect()" (ngModelChange)="setDialect($event)" aria-label="SQL dialect">
             <option value="tsql">T-SQL</option>
             <option value="postgres">PostgreSQL</option>
             <option value="mysql">MySQL</option>
@@ -380,9 +380,9 @@
         </div>
 
         <div class="out-toolbar-right">
-          <button matButton="filled" class="copy-btn" (click)="copySql()">
-            <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-            {{ copied() ? 'Copied!' : 'SQL' }}
+          <button type="button" matButton="filled" class="btn-copy btn-copy--sm" [class.copied]="copied()" (click)="copySql()">
+            <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+            <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
           </button>
         </div>
       </div>

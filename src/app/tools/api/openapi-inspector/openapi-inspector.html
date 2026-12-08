@@ -118,6 +118,12 @@
         @if (methodStats()['DELETE']) {
         <span class="method-pill method-delete">DEL: {{ methodStats()['DELETE'] }}</span>
         }
+        @if (methodStats()['HEAD']) {
+        <span class="method-pill method-head">HEAD: {{ methodStats()['HEAD'] }}</span>
+        }
+        @if (methodStats()['OPTIONS']) {
+        <span class="method-pill method-options">OPT: {{ methodStats()['OPTIONS'] }}</span>
+        }
         <div class="stat-pill">
           <span class="stat-num">{{ inspection()!.schemas.length }}</span>
           <span class="stat-label">Schemas</span>
@@ -136,10 +142,6 @@
         <button type="button" class="tab-btn" role="tab" [attr.aria-selected]="activeTab() === 'overview'"
           [class.active]="activeTab() === 'overview'" (click)="activeTab.set('overview')">
           <mat-icon>info</mat-icon> API Details
-        </button>
-        <button type="button" class="tab-btn" role="tab" [attr.aria-selected]="activeTab() === 'diff'"
-          [class.active]="activeTab() === 'diff'" (click)="activeTab.set('diff')">
-          <mat-icon>compare_arrows</mat-icon> Compare / Diff
         </button>
       </div>
     </div>
@@ -199,13 +201,25 @@
           (click)="selectedMethod.set('DELETE')">
           DELETE
         </button>
+        @if (methodStats()['HEAD']) {
+        <button type="button" class="filter-pill pill-head" [class.active]="selectedMethod() === 'HEAD'"
+          (click)="selectedMethod.set('HEAD')">
+          HEAD
+        </button>
+        }
+        @if (methodStats()['OPTIONS']) {
+        <button type="button" class="filter-pill pill-options" [class.active]="selectedMethod() === 'OPTIONS'"
+          (click)="selectedMethod.set('OPTIONS')">
+          OPTIONS
+        </button>
+        }
       </div>
 
       <!-- Group By & Display Options -->
       <div class="view-options">
         <div class="group-select-group">
           <label>Group by:</label>
-          <select class="group-select" [ngModel]="groupBy()" (ngModelChange)="setGroupBy($event)">
+          <select [ngModel]="groupBy()" (ngModelChange)="setGroupBy($event)" aria-label="Group endpoints by">
             <option value="tag">🏷️ Tag (Swagger style)</option>
             <option value="path">📁 Resource Path</option>
             <option value="method">🔠 HTTP Method</option>
@@ -225,10 +239,10 @@
           <button type="button" class="btn-tool" (click)="collapseAll()" matTooltip="Collapse all">
             <mat-icon>unfold_less</mat-icon> Collapse
           </button>
-          <button type="button" class="btn-tool copy-all-btn" [class.copied]="isCopied('all-curls')"
+          <button type="button" class="btn-copy btn-copy--sm" [class.copied]="isCopied('all-curls')"
             (click)="copyAllCurls()" matTooltip="Copy all visible endpoints as cURL statements">
-            <mat-icon>{{ isCopied('all-curls') ? 'check' : 'content_copy' }}</mat-icon>
-            {{ isCopied('all-curls') ? 'All cURLs Copied!' : 'Copy All cURLs' }}
+            <mat-icon aria-hidden="true">{{ isCopied('all-curls') ? 'check' : 'content_copy' }}</mat-icon>
+            <span>{{ isCopied('all-curls') ? 'Copied' : 'Copy All cURLs' }}</span>
           </button>
         </div>
       </div>
@@ -251,7 +265,7 @@
           </div>
           <div class="group-header-right">
             <div class="group-method-counts">
-              @for (m of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']; track m) {
+              @for (m of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']; track m) {
               @if (group.methodCounts[m]) {
               <span class="mini-count {{ getMethodClass(m) }}">{{ m }}: {{ group.methodCounts[m] }}</span>
               }
@@ -284,20 +298,18 @@
               <!-- Quick Action Buttons -->
               <div class="endpoint-quick-actions" (click)="$event.stopPropagation()">
                 <!-- Copy cURL Statement button -->
-                <button type="button" class="quick-btn curl-btn" [class.copied]="isCopied('curl-' + endpoint.id)"
+                <button type="button" class="btn-copy btn-copy--sm curl-btn" [class.copied]="isCopied('curl-' + endpoint.id)"
                   (click)="copyCurl(endpoint, $event)">
-                  <mat-icon class="btn-icon">
+                  <mat-icon aria-hidden="true">
                     {{ isCopied('curl-' + endpoint.id) ? 'check' : 'content_copy' }}
                   </mat-icon>
-                  <span>{{
-                    isCopied('curl-' + endpoint.id) ? 'cURL Copied!' : 'Copy cURL'
-                    }}</span>
+                  <span>{{ isCopied('curl-' + endpoint.id) ? 'Copied' : 'Copy cURL' }}</span>
                 </button>
 
                 <!-- Copy Path button -->
-                <button type="button" class="quick-btn path-btn" [class.copied]="isCopied('path-' + endpoint.id)"
+                <button type="button" class="btn-copy btn-copy--sm" [class.copied]="isCopied('path-' + endpoint.id)"
                   (click)="copyPath(endpoint, $event)">
-                  <mat-icon class="btn-icon">
+                  <mat-icon aria-hidden="true">
                     {{ isCopied('path-' + endpoint.id) ? 'check' : 'link' }}
                   </mat-icon>
                   <span>{{ isCopied('path-' + endpoint.id) ? 'Copied' : 'Path' }}</span>
@@ -326,9 +338,11 @@
                     <mat-icon>terminal</mat-icon> Generated cURL Statement
                   </span>
                   <div class="curl-actions">
-                    <button class="btn-copy-result" [class.copied]="isCopied('curl-' + endpoint.id)"
-                      (click)="copyCurl(endpoint, $event)" title="Copy result">
-                      <mat-icon>{{ isCopied('curl-' + endpoint.id) ? 'check' : 'content_copy' }}</mat-icon>
+                    <button type="button" class="btn-copy-icon" [class.copied]="isCopied('curl-' + endpoint.id)"
+                      (click)="copyCurl(endpoint, $event)"
+                      [matTooltip]="isCopied('curl-' + endpoint.id) ? 'Copied!' : 'Copy cURL'"
+                      aria-label="Copy cURL">
+                      <mat-icon aria-hidden="true">{{ isCopied('curl-' + endpoint.id) ? 'check' : 'content_copy' }}</mat-icon>
                     </button>
                   </div>
                 </div>
@@ -536,12 +550,12 @@
             <span class="circular-badge" title="Contains self/mutual $ref cycle">Circular $ref</span>
             }
           </div>
-          <button type="button" class="btn-copy-code" [class.copied]="isCopied('schema-' + schema.name)"
+          <button type="button" class="btn-copy btn-copy--sm" [class.copied]="isCopied('schema-' + schema.name)"
             (click)="copySchemaJson(schema, $event)">
-            <mat-icon>{{
+            <mat-icon aria-hidden="true">{{
               isCopied('schema-' + schema.name) ? 'check' : 'content_copy'
               }}</mat-icon>
-            {{ isCopied('schema-' + schema.name) ? 'Sample Copied!' : 'Copy Sample JSON' }}
+            <span>{{ isCopied('schema-' + schema.name) ? 'Copied' : 'Copy Sample JSON' }}</span>
           </button>
         </div>
 
@@ -680,100 +694,6 @@
         </div>
         }
       </div>
-    </div>
-    }
-  </div>
-  }
-
-  <!-- MAIN TAB 4: Integrated OpenAPI Diff -->
-  @if (activeTab() === 'diff') {
-  <div class="openapi-diff-panel">
-    <div class="spec-editor-card">
-      <div class="spec-header">
-        <div class="spec-title-group">
-          <h3 class="section-title">Compare With Another Specification</h3>
-          <button type="button" class="btn-preset" (click)="loadSampleCompare()">
-            <mat-icon class="preset-icon">auto_awesome</mat-icon>
-            <span>Load Sample v2 Spec</span>
-          </button>
-        </div>
-        <div class="spec-actions">
-          <button type="button" class="btn-action" (click)="toggleDiffDirection()">
-            <mat-icon>swap_horiz</mat-icon>
-            <span>{{ diffDirection() === 'current-as-base' ? 'Current → Comparison' : 'Comparison → Current' }}</span>
-          </button>
-          @if (diffAnalysis().result) {
-          <button type="button" class="btn-action" [class.copied]="isCopied('diff-summary')" (click)="copyDiffSummary()">
-            <mat-icon>{{ isCopied('diff-summary') ? 'check' : 'content_copy' }}</mat-icon>
-            <span>{{ isCopied('diff-summary') ? 'Copied!' : 'Copy Diff Report' }}</span>
-          </button>
-          }
-        </div>
-      </div>
-
-      <div class="editor-wrapper">
-        <app-code-editor
-          [value]="compareSpec()"
-          language="yaml"
-          ariaLabel="Comparison OpenAPI specification"
-          (valueChange)="compareSpec.set($event)"
-        />
-      </div>
-    </div>
-
-    @if (!compareSpec().trim()) {
-    <div class="empty-state-card">
-      <mat-icon class="empty-icon">compare_arrows</mat-icon>
-      <h3>Paste a JSON or YAML OpenAPI spec above to compare</h3>
-      <p>Detects breaking and non-breaking endpoint, parameter, nested schema, enum, format, array, and security changes.</p>
-    </div>
-    } @else if (diffAnalysis().error) {
-    <div class="error-banner" role="alert">
-      <mat-icon>error_outline</mat-icon>
-      <span>{{ diffAnalysis().error }}</span>
-    </div>
-    } @else if (diffAnalysis().result; as diffRes) {
-    <div class="diff-summary-bar">
-      <div class="stats-pills">
-        <span class="diff-pill diff-pill-breaking">{{ diffRes.breakingCount }} Breaking</span>
-        <span class="diff-pill diff-pill-nonbreaking">{{ diffRes.nonBreakingCount }} Non-breaking</span>
-        @if (diffRes.infoCount > 0) {
-        <span class="diff-pill diff-pill-info">{{ diffRes.infoCount }} Info</span>
-        }
-      </div>
-      <div class="method-filters">
-        <button type="button" class="filter-pill" [class.active]="diffFilter() === 'all'" (click)="diffFilter.set('all')">All</button>
-        <button type="button" class="filter-pill pill-delete" [class.active]="diffFilter() === 'breaking'" (click)="diffFilter.set('breaking')">Breaking</button>
-        <button type="button" class="filter-pill pill-post" [class.active]="diffFilter() === 'non-breaking'" (click)="diffFilter.set('non-breaking')">Non-breaking</button>
-        <button type="button" class="filter-pill" [class.active]="diffFilter() === 'info'" (click)="diffFilter.set('info')">Info</button>
-      </div>
-    </div>
-
-    <div class="diff-cards-list">
-      @for (ch of filteredDiffChanges(); track ch.id) {
-      <div class="diff-change-card" [class.is-breaking]="ch.impact === 'breaking'">
-        <div class="diff-change-head">
-          <span class="diff-pill" [class]="'diff-pill-' + (ch.impact === 'non-breaking' ? 'nonbreaking' : ch.impact)">{{ ch.impact }}</span>
-          <span class="type-badge">{{ ch.category }}</span>
-          <span class="optional-badge">{{ ch.kind }}</span>
-          <strong class="diff-change-target">{{ ch.target }}</strong>
-        </div>
-        <div class="diff-change-summary">{{ ch.summary }}</div>
-        @if (ch.details.length > 0) {
-        <ul class="diff-change-details">
-          @for (d of ch.details; track d) {
-          <li>{{ d }}</li>
-          }
-        </ul>
-        }
-      </div>
-      } @empty {
-      <div class="empty-state-card">
-        <mat-icon class="empty-icon">check_circle_outline</mat-icon>
-        <h3>No differences detected</h3>
-        <p>Both OpenAPI specifications match under the active filter.</p>
-      </div>
-      }
     </div>
     }
   </div>

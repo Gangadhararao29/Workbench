@@ -1,6 +1,5 @@
 import { YAML_PRESETS } from '../engines/yaml-engine';
 import { CSV_PRESETS } from '../engines/csv-engine';
-import { PRESET_CUSTOMER_ORDERS } from '../engines/ef-configuration-engine';
 import { SAMPLE_OPENAPI_SPEC } from '../engines/openapi-engine';
 import type { ToolStateSnapshot } from './tool-state';
 
@@ -260,20 +259,6 @@ const defaults: Record<string, ToolStateSnapshot> = {
     output: { document: '' },
     options: { queryType: 'select', dialect: 'standard', outputFormat: 'formatted' },
   },
-  'ef-configuration': {
-    input: { document: PRESET_CUSTOMER_ORDERS },
-    output: { document: '' },
-    options: {
-      activeTab: 'fluent',
-      tableNaming: 'plural',
-      schema: '',
-      defaultStringLength: 200,
-      deleteBehavior: 'Restrict',
-      enableSoftDelete: true,
-      enablePrecision: true,
-      enableEnumConversion: true,
-    },
-  },
   'ef-migrations': {
     input: {
       migrationName: 'AddCustomerAddressAndIndexes',
@@ -301,30 +286,13 @@ const defaults: Record<string, ToolStateSnapshot> = {
       useDataAnnotations: false,
     },
   },
-  'ef-dbcontext-generator': {
-    input: { source: PRESET_CUSTOMER_ORDERS },
+  'ef-cheatsheet': {
+    input: { query: '' },
     output: {},
-    options: {
-      inputMode: 'csharp',
-      contextName: 'AppDbContext',
-      namespace: 'MyApp.Infrastructure.Persistence',
-      provider: 'sqlserver',
-      applyFromAssembly: true,
-      includeAuditing: true,
-      includeSoftDelete: false,
-      activeOutputTab: 'dbcontext',
-    },
-  },
-  'linq-assistant': {
-    input: {
-      sqlInput: "SELECT o.Id, o.OrderNumber AS Number, o.TotalAmount\nFROM Orders o\nWHERE o.Status IN ('Paid', 'Shipped') AND o.DeletedAt IS NULL\nORDER BY o.CreatedAt DESC\nLIMIT 20;",
-      contextVar: 'dbContext',
-    },
-    output: {},
-    options: { activeTab: 'translate' },
+    options: { category: 'All' },
   },
   'openapi-inspector': {
-    input: { document: SAMPLE_OPENAPI_SPEC, compareSpec: '' },
+    input: { document: SAMPLE_OPENAPI_SPEC },
     output: { error: '' },
     options: {
       activeTab: 'endpoints',
@@ -336,8 +304,6 @@ const defaults: Record<string, ToolStateSnapshot> = {
       expandedEndpoints: [],
       collapsedGroups: [],
       specEditorCollapsed: false,
-      diffFilter: 'all',
-      diffDirection: 'current-as-base',
     },
   },
   'http-request-builder': {

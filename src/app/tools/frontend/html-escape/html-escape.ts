@@ -65,8 +65,8 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
         <div class="pane">
           <div class="pane-head">
             <label class="pane-label">Output</label>
-            <button type="button" matButton="outlined" class="mini-btn" (click)="copyResult()">
-              <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+            <button type="button" matButton="outlined" class="btn-copy btn-copy--sm" [class.copied]="copied()" (click)="copyResult()">
+              <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
               <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
             </button>
           </div>
@@ -86,7 +86,6 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
     .html-textarea { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font-family: 'Roboto Mono', monospace; font-size: 0.84rem; resize: vertical; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
     .html-textarea:focus { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
     @media (forced-colors: active) { .html-textarea:focus-visible { outline: 2px solid Highlight; } }
-    .mini-btn { height: 28px !important; font-size: 0.76rem !important; }
     @media (max-width: 820px) { .html-grid { grid-template-columns: 1fr; } }
   `],
 })

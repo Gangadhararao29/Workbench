@@ -64,30 +64,6 @@
   font-weight: 600 !important;
 }
 
-.timeout-select {
-  height: 36px;
-  padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  background: var(--mat-sys-surface-container-high);
-  color: var(--mat-sys-on-surface);
-  font-size: 0.82rem;
-  box-sizing: border-box;
-  outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.timeout-select:focus {
-  border-color: var(--mat-sys-primary);
-  box-shadow: 0 0 0 1px var(--mat-sys-primary);
-}
-
-@media (forced-colors: active) {
-  .timeout-select:focus-visible {
-    outline: 2px solid Highlight;
-  }
-}
-
 .btn-cancel {
   color: var(--mat-sys-error) !important;
   border-color: color-mix(in srgb, var(--mat-sys-error) 50%, transparent) !important;

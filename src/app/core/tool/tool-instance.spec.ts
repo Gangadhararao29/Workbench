@@ -123,8 +123,8 @@ describe('ToolInstanceService', () => {
       },
       {
         id: 'legacy-ef',
-        toolType: 'ef-configuration',
-        label: 'Entity configuration',
+        toolType: 'ef-migrations',
+        label: 'EF Migrations',
         groupId: 'ef',
         config: {},
         state: { input: {}, output: {}, options: {} },
