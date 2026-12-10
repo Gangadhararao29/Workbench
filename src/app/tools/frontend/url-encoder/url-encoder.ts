@@ -54,14 +54,22 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
           </button>
         </div>
 
-        <select [ngModel]="mode()" (ngModelChange)="mode.set($event)" aria-label="URL encoding mode">
+        <select
+          [ngModel]="mode()"
+          (ngModelChange)="mode.set($event)"
+          aria-label="URL encoding mode"
+        >
           <option value="component">encodeURIComponent (values)</option>
           <option value="uri">encodeURI (full URL)</option>
           <option value="form">Form URL-Encoded (+ spaces)</option>
         </select>
 
         <label class="enc-check">
-          <input type="checkbox" [ngModel]="lineByLine()" (ngModelChange)="lineByLine.set($event)" />
+          <input
+            type="checkbox"
+            [ngModel]="lineByLine()"
+            (ngModelChange)="lineByLine.set($event)"
+          />
           <span>Line-by-line batch</span>
         </label>
       </div>
@@ -69,12 +77,24 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
       <div class="enc-grid">
         <div class="pane">
           <label class="pane-label">Input</label>
-          <textarea class="enc-textarea" [ngModel]="inputText()" (ngModelChange)="inputText.set($event)" rows="10" placeholder="Enter URL or text..."></textarea>
+          <textarea
+            class="enc-textarea"
+            [ngModel]="inputText()"
+            (ngModelChange)="inputText.set($event)"
+            rows="10"
+            placeholder="Enter URL or text..."
+          ></textarea>
         </div>
         <div class="pane">
           <div class="pane-head">
             <label class="pane-label">Output</label>
-            <button type="button" matButton="outlined" class="btn-copy btn-copy--sm" [class.copied]="copied()" (click)="copyResult()">
+            <button
+              type="button"
+              matButton="outlined"
+              class="btn-copy btn-copy--sm"
+              [class.copied]="copied()"
+              (click)="copyResult()"
+            >
               <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
               <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
             </button>
@@ -87,20 +107,86 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
       </div>
     </div>
   `,
-  styles: [`
-    :host { display: flex; flex-direction: column; flex: 1; }
-    .enc-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 8px; background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant); }
-    .enc-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; cursor: pointer; }
-    .enc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .pane { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-    .pane-head { display: flex; align-items: center; justify-content: space-between; }
-    .pane-label { font-size: 0.8rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); }
-    .enc-textarea { width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font-family: 'Roboto Mono', monospace; font-size: 0.84rem; resize: vertical; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
-    .enc-textarea:focus { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
-    @media (forced-colors: active) { .enc-textarea:focus-visible { outline: 2px solid Highlight; } }
-    .err-msg { font-size: 0.8rem; color: var(--mat-sys-error); }
-    @media (max-width: 820px) { .enc-grid { grid-template-columns: 1fr; } }
-  `],
+  styles: [
+    `
+      :host {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+      }
+      .enc-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        border-radius: 8px;
+        background: var(--mat-sys-surface-container);
+
+      }
+      .enc-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.82rem;
+        cursor: pointer;
+      }
+      .enc-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .pane {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-width: 0;
+      }
+      .pane-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .pane-label {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--mat-sys-on-surface-variant);
+      }
+      .enc-textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid var(--mat-sys-outline-variant);
+        background: var(--mat-sys-surface);
+        color: var(--mat-sys-on-surface);
+        font-family: 'Roboto Mono', monospace;
+        font-size: 0.84rem;
+        resize: vertical;
+        outline: none;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+      }
+      .enc-textarea:focus {
+        border-color: var(--mat-sys-primary);
+        box-shadow: 0 0 0 1px var(--mat-sys-primary);
+      }
+      @media (forced-colors: active) {
+        .enc-textarea:focus-visible {
+          outline: 2px solid Highlight;
+        }
+      }
+      .err-msg {
+        font-size: 0.8rem;
+        color: var(--mat-sys-error);
+      }
+      @media (max-width: 820px) {
+        .enc-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    `,
+  ],
 })
 export class UrlEncoder implements OnInit {
   @Input({ required: true }) instanceId!: string;
@@ -134,7 +220,11 @@ export class UrlEncoder implements OnInit {
 
   ngOnInit(): void {
     this.toolState = new ToolState(this.instanceService, this.instanceId, 'url-encoder');
-    this.toolState.connect(() => this.readState(), (s) => this.restoreState(s), this.injector);
+    this.toolState.connect(
+      () => this.readState(),
+      (s) => this.restoreState(s),
+      this.injector,
+    );
   }
 
   private readState(): ToolStateSnapshot {
@@ -169,4 +259,3 @@ export class UrlEncoder implements OnInit {
     copyWithSignal(this.result().output, this.copied, 1500);
   }
 }
-
