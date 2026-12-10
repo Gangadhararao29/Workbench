@@ -127,6 +127,57 @@
     }
   </section>
 
+  <!-- Storage -->
+  <section class="options-section" aria-labelledby="section-storage-heading">
+    <div class="section-header">
+      <h2 id="section-storage-heading" class="section-title">Storage</h2>
+      <button
+        type="button"
+        class="inline-clear-btn storage-refresh-btn"
+        [disabled]="busy() || storageLoading()"
+        (click)="refreshStorageUsage()"
+        aria-label="Refresh storage sizes"
+        matTooltip="Refresh storage sizes"
+      >
+        <mat-icon [class.spinning]="storageLoading()" aria-hidden="true">refresh</mat-icon>
+        <span>Refresh</span>
+      </button>
+    </div>
+
+    <dl class="storage-metrics" [attr.aria-busy]="storageLoading()">
+      <div class="storage-metric-row">
+        <dt class="storage-metric-label">App size</dt>
+        <dd class="storage-metric-value">
+          @if (storageUsage(); as usage) {
+            {{ formatSize(usage.appSizeBytes) }}
+          } @else {
+            Calculating…
+          }
+        </dd>
+      </div>
+      <div class="storage-metric-row">
+        <dt class="storage-metric-label">User data</dt>
+        <dd class="storage-metric-value">
+          @if (storageUsage(); as usage) {
+            {{ formatSize(usage.userDataBytes) }}
+          } @else {
+            Calculating…
+          }
+        </dd>
+      </div>
+      <div class="storage-metric-row storage-metric-total">
+        <dt class="storage-metric-label">Total size</dt>
+        <dd class="storage-metric-value">
+          @if (storageUsage(); as usage) {
+            {{ formatSize(usage.totalSizeBytes) }}
+          } @else {
+            Calculating…
+          }
+        </dd>
+      </div>
+    </dl>
+  </section>
+
   <!-- Reset Options -->
   <section class="options-section" aria-labelledby="section-reset-heading">
     <div class="section-header">

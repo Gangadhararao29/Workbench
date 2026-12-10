@@ -211,4 +211,42 @@ describe('AppDataService', () => {
     expect(localStorage.getItem(LOCAL_FEEDBACK_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(DISMISSED_BANNERS_STORAGE_KEY)).toBeNull();
   });
+
+  it('calculates app size from Cache Storage and user data from IndexedDB plus localStorage', async () => {
+    instanceService.open('json-formatter', 'json');
+    service.toggleFavoriteTool('json-formatter');
+    localStorage.setItem(THEME_STORAGE_KEY, 'dark');
+    TestBed.flushEffects();
+
+    const originalCaches = (globalThis as { caches?: CacheStorage }).caches;
+    const mockCaches = {
+      keys: vi.fn(async () => ['ngsw:app:data']),
+      open: vi.fn(async () => ({
+        matchAll: vi.fn(async () => [
+          new Response('a'.repeat(1024)),
+          { type: 'opaque' } as Response,
+        ]),
+      })),
+    };
+    Object.defineProperty(globalThis, 'caches', {
+      value: mockCaches,
+      configurable: true,
+      writable: true,
+    });
+
+    try {
+      const usage = await service.getStorageUsageAsync();
+      expect(usage.appSizeBytes).toBe(1024);
+      expect(usage.indexedDbBytes).toBeGreaterThan(0);
+      expect(usage.localStorageBytes).toBe(THEME_STORAGE_KEY.length + 'dark'.length);
+      expect(usage.userDataBytes).toBe(usage.indexedDbBytes + usage.localStorageBytes);
+      expect(usage.totalSizeBytes).toBe(usage.appSizeBytes + usage.userDataBytes);
+    } finally {
+      Object.defineProperty(globalThis, 'caches', {
+        value: originalCaches,
+        configurable: true,
+        writable: true,
+      });
+    }
+  });
 });

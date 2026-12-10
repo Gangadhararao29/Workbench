@@ -204,4 +204,59 @@ describe('HomeOptionsPanel', () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
     expect(component.status()?.message).toContain('All app data and local preferences have been reset.');
   });
+
+  it('renders the Storage section before Reset and updates sizes on refresh', async () => {
+    const usageSpy = vi
+      .spyOn(appData, 'getStorageUsageAsync')
+      .mockResolvedValueOnce({
+        appSizeBytes: 1024,
+        userDataBytes: 2048,
+        totalSizeBytes: 3072,
+        indexedDbBytes: 1800,
+        localStorageBytes: 248,
+      })
+      .mockResolvedValueOnce({
+        appSizeBytes: 2048,
+        userDataBytes: 4096,
+        totalSizeBytes: 6144,
+        indexedDbBytes: 3800,
+        localStorageBytes: 296,
+      });
+
+    await component.refreshStorageUsage();
+    fixture.detectChanges();
+
+    const sections = Array.from(
+      fixture.nativeElement.querySelectorAll('.options-section') as NodeListOf<HTMLElement>,
+    );
+    const headings = sections.map((section) =>
+      section.querySelector('.section-title')?.textContent?.trim(),
+    );
+    const storageIdx = headings.indexOf('Storage');
+    const resetIdx = headings.indexOf('Reset');
+    expect(storageIdx).toBeGreaterThan(-1);
+    expect(resetIdx).toBe(storageIdx + 1);
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('App size');
+    expect(text).toContain('1.0 KB');
+    expect(text).toContain('User data');
+    expect(text).toContain('2.0 KB');
+    expect(text).toContain('Total size');
+    expect(text).toContain('3.0 KB');
+
+    const refreshBtn = fixture.nativeElement.querySelector(
+      '.storage-refresh-btn',
+    ) as HTMLButtonElement;
+    refreshBtn.click();
+    await Promise.resolve();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(usageSpy).toHaveBeenCalled();
+    const updatedText = fixture.nativeElement.textContent as string;
+    expect(updatedText).toContain('2.0 KB');
+    expect(updatedText).toContain('4.0 KB');
+    expect(updatedText).toContain('6.0 KB');
+  });
 });

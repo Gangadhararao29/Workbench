@@ -1,9 +1,10 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { AppDataService, type ParsedBackup } from '../../core/app-data.service';
+import { AppDataService, type AppStorageUsage, type ParsedBackup } from '../../core/app-data.service';
 import { findToolDefinition } from '../../core/tool/tool-registry';
+import { formatBytes } from '../../shared/browser-utils';
 
 type ConfirmKind = 'restore-backup' | 'reset-preferences' | 'clear-closed-tabs' | 'reset-app-data';
 
@@ -31,16 +32,43 @@ const MAX_FILE_BYTES = 25 * 1024 * 1024;
   templateUrl: './home-options-panel.html',
   styleUrls: ['./home-options-panel.css'],
 })
-export class HomeOptionsPanel {
+export class HomeOptionsPanel implements OnInit {
   readonly appData = inject(AppDataService);
 
   private readonly confirmDialog = viewChild<ElementRef<HTMLDialogElement>>('confirmDialog');
   private readonly cancelDialogBtn = viewChild<ElementRef<HTMLButtonElement>>('cancelDialogBtn');
   private readonly restoreFileInput = viewChild<ElementRef<HTMLInputElement>>('restoreFileInput');
 
+  private storageRefreshSeq = 0;
+
   readonly busy = signal(false);
   readonly status = signal<StatusBanner | null>(null);
   readonly pendingDialog = signal<PendingConfirmDialog | null>(null);
+  readonly storageUsage = signal<AppStorageUsage | null>(null);
+  readonly storageLoading = signal(false);
+
+  ngOnInit(): void {
+    void this.refreshStorageUsage();
+  }
+
+  async refreshStorageUsage(): Promise<void> {
+    const seq = ++this.storageRefreshSeq;
+    this.storageLoading.set(true);
+    try {
+      const usage = await this.appData.getStorageUsageAsync();
+      if (seq === this.storageRefreshSeq) {
+        this.storageUsage.set(usage);
+      }
+    } finally {
+      if (seq === this.storageRefreshSeq) {
+        this.storageLoading.set(false);
+      }
+    }
+  }
+
+  formatSize(bytes: number): string {
+    return formatBytes(Math.max(0, Math.round(bytes)));
+  }
 
   clearStatus(): void {
     this.status.set(null);
@@ -63,6 +91,7 @@ export class HomeOptionsPanel {
       });
     } finally {
       this.busy.set(false);
+      queueMicrotask(() => void this.refreshStorageUsage());
     }
   }
 
@@ -116,10 +145,12 @@ export class HomeOptionsPanel {
 
   reopenTab(id: string): void {
     this.appData.reopenClosedTab(id);
+    queueMicrotask(() => void this.refreshStorageUsage());
   }
 
   removeClosedTab(id: string): void {
     this.appData.deleteClosedTab(id);
+    queueMicrotask(() => void this.refreshStorageUsage());
   }
 
   promptClearClosedTabs(): void {
@@ -267,6 +298,7 @@ export class HomeOptionsPanel {
       });
     } finally {
       this.busy.set(false);
+      queueMicrotask(() => void this.refreshStorageUsage());
     }
   }
 }

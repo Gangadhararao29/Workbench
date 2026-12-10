@@ -37,4 +37,28 @@ describe('WorkspaceStorage', () => {
 
     expect(await storage.getAsync('alpha', 'missing', 'settings')).toBe('missing');
   });
+
+  it('measures UTF-8 byte usage across settings and workspaces tables', async () => {
+    const storage = new WorkspaceStorage();
+    await storage.clearAllAsync();
+
+    const emptyUsage = await storage.getUsageBytesAsync();
+    expect(emptyUsage).toEqual({
+      settingsBytes: 0,
+      workspacesBytes: 0,
+      totalBytes: 0,
+    });
+
+    await storage.setAsync('workbench.favorite-tools', ['json-formatter'], 'settings');
+    await storage.setAsync('workbench.instances', [{ id: 'tab-1', toolType: 'json-formatter' }], 'workspaces');
+
+    const usage = await storage.getUsageBytesAsync();
+    expect(usage.settingsBytes).toBeGreaterThan(0);
+    expect(usage.workspacesBytes).toBeGreaterThan(0);
+    expect(usage.totalBytes).toBe(usage.settingsBytes + usage.workspacesBytes);
+
+    await storage.clearAllAsync();
+    const afterClear = await storage.getUsageBytesAsync();
+    expect(afterClear.totalBytes).toBe(0);
+  });
 });
