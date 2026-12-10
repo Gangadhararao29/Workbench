@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ToolPage } from './tool-page';
 import { InstanceService } from '../../core/tool/tool-instance';
+import { flushPendingToolLoads } from '../../core/tool/tool-registry';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 
@@ -41,6 +42,10 @@ describe('ToolPage', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     await fixture.whenStable();
+  });
+
+  afterEach(async () => {
+    await flushPendingToolLoads();
   });
 
   it('should create and auto-open the first instance for the toolType', () => {

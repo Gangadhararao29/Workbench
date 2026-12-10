@@ -74,6 +74,23 @@ describe('json-path-engine', () => {
     expect(detailed.results).toEqual([8.95, 12.99, 8.99]);
   });
 
+  it('supports wrap: true for single matches', () => {
+    const detailed = evaluateJsonPathDetailed(sampleJson, '$.store.book[0].author', { wrap: true });
+    expect(detailed.count).toBe(1);
+    expect(detailed.results).toEqual(['Nigel Rees']);
+  });
+
+  it('supports jsonpath-plus v11 negative slice steps and bare @ filters', () => {
+    const numbersJson = JSON.stringify([5, 12, 3, 18]);
+    expect(JSON.parse(evaluateJsonPath(numbersJson, '$[::-1]'))).toEqual([18, 3, 12, 5]);
+    expect(JSON.parse(evaluateJsonPath(numbersJson, '$[?(@ > 10)]'))).toEqual([12, 18]);
+  });
+
+  it('supports unions of quoted property names', () => {
+    const result = evaluateJsonPath(sampleJson, "$.store.book[0]['author','price']");
+    expect(JSON.parse(result)).toEqual(['Nigel Rees', 8.95]);
+  });
+
   describe('segmentsToJsonPath', () => {
     it('formats empty segments as root $', () => {
       expect(segmentsToJsonPath([])).toBe('$');

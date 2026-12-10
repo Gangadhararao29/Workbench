@@ -30,7 +30,7 @@ export function evaluateJsonPathDetailed(
     return { formatted: 'Please enter a JSONPath expression.', count: 0, results: null };
   }
 
-  let parsed: any;
+  let parsed: unknown;
   try {
     parsed = JSON.parse(source);
   } catch (err) {
@@ -48,7 +48,7 @@ export function evaluateJsonPathDetailed(
       json: parsed,
       resultType,
       wrap: true,
-    }) as any[];
+    }) as unknown[];
 
     const count = Array.isArray(rawMatches) ? rawMatches.length : (rawMatches !== undefined ? 1 : 0);
 

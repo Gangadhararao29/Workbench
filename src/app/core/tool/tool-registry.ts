@@ -89,6 +89,16 @@ export function loadToolComponent(toolType: string): Promise<Type<any> | undefin
   return promise;
 }
 
+/**
+ * Awaits all currently in-flight lazy tool component imports.
+ * Useful in tests so dynamic imports settle before Vitest tears down JSDOM.
+ */
+export async function flushPendingToolLoads(): Promise<void> {
+  while (TOOL_COMPONENT_LOADERS.size > 0) {
+    await Promise.allSettled(Array.from(TOOL_COMPONENT_LOADERS.values()));
+  }
+}
+
 export function defaultConfigFor(toolType: string): Record<string, any> {
   const tool = getToolDefinition(toolType);
   if (!tool || !tool.defaultConfig) return {};
