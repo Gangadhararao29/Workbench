@@ -28,14 +28,19 @@
             <option [value]="lang.id">{{ lang.label }}</option>
           }
         </select>
-        <label class="inline-check">
-          <input
-            type="checkbox"
-            [ngModel]="ignoreTrimWhitespace()"
-            (ngModelChange)="ignoreTrimWhitespace.set($event)"
-          />
-          <span>Ignore Whitespace</span>
-        </label>
+        @if (canFormatCode()) {
+          <button
+            type="button"
+            matButton="outlined"
+            class="compact-btn"
+            [disabled]="isFormatting()"
+            (click)="formatCodeInputs()"
+            matTooltip="Format both code inputs"
+          >
+            <mat-icon>auto_fix_high</mat-icon>
+            <span>{{ isFormatting() ? 'Formatting...' : 'Format' }}</span>
+          </button>
+        }
       }
 
       @if (isLargeInput()) {
@@ -71,10 +76,12 @@
           type="button"
           matButton="outlined"
           class="compact-btn"
+          [disabled]="isFormatting()"
           (click)="sortAndFormatJsonInputs()"
+          matTooltip="Sort object keys recursively and format both JSON inputs"
         >
           <mat-icon>sort_by_alpha</mat-icon>
-          <span>Sort &amp; Format</span>
+          <span>{{ isFormatting() ? 'Formatting...' : 'Sort & Format' }}</span>
         </button>
 
         <div class="seg-group">
@@ -123,6 +130,13 @@
     </div>
   </div>
 
+  @if (formatError(); as fmtErr) {
+    <div class="diag-banner diag-error" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ fmtErr }}</span>
+    </div>
+  }
+
   <!-- MODE 1: CODE / TEXT DIFF -->
   @if (activeMode() === 'code') {
     <div #diffWorkspace class="diff-split-workspace" [class.is-resizing]="isResizing()">
@@ -131,7 +145,7 @@
           <div class="pane-label">Code A (Original)</div>
           <app-code-editor
             [value]="codeOriginal()"
-            (valueChange)="codeOriginal.set($event)"
+            (valueChange)="onInputEdited(codeOriginal, $event)"
             [language]="codeLanguage()"
             [resizable]="false"
             ariaLabel="Code A"
@@ -141,7 +155,7 @@
           <div class="pane-label">Code B (Modified)</div>
           <app-code-editor
             [value]="codeModified()"
-            (valueChange)="codeModified.set($event)"
+            (valueChange)="onInputEdited(codeModified, $event)"
             [language]="codeLanguage()"
             [resizable]="false"
             ariaLabel="Code B"
@@ -177,23 +191,37 @@
             }
           </div>
 
-          <div class="seg-group" aria-label="Diff layout">
-            <button
-              type="button"
-              class="seg-btn"
-              [class.active]="renderSideBySide()"
-              (click)="renderSideBySide.set(true)"
+          <div class="result-header-actions">
+            <label
+              class="inline-check"
+              matTooltip="Show or hide leading/trailing whitespace differences"
             >
-              Side-by-Side
-            </button>
-            <button
-              type="button"
-              class="seg-btn"
-              [class.active]="!renderSideBySide()"
-              (click)="renderSideBySide.set(false)"
-            >
-              Inline
-            </button>
+              <input
+                type="checkbox"
+                [checked]="!ignoreTrimWhitespace()"
+                (change)="ignoreTrimWhitespace.set(!$any($event.target).checked)"
+              />
+              <span>Whitespace Diff</span>
+            </label>
+
+            <div class="seg-group" aria-label="Diff layout">
+              <button
+                type="button"
+                class="seg-btn"
+                [class.active]="renderSideBySide()"
+                (click)="renderSideBySide.set(true)"
+              >
+                Side-by-Side
+              </button>
+              <button
+                type="button"
+                class="seg-btn"
+                [class.active]="!renderSideBySide()"
+                (click)="renderSideBySide.set(false)"
+              >
+                Inline
+              </button>
+            </div>
           </div>
         </div>
 
@@ -223,7 +251,7 @@
           <div class="pane-label">JSON A (Original)</div>
           <app-code-editor
             [value]="jsonLeft()"
-            (valueChange)="jsonLeft.set($event)"
+            (valueChange)="onInputEdited(jsonLeft, $event)"
             language="json"
             [resizable]="false"
             ariaLabel="JSON A"
@@ -233,7 +261,7 @@
           <div class="pane-label">JSON B (Modified)</div>
           <app-code-editor
             [value]="jsonRight()"
-            (valueChange)="jsonRight.set($event)"
+            (valueChange)="onInputEdited(jsonRight, $event)"
             language="json"
             [resizable]="false"
             ariaLabel="JSON B"
@@ -273,23 +301,52 @@
             }
           </div>
 
-          <div class="seg-group" aria-label="Diff layout">
-            <button
-              type="button"
-              class="seg-btn"
-              [class.active]="renderSideBySide()"
-              (click)="renderSideBySide.set(true)"
-            >
-              Side-by-Side
-            </button>
-            <button
-              type="button"
-              class="seg-btn"
-              [class.active]="!renderSideBySide()"
-              (click)="renderSideBySide.set(false)"
-            >
-              Inline
-            </button>
+          <div class="result-header-actions">
+            @if (jsonViewMode() === 'visual') {
+              <label
+                class="inline-check"
+                matTooltip="Show or hide leading/trailing whitespace differences"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="!ignoreTrimWhitespace()"
+                  (change)="ignoreTrimWhitespace.set(!$any($event.target).checked)"
+                />
+                <span>Whitespace Diff</span>
+              </label>
+
+              <div class="seg-group" aria-label="Diff layout">
+                <button
+                  type="button"
+                  class="seg-btn"
+                  [class.active]="renderSideBySide()"
+                  (click)="renderSideBySide.set(true)"
+                >
+                  Side-by-Side
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn"
+                  [class.active]="!renderSideBySide()"
+                  (click)="renderSideBySide.set(false)"
+                >
+                  Inline
+                </button>
+              </div>
+            } @else if (!jsonDiffAnalysis().error) {
+              <button
+                type="button"
+                matButton="outlined"
+                class="compact-btn btn-copy"
+                [class.copied]="copiedJsonSummary()"
+                (click)="copyJsonSummary()"
+              >
+                <mat-icon aria-hidden="true">{{
+                  copiedJsonSummary() ? 'check' : 'content_copy'
+                }}</mat-icon>
+                <span>{{ copiedJsonSummary() ? 'Copied' : 'Copy Summary' }}</span>
+              </button>
+            }
           </div>
         </div>
 
@@ -302,6 +359,7 @@
               [originalReadOnly]="true"
               language="json"
               [renderSideBySide]="renderSideBySide()"
+              [ignoreTrimWhitespace]="ignoreTrimWhitespace()"
               originalTitle="JSON A"
               modifiedTitle="JSON B"
             />
@@ -329,7 +387,7 @@
           <div class="pane-label">Base OpenAPI Spec (JSON / YAML)</div>
           <app-code-editor
             [value]="openApiBase()"
-            (valueChange)="openApiBase.set($event)"
+            (valueChange)="onInputEdited(openApiBase, $event)"
             language="yaml"
             [resizable]="false"
             ariaLabel="Base OpenAPI Spec"
@@ -339,7 +397,7 @@
           <div class="pane-label">Target OpenAPI Spec (JSON / YAML)</div>
           <app-code-editor
             [value]="openApiTarget()"
-            (valueChange)="openApiTarget.set($event)"
+            (valueChange)="onInputEdited(openApiTarget, $event)"
             language="yaml"
             [resizable]="false"
             ariaLabel="Target OpenAPI Spec"
@@ -407,6 +465,37 @@
                   Non-breaking
                 </button>
               </div>
+            } @else {
+              <label
+                class="inline-check"
+                matTooltip="Show or hide leading/trailing whitespace differences"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="!ignoreTrimWhitespace()"
+                  (change)="ignoreTrimWhitespace.set(!$any($event.target).checked)"
+                />
+                <span>Whitespace Diff</span>
+              </label>
+
+              <div class="seg-group" aria-label="Diff layout">
+                <button
+                  type="button"
+                  class="seg-btn"
+                  [class.active]="renderSideBySide()"
+                  (click)="renderSideBySide.set(true)"
+                >
+                  Side-by-Side
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn"
+                  [class.active]="!renderSideBySide()"
+                  (click)="renderSideBySide.set(false)"
+                >
+                  Inline
+                </button>
+              </div>
             }
             <div class="seg-group">
               <button
@@ -464,6 +553,7 @@
               [originalReadOnly]="true"
               language="json"
               [renderSideBySide]="renderSideBySide()"
+              [ignoreTrimWhitespace]="ignoreTrimWhitespace()"
               originalTitle="Base Spec"
               modifiedTitle="Target Spec"
             />
@@ -481,7 +571,7 @@
           <div class="pane-label">Source DDL (Current)</div>
           <app-code-editor
             [value]="sqlSourceDdl()"
-            (valueChange)="sqlSourceDdl.set($event)"
+            (valueChange)="onInputEdited(sqlSourceDdl, $event)"
             language="sql"
             [resizable]="false"
             ariaLabel="Source DDL"
@@ -491,7 +581,7 @@
           <div class="pane-label">Target DDL (Desired)</div>
           <app-code-editor
             [value]="sqlTargetDdl()"
-            (valueChange)="sqlTargetDdl.set($event)"
+            (valueChange)="onInputEdited(sqlTargetDdl, $event)"
             language="sql"
             [resizable]="false"
             ariaLabel="Target DDL"
@@ -533,6 +623,52 @@
           </div>
 
           <div class="result-header-actions">
+            @if (sqlView() === 'ddl-diff') {
+              <label
+                class="inline-check"
+                matTooltip="Show or hide leading/trailing whitespace differences"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="!ignoreTrimWhitespace()"
+                  (change)="ignoreTrimWhitespace.set(!$any($event.target).checked)"
+                />
+                <span>Whitespace Diff</span>
+              </label>
+
+              <div class="seg-group" aria-label="Diff layout">
+                <button
+                  type="button"
+                  class="seg-btn"
+                  [class.active]="renderSideBySide()"
+                  (click)="renderSideBySide.set(true)"
+                >
+                  Side-by-Side
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn"
+                  [class.active]="!renderSideBySide()"
+                  (click)="renderSideBySide.set(false)"
+                >
+                  Inline
+                </button>
+              </div>
+            }
+            @if (sqlView() === 'script') {
+              <button
+                type="button"
+                matButton="outlined"
+                class="compact-btn btn-copy"
+                [class.copied]="copiedMigration()"
+                (click)="copyMigrationScript()"
+              >
+                <mat-icon aria-hidden="true">{{
+                  copiedMigration() ? 'check' : 'content_copy'
+                }}</mat-icon>
+                <span>{{ copiedMigration() ? 'Copied' : 'Copy SQL' }}</span>
+              </button>
+            }
             <div class="seg-group">
               <button
                 type="button"
@@ -550,28 +686,15 @@
               >
                 Migration Script
               </button>
+              <button
+                type="button"
+                class="seg-btn"
+                [class.active]="sqlView() === 'ddl-diff'"
+                (click)="sqlView.set('ddl-diff')"
+              >
+                DDL Diff
+              </button>
             </div>
-            @if (sqlView() === 'script') {
-              <button
-                type="button"
-                matButton="outlined"
-                class="compact-btn btn-copy"
-                [class.copied]="copiedMigration()"
-                (click)="copyMigrationScript()"
-              >
-                <mat-icon aria-hidden="true">{{ copiedMigration() ? 'check' : 'content_copy' }}</mat-icon>
-                <span>{{ copiedMigration() ? 'Copied' : 'Copy SQL' }}</span>
-              </button>
-              <button
-                type="button"
-                matButton="outlined"
-                class="compact-btn"
-                (click)="downloadMigrationScript()"
-              >
-                <mat-icon>download</mat-icon>
-                <span>Download</span>
-              </button>
-            }
           </div>
         </div>
 
@@ -645,7 +768,7 @@
               }
             }
           </div>
-        } @else {
+        } @else if (sqlView() === 'script') {
           <div class="diff-body diff-body--result">
             <app-code-editor
               [value]="sqlDiffResult().migrationScript"
@@ -653,6 +776,21 @@
               language="sql"
               [resizable]="false"
               ariaLabel="Generated SQL migration script"
+            />
+          </div>
+        } @else {
+          <div class="diff-body diff-body--result">
+            <app-diff-editor
+              [original]="sqlSourceDdl()"
+              [modified]="sqlTargetDdl()"
+              [readOnly]="true"
+              [originalReadOnly]="true"
+              language="sql"
+              [renderSideBySide]="renderSideBySide()"
+              [ignoreTrimWhitespace]="ignoreTrimWhitespace()"
+              originalTitle="Source DDL"
+              modifiedTitle="Target DDL"
+              ariaLabel="SQL DDL diff editor"
             />
           </div>
         }

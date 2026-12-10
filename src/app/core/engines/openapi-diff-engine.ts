@@ -1,3 +1,4 @@
+import { sortFreshParsedJsonKeys } from './json-engine';
 import {
   inspectOpenApi,
   parseOpenApiDocument,
@@ -46,10 +47,11 @@ interface SchemaFinding {
 
 function parseSpecToBundle(raw: string): ParsedSpecBundle {
   const parsedObj = parseOpenApiDocument(raw);
-  const normalizedJson = JSON.stringify(parsedObj, null, 2);
+  const sortedObj = sortFreshParsedJsonKeys(parsedObj);
+  const normalizedJson = JSON.stringify(sortedObj, null, 2);
   const inspection = inspectOpenApi(normalizedJson);
   return {
-    doc: parsedObj as unknown as Record<string, unknown>,
+    doc: sortedObj as Record<string, unknown>,
     normalizedJson,
     inspection,
   };

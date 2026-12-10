@@ -63,6 +63,7 @@ const defaults: Record<string, ToolStateSnapshot> = {
     options: {
       mode: 'code',
       renderSideBySide: true,
+      ignoreTrimWhitespace: true,
       codeLanguage: 'typescript',
       jsonViewMode: 'visual',
       openApiFilter: 'all',
@@ -79,7 +80,7 @@ const defaults: Record<string, ToolStateSnapshot> = {
       right: '[\n  { "id": 2, "name": "Bob", "role": "manager" },\n  { "id": 1, "name": "Ada", "role": "admin" },\n  { "id": 3, "name": "Charlie", "role": "guest" }\n]',
     },
     output: { comparedLeft: '', comparedRight: '', result: '', changeCount: null, isIdentical: false, errorMsg: null },
-    options: { viewMode: 'visual', renderSideBySide: true },
+    options: { viewMode: 'visual', renderSideBySide: true, ignoreTrimWhitespace: false },
   },
   'json-path': {
     input: { document: jsonPathSample, path: '$.users[0].name' },

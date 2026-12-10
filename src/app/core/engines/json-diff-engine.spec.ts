@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { diffJson, sortAndFormatJson } from './json-diff-engine';
+import { diffJson, sortAndFormatJson, sortAndFormatJsonWithParsed } from './json-diff-engine';
 
 describe('json-diff-engine', () => {
   it('detects no differences for identical inputs', () => {
@@ -63,5 +63,17 @@ describe('json-diff-engine', () => {
     const formatted = sortAndFormatJson(raw);
     const keysInOrder = [...formatted.matchAll(/"([^"]+)":/g)].map((m) => m[1]);
     expect(keysInOrder).toEqual(['apple', 'list', 'x', 'y', 'nested', 'a', 'z', 'zebra']);
+  });
+
+  it('sortAndFormatJsonWithParsed returns sorted text and object in one pass', () => {
+    const { formatted, parsed } = sortAndFormatJsonWithParsed('{"z":1,"a":{"d":4,"b":2}}');
+    expect(formatted).toBe('{\n  "a": {\n    "b": 2,\n    "d": 4\n  },\n  "z": 1\n}');
+    expect(Object.keys(parsed as Record<string, unknown>)).toEqual(['a', 'z']);
+  });
+
+  it('skips formattedDelta serialization when includeFormattedDelta is false', () => {
+    const result = diffJson({ a: 1 }, { a: 2 }, { includeFormattedDelta: false });
+    expect(result.changeCount).toBe(1);
+    expect(result.formattedDelta).toBe('');
   });
 });

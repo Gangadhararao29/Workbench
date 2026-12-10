@@ -97,4 +97,85 @@ describe('UnifiedDiff', () => {
     fixture.detectChanges();
     expect(component.inputsHeight()).toBe(190);
   });
+
+  it('shows whitespace diff and layout toggles in JSON visual view and hides them in semantic view', () => {
+    component.setMode('json');
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    const layoutLabels = () =>
+      Array.from(host.querySelectorAll('.result-header-actions .seg-btn')).map((btn) =>
+        btn.textContent?.trim(),
+      );
+
+    expect(layoutLabels()).toEqual(['Side-by-Side', 'Inline']);
+    const wsCheckbox = host.querySelector(
+      '.result-header-actions .inline-check input[type="checkbox"]',
+    ) as HTMLInputElement | null;
+    expect(wsCheckbox).toBeTruthy();
+    expect(wsCheckbox!.checked).toBe(true);
+
+    wsCheckbox!.click();
+    fixture.detectChanges();
+    expect(component.ignoreTrimWhitespace()).toBe(true);
+
+    component.jsonViewMode.set('semantic');
+    fixture.detectChanges();
+    expect(layoutLabels()).toEqual([]);
+    expect(host.querySelector('.result-header-actions .inline-check')).toBeNull();
+    expect(host.querySelector('.result-header-actions .btn-copy')?.textContent).toContain('Copy Summary');
+  });
+
+  it('sorts and formats valid JSON side independently even when the other side is invalid', () => {
+    component.setMode('json');
+    component.jsonLeft.set('{ invalid json');
+    component.jsonRight.set('{"z":1,"a":{"d":4,"b":2}}');
+    fixture.detectChanges();
+
+    component.sortAndFormatJsonInputs();
+    fixture.detectChanges();
+
+    expect(component.jsonLeft()).toBe('{ invalid json');
+    expect(component.jsonRight()).toBe('{\n  "a": {\n    "b": 2,\n    "d": 4\n  },\n  "z": 1\n}');
+    expect(component.formatError()).toContain('JSON A');
+  });
+
+  it('shows layout and whitespace controls only in visual diff views for OpenAPI and SQL modes', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const layoutButtons = () =>
+      Array.from(host.querySelectorAll('.result-header-actions [aria-label="Diff layout"] .seg-btn')).map(
+        (b) => b.textContent?.trim(),
+      );
+
+    component.setMode('openapi');
+    fixture.detectChanges();
+    expect(layoutButtons()).toEqual([]);
+    expect(host.querySelector('.result-header-actions .inline-check')).toBeNull();
+
+    component.openApiView.set('spec-diff');
+    fixture.detectChanges();
+    expect(layoutButtons()).toEqual(['Side-by-Side', 'Inline']);
+    expect(host.querySelector('.result-header-actions .inline-check')).toBeTruthy();
+
+    component.setMode('sql');
+    fixture.detectChanges();
+    expect(layoutButtons()).toEqual([]);
+    expect(host.querySelector('.result-header-actions .inline-check')).toBeNull();
+
+    component.sqlView.set('ddl-diff');
+    fixture.detectChanges();
+    expect(layoutButtons()).toEqual(['Side-by-Side', 'Inline']);
+    expect(host.querySelector('.result-header-actions .inline-check')).toBeTruthy();
+    expect(host.querySelector('.result-section app-diff-editor')).toBeTruthy();
+  });
+
+  it('formats inputs in Code mode', () => {
+    component.setMode('code');
+    component.codeLanguage.set('json');
+    component.codeOriginal.set('{"b":1,"a":2}');
+    component.codeModified.set('{"b":1,"a":3}');
+    component.formatCodeInputs();
+    expect(component.codeOriginal()).toBe('{\n  "b": 1,\n  "a": 2\n}');
+    expect(component.formatError()).toBeNull();
+  });
 });

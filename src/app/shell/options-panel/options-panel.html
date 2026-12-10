@@ -224,25 +224,25 @@
           @if (filterJsonPathRow('@', 'Current node in filter query')) {
             <div class="cheat-row">
               <code class="token">@</code
-              ><span class="desc">Current node being evaluated in filter query</span>
+              ><span class="desc">Current node being evaluated in a filter expression</span>
             </div>
           }
-          @if (filterJsonPathRow('. or []', 'Child operator (dot or bracket notation)')) {
+          @if (filterJsonPathRow(".users ['users']", 'Child operator (dot or bracket notation)')) {
             <div class="cheat-row">
-              <code class="token">.prop / ['prop']</code
-              ><span class="desc">Child property access</span>
+              <code class="token">.users / ['users']</code
+              ><span class="desc">Access a child property using dot or bracket notation</span>
             </div>
           }
-          @if (filterJsonPathRow('..', 'Recursive descent: scan entire tree deeply')) {
+          @if (filterJsonPathRow('..', 'Recursive descent: scan nested descendants')) {
             <div class="cheat-row">
               <code class="token">..</code
-              ><span class="desc">Recursive descent (scan all nested descendants)</span>
+              ><span class="desc">Recursive descent (search nested descendants at any depth)</span>
             </div>
           }
           @if (filterJsonPathRow('*', 'Wildcard: all elements or properties')) {
             <div class="cheat-row">
               <code class="token">*</code
-              ><span class="desc">Wildcard matching any property or array item</span>
+              ><span class="desc">Wildcard matching all properties or array elements</span>
             </div>
           }
         </div>
@@ -254,42 +254,57 @@
           <mat-icon>data_array</mat-icon> Array & Index Selectors
         </div>
         <div class="cheat-table">
-          @if (filterJsonPathRow('[n]', 'Direct array index')) {
+          @if (filterJsonPathRow('[0]', 'Direct array index')) {
             <div class="cheat-row">
-              <code class="token">[0]</code><span class="desc">First element of array</span>
+              <code class="token">[0]</code><span class="desc">Select the first array element</span>
             </div>
           }
-          @if (filterJsonPathRow('[-1]', 'Negative index: last element')) {
+          @if (filterJsonPathRow('[-1]', 'Negative array index')) {
             <div class="cheat-row">
-              <code class="token">[-1]</code><span class="desc">Last element of array</span>
+              <code class="token">[-1]</code
+              ><span class="desc">Select the last array element (JSONPathPlus)</span>
             </div>
           }
-          @if (filterJsonPathRow('[0, 1]', 'Union of indices or property names')) {
+          @if (filterJsonPathRow('[-1:]', 'Negative slice: last element')) {
             <div class="cheat-row">
-              <code class="token">[0, 2]</code><span class="desc">Union of multiple indices</span>
+              <code class="token">[-1:]</code
+              ><span class="desc">Select the last array element using a slice</span>
             </div>
           }
-          @if (filterJsonPathRow("['a', 'b']", 'Union of multiple property names')) {
+          @if (filterJsonPathRow('[0,1]', 'Union of indices')) {
             <div class="cheat-row">
-              <code class="token">['id', 'name']</code
-              ><span class="desc">Union of multiple property keys</span>
+              <code class="token">[0,1]</code
+              ><span class="desc">Select multiple array elements by index</span>
             </div>
           }
-          @if (filterJsonPathRow('[start:end]', 'Array slice')) {
+          @if (filterJsonPathRow("['id','name']", 'Union of multiple property names')) {
+            <div class="cheat-row">
+              <code class="token">['id','name']</code
+              ><span class="desc">Select multiple properties from an object</span>
+            </div>
+          }
+          @if (filterJsonPathRow('[0:2]', 'Array slice')) {
             <div class="cheat-row">
               <code class="token">[0:2]</code
-              ><span class="desc">Slice elements from index 0 to 1</span>
+              ><span class="desc">Select elements from index 0 up to (excluding) index 2</span>
             </div>
           }
           @if (filterJsonPathRow('[-2:]', 'Last n elements')) {
             <div class="cheat-row">
-              <code class="token">[-2:]</code><span class="desc">Slice last 2 elements</span>
+              <code class="token">[-2:]</code
+              ><span class="desc">Select the last two array elements</span>
             </div>
           }
-          @if (filterJsonPathRow('[start:end:step]', 'Array slice with step')) {
+          @if (filterJsonPathRow('[0:5:2]', 'Array slice with step')) {
             <div class="cheat-row">
               <code class="token">[0:5:2]</code
-              ><span class="desc">Slice with step (every 2nd element)</span>
+              ><span class="desc">Select elements from index 0 to 4, stepping by 2</span>
+            </div>
+          }
+          @if (filterJsonPathRow('[*]', 'All array elements')) {
+            <div class="cheat-row">
+              <code class="token">[*]</code
+              ><span class="desc">Select all elements in an array</span>
             </div>
           }
         </div>
@@ -299,40 +314,105 @@
       <div class="cheat-section">
         <div class="cheat-section-title"><mat-icon>filter_alt</mat-icon> Filter Expressions</div>
         <div class="cheat-table">
-          @if (filterJsonPathRow('[?(...)]', 'Filter expression syntax')) {
-            <div class="cheat-row">
-              <code class="token">[?(&lt;expr&gt;)]</code
-              ><span class="desc">Filter query expression</span>
+          @if (filterJsonPathRow('$.users[?(...)]', 'Filter expression syntax')) {
+            <div class="cheat-row cheat-row-stacked">
+              <code class="token">$.users[?(&lt;expr&gt;)]</code>
+              <span class="desc">Filter array elements using a condition</span>
             </div>
           }
-          @if (filterJsonPathRow('[?(@.price < 10)]', 'Comparison: less than, greater than')) {
-            <div class="cheat-row">
-              <code class="token">[?(@.price &lt; 10)]</code
-              ><span class="desc">Numeric comparison (<code>&lt;, &gt;, &lt;=, &gt;=</code>)</span>
+          @if (filterJsonPathRow('[?(@.skills.length > 1)]', 'Array length comparison')) {
+            <div class="cheat-row cheat-row-stacked">
+              <code class="token">[?(@.skills.length &gt; 1)]</code>
+              <span class="desc"
+                >Select elements whose skills array contains more than one item (JSONPathPlus)</span
+              >
             </div>
           }
-          @if (filterJsonPathRow('[?(@.role == "admin")]', 'Equality filter')) {
-            <div class="cheat-row">
-              <code class="token">[?(@.role == 'admin')]</code
-              ><span class="desc">String or value equality</span>
+          @if (filterJsonPathRow("[?(@.role == 'admin')]", 'Equality filter')) {
+            <div class="cheat-row cheat-row-stacked">
+              <code class="token">[?(@.role == 'admin')]</code>
+              <span class="desc">Match elements where the role equals 'admin'</span>
             </div>
           }
-          @if (filterJsonPathRow('[?(@.role != "guest")]', 'Inequality filter')) {
-            <div class="cheat-row">
-              <code class="token">[?(@.role != 'guest')]</code
-              ><span class="desc">Value inequality</span>
+          @if (filterJsonPathRow("[?(@.role != 'admin')]", 'Inequality filter')) {
+            <div class="cheat-row cheat-row-stacked">
+              <code class="token">[?(@.role != 'admin')]</code>
+              <span class="desc">Match elements where the role does not equal 'admin'</span>
             </div>
           }
-          @if (filterJsonPathRow('[?(@.email)]', 'Existence check')) {
-            <div class="cheat-row">
-              <code class="token">[?(@.email)]</code
-              ><span class="desc">Check if property exists and is truthy</span>
+          @if (filterJsonPathRow('[?(@.skills)]', 'Property truthiness check')) {
+            <div class="cheat-row cheat-row-stacked">
+              <code class="token">[?(@.skills)]</code>
+              <span class="desc">Match elements where skills exists and has a truthy value</span>
             </div>
           }
-          @if (filterJsonPathRow('[?(@.a && @.b)]', 'Logical AND / OR')) {
+          @if (filterJsonPathRow('[?(@.role && @.skills)]', 'Logical AND / OR')) {
+            <div class="cheat-row cheat-row-stacked">
+              <code class="token">[?(@.role && @.skills)]</code>
+              <span class="desc">Combine conditions using logical AND and OR operators</span>
+            </div>
+          }
+          @if (filterJsonPathRow('[?(@.id === 1)]', 'Strict equality')) {
+            <div class="cheat-row cheat-row-stacked">
+              <code class="token">[?(@.id === 1)]</code>
+              <span class="desc">Match elements using strict equality (JSONPathPlus)</span>
+            </div>
+          }
+          @if (filterJsonPathRow('[?(!@.active)]', 'Logical NOT')) {
+            <div class="cheat-row cheat-row-stacked">
+              <code class="token">[?(!@.active)]</code>
+              <span class="desc">Match elements where active is falsy or missing</span>
+            </div>
+          }
+          @if (filterJsonPathRow("[?(@.skills.includes('math'))]", 'Array includes check')) {
+            <div class="cheat-row cheat-row-stacked">
+              <code class="token">[?(@.skills.includes('math'))]</code>
+              <span class="desc"
+                >Match elements whose skills array contains 'math' (JSONPathPlus)</span
+              >
+            </div>
+          }
+          @if (filterJsonPathRow('[?(@.name.match(/ada/i))]', 'Regular expression filter')) {
+            <div class="cheat-row cheat-row-stacked">
+              <code class="token">[?(@.name.match(/ada/i))]</code>
+              <span class="desc"
+                >Match elements using a case-insensitive regular expression (JSONPathPlus)</span
+              >
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Common Query Patterns -->
+      <div class="cheat-section">
+        <div class="cheat-section-title">
+          <mat-icon>data_object</mat-icon> Common Query Patterns
+        </div>
+        <div class="cheat-table">
+          @if (filterJsonPathRow('$.users[*].name', 'Extract all user names')) {
             <div class="cheat-row">
-              <code class="token">&amp;&amp; / ||</code
-              ><span class="desc">Logical operators in expressions</span>
+              <code class="token">$.users[*].name</code
+              ><span class="desc">Extract the name property from every user</span>
+            </div>
+          }
+          @if (filterJsonPathRow('$.users[*].skills[*]', 'Extract all skills')) {
+            <div class="cheat-row">
+              <code class="token">$.users[*].skills[*]</code
+              ><span class="desc">Extract all skills from every user</span>
+            </div>
+          }
+          @if (filterJsonPathRow('$.users.length', 'Array length')) {
+            <div class="cheat-row">
+              <code class="token">$.users.length</code
+              ><span class="desc">Get the number of users (JSONPathPlus)</span>
+            </div>
+          }
+          @if (filterJsonPathRow('$.users[0].skills.length', 'Nested array length')) {
+            <div class="cheat-row cheat-row-stacked">
+              <code class="token">$.users[0].skills.length</code>
+              <span class="desc"
+                >Get the number of skills belonging to the first user (JSONPathPlus)</span
+              >
             </div>
           }
         </div>
@@ -347,25 +427,49 @@
           @if (filterJsonPathRow('^', 'Parent operator')) {
             <div class="cheat-row">
               <code class="token">^</code
-              ><span class="desc">Navigate to parent node (e.g. <code>$..[?(@.id)]^</code>)</span>
+              ><span class="desc">Select the parent node (e.g. $.users[0].skills^)</span>
             </div>
           }
           @if (filterJsonPathRow('~', 'Property names operator')) {
             <div class="cheat-row">
               <code class="token">~</code
-              ><span class="desc">Extract property keys instead of values</span>
+              ><span class="desc">Return property names instead of property values</span>
             </div>
           }
-          @if (filterJsonPathRow('$..*', 'All descendant leaf items')) {
+          @if (filterJsonPathRow('$..*', 'All descendant values')) {
             <div class="cheat-row">
-              <code class="token">$..*</code
-              ><span class="desc">All descendant values in entire document</span>
+              <code class="token">$..*</code>
+              <span class="desc">Select all descendant values at any depth</span>
+            </div>
+          }
+          @if (filterJsonPathRow('@path', 'Current node path')) {
+            <div class="cheat-row">
+              <code class="token">@path</code>
+              <span class="desc"
+                >Access the normalized JSONPath of the current node in a filter expression</span
+              >
+            </div>
+          }
+          @if (filterJsonPathRow('@parent', 'Parent node in filter')) {
+            <div class="cheat-row">
+              <code class="token">@parent</code>
+              <span class="desc"
+                >Access the parent object of the current node in a filter expression</span
+              >
+            </div>
+          }
+          @if (filterJsonPathRow('@property', 'Current property name')) {
+            <div class="cheat-row">
+              <code class="token">@property</code>
+              <span class="desc">Access the current property name in a filter expression</span>
             </div>
           }
           @if (filterJsonPathRow('Click to Path', 'Auto-form path by clicking in editor')) {
             <div class="cheat-row">
               <code class="token">Editor Click</code
-              ><span class="desc">Click any node in editor to auto-form its path</span>
+              ><span class="desc"
+                >Click any node in the editor to automatically generate its JSONPath</span
+              >
             </div>
           }
         </div>
@@ -639,7 +743,11 @@
       />
     </div>
     <div class="toggle-row">
-      <span>{{ (instance.config['architectureStyle'] ?? 'clean') === 'minimal-api' ? 'Endpoints' : 'Controller' }}</span>
+      <span>{{
+        (instance.config['architectureStyle'] ?? 'clean') === 'minimal-api'
+          ? 'Endpoints'
+          : 'Controller'
+      }}</span>
       <mat-slide-toggle
         [checked]="instance.config['includeController'] ?? true"
         (change)="update('includeController', $event.checked)"
@@ -1040,7 +1148,7 @@
       />
     </div>
 
-    <div class="cheat-sheet-container" style="margin-top: 12px;">
+    <div class="cheat-sheet-container" style="margin-top: 12px">
       <div class="cheat-search-wrapper">
         <mat-icon class="search-icon">search</mat-icon>
         <input
@@ -1057,7 +1165,9 @@
             @if (filterStatusCode(st)) {
               <div class="cheat-row">
                 <code class="token">{{ st.code }}</code>
-                <span class="desc"><strong>{{ st.phrase }}</strong> — {{ st.summary }}</span>
+                <span class="desc"
+                  ><strong>{{ st.phrase }}</strong> — {{ st.summary }}</span
+                >
               </div>
             }
           }
