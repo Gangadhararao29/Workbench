@@ -152,7 +152,7 @@ describe('SqlGenerator', () => {
     expect(upd).toContain("SET\n    [Name] = 'Grace'");
     expect(upd).toContain('WHERE [Id] = 2;');
 
-    expect(component.deleteSql()).toContain('DELETE FROM [dbo].[TableName]\nWHERE [Id] IN (1, 2);');
+    expect(component.deleteSql()).toContain('DELETE FROM [dbo].[Users]\nWHERE [Id] IN (1, 2);');
 
     component.guardCondition.set('merge');
     const merge = component.upsertSql();

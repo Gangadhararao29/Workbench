@@ -32,9 +32,7 @@
       <h2 id="section-backup-heading" class="section-title">Backup &amp; restore</h2>
       <span class="section-badge">IndexedDB</span>
     </div>
-    <p class="section-hint">
-      Export or restore all saved tool tabs, states, and favorites.
-    </p>
+    <p class="section-hint">All saved tool tabs, states, and favorites.</p>
     <div class="storage-summary" aria-label="Stored app data summary">
       <span>{{ appData.openTabsCount() }} open</span>
       <span aria-hidden="true">·</span>
@@ -75,21 +73,13 @@
   <!-- Recently Closed Tabs -->
   <section class="options-section" aria-labelledby="section-closed-heading">
     <div class="section-header">
-      <h2 id="section-closed-heading" class="section-title">
-        Recently closed tabs
-        <span class="count-pill">{{ appData.closedTabsCount() }}</span>
-      </h2>
-      @if (appData.closedTabsCount() > 0) {
-        <button
-          type="button"
-          class="inline-clear-btn"
-          [disabled]="busy()"
-          (click)="promptClearClosedTabs()"
-          aria-label="Clear all recently closed tabs"
-        >
-          Clear
-        </button>
-      }
+      <h2 id="section-closed-heading" class="section-title">Recently closed tabs</h2>
+      <span
+        class="count-pill"
+        [attr.aria-label]="appData.closedTabsCount() + ' recently closed tabs'"
+      >
+        {{ appData.closedTabsCount() }}
+      </span>
     </div>
 
     @if (appData.archivedTabs().length === 0) {
@@ -125,6 +115,61 @@
         }
       </ul>
     }
+  </section>
+
+  <!-- Reset Options -->
+  <section class="options-section" aria-labelledby="section-reset-heading">
+    <div class="section-header">
+      <h2 id="section-reset-heading" class="section-title">Reset</h2>
+    </div>
+
+    <div class="reset-actions">
+      <button
+        type="button"
+        class="action-card-btn"
+        [disabled]="busy()"
+        (click)="promptResetPreferences()"
+      >
+        <mat-icon class="action-card-icon" aria-hidden="true">tune</mat-icon>
+        <span class="action-card-copy">
+          <span class="action-card-title">Reset local preferences</span>
+          <span class="action-card-desc">Theme, favorites and bookmarks</span>
+        </span>
+      </button>
+
+      <button
+        type="button"
+        class="action-card-btn"
+        [disabled]="busy() || appData.closedTabsCount() === 0"
+        (click)="promptClearClosedTabs()"
+      >
+        <mat-icon class="action-card-icon" aria-hidden="true">delete_sweep</mat-icon>
+        <span class="action-card-copy">
+          <span class="action-card-title">Clear recently closed tabs</span>
+          <span class="action-card-desc">
+            @if (appData.closedTabsCount() > 0) {
+              Remove {{ appData.closedTabsCount() }} archived
+              {{ appData.closedTabsCount() === 1 ? 'tab' : 'tabs' }}
+            } @else {
+              No archived tabs to clear
+            }
+          </span>
+        </span>
+      </button>
+
+      <button
+        type="button"
+        class="action-card-btn action-card-danger"
+        [disabled]="busy()"
+        (click)="promptResetAppData()"
+      >
+        <mat-icon class="action-card-icon" aria-hidden="true">delete_forever</mat-icon>
+        <span class="action-card-copy">
+          <span class="action-card-title">Reset app data</span>
+          <span class="action-card-desc"> Clear all data and restore defaults </span>
+        </span>
+      </button>
+    </div>
   </section>
 
   <!-- Storage -->
@@ -176,63 +221,6 @@
         </dd>
       </div>
     </dl>
-  </section>
-
-  <!-- Reset Options -->
-  <section class="options-section" aria-labelledby="section-reset-heading">
-    <div class="section-header">
-      <h2 id="section-reset-heading" class="section-title">Reset</h2>
-    </div>
-
-    <div class="reset-actions">
-      <button
-        type="button"
-        class="action-card-btn"
-        [disabled]="busy()"
-        (click)="promptResetPreferences()"
-      >
-        <mat-icon class="action-card-icon" aria-hidden="true">tune</mat-icon>
-        <span class="action-card-copy">
-          <span class="action-card-title">Reset local preferences</span>
-          <span class="action-card-desc">Theme, favorite tools, and external bookmarks</span>
-        </span>
-      </button>
-
-      <button
-        type="button"
-        class="action-card-btn"
-        [disabled]="busy() || appData.closedTabsCount() === 0"
-        (click)="promptClearClosedTabs()"
-      >
-        <mat-icon class="action-card-icon" aria-hidden="true">delete_sweep</mat-icon>
-        <span class="action-card-copy">
-          <span class="action-card-title">Clear recently closed tabs</span>
-          <span class="action-card-desc">
-            @if (appData.closedTabsCount() > 0) {
-              Remove {{ appData.closedTabsCount() }} archived
-              {{ appData.closedTabsCount() === 1 ? 'tab' : 'tabs' }}
-            } @else {
-              No archived tabs to clear
-            }
-          </span>
-        </span>
-      </button>
-
-      <button
-        type="button"
-        class="action-card-btn action-card-danger"
-        [disabled]="busy()"
-        (click)="promptResetAppData()"
-      >
-        <mat-icon class="action-card-icon" aria-hidden="true">delete_forever</mat-icon>
-        <span class="action-card-copy">
-          <span class="action-card-title">Reset app data</span>
-          <span class="action-card-desc">
-            Wipe all IndexedDB workspaces, closed tabs, and local preferences
-          </span>
-        </span>
-      </button>
-    </div>
   </section>
 </div>
 

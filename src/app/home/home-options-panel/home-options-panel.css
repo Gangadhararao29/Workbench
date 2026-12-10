@@ -36,7 +36,7 @@
 .home-options-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 8px;
   padding: 12px;
 }
 
@@ -288,14 +288,16 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 210px;
+  max-height: 140px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
 }
 
 .closed-tab-item {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 4px;
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 8px;
@@ -309,7 +311,8 @@
   gap: 8px;
   flex: 1;
   min-width: 0;
-  padding: 7px 8px;
+  /* padding: 7px 8px; */
+  padding-left: 8px;
   border: none;
   background: transparent;
   color: var(--mat-sys-on-surface);

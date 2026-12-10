@@ -71,6 +71,14 @@ describe('HomeOptionsPanel', () => {
     expect(text).toContain('1 closed');
     expect(text).toContain('1 favorites');
     expect(text).toContain(closed.label);
+
+    const closedSection = fixture.nativeElement.querySelector(
+      'section[aria-labelledby="section-closed-heading"]',
+    ) as HTMLElement;
+    const closedHeader = closedSection.querySelector('.section-header') as HTMLElement;
+    expect(closedHeader.querySelector('.section-title')?.textContent?.trim()).toBe('Recently closed tabs');
+    expect(closedHeader.querySelector('.count-pill')?.textContent?.trim()).toBe('1');
+    expect(closedHeader.querySelector('button')).toBeNull();
   });
 
   it('triggers backup download and shows status confirmation', async () => {
