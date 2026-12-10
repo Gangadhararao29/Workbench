@@ -220,7 +220,7 @@ const defaults: Record<string, ToolStateSnapshot> = {
     options: {
       dialect: 'tsql',
       declareVarsAtTop: true,
-      guardCondition: 'if_not_exists',
+      guardCondition: 'none',
       includeNolock: false,
       includePagination: false,
       pageSize: 20,

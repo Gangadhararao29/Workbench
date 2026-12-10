@@ -101,15 +101,15 @@ describe('SqlGenerator', () => {
     expect(component.insertSql()).toContain('INSERT INTO `Users` () VALUES ();');
 
     component.onSsmsInputChange('Id,Name\n1,"C:\\docs"');
-    expect(component.ssmsBatchSql()).toContain(String.raw`'C:\\docs'`);
+    expect(component.insertSql()).toContain(String.raw`'C:\\docs'`);
   });
 
   it('parses quoted CSV fields and escaped quotes without shifting columns', () => {
     component.onSsmsInputChange('Id,Name,Note\n1,"Doe, Jane","He said ""hi"""');
 
     expect(component.parsedSsmsData().rows).toEqual([['1', 'Doe, Jane', 'He said "hi"']]);
-    expect(component.ssmsBatchSql()).toContain("'Doe, Jane'");
-    expect(component.ssmsBatchSql()).toContain(`'He said "hi"'`);
+    expect(component.insertSql()).toContain("'Doe, Jane'");
+    expect(component.insertSql()).toContain(`'He said "hi"'`);
   });
 
   it('numbers PostgreSQL parameters sequentially when columns are skipped and includes match key in upsert', () => {
@@ -131,8 +131,54 @@ describe('SqlGenerator', () => {
     expect(component.upsertSql()).toContain('ON CONFLICT ("Id") DO UPDATE SET');
   });
 
-  it('uses IS NULL in SSMS batch UPDATE when key cell is NULL', () => {
+  it('uses IS NULL in SSMS UPDATE and DELETE when key cell is NULL', () => {
     component.onSsmsInputChange('Id\tName\nNULL\tAda');
-    expect(component.ssmsBatchSql()).toContain('WHERE [Id] IS NULL');
+    expect(component.updateSql()).toContain('WHERE [Id] IS NULL');
+    expect(component.deleteSql()).toContain('WHERE [Id] IS NULL');
+  });
+
+  it('generates multi-row SQL across SELECT, INSERT, UPDATE, DELETE, and UPSERT from SSMS paste', () => {
+    component.guardCondition.set('none');
+    component.onSsmsInputChange('Id\tName\tEmail\n1\tAda\tada@example.com\n2\tGrace\tgrace@example.com');
+
+    expect(component.selectSql()).toContain('WHERE [Id] IN (1, 2)');
+
+    expect(component.insertSql()).toContain("('Ada', 'ada@example.com'),");
+    expect(component.insertSql()).toContain("('Grace', 'grace@example.com');");
+
+    const upd = component.updateSql();
+    expect(upd).toContain("SET\n    [Name] = 'Ada'");
+    expect(upd).toContain('WHERE [Id] = 1;');
+    expect(upd).toContain("SET\n    [Name] = 'Grace'");
+    expect(upd).toContain('WHERE [Id] = 2;');
+
+    expect(component.deleteSql()).toContain('DELETE FROM [dbo].[TableName]\nWHERE [Id] IN (1, 2);');
+
+    component.guardCondition.set('merge');
+    const merge = component.upsertSql();
+    expect(merge).toContain('USING (\n    VALUES');
+    expect(merge).toContain("(1, 'Ada', 'ada@example.com'),");
+    expect(merge).toContain("(2, 'Grace', 'grace@example.com')");
+  });
+
+  it('supports composite WHERE keys and dialect UPSERT for multi-row SSMS input', () => {
+    component.onSsmsInputChange('TenantId\tUserId\tRole\n10\t1\tAdmin\n10\t2\tEditor');
+    component.updateColumnValue(1, 'isWhereKey', true);
+    component.updateColumnValue(1, 'selectedInUpdate', false);
+
+    expect(component.selectSql()).toContain('([TenantId] = 10 AND [UserId] = 1)');
+    expect(component.selectSql()).toContain('([TenantId] = 10 AND [UserId] = 2)');
+
+    expect(component.updateSql()).toContain('WHERE [TenantId] = 10\n  AND [UserId] = 1;');
+    expect(component.updateSql()).toContain('WHERE [TenantId] = 10\n  AND [UserId] = 2;');
+
+    expect(component.deleteSql()).toContain('WHERE [TenantId] = 10\n  AND [UserId] = 1;');
+    expect(component.deleteSql()).toContain('WHERE [TenantId] = 10\n  AND [UserId] = 2;');
+
+    component.setDialect('postgres');
+    const pgUpsert = component.upsertSql();
+    expect(pgUpsert).toContain('ON CONFLICT ("TenantId", "UserId") DO UPDATE SET "Role" = EXCLUDED."Role"');
+    expect(pgUpsert).toContain("(10, 1, 'Admin'),");
+    expect(pgUpsert).toContain("(10, 2, 'Editor')");
   });
 });

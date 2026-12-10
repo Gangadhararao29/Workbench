@@ -173,7 +173,7 @@
 .ssms-textarea {
   width: 100%;
   box-sizing: border-box;
-  background: var(--mat-sys-surface-container-high);
+  background: var(--mat-sys-surface-container-lowest);
   color: var(--mat-sys-on-surface);
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 6px;
@@ -343,7 +343,7 @@
   background: color-mix(in srgb, var(--mat-sys-on-surface) 4%, transparent);
 }
 .matrix-table tr.highlight-pk {
-  background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+  background: color-mix(in srgb, var(--mat-sys-primary) 4%, transparent);
 }
 
 .td-col-meta {
@@ -365,21 +365,23 @@
 }
 
 .badge-pk {
-  background: var(--mat-sys-tertiary-container);
-  color: var(--mat-sys-on-tertiary-container);
+  background: var(--color-warning-container);
+  color: var(--color-warning);
+  border: 1px solid var(--color-warning-border);
   font-size: 9px;
   font-weight: 800;
-  padding: 1px 4px;
-  border-radius: 2px;
+  padding: 0 4px;
+  border-radius: 3px;
 }
 
 .badge-identity {
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-on-surface-variant);
+  border: 1px solid var(--mat-sys-outline-variant);
   font-size: 9px;
   font-weight: 700;
-  padding: 1px 4px;
-  border-radius: 2px;
+  padding: 0 4px;
+  border-radius: 3px;
 }
 
 .col-type-row {
@@ -399,8 +401,9 @@
   font-size: 9.5px;
 }
 .col-nullability.not-null {
-  color: var(--mat-sys-error);
-  font-weight: 600;
+  color: var(--mat-sys-on-surface);
+  opacity: 0.72;
+  font-weight: 700;
 }
 
 .col-default {
@@ -427,7 +430,7 @@
 .sample-input {
   width: 100%;
   box-sizing: border-box;
-  background: var(--mat-sys-surface-container-highest);
+  background: var(--mat-sys-surface-container-lowest);
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 4px;
   color: var(--mat-sys-on-surface);
@@ -611,40 +614,37 @@
   height: auto;
 }
 
-/* Inline dialect select — sits between format pills and copy button */
+/* Output Toolbar & Format Pills */
+.out-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .toolbar-dialect-inline {
   display: flex;
   align-items: center;
 }
 
+.toolbar-dialect-inline select {
+  height: 28px;
+  font-size: 12px;
+  background: var(--mat-sys-surface-container-lowest);
+}
+
 .format-pill-group {
   display: flex;
-  background: var(--mat-sys-surface-container-high);
-  border-radius: 6px;
+  gap: 2px;
+  background: var(--mat-sys-surface-container-lowest);
+  border-radius: 7px;
   padding: 2px;
   border: 1px solid var(--mat-sys-outline-variant);
 }
 
-.format-pill {
-  border: none;
-  background: transparent;
-  color: var(--mat-sys-on-surface-variant);
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.format-pill:hover {
-  color: var(--mat-sys-on-surface);
-}
-
-.format-pill.active {
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-  font-weight: 700;
+.format-pill-group .format-pill {
+  padding: 3px 9px;
 }
 
 .out-toolbar-right {
@@ -687,13 +687,13 @@
 }
 
 .mini-btn--primary {
-  border: 1px solid var(--mat-sys-primary);
-  color: var(--mat-sys-primary);
-  background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+  border: 1px solid var(--tab-active-border);
+  color: var(--tab-active-fg);
+  background: var(--tab-active-bg);
 }
 
 .mini-btn--primary:hover {
-  background: color-mix(in srgb, var(--mat-sys-primary) 18%, transparent);
+  background: color-mix(in srgb, var(--mat-sys-primary) 18%, var(--mat-sys-surface));
   color: var(--mat-sys-primary);
   border-color: var(--mat-sys-primary);
 }
@@ -706,19 +706,19 @@
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  background: var(--mat-sys-tertiary-container);
-  border: 1px solid color-mix(in srgb, var(--mat-sys-tertiary) 35%, transparent);
+  background: var(--color-success-container);
+  border: 1px solid var(--color-success-border);
   border-radius: 99px;
   font-size: 11px;
   font-weight: 600;
-  color: var(--mat-sys-on-tertiary-container);
+  color: var(--color-success);
 }
 
 .status-ok-icon {
   font-size: 13px;
   width: 13px;
   height: auto;
-  color: var(--mat-sys-tertiary);
+  color: var(--color-success);
 }
 
 /* =============================================
@@ -730,11 +730,11 @@
   gap: 6px;
   margin-top: 6px;
   padding: 6px 10px;
-  background: var(--mat-sys-secondary-container);
-  border: 1px solid color-mix(in srgb, var(--mat-sys-secondary) 30%, transparent);
+  background: var(--color-warning-container);
+  border: 1px solid var(--color-warning-border);
   border-radius: 6px;
   font-size: 11.5px;
-  color: var(--mat-sys-on-secondary-container);
+  color: var(--color-warning);
 }
 
 .parse-error-hint mat-icon {
@@ -776,15 +776,15 @@
    STATUS ITEM SUCCESS VARIANT
    ============================================= */
 .status-item--success {
-  color: var(--mat-sys-tertiary);
+  color: var(--color-success);
   font-weight: 600;
   margin-left: auto;
 }
 
 .status-item--success .status-icon {
-  color: var(--mat-sys-tertiary);
+  color: var(--color-success);
 }
 
 .status-item--success strong {
-  color: var(--mat-sys-tertiary);
+  color: var(--color-success);
 }

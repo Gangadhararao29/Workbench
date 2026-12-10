@@ -16,7 +16,7 @@
           <mat-icon>content_paste_go</mat-icon>
           <span>SSMS Grid Paste</span>
           @if (parsedSsmsData().rows.length > 0) {
-          <span class="badge badge-accent">{{ parsedSsmsData().rows.length }} rows</span>
+          <span class="badge badge-accent">{{ parsedSsmsData().rows.length }} {{ parsedSsmsData().rows.length === 1 ? 'row' : 'rows' }}</span>
           }
         </button>
       </div>
@@ -63,13 +63,6 @@
       <div class="panel-section">
         <div class="section-header">
           <span class="section-title">SSMS Grid Data (Copy with Headers)</span>
-          <div class="section-actions">
-            @if (parsedSsmsData().rows.length > 0) {
-            <button class="mini-btn mini-btn--primary" (click)="setOutputTab('ssms_batch')">
-              <mat-icon>bolt</mat-icon> View Batch SQL
-            </button>
-            }
-          </div>
         </div>
         <div class="ssms-hint-bar">
           <mat-icon class="hint-icon">info_outline</mat-icon>
@@ -92,7 +85,7 @@
           @if (parsedSsmsData().rows.length > 0) {
           <div class="status-item status-item--success">
             <mat-icon class="status-icon">check_circle</mat-icon>
-            <span>Ready — switch to <strong>SSMS Batch</strong> output tab</span>
+            <span>Ready — all query tabs updated for {{ parsedSsmsData().rows.length }} {{ parsedSsmsData().rows.length === 1 ? 'row' : 'rows' }}</span>
           </div>
           }
         </div>
@@ -352,15 +345,11 @@
           <button class="out-tab" [class.active]="activeOutputTab() === 'upsert'" (click)="setOutputTab('upsert')">
             <mat-icon>merge_type</mat-icon> UPSERT / MERGE
           </button>
-          <button class="out-tab" [class.active]="activeOutputTab() === 'ssms_batch'"
-            (click)="setOutputTab('ssms_batch')">
-            <mat-icon>dataset</mat-icon> SSMS Batch
-          </button>
         </div>
       </div>
 
       <!-- Output Toolbar: [Format Pills] [Dialect] [Copy] -->
-      <div class="flex justify-between items-center">
+      <div class="out-toolbar">
         <div class="format-pill-group">
           <button class="format-pill" [class.active]="outputFormat() === 'formatted'"
             (click)="setOutputFormat('formatted')">Formatted</button>
@@ -380,7 +369,7 @@
         </div>
 
         <div class="out-toolbar-right">
-          <button type="button" matButton="filled" class="btn-copy btn-copy--sm" [class.copied]="copied()" (click)="copySql()">
+          <button type="button" matButton="outlined" class="btn-copy btn-copy--sm" [class.copied]="copied()" (click)="copySql()">
             <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
             <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
           </button>
