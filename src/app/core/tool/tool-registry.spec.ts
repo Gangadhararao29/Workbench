@@ -69,18 +69,23 @@ describe('tool-registry', () => {
 
     const dotnetGroup = TOOL_GROUPS.find((group) => group.id === 'dotnet');
     const dotnetTypes = dotnetGroup?.tools.map((tool) => tool.type) ?? [];
-    expect(dotnetTypes).toContain('ef-configuration');
     expect(dotnetTypes).toContain('ef-migrations');
+    expect(isValidToolType('ef-configuration')).toBe(false);
     expect(isValidToolType('sql-query-builder')).toBe(false);
     expect(isValidToolType('csv-to-json')).toBe(false);
     expect(isValidToolType('ef-linq')).toBe(false);
+    expect(isValidToolType('linq-assistant')).toBe(false);
+    expect(isValidToolType('nuget-helper')).toBe(false);
+    expect(isValidToolType('ef-dbcontext-generator')).toBe(false);
     expect(isValidToolType('developer-references')).toBe(false);
     expect(isValidToolType('datetime-converter')).toBe(false);
 
     expect(findToolDefinition('js-playground')?.group.id).toBe('frontend');
     expect(findToolDefinition('regex-library')?.group.id).toBe('references');
     expect(findToolDefinition('terminal')?.group.id).toBe('references');
+    expect(findToolDefinition('ef-cheatsheet')?.group.id).toBe('references');
     expect(toolLabelFor('terminal')).toBe('CLI Cheatsheet');
+    expect(toolLabelFor('ef-cheatsheet')).toBe('EF Core Cheatsheet');
     expect(toolLabelFor('timestamp-converter')).toBe('Date / Time Converter');
   });
 
@@ -89,7 +94,6 @@ describe('tool-registry', () => {
     expect(defaultConfigFor('sql-formatter')).toEqual({});
     expect(defaultConfigFor('csharp-formatter')).toEqual({});
     expect(defaultConfigFor('sql-to-csharp')).toEqual({});
-    expect(defaultConfigFor('ef-configuration')).toEqual({});
     expect(defaultConfigFor('ef-migrations')).toEqual({});
     const unknownDefaults = defaultConfigFor('unknown-tool');
     expect(unknownDefaults).toEqual({});

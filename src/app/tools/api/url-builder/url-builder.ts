@@ -56,14 +56,17 @@ export class UrlBuilder implements OnInit {
   options = computed(() => this.toolState?.state().options ?? {});
 
   builtUrl = computed(() => {
-    const proto = (this.protocol().trim() || 'https').replace(/:$/, '');
-    const hostVal = this.host().trim();
-    if (!hostVal) return '';
+    const rawProto = this.protocol().trim().replace(/:\/?\/?$/, '');
+    const proto = /^[a-zA-Z][a-zA-Z0-9+.-]*$/.test(rawProto) ? rawProto : 'https';
+    const rawHost = this.host().trim();
+    if (!rawHost) return '';
+    const hostVal = rawHost.includes(':') && !rawHost.startsWith('[') ? `[${rawHost}]` : rawHost;
 
     const auth = this.username().trim()
       ? `${encodeURIComponent(this.username().trim())}${this.password() ? ':' + encodeURIComponent(this.password()) : ''}@`
       : '';
-    const portPart = this.port().trim() ? `:${this.port().trim()}` : '';
+    const cleanPort = this.port().trim().replace(/\D/g, '');
+    const portPart = cleanPort ? `:${cleanPort}` : '';
 
     let path = this.pathname().trim();
     if (path && !path.startsWith('/')) path = '/' + path;

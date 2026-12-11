@@ -1,4 +1,4 @@
-import { Component, DoCheck, Input, OnInit, signal } from '@angular/core';
+import { Component, DoCheck, Input, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -52,13 +52,23 @@ export interface SavedRequestItem {
   headers: KeyValueItem[];
   params: KeyValueItem[];
   authType: 'none' | 'bearer' | 'basic' | 'apikey';
+  authToken?: string;
+  authUsername?: string;
+  authPassword?: string;
+  authApiKeyName?: string;
+  authApiKeyValue?: string;
+  authApiKeyLocation?: 'header' | 'query';
   bodyType: 'json' | 'text' | 'xml' | 'form';
   bodyContent: string;
+  formEncodeMode?: 'urlencoded' | 'multipart';
+  formFields?: KeyValueItem[];
+  timeoutMs?: number;
   savedAt: number;
 }
 
 const HTTP_COLLECTIONS_KEY = 'workbench.http.collections';
 const HTTP_ENVIRONMENTS_KEY = 'workbench.http.environments';
+const MAX_EDITOR_PREVIEW_CHARS = 512 * 1024;
 
 const DEFAULT_ENVIRONMENTS: HttpEnvironment[] = [
   {
@@ -86,10 +96,15 @@ const DEFAULT_ENVIRONMENTS: HttpEnvironment[] = [
   templateUrl: './http-request-builder.html',
   styleUrls: ['./http-request-builder.css']
 })
-export class HttpRequestBuilder implements OnInit, DoCheck {
+export class HttpRequestBuilder implements OnInit, DoCheck, OnDestroy {
   @Input({ required: true }) instanceId!: string;
   private toolState: ToolState | null = null;
   private stateFingerprint = '';
+  private activeAbortController: AbortController | null = null;
+  private activeRequestSeq = 0;
+  private destroyed = false;
+  private lastBinaryBlob: Blob | null = null;
+  private lastBinaryFilename = '';
 
   constructor(
     private instanceService: InstanceService,
@@ -123,6 +138,16 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
   // Body Configuration
   bodyType: 'json' | 'text' | 'xml' | 'form' = 'json';
   bodyContent = '{\n  "title": "foo",\n  "body": "bar",\n  "userId": 1\n}';
+  formEncodeMode: 'urlencoded' | 'multipart' = 'urlencoded';
+  formFields: KeyValueItem[] = [{ key: '', value: '', enabled: true }];
+  timeoutMs = 15000;
+  readonly timeoutOptions = [
+    { value: 5000, label: '5s timeout' },
+    { value: 15000, label: '15s timeout' },
+    { value: 30000, label: '30s timeout' },
+    { value: 60000, label: '60s timeout' },
+    { value: 0, label: 'No timeout' },
+  ];
 
   // Response State
   hasResponse = signal(false);
@@ -134,7 +159,10 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
   responseBody = signal('');
   rawResponse = signal('');
   responseLanguage = signal<'json' | 'xml' | 'html' | 'plaintext'>('json');
+  responseTruncated = signal(false);
+  isBinaryResponse = signal(false);
   errorMessage = signal('');
+  errorKind = signal<'none' | 'cors' | 'timeout' | 'cancelled' | 'invalid-url' | 'network'>('none');
   loading = signal(false);
 
   // Quick Utilities & Feedback
@@ -142,6 +170,7 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
   copiedResponse = signal(false);
   showImportModal = signal(false);
   curlImportInput = '';
+  curlImportError = signal('');
   showHistoryDrawer = signal(false);
   showCollectionsDrawer = signal(false);
   showEnvDrawer = signal(false);
@@ -153,10 +182,10 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
   saveRequestName = '';
 
   readonly browserLimitations = [
-    'CORS: Target APIs must return Access-Control-Allow-Origin headers permitting this browser origin.',
-    'Restricted headers: Browsers block modifying forbidden headers such as User-Agent, Host, Origin, Cookie, and Content-Length.',
-    'Mixed content: HTTPS pages cannot call plain http:// APIs (except localhost in supported browsers).',
-    'Authentication & Cookies: Cross-origin credentials/cookies require explicit server CORS support; use "Copy cURL" to test restricted APIs from a terminal.',
+    'CORS: Cross-origin targets must respond with Access-Control-Allow-Origin (and Access-Control-Allow-Headers / Methods on preflight OPTIONS) permitting this origin.',
+    'Exposed Headers: Browsers hide non-CORS-safelisted response headers unless the server sends Access-Control-Expose-Headers.',
+    'Restricted Headers: Browsers silently block forbidden headers such as User-Agent, Host, Origin, Cookie, and Content-Length.',
+    'Mixed Content: HTTPS pages cannot call plain http:// APIs (except localhost in supported browsers). Use "Copy cURL" to run restricted requests from a terminal.',
   ];
 
   readonly headerPresets: Array<{ name: string; headers: Array<{ key: string; value: string }> }> = [
@@ -240,6 +269,13 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
     await this.loadSharedHttpStores();
   }
 
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.activeRequestSeq++;
+    this.activeAbortController?.abort();
+    this.activeAbortController = null;
+  }
+
   private async loadSharedHttpStores(): Promise<void> {
     const [savedCols, savedEnvs] = await Promise.all([
       this.storage.getAsync<SavedRequestItem[]>(HTTP_COLLECTIONS_KEY, [], 'workspaces'),
@@ -270,6 +306,7 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
         authApiKeyName: this.authApiKeyName,
         authApiKeyValue: this.authApiKeyValue,
         bodyContent: this.bodyContent,
+        formFields: this.formFields,
         curlImportInput: this.curlImportInput,
       },
       output: {
@@ -291,6 +328,8 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
         authType: this.authType,
         authApiKeyLocation: this.authApiKeyLocation,
         bodyType: this.bodyType,
+        formEncodeMode: this.formEncodeMode,
+        timeoutMs: this.timeoutMs,
         activeEnvironmentId: this.activeEnvironmentId,
       },
     });
@@ -310,12 +349,17 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
     this.authApiKeyName = input['authApiKeyName'] ?? 'X-API-Key';
     this.authApiKeyValue = input['authApiKeyValue'] ?? '';
     this.bodyContent = input['bodyContent'] ?? '';
+    this.formFields = Array.isArray(input['formFields']) && input['formFields'].length > 0
+      ? structuredClone(input['formFields'])
+      : [{ key: '', value: '', enabled: true }];
     this.curlImportInput = input['curlImportInput'] ?? '';
     this.activeRequestTab = options['activeRequestTab'] ?? 'params';
     this.activeResponseTab = options['activeResponseTab'] ?? 'body';
     this.authType = options['authType'] ?? 'none';
     this.authApiKeyLocation = options['authApiKeyLocation'] ?? 'header';
     this.bodyType = options['bodyType'] ?? 'json';
+    this.formEncodeMode = options['formEncodeMode'] ?? 'urlencoded';
+    this.timeoutMs = typeof options['timeoutMs'] === 'number' ? options['timeoutMs'] : 15000;
     this.activeEnvironmentId = options['activeEnvironmentId'] ?? '';
     this.hasResponse.set(output['hasResponse'] ?? false);
     this.statusCode.set(output['statusCode'] ?? null);
@@ -490,8 +534,17 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
       headers: structuredClone(this.headers),
       params: structuredClone(this.params),
       authType: this.authType,
+      authToken: this.authType === 'bearer' ? this.authToken : '',
+      authUsername: this.authType === 'basic' ? this.authUsername : '',
+      authPassword: this.authType === 'basic' ? this.authPassword : '',
+      authApiKeyName: this.authType === 'apikey' ? this.authApiKeyName : 'X-API-Key',
+      authApiKeyValue: this.authType === 'apikey' ? this.authApiKeyValue : '',
+      authApiKeyLocation: this.authType === 'apikey' ? this.authApiKeyLocation : 'header',
       bodyType: this.bodyType,
       bodyContent: this.bodyContent,
+      formEncodeMode: this.formEncodeMode,
+      formFields: structuredClone(this.formFields),
+      timeoutMs: this.timeoutMs,
       savedAt: Date.now(),
     };
     this.collections.update((list) => [item, ...list]);
@@ -502,11 +555,24 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
   loadFromCollection(item: SavedRequestItem) {
     this.method = item.method;
     this.url = item.url;
-    this.headers = structuredClone(item.headers);
-    this.params = structuredClone(item.params);
-    this.authType = item.authType;
-    this.bodyType = item.bodyType;
-    this.bodyContent = item.bodyContent;
+    this.headers = structuredClone(item.headers ?? []);
+    this.params = structuredClone(item.params ?? []);
+    this.authType = item.authType ?? 'none';
+    this.authToken = item.authToken ?? '';
+    this.authUsername = item.authUsername ?? '';
+    this.authPassword = item.authPassword ?? '';
+    this.authApiKeyName = item.authApiKeyName ?? 'X-API-Key';
+    this.authApiKeyValue = item.authApiKeyValue ?? '';
+    this.authApiKeyLocation = item.authApiKeyLocation ?? 'header';
+    this.bodyType = item.bodyType ?? 'json';
+    this.bodyContent = item.bodyContent ?? '';
+    this.formEncodeMode = item.formEncodeMode ?? 'urlencoded';
+    this.formFields = item.formFields?.length
+      ? structuredClone(item.formFields)
+      : [{ key: '', value: '', enabled: true }];
+    if (typeof item.timeoutMs === 'number') {
+      this.timeoutMs = item.timeoutMs;
+    }
     this.showCollectionsDrawer.set(false);
   }
 
@@ -526,6 +592,18 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
 
   clearBody() {
     this.bodyContent = '';
+    this.formFields = [{ key: '', value: '', enabled: true }];
+  }
+
+  addFormField() {
+    this.formFields.push({ key: '', value: '', enabled: true });
+  }
+
+  removeFormField(index: number) {
+    this.formFields.splice(index, 1);
+    if (this.formFields.length === 0) {
+      this.formFields.push({ key: '', value: '', enabled: true });
+    }
   }
 
   // --- Preset Loading ---
@@ -591,56 +669,174 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
     }
   }
 
+  cancelRequest() {
+    if (!this.loading()) return;
+    this.activeRequestSeq++;
+    this.activeAbortController?.abort();
+    this.activeAbortController = null;
+    this.loading.set(false);
+    this.hasResponse.set(true);
+    this.statusCode.set(null);
+    this.statusText.set('Cancelled');
+    this.errorKind.set('cancelled');
+    this.errorMessage.set('Request was cancelled before completion.');
+    this.responseBody.set('');
+    this.rawResponse.set('');
+    this.responseLanguage.set('plaintext');
+  }
+
   // --- Send HTTP Request ---
   async send() {
     if (!this.url.trim()) return;
 
+    this.activeAbortController?.abort();
+    const controller = new AbortController();
+    this.activeAbortController = controller;
+    const reqSeq = ++this.activeRequestSeq;
+
     this.loading.set(true);
     this.hasResponse.set(false);
     this.errorMessage.set('');
+    this.errorKind.set('none');
     this.responseHeaders.set([]);
+    this.responseTruncated.set(false);
+    this.isBinaryResponse.set(false);
+    this.lastBinaryBlob = null;
+    this.lastBinaryFilename = '';
 
     const startTime = performance.now();
+    let timedOut = false;
+    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+
+    if (this.timeoutMs > 0) {
+      timeoutHandle = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, this.timeoutMs);
+    }
 
     try {
       const finalUrl = this.getEffectiveUrl();
-      const effectiveHeaders = this.getEffectiveHeaders();
+      let parsedFinalUrl: URL;
+      try {
+        parsedFinalUrl = new URL(finalUrl);
+      } catch {
+        throw Object.assign(new Error(`Invalid URL: "${finalUrl}". Include http:// or https://.`), {
+          _kind: 'invalid-url' as const,
+        });
+      }
 
-      const resolvedBody = this.resolveVariables(this.bodyContent);
+      const effectiveHeaders = this.getEffectiveHeaders();
+      let requestBody: BodyInit | undefined;
+
+      if (!['GET', 'HEAD'].includes(this.method)) {
+        if (this.bodyType === 'form') {
+          const enabledFields = this.formFields.filter((f) => f.enabled && f.key.trim());
+          if (this.formEncodeMode === 'multipart') {
+            const fd = new FormData();
+            for (const f of enabledFields) {
+              fd.append(this.resolveVariables(f.key.trim()), this.resolveVariables(f.value));
+            }
+            requestBody = fd;
+            // Let the browser set multipart/form-data with its generated boundary
+            for (const hKey of Object.keys(effectiveHeaders)) {
+              if (hKey.toLowerCase() === 'content-type') {
+                delete effectiveHeaders[hKey];
+              }
+            }
+          } else {
+            const params = new URLSearchParams();
+            for (const f of enabledFields) {
+              params.append(this.resolveVariables(f.key.trim()), this.resolveVariables(f.value));
+            }
+            requestBody = params.toString();
+            const hasContentType = Object.keys(effectiveHeaders).some(
+              (k) => k.toLowerCase() === 'content-type',
+            );
+            if (!hasContentType) {
+              effectiveHeaders['Content-Type'] = 'application/x-www-form-urlencoded;charset=UTF-8';
+            }
+          }
+        } else {
+          const resolvedBody = this.resolveVariables(this.bodyContent);
+          requestBody = resolvedBody || undefined;
+        }
+      }
+
       const options: RequestInit = {
         method: this.method,
         headers: effectiveHeaders,
-        body: ['GET', 'HEAD'].includes(this.method) ? undefined : (resolvedBody || undefined)
+        body: requestBody,
+        signal: controller.signal,
       };
 
-      const response = await fetch(finalUrl, options);
-      const endTime = performance.now();
-      const durationMs = Math.round(endTime - startTime);
+      const response = await fetch(parsedFinalUrl.toString(), options);
+      if (this.destroyed || reqSeq !== this.activeRequestSeq) return;
 
-      const text = await response.text();
-      const sizeBytes = new Blob([text]).size;
-
-      // Extract response headers
+      const contentType = (response.headers.get('content-type') || '').toLowerCase();
       const resHeaders: Array<{ key: string; value: string }> = [];
       response.headers.forEach((value, key) => {
         resHeaders.push({ key, value });
       });
 
+      const isBinary =
+        /^(image|audio|video|font)\//.test(contentType) ||
+        contentType.includes('application/octet-stream') ||
+        contentType.includes('application/pdf') ||
+        contentType.includes('application/zip');
+
+      let text = '';
+      let sizeBytes = 0;
+
+      if (response.status === 204 || response.status === 205 || this.method === 'HEAD') {
+        text = '';
+        sizeBytes = 0;
+      } else if (isBinary) {
+        const buf = await response.arrayBuffer();
+        if (this.destroyed || reqSeq !== this.activeRequestSeq) return;
+        sizeBytes = buf.byteLength;
+        this.lastBinaryBlob = new Blob([buf], { type: contentType || 'application/octet-stream' });
+        this.lastBinaryFilename = `response-${Date.now()}`;
+        this.isBinaryResponse.set(true);
+        text = `[Binary response: ${contentType || 'application/octet-stream'}, ${formatBytes(sizeBytes)}]\nUse the Download button above to save this file.`;
+      } else {
+        text = await response.text();
+        if (this.destroyed || reqSeq !== this.activeRequestSeq) return;
+        sizeBytes = new Blob([text]).size;
+      }
+
+      const endTime = performance.now();
+      const durationMs = Math.round(endTime - startTime);
+
       let formattedBody = text;
       let language: 'json' | 'xml' | 'html' | 'plaintext' = 'plaintext';
 
-      const contentType = response.headers.get('content-type') || '';
-      if (contentType.includes('json') || (text.trim().startsWith('{') || text.trim().startsWith('['))) {
-        try {
-          formattedBody = formatJson(text);
-          language = 'json';
-        } catch {
-          language = 'plaintext';
+      if (!isBinary && text.length > 0) {
+        if (contentType.includes('json') || text.trim().startsWith('{') || text.trim().startsWith('[')) {
+          try {
+            formattedBody = formatJson(text);
+            language = 'json';
+          } catch {
+            language = 'plaintext';
+          }
+        } else if (
+          contentType.includes('html') ||
+          text.trim().startsWith('<!DOCTYPE html') ||
+          text.trim().startsWith('<html')
+        ) {
+          language = 'html';
+        } else if (contentType.includes('xml') || text.trim().startsWith('<?xml')) {
+          language = 'xml';
         }
-      } else if (contentType.includes('html') || text.trim().startsWith('<!DOCTYPE html') || text.trim().startsWith('<html')) {
-        language = 'html';
-      } else if (contentType.includes('xml') || text.trim().startsWith('<?xml')) {
-        language = 'xml';
+      } else if (!isBinary && (response.status === 204 || response.status === 205)) {
+        formattedBody = `(${response.status} ${response.statusText || 'No Content'} — empty response body)`;
+      }
+
+      if (formattedBody.length > MAX_EDITOR_PREVIEW_CHARS) {
+        this.responseTruncated.set(true);
+        formattedBody =
+          formattedBody.slice(0, MAX_EDITOR_PREVIEW_CHARS) +
+          `\n\n... [Preview truncated at ${formatBytes(MAX_EDITOR_PREVIEW_CHARS)} for editor responsiveness. Use Copy or Download for the full ${formatBytes(sizeBytes)} payload.]`;
       }
 
       this.hasResponse.set(true);
@@ -653,24 +849,67 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
       this.rawResponse.set(text);
       this.responseLanguage.set(language);
 
-      // Record History
       this.addHistoryItem(this.method, this.url, response.status, durationMs);
     } catch (err: any) {
+      if (this.destroyed || reqSeq !== this.activeRequestSeq) return;
+
       const endTime = performance.now();
       const durationMs = Math.round(endTime - startTime);
 
       this.hasResponse.set(true);
       this.statusCode.set(null);
-      this.statusText.set('Network / CORS Error');
       this.responseTimeMs.set(durationMs);
       this.responseSize.set('0 B');
-      this.errorMessage.set(err?.message || 'Failed to fetch. The server may be unreachable or blocking cross-origin requests (CORS).');
-      this.responseBody.set(`Error: ${err?.message || 'Network request failed.'}\n\nNote: If requesting a local or private API from the browser, ensure CORS headers (Access-Control-Allow-Origin) are enabled on the server.`);
       this.responseLanguage.set('plaintext');
+
+      if (err?._kind === 'invalid-url') {
+        this.statusText.set('Invalid URL');
+        this.errorKind.set('invalid-url');
+        this.errorMessage.set(err.message);
+        this.responseBody.set(err.message);
+      } else if (timedOut || err?.name === 'TimeoutError') {
+        this.statusText.set('Request Timed Out');
+        this.errorKind.set('timeout');
+        const msg = `Request timed out after ${Math.round(this.timeoutMs / 1000)}s.`;
+        this.errorMessage.set(msg);
+        this.responseBody.set(msg);
+      } else if (controller.signal.aborted || err?.name === 'AbortError') {
+        this.statusText.set('Cancelled');
+        this.errorKind.set('cancelled');
+        this.errorMessage.set('Request was cancelled.');
+        this.responseBody.set('Request was cancelled.');
+      } else {
+        const isMixedContent =
+          typeof window !== 'undefined' &&
+          window.location?.protocol === 'https:' &&
+          this.getEffectiveUrl().toLowerCase().startsWith('http://');
+        this.statusText.set(isMixedContent ? 'Mixed Content / Network Error' : 'CORS / Network Error');
+        this.errorKind.set(isMixedContent ? 'network' : 'cors');
+        const msg = isMixedContent
+          ? 'Browser blocked an http:// request from an https:// page (Mixed Content), or the target host is unreachable.'
+          : `${err?.message || 'Failed to fetch.'} Browsers block cross-origin responses unless the server explicitly sends Access-Control-Allow-Origin (and Access-Control-Allow-Headers / Methods for preflight).`;
+        this.errorMessage.set(msg);
+        this.responseBody.set(
+          `Error: ${err?.message || 'Network request failed.'}\n\n` +
+            `Why this happens in browser HTTP clients:\n` +
+            `1. CORS: The target API did not return Access-Control-Allow-Origin for this browser origin.\n` +
+            `2. Preflight failure: Custom headers or methods (PUT/PATCH/DELETE/Authorization) require OPTIONS preflight approval.\n` +
+            `3. Mixed content or offline host: HTTPS pages cannot fetch plain http:// URLs (except localhost).\n\n` +
+            `Workaround: Click "Copy cURL" to execute this exact request from your terminal or backend without browser CORS restrictions.`,
+        );
+      }
 
       this.addHistoryItem(this.method, this.url, 0, durationMs);
     } finally {
-      this.loading.set(false);
+      if (timeoutHandle !== undefined) {
+        clearTimeout(timeoutHandle);
+      }
+      if (this.activeAbortController === controller) {
+        this.activeAbortController = null;
+      }
+      if (!this.destroyed && reqSeq === this.activeRequestSeq) {
+        this.loading.set(false);
+      }
     }
   }
 
@@ -709,12 +948,32 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
     parts.push(`'${finalUrl}'`);
 
     for (const [k, v] of Object.entries(effectiveHeaders)) {
+      if (this.bodyType === 'form' && this.formEncodeMode === 'multipart' && k.toLowerCase() === 'content-type') {
+        continue;
+      }
       parts.push(`-H '${k}: ${v}'`);
     }
 
-    const resolvedBody = this.resolveVariables(this.bodyContent);
-    if (!['GET', 'HEAD'].includes(this.method) && resolvedBody.trim()) {
-      parts.push(`-d '${resolvedBody.replace(/'/g, "'\\''")}'`);
+    if (!['GET', 'HEAD'].includes(this.method)) {
+      if (this.bodyType === 'form') {
+        const enabledFields = this.formFields.filter((f) => f.enabled && f.key.trim());
+        if (this.formEncodeMode === 'multipart') {
+          for (const f of enabledFields) {
+            parts.push(`-F '${this.resolveVariables(f.key.trim())}=${this.resolveVariables(f.value)}'`);
+          }
+        } else if (enabledFields.length > 0) {
+          const encoded = new URLSearchParams();
+          for (const f of enabledFields) {
+            encoded.append(this.resolveVariables(f.key.trim()), this.resolveVariables(f.value));
+          }
+          parts.push(`-d '${encoded.toString()}'`);
+        }
+      } else {
+        const resolvedBody = this.resolveVariables(this.bodyContent);
+        if (resolvedBody.trim()) {
+          parts.push(`-d '${resolvedBody.replace(/'/g, "'\\''")}'`);
+        }
+      }
     }
 
     const command = parts.join(' \\\n  ');
@@ -723,20 +982,58 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
 
   importCurl() {
     const raw = this.curlImportInput.trim();
-    if (!raw) return;
+    this.curlImportError.set('');
+    if (!raw) {
+      this.curlImportError.set('Please paste a cURL command.');
+      return;
+    }
 
     try {
       const parsed = parseCurlCommand(raw);
       if (parsed.url) this.url = parsed.url;
       if (parsed.method) this.method = parsed.method.toUpperCase();
-      if (parsed.headers.length) {
-        this.headers = parsed.headers.map((h) => ({
-          key: h.name,
-          value: h.value,
-          enabled: true,
-        }));
+
+      // Restore auth & headers without duplicating Authorization header
+      this.authType = 'none';
+      this.authToken = '';
+      this.authUsername = '';
+      this.authPassword = '';
+      const remainingHeaders: KeyValueItem[] = [];
+
+      if (parsed.basicAuth) {
+        this.authType = 'basic';
+        this.authUsername = parsed.basicAuth.username;
+        this.authPassword = parsed.basicAuth.password ?? '';
       }
-      if (parsed.body) {
+
+      for (const h of parsed.headers) {
+        if (parsed.basicAuth && h.name.toLowerCase() === 'authorization' && h.value.toLowerCase().startsWith('basic ')) {
+          continue;
+        }
+        if (!parsed.basicAuth && h.name.toLowerCase() === 'authorization' && /^bearer\s+/i.test(h.value)) {
+          this.authType = 'bearer';
+          this.authToken = h.value.replace(/^bearer\s+/i, '').trim();
+          continue;
+        }
+        remainingHeaders.push({ key: h.name, value: h.value, enabled: true });
+      }
+      this.headers = remainingHeaders;
+
+      if (parsed.bodyType === 'multipart' && parsed.formData.length > 0) {
+        this.bodyType = 'form';
+        this.formEncodeMode = 'multipart';
+        this.formFields = parsed.formData.map((f) => ({ key: f.key, value: f.value, enabled: true }));
+        this.activeRequestTab = 'body';
+      } else if (parsed.bodyType === 'form-urlencoded' && parsed.body) {
+        this.bodyType = 'form';
+        this.formEncodeMode = 'urlencoded';
+        const sp = new URLSearchParams(parsed.body);
+        const fields: KeyValueItem[] = [];
+        sp.forEach((value, key) => fields.push({ key, value, enabled: true }));
+        this.formFields = fields.length > 0 ? fields : [{ key: '', value: '', enabled: true }];
+        this.activeRequestTab = 'body';
+      } else if (parsed.body) {
+        this.bodyType = parsed.bodyType === 'json' ? 'json' : 'text';
         this.bodyContent = parsed.body;
         this.activeRequestTab = 'body';
       }
@@ -744,19 +1041,29 @@ export class HttpRequestBuilder implements OnInit, DoCheck {
       this.extractParamsFromUrl();
       this.showImportModal.set(false);
       this.curlImportInput = '';
-    } catch {
-      // Error handling
+      this.curlImportError.set('');
+    } catch (err) {
+      this.curlImportError.set((err as Error)?.message || 'Could not parse the cURL command.');
     }
   }
 
   // --- Copy & Download Utilities ---
   copyResponse() {
-    copyWithSignal(this.responseBody(), this.copiedResponse);
+    copyWithSignal(this.rawResponse() || this.responseBody(), this.copiedResponse);
   }
 
   downloadResponse() {
+    if (this.isBinaryResponse() && this.lastBinaryBlob) {
+      const url = URL.createObjectURL(this.lastBinaryBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = this.lastBinaryFilename || `response-${Date.now()}.bin`;
+      a.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
     const ext = this.responseLanguage() === 'json' ? 'json' : this.responseLanguage() === 'html' ? 'html' : 'txt';
-    downloadTextFile(this.responseBody(), `response-${Date.now()}.${ext}`);
+    downloadTextFile(this.rawResponse() || this.responseBody(), `response-${Date.now()}.${ext}`);
   }
 
   private getDefaultStatusText(status: number): string {

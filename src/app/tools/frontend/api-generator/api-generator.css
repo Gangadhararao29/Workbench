@@ -1,11 +1,12 @@
-/* Layout is handled by Tailwind utility classes in the template.
-   Only Material-internal overrides (::ng-deep) and things Tailwind
-   arbitrary values can't reach live here. */
-
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
   width: 100%;
-  --mat-button-toggle-height: 38px;
+  --mat-button-toggle-height: 32px;
   --mat-button-toggle-background-color: transparent;
   --mat-button-toggle-text-color: var(--mat-sys-on-surface);
   --mat-button-toggle-selected-state-background-color: var(--mat-sys-primary);
@@ -13,146 +14,258 @@
   --mat-button-toggle-state-layer-color: var(--mat-sys-primary);
 }
 
-/* Controls Grid & Form Inputs (like guid-generator) */
-.controls-grid {
-  display: grid;
-  gap: 12px;
-  align-items: start;
-}
-
-.controls-grid label {
+.ag-shell {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  color: var(--mat-sys-on-surface-variant);
-  font-size: 13px;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  gap: 10px;
+}
+
+.ag-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ag-framework-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ag-eyebrow {
+  font-size: 11px;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mat-sys-on-surface-variant);
 }
 
-.controls-grid input,
-.controls-grid select {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 6px 8px;
-  border: 1px solid var(--mat-sys-outline);
+.ag-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--mat-sys-surface-container);
+  border: 1px solid var(--mat-sys-outline-variant);
+}
+
+.ag-inputs {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1 1 400px;
+  min-width: 0;
+}
+
+.ag-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--mat-sys-on-surface-variant);
+  flex: 1 1 140px;
+  min-width: 120px;
+}
+
+.ag-field--xs {
+  flex: 0 1 88px;
+  min-width: 88px;
+}
+
+.ag-field--sm {
+  flex: 1 1 140px;
+  min-width: 120px;
+}
+
+.ag-field--md {
+  flex: 1.1 1 150px;
+  min-width: 135px;
+}
+
+.ag-field--lg {
+  flex: 1.4 1 200px;
+  min-width: 170px;
+}
+
+.ag-input:not(select) {
+  height: 34px;
+  padding: 0 10px;
   border-radius: 6px;
-  background: var(--mat-sys-surface-container-high);
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
-  font: inherit;
-  font-size: 13px;
+  font-size: 0.84rem;
+  box-sizing: border-box;
+  width: 100%;
   outline: none;
-  transition: border-color 0.15s ease;
 }
 
-.controls-grid input:focus,
-.controls-grid select:focus {
+.ag-input:not(select):focus {
   border-color: var(--mat-sys-primary);
 }
 
-/* Options / Checkbox Row */
-.options-row {
+select.ag-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.ag-actions {
   display: flex;
   align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding: 2px 0;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
-.checkbox-label {
+.ag-actions button {
+  height: 32px;
+  min-height: 32px;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--mat-sys-on-surface);
-  cursor: pointer;
-  user-select: none;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 12px;
+  font-size: 0.78rem;
+  line-height: 32px;
+  white-space: nowrap;
 }
 
-.checkbox-label input[type="checkbox"] {
+.ag-actions button mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.ag-config-panel {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--mat-sys-surface-container);
+  border: 1px solid var(--mat-sys-outline-variant);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ag-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ag-drawer-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--mat-sys-on-surface);
+}
+
+.ag-drawer-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.ag-drawer-select select {
+  width: auto;
+}
+
+.ag-drawer-error {
+  font-size: 0.78rem;
+  color: var(--mat-sys-error);
+}
+
+.ag-mini-link {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--mat-sys-primary);
+  background: transparent;
+  border: none;
   cursor: pointer;
-  accent-color: var(--mat-sys-primary);
-  width: 15px;
-  height: 15px;
-  margin: 0;
+}
+
+@media (max-width: 820px) {
+  .ag-topbar {
+    align-items: stretch;
+  }
+
+  .ag-inputs,
+  .ag-actions {
+    flex-basis: 100%;
+  }
+
+  .ag-actions {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 560px) {
+  .ag-topbar {
+    gap: 8px;
+  }
+
+  .ag-actions {
+    justify-content: flex-start;
+    min-width: 0;
+    overflow-x: auto;
+  }
+}
+
+.ag-explorer {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  --explorer-height: 100%;
+  --explorer-min-height: 0;
 }
 
 /* Button toggle groups: M3 token overrides + icon/label alignment */
-
 ::ng-deep .mat-button-toggle-button {
   display: flex !important;
   align-items: center !important;
   height: 100% !important;
-  min-height: 38px !important;
+  min-height: 32px !important;
 }
 
 ::ng-deep .mat-button-toggle-label-content {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 6px !important;
+  gap: 4px !important;
   line-height: 1 !important;
-  padding: 8px 14px !important;
+  padding: 4px 9px !important;
   height: 100% !important;
   box-sizing: border-box !important;
 }
 
 ::ng-deep .mat-button-toggle-label-content mat-icon {
-  font-size: 16px !important;
-  width: 16px !important;
+  font-size: 14px !important;
+  width: 14px !important;
   height: auto !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
   margin: 0 !important;
-  line-height: 16px !important;
+  line-height: 14px !important;
 }
 
 ::ng-deep .mat-button-toggle-label-content span {
   display: inline-flex;
   align-items: center;
   line-height: 1;
-}
-
-/* Output tab toggle group sits directly on the card header, not a floating pill */
-.output-tabs-toggle {
-  --mat-button-toggle-divider-color: transparent;
-}
-
-/* Editor surface must fill all remaining vertical space in the output card */
-.editor-wrapper {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 460px;
-  background: var(--mat-sys-surface-container-lowest);
-  position: relative;
-}
-
-.editor-wrapper app-code-editor,
-app-code-editor.generated-editor {
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 1 auto !important;
-  width: 100% !important;
-  height: 100% !important;
-  min-height: 460px !important;
-}
-
-.editor-wrapper ::ng-deep .code-editor,
-.generated-editor ::ng-deep .code-editor {
-  flex: 1 1 auto !important;
-  width: 100% !important;
-  height: 100% !important;
-  min-height: 460px !important;
-  border: none !important;
-  border-radius: 0 !important;
-}
-
-/* Responsive: stack controls on small screens */
-@media (max-width: 768px) {
-  :host ::ng-deep .mat-button-toggle-group {
-    flex-wrap: wrap;
-  }
 }

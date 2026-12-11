@@ -314,6 +314,23 @@ mat-select {
   word-break: break-all;
 }
 
+.cheat-row.cheat-row-stacked {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 5px;
+}
+
+.cheat-row.cheat-row-stacked .token {
+  justify-self: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+
+.cheat-row.cheat-row-stacked .desc {
+  width: 100%;
+}
+
 .empty-state {
   padding: 10px 8px;
   text-align: center;

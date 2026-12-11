@@ -1,126 +1,377 @@
 <div class="tool-surface-inner">
   <app-browser-limitation-banner
     title="Command Library (Browser-Only)"
-    summary="Interactive command builder and snippet reference — a browser app cannot spawn a local OS shell or run CLI commands directly."
+    summary="Interactive command builder and quick-reference cheatsheet — a browser app cannot spawn a local OS shell or run CLI commands directly."
   />
 
-  <!-- Category Navigation Bar -->
-  <div class="category-tabs">
-    <button class="category-tab" [class.active]="activeCategory() === 'git'" (click)="setCategory('git')">
-      <mat-icon>merge</mat-icon> Git
-    </button>
-    <button class="category-tab" [class.active]="activeCategory() === 'docker'" (click)="setCategory('docker')">
-      <mat-icon>directions_boat</mat-icon> Docker
-    </button>
-    <button class="category-tab" [class.active]="activeCategory() === 'k8s'" (click)="setCategory('k8s')">
-      <mat-icon>hub</mat-icon> Kubernetes
-    </button>
-    <button class="category-tab" [class.active]="activeCategory() === 'dotnet'" (click)="setCategory('dotnet')">
-      <mat-icon>api</mat-icon> .NET CLI
-    </button>
-    <button class="category-tab" [class.active]="activeCategory() === 'npm'" (click)="setCategory('npm')">
-      <mat-icon>auto_awesome_motion</mat-icon> npm
-    </button>
-    <button class="category-tab" [class.active]="activeCategory() === 'angular'" (click)="setCategory('angular')">
-      <mat-icon>web</mat-icon> Angular CLI
-    </button>
-    <button class="category-tab" [class.active]="activeCategory() === 'sql'" (click)="setCategory('sql')">
-      <mat-icon>storage</mat-icon> SQL
+  <!-- Search & Quick Filter Row -->
+  <div class="search-toolbar">
+    <div class="search-container">
+      <mat-icon class="search-icon" aria-hidden="true">search</mat-icon>
+      <input
+        #searchInput
+        type="search"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        (keydown)="onSearchKeydown($event)"
+        [placeholder]="
+          activeCategory() === 'all'
+            ? 'Search all CLI commands, flags, or keywords (git, docker, port, logs, ef)...'
+            : 'Search ' + categoryLabelFor(activeCategory()) + ' commands, flags, or keywords...'
+        "
+        aria-label="Search terminal commands, flags, or keywords"
+        class="search-input"
+      />
+      @if (searchQuery()) {
+        <button
+          type="button"
+          class="btn-clear-search"
+          (click)="searchQuery.set('')"
+          aria-label="Clear search"
+        >
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      } @else {
+        <kbd class="search-shortcut" aria-hidden="true" title="Press / to focus search">/</kbd>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="fav-filter-btn"
+      [class.active]="favoritesOnly()"
+      [attr.aria-pressed]="favoritesOnly()"
+      (click)="toggleFavoritesOnly()"
+      [matTooltip]="favoritesOnly() ? 'Show all commands' : 'Show starred favorites only'"
+    >
+      <mat-icon aria-hidden="true">{{ favoritesOnly() ? 'star' : 'star_border' }}</mat-icon>
+      <span>Starred</span>
+      <span class="count-badge">{{ favorites().size }}</span>
     </button>
   </div>
 
-  <!-- Search Bar -->
-  <div class="search-container">
-    <mat-icon class="search-icon">search</mat-icon>
-    <input 
-      type="text" 
-      [ngModel]="searchQuery()" 
-      (ngModelChange)="searchQuery.set($event)" 
-      placeholder="Search command snippets in {{ activeCategory() }}..." 
-      class="search-input" 
-    />
+  <!-- Single-Row Scrollable Category Tabs -->
+  <div class="category-tabs-wrap">
+    <div class="category-tabs" role="tablist" aria-label="CLI command categories">
+      <button
+        #categoryTabBtn
+        type="button"
+        role="tab"
+        class="category-tab"
+        [attr.aria-selected]="activeCategory() === 'all'"
+        [attr.tabindex]="activeCategory() === 'all' ? 0 : -1"
+        (click)="setCategory('all')"
+        (keydown)="onTabKeydown($event, 0)"
+      >
+        <mat-icon aria-hidden="true">apps</mat-icon>
+        <span>All</span>
+        <span class="tab-count">{{ categoryCounts().all }}</span>
+      </button>
+
+      @for (cat of categories; track cat.id; let idx = $index) {
+        <button
+          #categoryTabBtn
+          type="button"
+          role="tab"
+          class="category-tab"
+          [attr.aria-selected]="activeCategory() === cat.id"
+          [attr.tabindex]="activeCategory() === cat.id ? 0 : -1"
+          (click)="setCategory(cat.id)"
+          (keydown)="onTabKeydown($event, idx + 1)"
+        >
+          <mat-icon aria-hidden="true">{{ cat.icon }}</mat-icon>
+          <span>{{ cat.label }}</span>
+          <span class="tab-count">{{ categoryCounts()[cat.id] }}</span>
+        </button>
+      }
+    </div>
   </div>
+
+  @if (otherCategoryMatchCount() > 0) {
+    <div class="cross-category-hint" role="status">
+      <mat-icon aria-hidden="true">travel_explore</mat-icon>
+      <span>
+        Found <strong>{{ otherCategoryMatchCount() }}</strong> more
+        {{ otherCategoryMatchCount() === 1 ? 'match' : 'matches' }} in other categories for "{{
+          searchQuery().trim()
+        }}".
+      </span>
+      <button type="button" class="hint-action-btn" (click)="setCategory('all')">
+        View all ({{ categoryCounts().all }})
+      </button>
+    </div>
+  }
 
   <!-- Work Area Grid -->
   <div class="terminal-grid">
-    <!-- Left Panel: Command Templates List -->
-    <div class="commands-panel">
+    <!-- Left Panel: Compact Command Templates List -->
+    <section class="commands-panel" aria-label="Command list">
       <div class="panel-header-row">
-        <span class="panel-header-title">Commands</span>
-        <div class="level-toggle-group">
-          <button class="level-toggle-btn" [class.active]="activeLevel() === 'all'" (click)="setLevel('all')">All</button>
-          <button class="level-toggle-btn" [class.active]="activeLevel() === 'basic'" (click)="setLevel('basic')">Basic</button>
-          <button class="level-toggle-btn" [class.active]="activeLevel() === 'advanced'" (click)="setLevel('advanced')">Adv</button>
+        <span class="panel-header-title">
+          Commands <span class="panel-count">({{ filteredCommands().length }})</span>
+        </span>
+        <div class="level-toggle-group" role="group" aria-label="Filter by command level">
+          <button
+            type="button"
+            class="level-toggle-btn"
+            [class.active]="activeLevel() === 'all'"
+            [attr.aria-pressed]="activeLevel() === 'all'"
+            (click)="setLevel('all')"
+          >
+            All
+          </button>
+          <button
+            type="button"
+            class="level-toggle-btn"
+            [class.active]="activeLevel() === 'basic'"
+            [attr.aria-pressed]="activeLevel() === 'basic'"
+            (click)="setLevel('basic')"
+          >
+            Basic
+          </button>
+          <button
+            type="button"
+            class="level-toggle-btn"
+            [class.active]="activeLevel() === 'advanced'"
+            [attr.aria-pressed]="activeLevel() === 'advanced'"
+            (click)="setLevel('advanced')"
+          >
+            Adv
+          </button>
         </div>
       </div>
+
       <div class="commands-list">
-        @for (cmd of filteredCommands(); track cmd.name) {
-          <button 
-            class="command-item" 
-            [class.active]="selectedCommand() === cmd" 
+        @for (cmd of filteredCommands(); track cmd.id) {
+          <button
+            type="button"
+            class="command-item"
+            [class.active]="selectedCommand()?.id === cmd.id"
+            [attr.aria-current]="selectedCommand()?.id === cmd.id ? 'true' : null"
             (click)="selectCommand(cmd)"
           >
-            <div class="cmd-item-title">{{ cmd.name }}</div>
+            <div class="cmd-row-top">
+              <span class="cmd-item-title">{{ cmd.name }}</span>
+              <div class="cmd-row-badges">
+                @if (activeCategory() === 'all') {
+                  <span class="mini-badge mini-badge--cat">{{
+                    categoryLabelFor(cmd.category)
+                  }}</span>
+                }
+                <span
+                  class="mini-badge"
+                  [class.mini-badge--adv]="cmd.level === 'advanced'"
+                >
+                  {{ cmd.level === 'advanced' ? 'Adv' : 'Basic' }}
+                </span>
+                @if (cmd.dangerous) {
+                  <span class="mini-badge mini-badge--warn" title="Destructive / overwrites state">
+                    Caution
+                  </span>
+                }
+              </div>
+            </div>
             <div class="cmd-item-desc">{{ cmd.description }}</div>
           </button>
         } @empty {
-          <div class="empty-state">No matching commands found.</div>
+          <div class="empty-state">
+            <mat-icon class="empty-state-icon" aria-hidden="true">search_off</mat-icon>
+            <p>
+              @if (favoritesOnly() && favorites().size === 0) {
+                No starred commands yet. Star a command to pin it here.
+              } @else {
+                No matching commands found.
+              }
+            </p>
+            <div class="empty-state-actions">
+              @if (otherCategoryMatchCount() > 0) {
+                <button type="button" matButton="filled" (click)="setCategory('all')">
+                  Search all categories ({{ categoryCounts().all }})
+                </button>
+              }
+              @if (
+                searchQuery() ||
+                activeLevel() !== 'all' ||
+                favoritesOnly() ||
+                activeCategory() !== 'all'
+              ) {
+                <button type="button" matButton="outlined" (click)="resetAllFilters()">
+                  Reset filters
+                </button>
+              }
+            </div>
+          </div>
         }
       </div>
-    </div>
+    </section>
 
-    <!-- Right Panel: Configurations & Output Code -->
-    <div class="configs-panel">
-      @if (selectedCommand()) {
-        <!-- Parameters Card -->
-        <div class="grid-card param-card">
-          <div class="card-header">
-            <mat-icon>settings</mat-icon>
-            <span>Command Parameters</span>
+    <!-- Right Panel: Command Output, Interactive Parameters & Flags Reference -->
+    <section class="configs-panel" aria-label="Selected command details and builder">
+      @if (selectedCommand(); as cmd) {
+        <!-- Compact Header + Optional Note/Warning -->
+        <div class="cmd-summary-card">
+          <div class="cmd-summary-top">
+            <div class="cmd-summary-heading">
+              <h2>{{ cmd.name }}</h2>
+              <div class="cmd-summary-meta">
+                <span class="meta-pill meta-pill--cat">{{ categoryLabelFor(cmd.category) }}</span>
+                <span class="meta-pill" [class.meta-pill--adv]="cmd.level === 'advanced'">
+                  {{ cmd.level === 'advanced' ? 'Advanced' : 'Basic' }}
+                </span>
+                @if (cmd.dangerous) {
+                  <span class="meta-pill meta-pill--warn">
+                    <mat-icon aria-hidden="true">warning_amber</mat-icon>
+                    Caution
+                  </span>
+                }
+              </div>
+            </div>
+            <button
+              type="button"
+              class="summary-star-btn"
+              [class.starred]="isFavorite(cmd.id)"
+              [attr.aria-pressed]="isFavorite(cmd.id)"
+              (click)="toggleFavorite(cmd.id)"
+              [matTooltip]="isFavorite(cmd.id) ? 'Remove from starred' : 'Star this command'"
+            >
+              <mat-icon aria-hidden="true">{{
+                isFavorite(cmd.id) ? 'star' : 'star_border'
+              }}</mat-icon>
+              <span>{{ isFavorite(cmd.id) ? 'Starred' : 'Star' }}</span>
+            </button>
           </div>
-          <div class="card-body">
-            @if (selectedCommand()!.params.length > 0) {
+
+          @if (cmd.note || cmd.dangerous) {
+            <div
+              class="cmd-callout"
+              [class.cmd-callout--warn]="cmd.dangerous"
+              [class.cmd-callout--info]="!cmd.dangerous"
+            >
+              <mat-icon aria-hidden="true">{{
+                cmd.dangerous ? 'warning_amber' : 'lightbulb'
+              }}</mat-icon>
+              <span>
+                {{
+                  cmd.note ||
+                    'This command permanently modifies or deletes state. Double-check target names and flags before running.'
+                }}
+              </span>
+            </div>
+          }
+        </div>
+
+        <!-- CLI Output Card (command on left, icon-only copy inside on right) -->
+        <div class="grid-card output-card">
+          <div class="card-header console-header">
+            <div class="console-title">
+              <mat-icon aria-hidden="true">terminal</mat-icon>
+              <span>Command Output</span>
+              @if (hasCustomParams()) {
+                <span class="customized-badge">Customized</span>
+              }
+            </div>
+            @if (hasCustomParams()) {
+              <button
+                type="button"
+                class="action-link-btn"
+                (click)="resetParams()"
+                matTooltip="Reset parameters to defaults"
+              >
+                <mat-icon aria-hidden="true">restart_alt</mat-icon>
+                <span>Reset</span>
+              </button>
+            }
+          </div>
+          <div class="card-body console-body">
+            <div class="console-command-box">
+              <pre class="console-output"><span class="prompt-prefix" aria-hidden="true">$ </span><code>{{ generatedCommand() }}</code></pre>
+              <button
+                type="button"
+                class="btn-copy-icon console-copy-btn"
+                [class.copied]="copied()"
+                (click)="copyCommand()"
+                aria-label="Copy command"
+                [matTooltip]="copied() ? 'Copied!' : 'Copy command'"
+              >
+                <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parameters Card (only when command has configurable placeholders) -->
+        @if (cmd.params.length > 0) {
+          <div class="grid-card param-card">
+            <div class="card-header">
+              <mat-icon aria-hidden="true">tune</mat-icon>
+              <span>Command Parameters</span>
+            </div>
+            <div class="card-body">
               <div class="params-form">
-                @for (param of selectedCommand()!.params; track param.key) {
+                @for (param of cmd.params; track param.key) {
                   <div class="field-row">
                     <label [for]="'param-' + param.key">{{ param.label }}</label>
-                    <input 
+                    <input
                       [id]="'param-' + param.key"
                       [value]="paramValues()[param.key] || ''"
                       (input)="updateParam(param.key, $any($event.target).value)"
                       class="param-field"
-                      placeholder="e.g. {{ param.default }}"
+                      [placeholder]="param.default ? 'e.g. ' + param.default : 'Optional'"
                     />
                   </div>
                 }
               </div>
-            } @else {
-              <div class="no-params-text">No custom parameters required for this command.</div>
-            }
-          </div>
-        </div>
-
-        <!-- CLI Output Card -->
-        <div class="grid-card output-card">
-          <div class="card-header console-header">
-            <div class="console-title">
-              <mat-icon>terminal</mat-icon>
-              <span>Command Output</span>
             </div>
-            <button matButton="filled" (click)="copyCommand()" class="btn-copy">
-              <mat-icon>content_copy</mat-icon> Copy Command
-            </button>
           </div>
-          <div class="card-body console-body">
-            <pre class="console-output">{{ generatedCommand() }}</pre>
+        }
+
+        <!-- Common Flags & Options Quick Reference -->
+        @if (cmd.flags?.length) {
+          <div class="grid-card flags-card">
+            <div class="card-header">
+              <mat-icon aria-hidden="true">flag</mat-icon>
+              <span>Common Flags &amp; Variations</span>
+            </div>
+            <div class="card-body flags-body">
+              <div class="flags-list">
+                @for (item of cmd.flags; track item.flag) {
+                  <div class="flag-row">
+                    <code class="flag-code">{{ item.flag }}</code>
+                    <span class="flag-meaning">{{ item.meaning }}</span>
+                    <button
+                      type="button"
+                      class="btn-copy-icon btn-copy-icon--sm"
+                      [class.copied]="copiedInlineKey() === 'flag:' + cmd.id + ':' + item.flag"
+                      (click)="
+                        copySnippet(item.flag, 'flag:' + cmd.id + ':' + item.flag, $event)
+                      "
+                      [attr.aria-label]="'Copy flag ' + item.flag"
+                      [matTooltip]="
+                        copiedInlineKey() === 'flag:' + cmd.id + ':' + item.flag
+                          ? 'Copied!'
+                          : 'Copy flag'
+                      "
+                    >
+                      <mat-icon aria-hidden="true">{{
+                        copiedInlineKey() === 'flag:' + cmd.id + ':' + item.flag
+                          ? 'check'
+                          : 'content_copy'
+                      }}</mat-icon>
+                    </button>
+                  </div>
+                }
+              </div>
+            </div>
           </div>
-        </div>
+        }
       } @else {
         <div class="select-prompt">
-          <mat-icon>ads_click</mat-icon>
-          <p>Select a command template from the list to begin building.</p>
+          <mat-icon aria-hidden="true">ads_click</mat-icon>
+          <p>Select a command from the list to inspect flags, customize parameters, or copy.</p>
         </div>
       }
-    </div>
+    </section>
   </div>
+
+  <span class="sr-only" aria-live="polite">{{ liveAnnouncement() }}</span>
 </div>

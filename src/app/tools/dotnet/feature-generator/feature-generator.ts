@@ -4,8 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { CodeEditor } from '../../../shared/code-editor/code-editor';
-import { copyWithSignal, downloadTextFile } from '../../../shared/browser-utils';
+import {
+  GeneratedFilesExplorer,
+  buildFileTreeRows,
+  type FileTreeRow,
+} from '../../../shared/generated-files-explorer/generated-files-explorer';
+import { copyWithSignal } from '../../../shared/browser-utils';
 import {
   generateFeatureFiles,
   formatFeatureBundle,
@@ -22,27 +26,19 @@ export interface FolderGroup {
   files: GeneratedFile[];
 }
 
-export interface FileTreeRow {
-  type: 'folder' | 'file';
-  key: string;
-  name: string;
-  path: string;
-  depth: number;
-  expanded?: boolean;
-  file?: GeneratedFile;
-}
-
-interface FolderNode {
-  name: string;
-  path: string;
-  children: Map<string, FolderNode>;
-  files: GeneratedFile[];
-}
+export type { FileTreeRow };
 
 @Component({
   selector: 'app-feature-generator',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
+  imports: [
+    CommonModule,
+    FormsModule,
+    MatButtonModule,
+    MatIconModule,
+    MatTooltipModule,
+    GeneratedFilesExplorer,
+  ],
   templateUrl: './feature-generator.html',
   styleUrls: ['./feature-generator.css'],
 })
@@ -53,34 +49,67 @@ export class FeatureGenerator implements OnInit {
   @Input({ required: true }) instanceId!: string;
   readonly feature = signal('Product');
   readonly namespace = signal('MyApp');
-  readonly architectureStyle = signal<ArchitectureStyle>('clean');
   readonly properties = signal<FeatureProperty[]>([
     { name: 'Name', type: 'string', required: true, maxLength: 200 },
     { name: 'Price', type: 'decimal', required: true },
   ]);
 
-  readonly includeEntity = signal(true);
-  readonly includeDto = signal(true);
-  readonly includeRequestResponse = signal(true);
-  readonly includeServiceInterface = signal(true);
-  readonly includeService = signal(true);
-  readonly includeRepositoryInterface = signal(true);
-  readonly includeRepository = signal(true);
-  readonly includeController = signal(true);
-  readonly includeValidator = signal(true);
-  readonly includeMapping = signal(true);
-  readonly includeConfiguration = signal(true);
-  readonly includeTests = signal(true);
-  readonly includeFrontend = signal(false);
-  readonly frontendFramework = signal<'angular' | 'react' | 'vue'>('angular');
-
   readonly selectedFilePath = signal<string>('');
   readonly collapsedFolders = signal<Set<string>>(new Set());
   readonly showConfigDrawer = signal(false);
-  readonly copiedFile = signal(false);
   readonly copiedAll = signal(false);
 
   private readonly toolState = signal<ToolState | null>(null);
+  private readonly sidebarOptions = computed<Record<string, unknown>>(
+    () => this.toolState()?.state().options ?? {},
+  );
+
+  // Sidebar options are owned by OptionsPanel via ToolState so changes reactively regenerate files.
+  readonly architectureStyle = computed<ArchitectureStyle>(
+    () => (this.sidebarOptions()['architectureStyle'] as ArchitectureStyle) ?? 'clean',
+  );
+  readonly includeEntity = computed<boolean>(
+    () => (this.sidebarOptions()['includeEntity'] as boolean | undefined) ?? true,
+  );
+  readonly includeDto = computed<boolean>(
+    () => (this.sidebarOptions()['includeDto'] as boolean | undefined) ?? true,
+  );
+  readonly includeRequestResponse = computed<boolean>(
+    () => (this.sidebarOptions()['includeRequestResponse'] as boolean | undefined) ?? true,
+  );
+  readonly includeServiceInterface = computed<boolean>(
+    () => (this.sidebarOptions()['includeServiceInterface'] as boolean | undefined) ?? true,
+  );
+  readonly includeService = computed<boolean>(
+    () => (this.sidebarOptions()['includeService'] as boolean | undefined) ?? true,
+  );
+  readonly includeRepositoryInterface = computed<boolean>(
+    () => (this.sidebarOptions()['includeRepositoryInterface'] as boolean | undefined) ?? true,
+  );
+  readonly includeRepository = computed<boolean>(
+    () => (this.sidebarOptions()['includeRepository'] as boolean | undefined) ?? true,
+  );
+  readonly includeController = computed<boolean>(
+    () => (this.sidebarOptions()['includeController'] as boolean | undefined) ?? true,
+  );
+  readonly includeValidator = computed<boolean>(
+    () => (this.sidebarOptions()['includeValidator'] as boolean | undefined) ?? true,
+  );
+  readonly includeMapping = computed<boolean>(
+    () => (this.sidebarOptions()['includeMapping'] as boolean | undefined) ?? true,
+  );
+  readonly includeConfiguration = computed<boolean>(
+    () => (this.sidebarOptions()['includeConfiguration'] as boolean | undefined) ?? true,
+  );
+  readonly includeTests = computed<boolean>(
+    () => (this.sidebarOptions()['includeTests'] as boolean | undefined) ?? true,
+  );
+  readonly includeFrontend = computed<boolean>(
+    () => (this.sidebarOptions()['includeFrontend'] as boolean | undefined) ?? false,
+  );
+  readonly frontendFramework = computed<'angular' | 'react' | 'vue'>(
+    () => (this.sidebarOptions()['frontendFramework'] as 'angular' | 'react' | 'vue') ?? 'angular',
+  );
 
   readonly architectureOptions: { id: ArchitectureStyle; label: string }[] = [
     { id: 'clean', label: 'Clean Architecture' },
@@ -125,59 +154,9 @@ export class FeatureGenerator implements OnInit {
     return Array.from(map.entries()).map(([folder, files]) => ({ folder, files }));
   });
 
-  readonly treeRows = computed<FileTreeRow[]>(() => {
-    const root: FolderNode = { name: '', path: '', children: new Map(), files: [] };
-
-    for (const file of this.files()) {
-      const segments = (file.folder || '').split('/').filter(Boolean);
-      let cursor = root;
-      let currentPath = '';
-      for (const seg of segments) {
-        currentPath = currentPath ? `${currentPath}/${seg}` : seg;
-        let child = cursor.children.get(seg);
-        if (!child) {
-          child = { name: seg, path: currentPath, children: new Map(), files: [] };
-          cursor.children.set(seg, child);
-        }
-        cursor = child;
-      }
-      cursor.files.push(file);
-    }
-
-    const collapsed = this.collapsedFolders();
-    const rows: FileTreeRow[] = [];
-
-    const visit = (node: FolderNode, depth: number) => {
-      for (const child of node.children.values()) {
-        const expanded = !collapsed.has(child.path);
-        rows.push({
-          type: 'folder',
-          key: `dir:${child.path}`,
-          name: child.name,
-          path: child.path,
-          depth,
-          expanded,
-        });
-        if (expanded) {
-          visit(child, depth + 1);
-        }
-      }
-      for (const file of node.files) {
-        const fileKey = file.path || file.fileName;
-        rows.push({
-          type: 'file',
-          key: `file:${fileKey}`,
-          name: file.fileName,
-          path: fileKey,
-          depth,
-          file,
-        });
-      }
-    };
-
-    visit(root, 0);
-    return rows;
-  });
+  readonly treeRows = computed<FileTreeRow[]>(() =>
+    buildFileTreeRows(this.files(), this.collapsedFolders()),
+  );
 
   readonly activeFile = computed<GeneratedFile | null>(() => {
     const all = this.files();
@@ -200,7 +179,6 @@ export class FeatureGenerator implements OnInit {
         },
         output: { document: '' },
         options: {
-          ...this.options(),
           selectedFilePath: this.selectedFilePath(),
         },
       }),
@@ -210,23 +188,7 @@ export class FeatureGenerator implements OnInit {
         if (Array.isArray(state.input['properties'])) {
           this.properties.set(state.input['properties']);
         }
-        const opts = state.options;
-        this.architectureStyle.set((opts['architectureStyle'] as ArchitectureStyle) ?? 'clean');
-        this.includeEntity.set(opts['includeEntity'] ?? true);
-        this.includeDto.set(opts['includeDto'] ?? true);
-        this.includeRequestResponse.set(opts['includeRequestResponse'] ?? true);
-        this.includeServiceInterface.set(opts['includeServiceInterface'] ?? true);
-        this.includeService.set(opts['includeService'] ?? true);
-        this.includeRepositoryInterface.set(opts['includeRepositoryInterface'] ?? true);
-        this.includeRepository.set(opts['includeRepository'] ?? true);
-        this.includeController.set(opts['includeController'] ?? true);
-        this.includeValidator.set(opts['includeValidator'] ?? true);
-        this.includeMapping.set(opts['includeMapping'] ?? true);
-        this.includeConfiguration.set(opts['includeConfiguration'] ?? true);
-        this.includeTests.set(opts['includeTests'] ?? true);
-        this.includeFrontend.set(opts['includeFrontend'] ?? false);
-        this.frontendFramework.set(opts['frontendFramework'] ?? 'angular');
-        this.selectedFilePath.set(opts['selectedFilePath'] ?? '');
+        this.selectedFilePath.set(state.options['selectedFilePath'] ?? '');
       },
       this.injector,
     );
@@ -276,19 +238,7 @@ export class FeatureGenerator implements OnInit {
     );
   }
 
-  copyCurrentFile(): void {
-    const file = this.activeFile();
-    if (!file) return;
-    copyWithSignal(file.content, this.copiedFile, 1500);
-  }
-
   copyResult(): void {
     copyWithSignal(this.result(), this.copiedAll, 1500);
-  }
-
-  downloadCurrentFile(): void {
-    const file = this.activeFile();
-    if (!file) return;
-    downloadTextFile(file.content, file.fileName);
   }
 }

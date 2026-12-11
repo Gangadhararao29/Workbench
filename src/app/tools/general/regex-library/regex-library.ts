@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { copyWithKeySignal } from '../../../shared/browser-utils';
 import {
+  REGEX_PATTERN_CATEGORIES,
   REGEX_PATTERN_LIBRARY,
   type RegexPatternEntry,
 } from '../../../core/references/regex-patterns';
@@ -22,12 +23,21 @@ import {
           class="lib-search"
           [ngModel]="search()"
           (ngModelChange)="search.set($event)"
-          placeholder="Search regex patterns (c#, async, css, sql, @param, email, uuid)..."
+          placeholder="Search regex patterns (c#, async, deadlock, ef-core, sql, logs, bearer, uuid)..."
         />
         <div class="cat-pills">
           @for (cat of categories; track cat) {
             <button type="button" class="pill" [class.active]="category() === cat" (click)="category.set(cat)">{{ cat }}</button>
           }
+          <button
+            type="button"
+            class="pill pill--vscode"
+            [class.active]="vsCodeOnly()"
+            (click)="vsCodeOnly.set(!vsCodeOnly())"
+            title="Show only patterns compatible with VS Code Find & Replace"
+          >
+            VS Code only
+          </button>
         </div>
       </div>
 
@@ -43,8 +53,8 @@ import {
                 <strong>{{ item.name }}</strong>
               </div>
               <div class="card-actions">
-                <button type="button" matButton="outlined" class="mini-btn" (click)="copyPattern(item)">
-                  <mat-icon>{{ copiedId() === item.id ? 'check' : 'content_copy' }}</mat-icon>
+                <button type="button" matButton="outlined" class="btn-copy btn-copy--sm" [class.copied]="copiedId() === item.id" (click)="copyPattern(item)">
+                  <mat-icon aria-hidden="true">{{ copiedId() === item.id ? 'check' : 'content_copy' }}</mat-icon>
                   <span>{{ copiedId() === item.id ? 'Copied' : 'Copy' }}</span>
                 </button>
                 <button type="button" matButton="filled" class="mini-btn" (click)="testPattern(item)">
@@ -64,10 +74,13 @@ import {
   styles: [`
     :host { display: flex; flex-direction: column; flex: 1; }
     .lib-bar { display: flex; flex-direction: column; gap: 8px; }
-    .lib-search { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); }
+    .lib-search { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); box-sizing: border-box; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+    .lib-search:focus { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
+    @media (forced-colors: active) { .lib-search:focus-visible { outline: 2px solid Highlight; } }
     .cat-pills { display: flex; gap: 6px; flex-wrap: wrap; }
     .pill { border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container); color: var(--mat-sys-on-surface-variant); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; cursor: pointer; }
     .pill.active { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); border-color: var(--mat-sys-primary); }
+    .pill--vscode.active { background: var(--mat-sys-tertiary); color: var(--mat-sys-on-tertiary); border-color: var(--mat-sys-tertiary); }
     .lib-list { display: flex; flex-direction: column; gap: 10px; }
     .lib-card { padding: 12px; border-radius: 10px; background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant); display: flex; flex-direction: column; gap: 6px; }
     .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -84,31 +97,27 @@ export class RegexLibrary {
   @Input({ required: true }) instanceId!: string;
   private readonly router = inject(Router);
 
-  readonly categories = [
-    'All',
-    '.NET',
-    'Frontend',
-    'SQL',
-    'Identity & Auth',
-    'Web & Network',
-    'Numbers & Formats',
-    'Dates & Code',
-  ] as const;
+  readonly categories = ['All', ...REGEX_PATTERN_CATEGORIES] as const;
   search = signal('');
   category = signal<string>('All');
+  vsCodeOnly = signal(false);
   copiedId = signal<string | null>(null);
 
   filtered = computed(() => {
     const q = this.search().trim().toLowerCase();
     const cat = this.category();
+    const onlyVsCode = this.vsCodeOnly();
     return REGEX_PATTERN_LIBRARY.filter((p) => {
       if (cat !== 'All' && p.category !== cat) return false;
+      if (onlyVsCode && !p.vsCodeSupported) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
         p.category.toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
-        p.pattern.toLowerCase().includes(q)
+        p.pattern.toLowerCase().includes(q) ||
+        p.sampleMatch.toLowerCase().includes(q) ||
+        Boolean(p.tags?.some((t) => t.toLowerCase().includes(q)))
       );
     });
   });

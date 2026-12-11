@@ -78,7 +78,12 @@ export class OptionsPanel {
   }
 
   private usesToolState(instance: ToolInstance): boolean {
-    return ['json', 'dotnet', 'sql'].includes(instance.groupId) || instance.toolType === 'url-builder';
+    return (
+      ['json', 'dotnet', 'sql', 'ef'].includes(instance.groupId) ||
+      instance.toolType === 'url-builder' ||
+      instance.toolType === 'regex-tester' ||
+      instance.toolType === 'api-generator'
+    );
   }
 
   startEditingName() {

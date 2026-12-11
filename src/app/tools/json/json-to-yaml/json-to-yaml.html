@@ -54,12 +54,6 @@
     </div>
 
     <div class="quick-actions-group">
-      <label class="action-btn upload-btn" matTooltip="Upload a JSON or YAML file">
-        <mat-icon>upload_file</mat-icon>
-        <span>Upload</span>
-        <input type="file" (change)="handleFileUpload($event)" accept=".json,.yaml,.yml,.txt" hidden />
-      </label>
-
       <button
         type="button"
         matButton="outlined"
@@ -159,25 +153,14 @@
 
           <button
             type="button"
-            matButton="outlined"
-            class="action-btn download-btn"
-            (click)="downloadResult()"
-            [disabled]="!result()"
-            matTooltip="Download output file">
-            <mat-icon>download</mat-icon>
-            <span>Download</span>
-          </button>
-
-          <button
-            type="button"
             matButton="filled"
-            class="copy-btn"
+            class="btn-copy btn-copy--sm"
             [class.copied]="copied()"
             (click)="copyResult()"
             [disabled]="!result()"
             matTooltip="Copy output to clipboard">
-            <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-            <span>{{ copied() ? 'Copied!' : 'Copy' }}</span>
+            <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+            <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
           </button>
         </div>
       </div>

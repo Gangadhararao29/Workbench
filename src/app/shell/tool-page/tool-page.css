@@ -73,6 +73,13 @@
   color: var(--mat-sys-on-surface);
 }
 
+.scoped-tab:focus-visible,
+.tab-close-btn:focus-visible,
+.tab-action-btn:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 1px;
+}
+
 .scoped-tab.active {
   background: var(--mat-sys-surface-container-highest);
   color: var(--mat-sys-primary);
@@ -221,6 +228,7 @@
   left: 6px;
   top: 6px;
   font-size: 40px !important;
+  line-height: 1 !important;
   width: 40px !important;
   height: 40px !important;
   color: var(--mat-sys-primary);
@@ -234,6 +242,7 @@
   font-size: 28px !important;
   width: 28px !important;
   height: 28px !important;
+  line-height: 1 !important;
   color: var(--mat-sys-tertiary, var(--mat-sys-secondary));
   animation: gear-spin-ccw 2.6s linear infinite;
 }
@@ -245,6 +254,7 @@
   font-size: 18px !important;
   width: 18px !important;
   height: 18px !important;
+  line-height: 1 !important;
   color: var(--mat-sys-on-surface-variant);
   animation: wrench-nudge 1.8s ease-in-out infinite;
 }
@@ -294,6 +304,7 @@
 
 .workshop-error-icon {
   font-size: 28px !important;
+  line-height: 1 !important;
   width: 28px !important;
   height: 28px !important;
   color: var(--mat-sys-error);

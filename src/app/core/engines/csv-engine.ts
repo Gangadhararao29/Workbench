@@ -38,8 +38,9 @@ export function parseCsvRows(input: string, delimiter = ','): string[][] {
   let inQuotes = false;
   let fieldStartedWithQuote = false;
   let i = 0;
+  const len = clean.length;
 
-  while (i < clean.length) {
+  while (i < len) {
     const ch = clean[i];
 
     if (inQuotes) {
@@ -53,8 +54,14 @@ export function parseCsvRows(input: string, delimiter = ','): string[][] {
         i++;
         continue;
       }
-      field += ch;
-      i++;
+      const nextQuote = clean.indexOf('"', i);
+      if (nextQuote === -1) {
+        field += clean.slice(i);
+        i = len;
+      } else {
+        field += clean.slice(i, nextQuote);
+        i = nextQuote;
+      }
       continue;
     }
 
@@ -87,8 +94,15 @@ export function parseCsvRows(input: string, delimiter = ','): string[][] {
       continue;
     }
 
-    field += ch;
-    i++;
+    // Fast-path slice for unquoted runs until delimiter, newline, or quote
+    let runEnd = i + 1;
+    while (runEnd < len) {
+      const c = clean[runEnd];
+      if (c === delimiter || c === '\r' || c === '\n' || c === '"') break;
+      runEnd++;
+    }
+    field += clean.slice(i, runEnd);
+    i = runEnd;
   }
 
   if (field.length > 0 || row.length > 0 || fieldStartedWithQuote) {
@@ -99,6 +113,40 @@ export function parseCsvRows(input: string, delimiter = ','): string[][] {
   return rows;
 }
 
+const CANDIDATE_DELIMITERS = [',', ';', '\t', '|'] as const;
+export type DetectedCsvDelimiter = (typeof CANDIDATE_DELIMITERS)[number];
+
+/**
+ * Detects the most likely delimiter in a CSV/TSV sample by checking quote-aware
+ * column consistency across the first 10 non-empty lines.
+ */
+export function detectCsvDelimiter(csvText: string): DetectedCsvDelimiter {
+  const sampleLines = csvText
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .filter((l) => l.trim().length > 0)
+    .slice(0, 10);
+
+  if (sampleLines.length === 0) return ',';
+
+  let bestDelimiter: DetectedCsvDelimiter = ',';
+  let bestScore = -1;
+
+  for (const delim of CANDIDATE_DELIMITERS) {
+    const counts = sampleLines.map((line) => parseCsvRows(line, delim)[0]?.length ?? 1);
+    const first = counts[0];
+    if (first <= 1) continue;
+    const consistentLines = counts.filter((c) => c === first).length;
+    const score = consistentLines * 100 + first;
+    if (score > bestScore) {
+      bestScore = score;
+      bestDelimiter = delim;
+    }
+  }
+
+  return bestDelimiter;
+}
+
 function inferPrimitive(value: string): unknown {
   const trimmed = value.trim();
   if (trimmed === '') return '';
@@ -106,8 +154,12 @@ function inferPrimitive(value: string): unknown {
   if (trimmed === 'false') return false;
   if (trimmed === 'null') return null;
   if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
+    // Preserve leading-zero identifiers (e.g. "00123") and oversized integers as strings
+    if (/^-?0\d+$/.test(trimmed)) return value;
     const num = Number(trimmed);
-    if (Number.isFinite(num)) return num;
+    if (!Number.isFinite(num)) return value;
+    if (!trimmed.includes('.') && !Number.isSafeInteger(num)) return value;
+    return num;
   }
   return value;
 }
@@ -116,7 +168,10 @@ export function csvToJson(
   csvText: string,
   options: CsvParseOptions = {},
 ): { json: string; rowCount: number; headers: string[] } {
-  const delimiter = options.delimiter ?? ',';
+  const delimiter =
+    options.delimiter === 'auto'
+      ? detectCsvDelimiter(csvText)
+      : (options.delimiter ?? ',');
   const hasHeader = options.hasHeader ?? true;
   const inferTypes = options.inferTypes ?? true;
   const trimFields = options.trimFields ?? false;
@@ -148,7 +203,13 @@ export function csvToJson(
     };
   }
 
-  const headers = rawRows[0].map((h, idx) => h.trim() || `column_${idx + 1}`);
+  const seenHeaders = new Map<string, number>();
+  const headers = rawRows[0].map((h, idx) => {
+    const base = h.trim() || `column_${idx + 1}`;
+    const count = (seenHeaders.get(base) ?? 0) + 1;
+    seenHeaders.set(base, count);
+    return count === 1 ? base : `${base}_${count}`;
+  });
   const objects = rawRows.slice(1).map((r) => {
     const obj: Record<string, unknown> = {};
     headers.forEach((h, idx) => {
@@ -302,7 +363,8 @@ export function detectCsvOrJsonFormat(content: string): 'json' | 'csv' | 'unknow
     }
   }
 
-  const rows = parseCsvRows(trimmed);
+  const delim = detectCsvDelimiter(trimmed);
+  const rows = parseCsvRows(trimmed, delim);
   return rows.length > 0 ? 'csv' : 'unknown';
 }
 

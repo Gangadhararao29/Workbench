@@ -1,6 +1,7 @@
 import { Component, Input, OnInit, computed, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { convertJsonToCsharp } from '../../../core/engines/json-csharp-engine';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
@@ -13,7 +14,7 @@ const DEFAULT_STATE = defaultToolStateFor('json-to-csharp')!;
 @Component({
   selector: 'app-json-to-csharp',
   standalone: true,
-  imports: [MatIconModule, MatButtonModule, CodeEditor],
+  imports: [MatIconModule, MatButtonModule, MatTooltipModule, CodeEditor],
   templateUrl: './json-to-csharp.html',
   styleUrls: ['./json-to-csharp.css']
 })

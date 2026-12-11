@@ -1,0 +1,99 @@
+<div class="fg-ide-grid">
+  <aside class="fg-file-sidebar" aria-label="Generated files explorer">
+    <div class="sidebar-head">
+      <span>Files ({{ files.length }})</span>
+      @if (treeRows().length > 0) {
+        <div class="sidebar-head-actions">
+          <button
+            type="button"
+            class="sidebar-icon-btn"
+            (click)="expandAllFolders()"
+            matTooltip="Expand all folders"
+            aria-label="Expand all folders"
+          >
+            <mat-icon>unfold_more</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="sidebar-icon-btn"
+            (click)="collapseAllFolders()"
+            matTooltip="Collapse all folders"
+            aria-label="Collapse all folders"
+          >
+            <mat-icon>unfold_less</mat-icon>
+          </button>
+        </div>
+      }
+    </div>
+    @if (treeRows().length === 0) {
+      <div class="sidebar-empty">{{ emptySidebarText }}</div>
+    } @else {
+      <div class="folder-list" role="tree" aria-label="Generated files tree">
+        @for (row of treeRows(); track row.key) {
+          @if (row.type === 'folder') {
+            <button
+              type="button"
+              class="tree-row folder-row"
+              role="treeitem"
+              [attr.aria-expanded]="row.expanded"
+              [style.--depth]="row.depth"
+              [title]="row.path"
+              (click)="toggleFolder(row.path)"
+            >
+              <mat-icon class="tree-chevron">{{ row.expanded ? 'expand_more' : 'chevron_right' }}</mat-icon>
+              <mat-icon class="tree-folder-icon">{{ row.expanded ? 'folder_open' : 'folder' }}</mat-icon>
+              <span class="tree-label">{{ row.name }}</span>
+            </button>
+          } @else if (row.file; as f) {
+            <button
+              type="button"
+              class="tree-row file-item"
+              role="treeitem"
+              [class.active]="(activeFile()?.path || activeFile()?.fileName) === (f.path || f.fileName)"
+              [style.--depth]="row.depth"
+              [title]="row.path"
+              (click)="selectFile(f)"
+            >
+              <mat-icon class="tree-file-icon">{{ fileIcon(f) }}</mat-icon>
+              <span class="file-item-name">{{ f.fileName }}</span>
+            </button>
+          }
+        }
+      </div>
+    }
+  </aside>
+
+  <section class="fg-editor-pane">
+    @if (activeFile(); as file) {
+      <div class="editor-head">
+        <div class="editor-breadcrumb">
+          <mat-icon>code</mat-icon>
+          <span>{{ file.path || file.fileName }}</span>
+        </div>
+        <div class="editor-actions">
+          <button
+            type="button"
+            class="btn-copy-icon"
+            [class.copied]="copiedFile()"
+            [matTooltip]="copiedFile() ? 'Copied!' : 'Copy file'"
+            aria-label="Copy file"
+            (click)="copyCurrentFile()"
+          >
+            <mat-icon aria-hidden="true">{{ copiedFile() ? 'check' : 'content_copy' }}</mat-icon>
+          </button>
+        </div>
+      </div>
+      <div class="editor-host">
+        <app-code-editor
+          [value]="file.content"
+          [language]="activeLanguage()"
+          [readOnly]="true"
+          [wordWrap]="wordWrap"
+          ariaLabel="Selected generated file"
+        />
+      </div>
+    } @else {
+      <div class="editor-empty">{{ emptyEditorText }}</div>
+    }
+  </section>
+</div>

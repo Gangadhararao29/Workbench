@@ -131,7 +131,6 @@
   flex: 1;
 }
 
-.select-input,
 .text-input {
   width: 100%;
   padding: 5px 8px;
@@ -143,7 +142,10 @@
   box-sizing: border-box;
 }
 
-.select-input:focus,
+select.select-input {
+  width: 100%;
+}
+
 .text-input:focus {
   outline: none;
   border-color: var(--mat-sys-primary);

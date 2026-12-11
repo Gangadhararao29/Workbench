@@ -20,6 +20,7 @@ import {
   CSV_PRESETS,
   CsvPreset,
   csvToJson,
+  detectCsvDelimiter,
   detectCsvOrJsonFormat,
   jsonToCsv,
   normalizeCsv,
@@ -67,18 +68,24 @@ export class JsonToCsv implements OnInit {
   activePreset = computed<string>(
     () => this.toolState()?.state().input['activePreset'] ?? DEFAULT_STATE.input['activePreset'],
   );
-  private lastConversionSignature = '';
+  private lastInputVal: string | undefined;
+  private lastMode: CsvConversionMode | undefined;
+  private lastOptionsSignature = '';
 
-  presets: CsvPreset[] = CSV_PRESETS;
+  private readonly examplePreset: CsvPreset = CSV_PRESETS[0];
 
   constructor(private instanceService: InstanceService) {
     effect(() => {
       const cfg = this.options();
       const curInput = this.input();
       const curMode = this.mode();
-      const signature = JSON.stringify([curInput, curMode, cfg]);
-      if (signature === this.lastConversionSignature) return;
-      this.lastConversionSignature = signature;
+      const optSig = JSON.stringify(cfg);
+      if (curInput === this.lastInputVal && curMode === this.lastMode && optSig === this.lastOptionsSignature) {
+        return;
+      }
+      this.lastInputVal = curInput;
+      this.lastMode = curMode;
+      this.lastOptionsSignature = optSig;
       this.runConversion(curInput, curMode, cfg);
     });
   }
@@ -150,16 +157,18 @@ export class JsonToCsv implements OnInit {
   private switchModeAndContent(newMode: CsvConversionMode): void {
     const prevResult = this.result();
     const prevInput = this.input();
-    const currentPreset = this.activePreset();
-    const preset = this.presets.find((p) => p.name === currentPreset);
+    const isExampleActive = this.activePreset() === this.examplePreset.name;
 
     this.toolState()?.updateOptions({ mode: newMode });
 
     if (prevResult && !this.errorMessage()) {
       this.updateInput(prevResult);
       this.runConversion(prevResult, newMode, this.options());
-    } else if (preset && prevInput === (newMode === 'csv-to-json' ? preset.json : preset.csv)) {
-      const nextInput = newMode === 'csv-to-json' ? preset.csv : preset.json;
+    } else if (
+      isExampleActive &&
+      prevInput === (newMode === 'csv-to-json' ? this.examplePreset.json : this.examplePreset.csv)
+    ) {
+      const nextInput = newMode === 'csv-to-json' ? this.examplePreset.csv : this.examplePreset.json;
       this.updateInput(nextInput);
       this.runConversion(nextInput, newMode, this.options());
     } else if (prevInput) {
@@ -223,14 +232,11 @@ export class JsonToCsv implements OnInit {
     }
   }
 
-  loadPreset(name: string): void {
-    const preset = this.presets.find((p) => p.name === name);
-    if (!preset) return;
-
+  loadExample(): void {
     if (this.mode() === 'json-to-csv') {
-      this.updateInput(preset.json, name);
+      this.updateInput(this.examplePreset.json, this.examplePreset.name);
     } else {
-      this.updateInput(preset.csv, name);
+      this.updateInput(this.examplePreset.csv, this.examplePreset.name);
     }
     this.convert();
   }
@@ -312,13 +318,21 @@ export class JsonToCsv implements OnInit {
         if (lowerName.endsWith('.tsv')) {
           this.toolState()?.updateOptions({ mode: 'csv-to-json', delimiter: '\\t' });
         } else if (lowerName.endsWith('.csv')) {
-          this.toolState()?.updateOptions({ mode: 'csv-to-json' });
+          const detectedDelim = detectCsvDelimiter(content);
+          this.toolState()?.updateOptions({
+            mode: 'csv-to-json',
+            delimiter: detectedDelim === '\t' ? '\\t' : detectedDelim,
+          });
         } else if (lowerName.endsWith('.json')) {
           this.toolState()?.updateOptions({ mode: 'json-to-csv' });
         } else {
           const detected = detectCsvOrJsonFormat(content);
           if (detected === 'csv') {
-            this.toolState()?.updateOptions({ mode: 'csv-to-json' });
+            const detectedDelim = detectCsvDelimiter(content);
+            this.toolState()?.updateOptions({
+              mode: 'csv-to-json',
+              delimiter: detectedDelim === '\t' ? '\\t' : detectedDelim,
+            });
           } else if (detected === 'json') {
             this.toolState()?.updateOptions({ mode: 'json-to-csv' });
           }

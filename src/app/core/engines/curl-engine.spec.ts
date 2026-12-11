@@ -98,9 +98,17 @@ describe('Curl Engine', () => {
       expect(req.queryParams[0]).toEqual({ key: 'category', value: 'books' });
     });
 
-    it('should throw error when command is empty or has no URL', () => {
+    it('should throw error when command is empty, has unclosed quotes, or has no URL', () => {
       expect(() => parseCurlCommand('')).toThrow();
+      expect(() => parseCurlCommand('curl "https://api.example.com')).toThrow('Unclosed double quote');
       expect(() => parseCurlCommand('curl -X POST')).toThrow('No target URL found');
+    });
+
+    it('should parse --json flag with automatic JSON headers', () => {
+      const req = parseCurlCommand(`curl --json '{"ok":true}' https://api.example.com/ping`);
+      expect(req.method).toBe('POST');
+      expect(req.bodyType).toBe('json');
+      expect(req.headers.some((h) => h.name === 'Content-Type' && h.value === 'application/json')).toBe(true);
     });
   });
 
@@ -214,6 +222,21 @@ describe('Curl Engine', () => {
         expect(tech.name).toBeTruthy();
         expect(tech.types.length).toBeGreaterThan(0);
       }
+    });
+
+    it('should safely escape special characters and support multipart formData in Angular and C#', () => {
+      const trickyCurl = `curl -X POST "https://example.com/it's?a=1" -H "X-Quote: a\\"b" -F "note=hello'world" -F "file=@/tmp/avatar.png;type=image/png"`;
+      const fetchCode = convertCurl(trickyCurl, 'vanilla-js', 'fetch');
+      expect(fetchCode).toContain("https://example.com/it\\'s?a=1");
+      expect(fetchCode).toContain("formData.append('note', 'hello\\'world')");
+
+      const angularCode = convertCurl(trickyCurl, 'angular');
+      expect(angularCode).toContain('new FormData()');
+      expect(angularCode).toContain("fileBlob, 'avatar.png'");
+
+      const csharpCode = convertCurl(trickyCurl, 'csharp');
+      expect(csharpCode).toContain('"avatar.png"');
+      expect(csharpCode).toContain('TryAddWithoutValidation("X-Quote", "a\\"b")');
     });
   });
 });

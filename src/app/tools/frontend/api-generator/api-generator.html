@@ -1,24 +1,30 @@
-<div class="flex flex-col gap-3.5 w-full mx-auto py-1 pb-6 box-border">
+<div class="ag-shell">
 
   <!-- Row 1: Framework Selection (Left) & Mode Toggle (Right) -->
-  <div class="flex items-center justify-between gap-4 flex-wrap">
-    <div class="flex items-center gap-2.5 flex-wrap">
-      <span class="text-[11px] font-bold uppercase tracking-wide text-[var(--mat-sys-on-surface-variant)]">
-        Framework
-      </span>
-      <mat-button-toggle-group [value]="framework()" (change)="onFrameworkChange($event.value)"
-        hideSingleSelectionIndicator="true" aria-label="Framework">
+  <div class="ag-header-bar">
+    <div class="ag-framework-group">
+      <span class="ag-eyebrow">Framework</span>
+      <mat-button-toggle-group
+        [value]="framework()"
+        (change)="onFrameworkChange($event.value)"
+        hideSingleSelectionIndicator="true"
+        aria-label="Framework"
+      >
         @for (fw of frameworks; track fw.id) {
-        <mat-button-toggle [value]="fw.id" [matTooltip]="fw.label">
-          <mat-icon>{{ fw.icon }}</mat-icon>
-          <span>{{ fw.label }}</span>
-        </mat-button-toggle>
+          <mat-button-toggle [value]="fw.id" [matTooltip]="fw.label">
+            <mat-icon>{{ fw.icon }}</mat-icon>
+            <span>{{ fw.label }}</span>
+          </mat-button-toggle>
         }
       </mat-button-toggle-group>
     </div>
 
-    <mat-button-toggle-group [value]="mode()" (change)="setMode($event.value)" hideSingleSelectionIndicator="true"
-      aria-label="Generation mode">
+    <mat-button-toggle-group
+      [value]="mode()"
+      (change)="setMode($event.value)"
+      hideSingleSelectionIndicator="true"
+      aria-label="Generation mode"
+    >
       <mat-button-toggle value="crud">
         <mat-icon>view_list</mat-icon>
         <span>Full REST CRUD</span>
@@ -30,86 +36,111 @@
     </mat-button-toggle-group>
   </div>
 
-  <!-- Row 2: Resource Name, Endpoint, HTTP Method (if Single), Pattern -->
-  <div class="controls-grid"
-    [style.grid-template-columns]="mode() === 'single' ? '1fr 1.8fr 110px 1.6fr' : '1fr 2fr 1.6fr'">
-    <label>
-      <span>Resource Name</span>
-      <input type="text" [ngModel]="resourceName()" (ngModelChange)="resourceName.set($event)"
-        placeholder="Product, User, Order" />
-    </label>
+  <!-- Row 2: Top Controls Bar (Resource, Endpoint, Method, Pattern + Actions) -->
+  <div class="ag-topbar">
+    <div class="ag-inputs">
+      <label class="ag-field ag-field--sm">
+        <span>Resource</span>
+        <input
+          type="text"
+          class="ag-input"
+          [ngModel]="resourceName()"
+          (ngModelChange)="resourceName.set($event)"
+          placeholder="Product, User, Order"
+        />
+      </label>
 
-    <label>
-      <span>Endpoint</span>
-      <input type="text" class="font-mono" [ngModel]="endpoint()" (ngModelChange)="endpoint.set($event)"
-        placeholder="/api/products or /api/users/{id}" />
-    </label>
+      <label class="ag-field ag-field--lg">
+        <span>Endpoint</span>
+        <input
+          type="text"
+          class="ag-input font-mono"
+          [ngModel]="endpoint()"
+          (ngModelChange)="endpoint.set($event)"
+          placeholder="/api/products or /api/users/{id}"
+        />
+      </label>
 
-    @if (mode() === 'single') {
-    <label>
-      <span>Method</span>
-      <select [ngModel]="method()" (ngModelChange)="method.set($event)">
-        <option value="GET">GET</option>
-        <option value="POST">POST</option>
-        <option value="PUT">PUT</option>
-        <option value="PATCH">PATCH</option>
-        <option value="DELETE">DELETE</option>
-      </select>
-    </label>
-    }
+      @if (mode() === 'single') {
+        <label class="ag-field ag-field--xs">
+          <span>Method</span>
+          <select class="ag-input" [ngModel]="method()" (ngModelChange)="method.set($event)">
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="PATCH">PATCH</option>
+            <option value="DELETE">DELETE</option>
+          </select>
+        </label>
+      }
 
-    <label>
-      <span>Pattern</span>
-      <select [ngModel]="pattern()" (ngModelChange)="pattern.set($event)">
-        @for (pat of availablePatterns(); track pat.id) {
-        <option [value]="pat.id">{{ pat.label }}</option>
+      <label class="ag-field ag-field--md">
+        <span>Pattern</span>
+        <select class="ag-input" [ngModel]="pattern()" (ngModelChange)="pattern.set($event)">
+          @for (pat of availablePatterns(); track pat.id) {
+            <option [value]="pat.id">{{ pat.label }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <div class="ag-actions">
+      <button type="button" matButton="outlined" (click)="showSampleJson.set(!showSampleJson())">
+        <mat-icon>{{ showSampleJson() ? 'expand_less' : 'data_object' }}</mat-icon>
+        <span>{{ showSampleJson() ? 'Hide JSON' : 'Infer DTOs' }}</span>
+      </button>
+      <button type="button" matButton="outlined" (click)="showOpenApiImport.set(!showOpenApiImport())">
+        <mat-icon>{{ showOpenApiImport() ? 'expand_less' : 'description' }}</mat-icon>
+        <span>{{ showOpenApiImport() ? 'Hide OpenAPI' : 'OpenAPI' }}</span>
+      </button>
+      <button type="button" matButton="outlined" class="btn-copy" [class.copied]="copiedAll()" (click)="copyBundle()" matTooltip="Copy all generated files">
+        <mat-icon aria-hidden="true">{{ copiedAll() ? 'check' : 'content_copy' }}</mat-icon>
+        <span>{{ copiedAll() ? 'Copied' : 'Copy Bundle' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Collapsible OpenAPI Import Panel -->
+  @if (showOpenApiImport()) {
+    <div class="ag-config-panel">
+      <div class="ag-drawer-head">
+        <span class="ag-drawer-title">OpenAPI 3.x / Swagger 2.0 Spec (JSON or YAML)</span>
+        @if (openApiParseResult().operations.length > 0) {
+          <label class="ag-drawer-select">
+            <span>Operation:</span>
+            <select
+              class="ag-input"
+              [ngModel]="selectedOpenApiOpId()"
+              (ngModelChange)="applyOpenApiOperation($event)"
+            >
+              <option value="">-- Choose an endpoint --</option>
+              @for (op of openApiParseResult().operations; track op.id) {
+                <option [value]="op.id">{{ op.method }} {{ op.path }} ({{ op.summary }})</option>
+              }
+            </select>
+          </label>
         }
-      </select>
-    </label>
-  </div>
+      </div>
+      @if (openApiParseResult().error) {
+        <div class="ag-drawer-error">{{ openApiParseResult().error }}</div>
+      }
+      <app-code-editor
+        [value]="openApiSpec()"
+        (valueChange)="openApiSpec.set($event)"
+        language="yaml"
+        ariaLabel="OpenAPI specification input"
+        style="height: 150px;"
+      />
+    </div>
+  }
 
-  <!-- Row 3: Base URL Strategy & Options -->
-  <div class="options-row">
-    <label class="checkbox-label">
-      <span>Base URL:</span>
-      <select [ngModel]="baseUrlStrategy()" (ngModelChange)="baseUrlStrategy.set($event)" class="text-xs px-2 py-1 rounded border border-[var(--mat-sys-outline-variant)] bg-[var(--mat-sys-surface)]">
-        <option value="relative">Relative (/api/...)</option>
-        <option value="env">Environment Config</option>
-        <option value="parameterized">Parameterized</option>
-      </select>
-    </label>
-    <button type="button" matButton="outlined" (click)="showSampleJson.set(!showSampleJson())" class="!h-7 !text-xs">
-      <mat-icon>{{ showSampleJson() ? 'expand_less' : 'data_object' }}</mat-icon>
-      <span>{{ showSampleJson() ? 'Hide Sample JSON' : 'Infer DTOs from JSON' }}</span>
-    </button>
-    <label class="checkbox-label">
-      <input type="checkbox" [ngModel]="includeErrorHandling()" (ngModelChange)="includeErrorHandling.set($event)" />
-      <span>Error Handling</span>
-    </label>
-    <label class="checkbox-label">
-      <input type="checkbox" [ngModel]="includeCancellation()" (ngModelChange)="includeCancellation.set($event)" />
-      <span>Cancellation (Abort)</span>
-    </label>
-    <label class="checkbox-label">
-      <input type="checkbox" [ngModel]="includeAuth()" (ngModelChange)="includeAuth.set($event)" />
-      <span>Auth Bearer Header</span>
-    </label>
-    <label class="checkbox-label">
-      <input type="checkbox" [ngModel]="includePagination()" (ngModelChange)="includePagination.set($event)" />
-      <span>Pagination & Filters</span>
-    </label>
-    <label class="checkbox-label">
-      <input type="checkbox" [ngModel]="includeTsDoc()" (ngModelChange)="includeTsDoc.set($event)" />
-      <span>TSDoc Comments</span>
-    </label>
-  </div>
-
+  <!-- Collapsible Sample JSON DTO Inference Panel -->
   @if (showSampleJson()) {
-    <div class="rounded-lg p-3 bg-[var(--mat-sys-surface-container)] border border-[var(--mat-sys-outline-variant)] flex flex-col gap-2">
-      <div class="flex items-center justify-between">
-        <span class="text-xs font-semibold">Sample Response JSON (auto-generates typed interfaces in the TypeScript DTOs tab)</span>
+    <div class="ag-config-panel">
+      <div class="ag-drawer-head">
+        <span class="ag-drawer-title">Sample Response JSON (auto-generates typed interfaces in models)</span>
         @if (sampleJson()) {
-          <button type="button" class="text-xs text-[var(--mat-sys-primary)] bg-transparent border-0 cursor-pointer" (click)="sampleJson.set('')">Clear</button>
+          <button type="button" class="ag-mini-link" (click)="sampleJson.set('')">Clear</button>
         }
       </div>
       <app-code-editor
@@ -122,35 +153,17 @@
     </div>
   }
 
-  <!-- Output Card -->
-  <div class="flex flex-col overflow-hidden rounded-lg min-h-[520px] h-[550px]
-              bg-[var(--mat-sys-surface-container-low)] border border-[var(--mat-sys-outline-variant)]">
-    <div class="flex items-center justify-between gap-3 flex-wrap px-3
-                bg-[var(--mat-sys-surface-container)] border-b border-[var(--mat-sys-outline-variant)] shrink-0">
-      <mat-button-toggle-group [value]="activeTab()" (change)="activeTab.set($event.value)"
-        hideSingleSelectionIndicator="true" class="output-tabs-toggle !border-0 !bg-transparent"
-        aria-label="Output tab">
-        @for (tab of outputTabs; track tab.id) {
-        <mat-button-toggle [value]="tab.id">
-          <mat-icon>{{ tab.icon }}</mat-icon>
-          <span>{{ tab.label }}</span>
-        </mat-button-toggle>
-        }
-      </mat-button-toggle-group>
-
-      <div class="flex items-center gap-2 py-1.5">
-        <button matButton="outlined" (click)="copyCode()" matTooltip="Copy generated code">
-          <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-          {{ copied() ? 'Copied!' : 'Copy' }}
-        </button>
-      </div>
-    </div>
-
-    <!-- Monaco Code Editor Surface -->
-    <div class="editor-wrapper">
-      <app-code-editor class="generated-editor" [value]="activeCode()" [language]="editorLanguage()" [readOnly]="true"
-        wordWrap="on" ariaLabel="Generated API client code">
-      </app-code-editor>
-    </div>
-  </div>
+  <!-- 2-Pane IDE Workspace: Left Folder Tree + Right Code Viewer -->
+  <app-generated-files-explorer
+    class="ag-explorer"
+    [files]="files()"
+    [selectedFilePath]="selectedFilePath()"
+    (selectedFilePathChange)="selectedFilePath.set($event)"
+    [collapsedFolders]="collapsedFolders()"
+    (collapsedFoldersChange)="collapsedFolders.set($event)"
+    defaultLanguage="typescript"
+    wordWrap="on"
+    emptySidebarText="No files generated."
+    emptyEditorText="Select a file from the folder tree to preview generated code."
+  />
 </div>

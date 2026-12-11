@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   CSV_PRESETS,
   csvToJson,
+  detectCsvDelimiter,
   detectCsvOrJsonFormat,
   jsonToCsv,
   normalizeCsv,
@@ -65,6 +66,23 @@ describe('csv-engine (RFC 4180)', () => {
       expect(csv).toBe(preset.csv);
       expect(() => JSON.parse(csvToJson(preset.csv).json)).not.toThrow();
     }
+  });
+
+  it('auto-detects semicolon/tab/pipe delimiters, preserves leading zeros, and deduplicates headers', () => {
+    expect(detectCsvDelimiter('id;zip;big\n1;00123;9007199254740993')).toBe(';');
+    expect(detectCsvDelimiter('id\tname\n1\tAda')).toBe('\t');
+
+    const { json, headers } = csvToJson('id;zip;big;id\n1;00123;9007199254740993;extra', {
+      delimiter: 'auto',
+    });
+    expect(headers).toEqual(['id', 'zip', 'big', 'id_2']);
+    const parsed = JSON.parse(json);
+    expect(parsed[0]).toEqual({
+      id: 1,
+      zip: '00123',
+      big: '9007199254740993',
+      id_2: 'extra',
+    });
   });
 });
 

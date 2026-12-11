@@ -53,11 +53,14 @@ describe('JsonToCsv', () => {
     expect(JSON.parse(component.result())).toEqual([{ id: 1, name: 'Ada' }]);
   });
 
-  it('loads presets in the active mode and supports formatInput / minifyInput', async () => {
+  it('loads the example in the active mode and supports formatInput / minifyInput', async () => {
     await setupComponent();
-    component.loadPreset('API Metrics');
-    expect(component.activePreset()).toBe('API Metrics');
-    expect(component.result()).toContain('method,path,status,avgLatencyMs,public');
+    component.clear();
+    expect(component.input()).toBe('');
+
+    component.loadExample();
+    expect(component.activePreset()).toBe('Users Directory');
+    expect(component.result()).toContain('id,name,email,meta.role,meta.active');
 
     component.minifyInput();
     expect(component.input()).not.toContain('\n');
@@ -66,7 +69,12 @@ describe('JsonToCsv', () => {
     expect(component.input()).toContain('\n');
 
     component.setMode('csv-to-json');
-    expect(component.input()).toContain('method,path,status,avgLatencyMs,public');
+    expect(component.input()).toContain('id,name,email,meta.role,meta.active');
+
+    component.clear();
+    component.loadExample();
+    expect(component.input()).toContain('id,name,email,meta.role,meta.active');
+    expect(JSON.parse(component.result()).length).toBe(3);
   });
 
   it('opens in csv-to-json mode when redirected with ?mode=csv-to-json', async () => {

@@ -3,6 +3,7 @@ import { JsonPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
 import { copyWithKeySignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
@@ -25,6 +26,7 @@ import {
     FormsModule,
     MatButtonModule,
     MatIconModule,
+    MatTooltipModule,
     CodeEditor,
   ],
   templateUrl: './jwt-inspector.html',
@@ -126,15 +128,10 @@ export class JwtInspector implements OnInit {
     const token = this.inspectInput().trim();
     if (!token) return;
 
-    const parts = token.split('.');
-    if (parts.length !== 3) {
-      this.inspectError.set('Enter a JWT with header, payload, and signature segments (3 parts).');
-      return;
-    }
     try {
       this.inspection.set(inspectJwt(token));
-    } catch {
-      this.inspectError.set('The token contains an invalid header or payload.');
+    } catch (err) {
+      this.inspectError.set((err as Error).message || 'The token contains an invalid header or payload.');
     }
   }
 

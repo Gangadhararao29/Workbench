@@ -118,27 +118,44 @@
         @if (methodStats()['DELETE']) {
         <span class="method-pill method-delete">DEL: {{ methodStats()['DELETE'] }}</span>
         }
+        @if (methodStats()['HEAD']) {
+        <span class="method-pill method-head">HEAD: {{ methodStats()['HEAD'] }}</span>
+        }
+        @if (methodStats()['OPTIONS']) {
+        <span class="method-pill method-options">OPT: {{ methodStats()['OPTIONS'] }}</span>
+        }
         <div class="stat-pill">
           <span class="stat-num">{{ inspection()!.schemas.length }}</span>
           <span class="stat-label">Schemas</span>
         </div>
       </div>
 
-      <div class="nav-tabs">
-        <button type="button" class="tab-btn" [class.active]="activeTab() === 'endpoints'"
-          (click)="activeTab.set('endpoints')">
+      <div class="nav-tabs" role="tablist" aria-label="OpenAPI sections">
+        <button type="button" class="tab-btn" role="tab" [attr.aria-selected]="activeTab() === 'endpoints'"
+          [class.active]="activeTab() === 'endpoints'" (click)="activeTab.set('endpoints')">
           <mat-icon>api</mat-icon> Endpoints ({{ filteredEndpoints().length }})
         </button>
-        <button type="button" class="tab-btn" [class.active]="activeTab() === 'schemas'"
-          (click)="activeTab.set('schemas')">
+        <button type="button" class="tab-btn" role="tab" [attr.aria-selected]="activeTab() === 'schemas'"
+          [class.active]="activeTab() === 'schemas'" (click)="activeTab.set('schemas')">
           <mat-icon>schema</mat-icon> Schemas ({{ inspection()!.schemas.length }})
         </button>
-        <button type="button" class="tab-btn" [class.active]="activeTab() === 'overview'"
-          (click)="activeTab.set('overview')">
+        <button type="button" class="tab-btn" role="tab" [attr.aria-selected]="activeTab() === 'overview'"
+          [class.active]="activeTab() === 'overview'" (click)="activeTab.set('overview')">
           <mat-icon>info</mat-icon> API Details
         </button>
       </div>
     </div>
+
+    @if (inspection()!.warnings.length > 0) {
+    <div class="warnings-banner" role="status">
+      <mat-icon>warning_amber</mat-icon>
+      <div class="warnings-list">
+        @for (w of inspection()!.warnings; track w) {
+        <div>{{ w }}</div>
+        }
+      </div>
+    </div>
+    }
   </div>
 
   <!-- MAIN TAB 1: Endpoints View with Grouping, Search, Filters & cURL generation -->
@@ -184,13 +201,25 @@
           (click)="selectedMethod.set('DELETE')">
           DELETE
         </button>
+        @if (methodStats()['HEAD']) {
+        <button type="button" class="filter-pill pill-head" [class.active]="selectedMethod() === 'HEAD'"
+          (click)="selectedMethod.set('HEAD')">
+          HEAD
+        </button>
+        }
+        @if (methodStats()['OPTIONS']) {
+        <button type="button" class="filter-pill pill-options" [class.active]="selectedMethod() === 'OPTIONS'"
+          (click)="selectedMethod.set('OPTIONS')">
+          OPTIONS
+        </button>
+        }
       </div>
 
       <!-- Group By & Display Options -->
       <div class="view-options">
         <div class="group-select-group">
           <label>Group by:</label>
-          <select class="group-select" [ngModel]="groupBy()" (ngModelChange)="setGroupBy($event)">
+          <select [ngModel]="groupBy()" (ngModelChange)="setGroupBy($event)" aria-label="Group endpoints by">
             <option value="tag">🏷️ Tag (Swagger style)</option>
             <option value="path">📁 Resource Path</option>
             <option value="method">🔠 HTTP Method</option>
@@ -210,10 +239,10 @@
           <button type="button" class="btn-tool" (click)="collapseAll()" matTooltip="Collapse all">
             <mat-icon>unfold_less</mat-icon> Collapse
           </button>
-          <button type="button" class="btn-tool copy-all-btn" [class.copied]="isCopied('all-curls')"
+          <button type="button" class="btn-copy btn-copy--sm" [class.copied]="isCopied('all-curls')"
             (click)="copyAllCurls()" matTooltip="Copy all visible endpoints as cURL statements">
-            <mat-icon>{{ isCopied('all-curls') ? 'check' : 'content_copy' }}</mat-icon>
-            {{ isCopied('all-curls') ? 'All cURLs Copied!' : 'Copy All cURLs' }}
+            <mat-icon aria-hidden="true">{{ isCopied('all-curls') ? 'check' : 'content_copy' }}</mat-icon>
+            <span>{{ isCopied('all-curls') ? 'Copied' : 'Copy All cURLs' }}</span>
           </button>
         </div>
       </div>
@@ -236,7 +265,7 @@
           </div>
           <div class="group-header-right">
             <div class="group-method-counts">
-              @for (m of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']; track m) {
+              @for (m of ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']; track m) {
               @if (group.methodCounts[m]) {
               <span class="mini-count {{ getMethodClass(m) }}">{{ m }}: {{ group.methodCounts[m] }}</span>
               }
@@ -269,20 +298,18 @@
               <!-- Quick Action Buttons -->
               <div class="endpoint-quick-actions" (click)="$event.stopPropagation()">
                 <!-- Copy cURL Statement button -->
-                <button type="button" class="quick-btn curl-btn" [class.copied]="isCopied('curl-' + endpoint.id)"
+                <button type="button" class="btn-copy btn-copy--sm curl-btn" [class.copied]="isCopied('curl-' + endpoint.id)"
                   (click)="copyCurl(endpoint, $event)">
-                  <mat-icon class="btn-icon">
+                  <mat-icon aria-hidden="true">
                     {{ isCopied('curl-' + endpoint.id) ? 'check' : 'content_copy' }}
                   </mat-icon>
-                  <span>{{
-                    isCopied('curl-' + endpoint.id) ? 'cURL Copied!' : 'Copy cURL'
-                    }}</span>
+                  <span>{{ isCopied('curl-' + endpoint.id) ? 'Copied' : 'Copy cURL' }}</span>
                 </button>
 
                 <!-- Copy Path button -->
-                <button type="button" class="quick-btn path-btn" [class.copied]="isCopied('path-' + endpoint.id)"
+                <button type="button" class="btn-copy btn-copy--sm" [class.copied]="isCopied('path-' + endpoint.id)"
                   (click)="copyPath(endpoint, $event)">
-                  <mat-icon class="btn-icon">
+                  <mat-icon aria-hidden="true">
                     {{ isCopied('path-' + endpoint.id) ? 'check' : 'link' }}
                   </mat-icon>
                   <span>{{ isCopied('path-' + endpoint.id) ? 'Copied' : 'Path' }}</span>
@@ -311,9 +338,11 @@
                     <mat-icon>terminal</mat-icon> Generated cURL Statement
                   </span>
                   <div class="curl-actions">
-                    <button class="btn-copy-result" [class.copied]="isCopied('curl-' + endpoint.id)"
-                      (click)="copyCurl(endpoint, $event)" title="Copy result">
-                      <mat-icon>{{ isCopied('curl-' + endpoint.id) ? 'check' : 'content_copy' }}</mat-icon>
+                    <button type="button" class="btn-copy-icon" [class.copied]="isCopied('curl-' + endpoint.id)"
+                      (click)="copyCurl(endpoint, $event)"
+                      [matTooltip]="isCopied('curl-' + endpoint.id) ? 'Copied!' : 'Copy cURL'"
+                      aria-label="Copy cURL">
+                      <mat-icon aria-hidden="true">{{ isCopied('curl-' + endpoint.id) ? 'check' : 'content_copy' }}</mat-icon>
                     </button>
                   </div>
                 </div>
@@ -495,20 +524,38 @@
   <!-- MAIN TAB 2: Schemas Explorer -->
   @if (activeTab() === 'schemas') {
   <div class="schemas-explorer">
+    @if (inspection()!.schemas.length > 0) {
+    <div class="explorer-toolbar">
+      <div class="search-box">
+        <mat-icon class="search-icon">search</mat-icon>
+        <input type="text" class="search-input" placeholder="Filter schemas by name, description, or property..."
+          [ngModel]="schemaSearchQuery()" (ngModelChange)="schemaSearchQuery.set($event)" />
+        @if (schemaSearchQuery()) {
+        <button type="button" class="clear-search-btn" (click)="schemaSearchQuery.set('')" aria-label="Clear schema filter">
+          <mat-icon>close</mat-icon>
+        </button>
+        }
+      </div>
+    </div>
+    }
+
     <div class="schemas-grid">
-      @for (schema of inspection()!.schemas; track schema.name) {
+      @for (schema of visibleSchemas(); track schema.name) {
       <div class="schema-card">
         <div class="schema-header">
           <div class="schema-title-area">
             <h3 class="schema-name">{{ schema.name }}</h3>
             <span class="type-badge">{{ schema.type }}</span>
+            @if (schema.hasCircularRef) {
+            <span class="circular-badge" title="Contains self/mutual $ref cycle">Circular $ref</span>
+            }
           </div>
-          <button type="button" class="btn-copy-code" [class.copied]="isCopied('schema-' + schema.name)"
+          <button type="button" class="btn-copy btn-copy--sm" [class.copied]="isCopied('schema-' + schema.name)"
             (click)="copySchemaJson(schema, $event)">
-            <mat-icon>{{
+            <mat-icon aria-hidden="true">{{
               isCopied('schema-' + schema.name) ? 'check' : 'content_copy'
               }}</mat-icon>
-            {{ isCopied('schema-' + schema.name) ? 'Sample Copied!' : 'Copy Sample JSON' }}
+            <span>{{ isCopied('schema-' + schema.name) ? 'Copied' : 'Copy Sample JSON' }}</span>
           </button>
         </div>
 
@@ -525,7 +572,7 @@
                 <th>Type</th>
                 <th>Required</th>
                 <th>Description</th>
-                <th>Example</th>
+                <th>Example / Constraints</th>
               </tr>
             </thead>
             <tbody>
@@ -533,11 +580,17 @@
               <tr>
                 <td>
                   <code>{{ prop.name }}</code>
+                  @if (prop.circularRef) {
+                  <span class="circular-badge">cycle</span>
+                  }
                 </td>
                 <td>
                   <span class="type-badge">{{ prop.type }}</span>
                   @if (prop.format) {
                   <span class="format-badge">{{ prop.format }}</span>
+                  }
+                  @if (prop.nullable) {
+                  <span class="optional-badge">nullable</span>
                   }
                 </td>
                 <td>
@@ -549,7 +602,9 @@
                 </td>
                 <td>{{ prop.description || '—' }}</td>
                 <td>
-                  @if (prop.example !== undefined) {
+                  @if (prop.enum?.length) {
+                  <code class="enum-preview">enum: {{ prop.enum!.join(', ') }}</code>
+                  } @else if (prop.example !== undefined) {
                   <code>{{ prop.example }}</code>
                   } @else {
                   <span class="muted-text">—</span>
@@ -570,14 +625,21 @@
       } @empty {
       <div class="empty-state-card">
         <mat-icon class="empty-icon">data_object</mat-icon>
-        <h3>No component schemas found</h3>
+        <h3>No matching component schemas found</h3>
         <p>
-          This OpenAPI specification does not define component schemas under
-          <code>components.schemas</code>.
+          Try adjusting your filter or verify schemas under <code>components.schemas</code>.
         </p>
       </div>
       }
     </div>
+
+    @if (filteredSchemas().length > visibleSchemas().length) {
+    <div class="show-more-bar">
+      <button type="button" matButton="outlined" (click)="showMoreSchemas()">
+        Show More Schemas ({{ visibleSchemas().length }} / {{ filteredSchemas().length }})
+      </button>
+    </div>
+    }
   </div>
   }
 
@@ -597,6 +659,29 @@
         }
       </div>
     </div>
+
+    @if (inspection()!.securitySchemes.length > 0) {
+    <div class="overview-card">
+      <h3 class="overview-heading"><mat-icon>security</mat-icon> Security Schemes</h3>
+      <div class="servers-list">
+        @for (sec of inspection()!.securitySchemes; track sec.name) {
+        <div class="server-item">
+          <span class="sec-badge">{{ sec.name }}</span>
+          <span class="type-badge">{{ sec.type }}</span>
+          @if (sec.scheme) {
+          <span class="format-badge">{{ sec.scheme }}</span>
+          }
+          @if (sec.in) {
+          <span class="optional-badge">in: {{ sec.in }}</span>
+          }
+          @if (sec.description) {
+          <span class="server-note">{{ sec.description }}</span>
+          }
+        </div>
+        }
+      </div>
+    </div>
+    }
 
     @if (inspection()!.tags.length > 0) {
     <div class="overview-card">

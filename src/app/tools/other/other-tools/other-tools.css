@@ -437,39 +437,17 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 10px;
   border-radius: 6px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
   transition: all 0.15s ease;
   font-family: inherit;
   border: 1px solid transparent;
-}
-
-.copy-btn {
-  background: transparent;
-  color: var(--mat-sys-on-surface-variant);
-  border-color: var(--mat-sys-outline-variant);
-}
-
-.copy-btn:hover {
-  background: var(--mat-sys-surface-container-high);
-  color: var(--mat-sys-on-surface);
-  border-color: var(--mat-sys-outline);
-}
-
-.copy-btn.copied {
-  color: var(--color-success);
-  border-color: var(--color-success);
-  background: color-mix(in srgb, var(--color-success) 12%, transparent);
-}
-
-.copy-btn mat-icon {
-  font-size: 14px;
-  width: 14px;
-  height: auto;
 }
 
 .visit-btn {

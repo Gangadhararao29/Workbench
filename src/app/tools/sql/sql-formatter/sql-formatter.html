@@ -23,12 +23,14 @@
     <div class="result-header">
       <span class="result-label">Formatted SQL</span>
       <button
-        class="btn-copy-result"
+        type="button"
+        class="btn-copy-icon"
         [class.copied]="copied()"
         (click)="copyResult()"
-        title="Copy result"
+        [matTooltip]="copied() ? 'Copied!' : 'Copy result'"
+        aria-label="Copy result"
       >
-        <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+        <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
       </button>
     </div>
 

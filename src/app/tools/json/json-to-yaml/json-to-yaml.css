@@ -1,4 +1,4 @@
-﻿:host {
+:host {
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -91,8 +91,8 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 6px 10px;
-  border: 1px solid var(--mat-sys-outline-variant);
+  /* padding: 6px 10px; */
+  /* border: 1px solid var(--mat-sys-outline-variant); */
   border-radius: 8px;
   background: var(--mat-sys-surface-container-low);
 }
@@ -189,28 +189,6 @@
   height: auto;
 }
 
-.upload-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 14px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 4px;
-  background: var(--mat-sys-surface-container);
-  color: var(--mat-sys-on-surface);
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.upload-btn:hover {
-  background: var(--mat-sys-surface-container-high);
-  border-color: var(--mat-sys-primary);
-  color: var(--mat-sys-primary);
-}
-
 /* Error text specifics (base error-banner is in tool-common.css) */
 .error-content {
   display: flex;
@@ -304,40 +282,6 @@
 
 .stat-pill.ratio-pill.reduced {
   color: var(--color-success);
-}
-
-.copy-btn {
-  height: 30px;
-  padding: 0 12px;
-  font-size: 12px;
-  font-weight: 600;
-  gap: 5px;
-  border-radius: 6px;
-}
-
-.copy-btn mat-icon {
-  font-size: 15px;
-  width: 15px;
-  height: auto;
-}
-
-.copy-btn.copied {
-  background: var(--color-success) !important;
-  color: var(--mat-sys-on-primary) !important;
-}
-
-.download-btn {
-  height: 30px;
-  padding: 0 10px;
-  font-size: 12px;
-  gap: 5px;
-  border-radius: 6px;
-}
-
-.download-btn mat-icon {
-  font-size: 15px;
-  width: 15px;
-  height: auto;
 }
 
 .editor-wrapper {

@@ -115,7 +115,7 @@
       <pre class="built-url-preview" [class.placeholder]="!builtUrl()">{{ builtUrl() || 'Enter a host above to build a URL.' }}</pre>
       <button
         type="button"
-        class="built-url-copy-btn"
+        class="built-url-copy-btn btn-copy-icon"
         [class.copied]="copied()"
         [disabled]="!builtUrl()"
         (click)="copyBuiltUrl()"

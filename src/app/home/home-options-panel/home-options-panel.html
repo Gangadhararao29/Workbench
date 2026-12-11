@@ -32,9 +32,7 @@
       <h2 id="section-backup-heading" class="section-title">Backup &amp; restore</h2>
       <span class="section-badge">IndexedDB</span>
     </div>
-    <p class="section-hint">
-      Export or restore all saved tool tabs, states, and favorites.
-    </p>
+    <p class="section-hint">All saved tool tabs, states, and favorites.</p>
     <div class="storage-summary" aria-label="Stored app data summary">
       <span>{{ appData.openTabsCount() }} open</span>
       <span aria-hidden="true">·</span>
@@ -75,21 +73,13 @@
   <!-- Recently Closed Tabs -->
   <section class="options-section" aria-labelledby="section-closed-heading">
     <div class="section-header">
-      <h2 id="section-closed-heading" class="section-title">
-        Recently closed tabs
-        <span class="count-pill">{{ appData.closedTabsCount() }}</span>
-      </h2>
-      @if (appData.closedTabsCount() > 0) {
-        <button
-          type="button"
-          class="inline-clear-btn"
-          [disabled]="busy()"
-          (click)="promptClearClosedTabs()"
-          aria-label="Clear all recently closed tabs"
-        >
-          Clear
-        </button>
-      }
+      <h2 id="section-closed-heading" class="section-title">Recently closed tabs</h2>
+      <span
+        class="count-pill"
+        [attr.aria-label]="appData.closedTabsCount() + ' recently closed tabs'"
+      >
+        {{ appData.closedTabsCount() }}
+      </span>
     </div>
 
     @if (appData.archivedTabs().length === 0) {
@@ -143,7 +133,7 @@
         <mat-icon class="action-card-icon" aria-hidden="true">tune</mat-icon>
         <span class="action-card-copy">
           <span class="action-card-title">Reset local preferences</span>
-          <span class="action-card-desc">Theme, favorite tools, and external bookmarks</span>
+          <span class="action-card-desc">Theme, favorites and bookmarks</span>
         </span>
       </button>
 
@@ -176,12 +166,61 @@
         <mat-icon class="action-card-icon" aria-hidden="true">delete_forever</mat-icon>
         <span class="action-card-copy">
           <span class="action-card-title">Reset app data</span>
-          <span class="action-card-desc">
-            Wipe all IndexedDB workspaces, closed tabs, and local preferences
-          </span>
+          <span class="action-card-desc"> Clear all data and restore defaults </span>
         </span>
       </button>
     </div>
+  </section>
+
+  <!-- Storage -->
+  <section class="options-section" aria-labelledby="section-storage-heading">
+    <div class="section-header">
+      <h2 id="section-storage-heading" class="section-title">Storage</h2>
+      <button
+        type="button"
+        class="inline-clear-btn storage-refresh-btn"
+        [disabled]="busy() || storageLoading()"
+        (click)="refreshStorageUsage()"
+        aria-label="Refresh storage sizes"
+        matTooltip="Refresh storage sizes"
+      >
+        <mat-icon [class.spinning]="storageLoading()" aria-hidden="true">refresh</mat-icon>
+        <span>Refresh</span>
+      </button>
+    </div>
+
+    <dl class="storage-metrics" [attr.aria-busy]="storageLoading()">
+      <div class="storage-metric-row">
+        <dt class="storage-metric-label">App size</dt>
+        <dd class="storage-metric-value">
+          @if (storageUsage(); as usage) {
+            {{ formatSize(usage.appSizeBytes) }}
+          } @else {
+            Calculating…
+          }
+        </dd>
+      </div>
+      <div class="storage-metric-row">
+        <dt class="storage-metric-label">User data</dt>
+        <dd class="storage-metric-value">
+          @if (storageUsage(); as usage) {
+            {{ formatSize(usage.userDataBytes) }}
+          } @else {
+            Calculating…
+          }
+        </dd>
+      </div>
+      <div class="storage-metric-row storage-metric-total">
+        <dt class="storage-metric-label">Total size</dt>
+        <dd class="storage-metric-value">
+          @if (storageUsage(); as usage) {
+            {{ formatSize(usage.totalSizeBytes) }}
+          } @else {
+            Calculating…
+          }
+        </dd>
+      </div>
+    </dl>
   </section>
 </div>
 

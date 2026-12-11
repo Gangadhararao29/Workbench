@@ -3,15 +3,199 @@
    All tokens are M3 (--mat-sys-*) so they adapt to light/dark automatically.
    ============================================================================= */
 
+:root {
+  /* ── Secondary / in-tool tab tokens (light & dark adaptive) ─────────────── */
+  --tab-hover-bg: light-dark(
+    color-mix(in srgb, var(--mat-sys-on-surface) 5%, transparent),
+    color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent)
+  );
+  --tab-active-bg: light-dark(
+    color-mix(in srgb, var(--mat-sys-primary) 13%, var(--mat-sys-surface)),
+    color-mix(in srgb, var(--mat-sys-primary) 18%, var(--mat-sys-surface-container-high))
+  );
+  --tab-active-fg: var(--mat-sys-primary);
+  --tab-active-border: light-dark(
+    color-mix(in srgb, var(--mat-sys-primary) 36%, transparent),
+    color-mix(in srgb, var(--mat-sys-primary) 42%, transparent)
+  );
+  --tab-active-shadow: 0 1px 3px
+    light-dark(
+      color-mix(in srgb, var(--mat-sys-primary) 12%, transparent),
+      color-mix(in srgb, var(--mat-sys-shadow) 26%, transparent)
+    );
+}
+
 /* ── Shared Layout & Containers ─────────────────────────────────────────── */
 .tool-surface-inner {
   display: flex;
   width: 100%;
+  min-width: 0;
   height: 100%;
   flex: 1 1 0;
   flex-direction: column;
   gap: 8px;
   box-sizing: border-box;
+}
+
+/* ── Native selects (without icon & with icon) ───────────────────────────── */
+:where(select:not(.monaco-editor select)) {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 6px;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  outline: none;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+:where(select:not(.monaco-editor select)):not(:disabled):hover {
+  border-color: var(--mat-sys-primary);
+}
+
+:where(select:not(.monaco-editor select)):focus {
+  border-color: var(--mat-sys-primary);
+  box-shadow: 0 0 0 1px var(--mat-sys-primary);
+}
+
+:where(select:not(.monaco-editor select)):focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
+}
+
+:where(select:not(.monaco-editor select)):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+:where(select:not(.monaco-editor select)) option {
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+  font-size: 13.5px;
+  padding: 8px 12px;
+}
+
+/* Wrapper & icon alignment for selects with leading icons */
+.select-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.select-wrapper > select {
+  width: 100%;
+  min-width: 0;
+}
+
+.select-wrapper > .select-icon {
+  position: absolute;
+  inset-inline-start: 10px;
+  font-size: 17px;
+  width: 17px;
+  height: 17px;
+  line-height: 17px;
+  color: var(--mat-sys-primary);
+  pointer-events: none;
+  z-index: 1;
+}
+
+select.tool-select--with-icon,
+.select-wrapper:has(> .select-icon) > select {
+  padding-inline-start: 34px;
+}
+
+@media (forced-colors: active) {
+  :where(select:not(.monaco-editor select)):focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* Progressive enhancement for larger, design-system-matched options & picker */
+@supports (appearance: base-select) {
+  :where(select:not(.monaco-editor select)),
+  :where(select:not(.monaco-editor select))::picker(select) {
+    appearance: base-select;
+  }
+
+  :where(select:not(.monaco-editor select)) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  :where(select:not(.monaco-editor select))::picker-icon {
+    color: currentColor;
+    opacity: 0.72;
+    font-size: 11px;
+    margin-inline-start: auto;
+    flex-shrink: 0;
+    transition:
+      transform 0.15s ease,
+      color 0.15s ease,
+      opacity 0.15s ease;
+  }
+
+  :where(select:not(.monaco-editor select)):open::picker-icon {
+    transform: rotate(180deg);
+    color: var(--mat-sys-primary);
+    opacity: 1;
+  }
+
+  :where(select:not(.monaco-editor select))::picker(select) {
+    box-sizing: border-box;
+    min-width: anchor-size(width);
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 8px;
+    background: var(--mat-sys-surface-container-high);
+    color: var(--mat-sys-on-surface);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--mat-sys-shadow) 18%, transparent);
+  }
+
+  :where(select:not(.monaco-editor select)) option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--mat-sys-on-surface);
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.35;
+    cursor: pointer;
+    transition:
+      background-color 0.12s ease,
+      color 0.12s ease;
+  }
+
+  :where(select:not(.monaco-editor select)) option:hover,
+  :where(select:not(.monaco-editor select)) option:focus-visible {
+    background: var(--mat-sys-surface-container-highest);
+  }
+
+  :where(select:not(.monaco-editor select)) option:checked {
+    background: var(--tab-active-bg);
+    color: var(--tab-active-fg);
+    font-weight: 600;
+  }
+
+  :where(select:not(.monaco-editor select)) option::checkmark {
+    color: var(--mat-sys-primary);
+    font-size: 13px;
+  }
 }
 
 /* ── Compact toolbar row: result header (title + copy) LEFT, action buttons RIGHT ──────── */
@@ -40,33 +224,217 @@
   user-select: none;
 }
 
-/* Copy result button inside toolbar-row */
+/* Copy result / icon-only copy button */
+.btn-copy-icon,
 .btn-copy-result {
-  align-content: center;
-  display: flex;
-  padding: 4px 6px;
-  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--mat-sys-on-surface-variant);
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
+.btn-copy-icon mat-icon,
 .btn-copy-result mat-icon {
-  font-size: 17px;
-  width: 17px;
-  height: auto;
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
 }
 
-.btn-copy-result:hover {
-  background: var(--mat-sys-surface-container-highest);
-  color: var(--mat-sys-on-surface);
+.btn-copy-icon--bordered {
   border-color: var(--mat-sys-outline-variant);
 }
 
-.btn-copy-result.copied {
+.btn-copy-icon--sm {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+}
+
+.btn-copy-icon--sm mat-icon {
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
+  line-height: 15px;
+}
+
+.btn-copy-icon:not(:disabled):hover,
+.btn-copy-result:not(:disabled):hover {
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-primary);
+  border-color: var(--mat-sys-outline-variant);
+}
+
+.btn-copy-icon.copied,
+.btn-copy-result.copied,
+.btn-copy-icon[data-copied],
+.btn-copy-result[data-copied] {
+  background: var(--color-success-container);
   color: var(--color-success);
+  border-color: var(--color-success-border);
+}
+
+.btn-copy-icon[data-failed],
+.btn-copy-result[data-failed] {
+  background: color-mix(in srgb, var(--mat-sys-error) 14%, var(--mat-sys-surface-container-high));
+  color: var(--mat-sys-error);
+  border-color: var(--mat-sys-error);
+}
+
+.btn-copy-icon:disabled,
+.btn-copy-result:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Standardized Labeled Copy Button (works with matButton="outlined" | "filled" or plain button) */
+.btn-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+  --mat-button-outlined-container-height: 32px;
+  --mat-button-outlined-container-shape: 8px;
+  --mat-button-outlined-horizontal-padding: 12px;
+  --mat-button-outlined-outline-color: var(--mat-sys-outline-variant);
+  --mat-button-outlined-label-text-color: var(--mat-sys-on-surface);
+  --mat-button-filled-container-height: 32px;
+  --mat-button-filled-container-shape: 8px;
+  --mat-button-filled-horizontal-padding: 12px;
+}
+
+:where(.btn-copy:not(.mat-mdc-button-base)) {
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
+}
+
+.btn-copy mat-icon {
+  font-size: 16px !important;
+  width: 16px !important;
+  height: 16px !important;
+  line-height: 16px !important;
+  margin: 0 !important;
+}
+
+.btn-copy:not(:disabled):not(.mat-mdc-unelevated-button):not(.btn-copy--filled):not(.copied):not(
+    [data-copied]
+  ):hover {
+  background: var(--mat-sys-surface-container-highest);
+  border-color: var(--mat-sys-primary);
+  color: var(--mat-sys-primary);
+  --mat-button-outlined-outline-color: var(--mat-sys-primary);
+  --mat-button-outlined-label-text-color: var(--mat-sys-primary);
+}
+
+.btn-copy.mat-mdc-unelevated-button:not(:disabled):not(.copied):hover {
+  --mat-button-filled-container-color: color-mix(
+    in srgb,
+    var(--mat-sys-primary) 88%,
+    var(--mat-sys-on-primary)
+  );
+}
+
+.btn-copy.copied,
+.btn-copy[data-copied] {
+  background: var(--color-success-container) !important;
+  border-color: var(--color-success-border) !important;
+  color: var(--color-success) !important;
+  --mat-button-outlined-outline-color: var(--color-success-border);
+  --mat-button-outlined-label-text-color: var(--color-success);
+}
+
+.btn-copy.mat-mdc-unelevated-button.copied,
+.btn-copy.btn-copy--filled.copied {
+  background: var(--color-success) !important;
+  border-color: var(--color-success) !important;
+  color: var(--color-on-success) !important;
+  --mat-button-filled-container-color: var(--color-success);
+  --mat-button-filled-label-text-color: var(--color-on-success);
+}
+
+.btn-copy[data-failed] {
+  background: color-mix(
+    in srgb,
+    var(--mat-sys-error) 14%,
+    var(--mat-sys-surface-container-high)
+  ) !important;
+  border-color: var(--mat-sys-error) !important;
+  color: var(--mat-sys-error) !important;
+}
+
+.btn-copy:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.btn-copy--sm {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  gap: 5px;
+  font-size: 12px;
+  --mat-button-outlined-container-height: 28px;
+  --mat-button-outlined-container-shape: 6px;
+  --mat-button-outlined-horizontal-padding: 10px;
+  --mat-button-filled-container-height: 28px;
+  --mat-button-filled-container-shape: 6px;
+  --mat-button-filled-horizontal-padding: 10px;
+}
+
+.btn-copy--sm mat-icon {
+  font-size: 15px !important;
+  width: 15px !important;
+  height: 15px !important;
+  line-height: 15px !important;
+}
+
+.btn-copy--lg {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+  --mat-button-outlined-container-height: 36px;
+  --mat-button-outlined-horizontal-padding: 14px;
+  --mat-button-filled-container-height: 36px;
+  --mat-button-filled-horizontal-padding: 14px;
+}
+
+.btn-copy--overlay {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: color-mix(in srgb, var(--mat-sys-surface) 88%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--mat-sys-shadow) 6%, transparent);
 }
 
 .format-actions {
@@ -102,13 +470,13 @@
   margin: 0;
 }
 
-.format-actions button.mat-mdc-outlined-button:hover {
+.format-actions button.mat-mdc-outlined-button:not(.copied):hover {
   background: var(--mat-sys-surface-container-high);
   --mat-button-outlined-outline-color: var(--mat-sys-primary);
   --mat-button-outlined-label-text-color: var(--mat-sys-primary);
 }
 
-.format-actions button.mat-mdc-unelevated-button:hover {
+.format-actions button.mat-mdc-unelevated-button:not(.copied):hover {
   --mat-button-filled-container-color: color-mix(
     in srgb,
     var(--mat-sys-primary) 88%,
@@ -286,7 +654,7 @@
 
 /* ── Pill / segment toggles ──────────────────────────────────────────────── */
 .format-pill {
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--mat-sys-on-surface-variant);
   font-size: 11px;
@@ -294,17 +662,23 @@
   padding: 4px 10px;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .format-pill:hover {
   color: var(--mat-sys-on-surface);
-  background: color-mix(in srgb, var(--mat-sys-on-surface) 6%, transparent);
+  background: var(--tab-hover-bg);
 }
 
 .format-pill.active {
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
+  background: var(--tab-active-bg);
+  color: var(--tab-active-fg);
+  border-color: var(--tab-active-border);
+  box-shadow: var(--tab-active-shadow);
   font-weight: 700;
 }
 
@@ -317,26 +691,31 @@
   gap: 6px;
   padding: 7px 14px;
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 8px;
   color: var(--mat-sys-on-surface-variant);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.2s ease;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .tab-btn:hover {
   color: var(--mat-sys-on-surface);
-  background: var(--mat-sys-surface-container-highest);
+  background: var(--tab-hover-bg);
 }
 
 .tab-btn.active {
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
+  background: var(--tab-active-bg);
+  color: var(--tab-active-fg);
+  border-color: var(--tab-active-border);
   font-weight: 700;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--mat-sys-shadow) 12%, transparent);
+  box-shadow: var(--tab-active-shadow);
 }
 
 .tab-btn mat-icon {
@@ -388,6 +767,15 @@
   font-weight: 800;
   padding: 3px 8px;
   border-radius: 6px;
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+  border: 1px solid var(--mat-sys-outline-variant);
+}
+
+.method-badge {
+  background: var(--method-default-bg);
+  color: var(--method-default-fg);
+  border: 1px solid var(--method-default-border);
 }
 
 .badge-get,
@@ -427,34 +815,45 @@
   border: 1px solid var(--method-head-border);
 }
 .badge-options,
-.method-options,
-.method-default {
+.method-options {
   background: var(--method-options-bg);
   color: var(--method-options-fg);
   border: 1px solid var(--method-options-border);
+}
+.badge-trace,
+.method-trace,
+.badge-default,
+.method-default {
+  background: var(--method-default-bg);
+  color: var(--method-default-fg);
+  border: 1px solid var(--method-default-border);
 }
 
 /* HTTP Status Code Badges */
 .status-2xx,
 .status-pill.status-2xx {
-  background: var(--method-get-bg);
-  color: var(--method-get-fg);
+  background: var(--color-success-container);
+  color: var(--color-success);
+  border: 1px solid var(--color-success-border);
 }
 .status-3xx,
 .status-pill.status-3xx {
-  background: var(--method-post-bg);
-  color: var(--method-post-fg);
+  background: var(--color-info-container);
+  color: var(--color-info);
+  border: 1px solid var(--color-info-border);
 }
 .status-4xx,
 .status-pill.status-4xx {
-  background: var(--method-put-bg);
-  color: var(--method-put-fg);
+  background: var(--color-warning-container);
+  color: var(--color-warning);
+  border: 1px solid var(--color-warning-border);
 }
 .status-5xx,
 .status-pill.status-5xx,
 .status-error {
-  background: var(--method-delete-bg);
-  color: var(--method-delete-fg);
+  background: color-mix(in srgb, var(--mat-sys-error) 15%, transparent);
+  color: var(--mat-sys-error);
+  border: 1px solid color-mix(in srgb, var(--mat-sys-error) 35%, transparent);
 }
 
 /* Parameter In-Badges */
@@ -545,8 +944,9 @@
 
 .spin-icon-lg {
   font-size: 32px;
-  width: 32px;
-  height: 32px;
+  width: auto !important;
+  height: auto !important;
+  line-height: 1 !important;
   animation: spin 1s linear infinite;
   color: var(--mat-sys-primary);
 }
@@ -872,6 +1272,8 @@
 .direction-toggle-group {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 4px;
   background: var(--mat-sys-surface-container);
   border: 1px solid var(--mat-sys-outline-variant);
@@ -935,4 +1337,16 @@
   background: var(--mat-sys-surface-container-high);
   color: var(--mat-sys-primary);
   transform: rotate(180deg);
+}
+
+.direction-btn:focus-visible,
+.direction-swap-btn:focus-visible,
+.format-pill:focus-visible,
+.tab-btn:focus-visible,
+.action-link-btn:focus-visible,
+.btn-copy-icon:focus-visible,
+.btn-copy-result:focus-visible,
+.btn-copy:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 1px;
 }

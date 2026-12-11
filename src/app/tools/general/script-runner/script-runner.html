@@ -1,4 +1,10 @@
 <div class="tool-surface-inner">
+  <app-browser-limitation-banner
+    title="Web Worker Sandbox"
+    summary="Runs JavaScript in an isolated worker thread with timeout, cancellation, and output caps."
+    [details]="sandboxDetails"
+  />
+
   <!-- Toolbar / Header Row -->
   <div class="runner-header">
     <div class="title-field">
@@ -13,14 +19,13 @@
     </div>
     <div class="header-actions">
       <select
-        class="timeout-select"
         [ngModel]="timeoutMs"
         (ngModelChange)="setTimeoutMs($event)"
         [disabled]="status() === 'running'"
         aria-label="Execution timeout"
       >
         @for (opt of timeoutOptions; track opt.value) {
-          <option [value]="opt.value">{{ opt.label }}</option>
+          <option [ngValue]="opt.value">{{ opt.label }}</option>
         }
       </select>
 
@@ -181,12 +186,6 @@
       </div>
     </div>
   </div>
-
-  <app-browser-limitation-banner
-    title="Web Worker Sandbox"
-    summary="Runs JavaScript in an isolated worker thread with timeout, cancellation, and output caps."
-    [details]="sandboxDetails"
-  />
 
   <!-- Collapsible Import / Export section -->
   <div class="import-export-section">

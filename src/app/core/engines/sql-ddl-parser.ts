@@ -90,7 +90,15 @@ export interface ParsedSchemaResult {
  * and skipping comments (`--` and `/* ... *\/`).
  */
 export function tokenizeSql(input: string): SqlToken[] {
+  return tokenizeSqlWithDiagnostics(input).tokens;
+}
+
+function tokenizeSqlWithDiagnostics(input: string): {
+  tokens: SqlToken[];
+  diagnostics: ParserDiagnostic[];
+} {
   const tokens: SqlToken[] = [];
+  const diagnostics: ParserDiagnostic[] = [];
   let i = 0;
   let line = 1;
   let col = 1;
@@ -126,11 +134,22 @@ export function tokenizeSql(input: string): SqlToken[] {
 
     // Block comment
     if (ch === '/' && next === '*') {
+      const commentLine = line;
+      const commentCol = col;
       advance(2);
       while (i < len && !(input[i] === '*' && input[i + 1] === '/')) {
         advance();
       }
-      if (i < len) advance(2);
+      if (i >= len) {
+        diagnostics.push({
+          severity: 'error',
+          message: 'Unterminated block comment (/* ... */).',
+          line: commentLine,
+          column: commentCol,
+        });
+      } else {
+        advance(2);
+      }
       continue;
     }
 
@@ -142,6 +161,7 @@ export function tokenizeSql(input: string): SqlToken[] {
       const prefix = ch;
       advance(); // consume prefix
       let str = '';
+      let closed = false;
       advance(); // opening quote
       while (i < len) {
         if (input[i] === "'") {
@@ -150,6 +170,7 @@ export function tokenizeSql(input: string): SqlToken[] {
             advance(2);
             continue;
           }
+          closed = true;
           advance();
           break;
         }
@@ -160,6 +181,14 @@ export function tokenizeSql(input: string): SqlToken[] {
         }
         str += input[i];
         advance();
+      }
+      if (!closed) {
+        diagnostics.push({
+          severity: 'error',
+          message: 'Unterminated string literal.',
+          line: startLine,
+          column: startCol,
+        });
       }
       tokens.push({
         type: 'string',
@@ -174,6 +203,7 @@ export function tokenizeSql(input: string): SqlToken[] {
     // Single-quoted string
     if (ch === "'") {
       let str = '';
+      let closed = false;
       advance();
       while (i < len) {
         if (input[i] === "'") {
@@ -182,6 +212,7 @@ export function tokenizeSql(input: string): SqlToken[] {
             advance(2);
             continue;
           }
+          closed = true;
           advance();
           break;
         }
@@ -192,6 +223,14 @@ export function tokenizeSql(input: string): SqlToken[] {
         }
         str += input[i];
         advance();
+      }
+      if (!closed) {
+        diagnostics.push({
+          severity: 'error',
+          message: 'Unterminated string literal.',
+          line: startLine,
+          column: startCol,
+        });
       }
       tokens.push({
         type: 'string',
@@ -207,6 +246,7 @@ export function tokenizeSql(input: string): SqlToken[] {
     if (ch === '[') {
       let raw = '[';
       let val = '';
+      let closed = false;
       advance();
       while (i < len) {
         if (input[i] === ']') {
@@ -217,12 +257,21 @@ export function tokenizeSql(input: string): SqlToken[] {
             continue;
           }
           raw += ']';
+          closed = true;
           advance();
           break;
         }
         val += input[i];
         raw += input[i];
         advance();
+      }
+      if (!closed) {
+        diagnostics.push({
+          severity: 'error',
+          message: 'Unterminated bracketed identifier [...].',
+          line: startLine,
+          column: startCol,
+        });
       }
       tokens.push({ type: 'quoted_ident', value: val, raw, line: startLine, column: startCol });
       continue;
@@ -233,6 +282,7 @@ export function tokenizeSql(input: string): SqlToken[] {
       const quote = ch;
       let raw = quote;
       let val = '';
+      let closed = false;
       advance();
       while (i < len) {
         if (input[i] === quote) {
@@ -243,12 +293,21 @@ export function tokenizeSql(input: string): SqlToken[] {
             continue;
           }
           raw += quote;
+          closed = true;
           advance();
           break;
         }
         val += input[i];
         raw += input[i];
         advance();
+      }
+      if (!closed) {
+        diagnostics.push({
+          severity: 'error',
+          message: `Unterminated quoted identifier (${quote}...${quote}).`,
+          line: startLine,
+          column: startCol,
+        });
       }
       tokens.push({ type: 'quoted_ident', value: val, raw, line: startLine, column: startCol });
       continue;
@@ -297,7 +356,7 @@ export function tokenizeSql(input: string): SqlToken[] {
     advance();
   }
 
-  return tokens;
+  return { tokens, diagnostics };
 }
 
 class TokenCursor {
@@ -503,7 +562,13 @@ function tokensToRawString(tokens: SqlToken[]): string {
         tok.value === '.' ||
         tok.value === '::' ||
         (tok.value === '(' && prev?.type === 'word' && !isSqlKeywordRequiringSpaceBeforeParen(prev.value));
-      const noSpaceAfter = prev?.value === '(' || prev?.value === '.' || prev?.value === '::';
+      const noSpaceAfter =
+        prev?.value === '(' ||
+        prev?.value === '.' ||
+        prev?.value === '::' ||
+        ((prev?.value === '-' || prev?.value === '+') &&
+          tok.type === 'number' &&
+          (i === 1 || tokens[i - 2]?.value === '(' || tokens[i - 2]?.value === ','));
       if (!noSpaceBefore && !noSpaceAfter) {
         out += ' ';
       }
@@ -709,6 +774,14 @@ function readDefaultExpression(cursor: TokenCursor): string | undefined {
     }
     cursor.next();
     exprTokens.push(tok);
+    // Support unary +/- before numeric literal (e.g. DEFAULT -1)
+    if (
+      exprTokens.length === 1 &&
+      (tok.value === '-' || tok.value === '+') &&
+      cursor.peek()?.type === 'number'
+    ) {
+      exprTokens.push(cursor.next()!);
+    }
     if (cursor.isSymbol('(')) {
       const args = readBalancedParenthesizedTokens(cursor);
       if (args) {
@@ -747,7 +820,7 @@ function parseColumnDefinition(
   if (!typeInfo) {
     const tok = cursor.peek() ?? tokens[0];
     diagnostics.push({
-      severity: 'warning',
+      severity: 'error',
       message: `Could not parse data type for column "${name}".`,
       line: tok.line,
       column: tok.column,
@@ -1119,6 +1192,16 @@ function parseCreateTableStatement(
     }
   }
 
+  if (table.columns.length === 0) {
+    diagnostics.push({
+      severity: 'error',
+      message: `CREATE TABLE "${target.fullName}" defines no valid columns.`,
+      line: stmt[0].line,
+      column: stmt[0].column,
+    });
+    return null;
+  }
+
   // Reconcile inline PKs vs table-level PK
   const inlinePkCols = table.columns.filter((c) => c.isPrimaryKey).map((c) => c.name);
   if (!table.primaryKey && inlinePkCols.length > 0) {
@@ -1260,7 +1343,8 @@ export function parseSqlDdl(
     return { dialect, tables, diagnostics, unsupportedStatements };
   }
 
-  const tokens = tokenizeSql(sql);
+  const { tokens, diagnostics: lexDiagnostics } = tokenizeSqlWithDiagnostics(sql);
+  diagnostics.push(...lexDiagnostics);
   const statements = splitStatements(tokens);
 
   for (const stmt of statements) {

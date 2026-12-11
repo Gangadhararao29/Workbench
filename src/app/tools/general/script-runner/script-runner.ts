@@ -36,6 +36,7 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
   private toolState: ToolState | null = null;
   private stateFingerprint = '';
   private activeAbortController: AbortController | null = null;
+  private destroyed = false;
 
   constructor(private instanceService: InstanceService) {}
 
@@ -68,9 +69,9 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
   ];
 
   readonly sandboxDetails = [
-    'Scripts run inside an isolated Web Worker — they cannot access the main DOM, document, cookies, localStorage, or IndexedDB.',
-    'Runs enforce a hard execution timeout, manual cancellation via worker termination, and output limits (200 log lines / 128 KB).',
-    'Network requests (fetch) inside the worker remain subject to browser CORS and mixed-content rules.',
+    'Scripts execute in a short-lived Web Worker with locked-down storage, messaging, and nested worker globals (no DOM, cookies, localStorage, or IndexedDB access).',
+    'Runs enforce a hard execution timeout (2s–30s), manual cancellation via worker.terminate(), and output caps (200 log lines / 128 KB).',
+    'fetch() inside the worker forces credentials: "omit", blocks same-origin calls to Workbench, and remains subject to browser CORS and mixed-content rules.',
   ];
 
   ngOnInit(): void {
@@ -80,6 +81,7 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.activeAbortController?.abort();
     this.activeAbortController = null;
   }
@@ -183,6 +185,7 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
       }
 
       const output = await runScript(this.script, options);
+      if (this.destroyed || controller.signal.aborted) return;
 
       let outputText = '';
       if (output.logs && output.logs.length > 0) {
@@ -209,6 +212,7 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
       this.truncated.set(output.truncated);
       this.status.set('success');
     } catch (error) {
+      if (this.destroyed) return;
       const err = error as Error & { logs?: string[]; truncated?: boolean };
       if (controller.signal.aborted) {
         this.result.set('Execution cancelled by user.');
@@ -227,7 +231,9 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
         this.activeAbortController = null;
       }
     }
-    this.saveToolState();
+    if (!this.destroyed) {
+      this.saveToolState();
+    }
   }
 
   cancelExecution(): void {

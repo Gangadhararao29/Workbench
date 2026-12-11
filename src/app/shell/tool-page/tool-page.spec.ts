@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ToolPage } from './tool-page';
 import { InstanceService } from '../../core/tool/tool-instance';
+import { flushPendingToolLoads } from '../../core/tool/tool-registry';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 
@@ -41,6 +42,10 @@ describe('ToolPage', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     await fixture.whenStable();
+  });
+
+  afterEach(async () => {
+    await flushPendingToolLoads();
   });
 
   it('should create and auto-open the first instance for the toolType', () => {
@@ -132,5 +137,15 @@ describe('ToolPage', () => {
     component.cloneInstance();
     fixture.detectChanges();
     expect(component.scopedInstances()).toHaveLength(1);
+  });
+
+  it('mounts only the active instance in DOM when multiple tabs exist', async () => {
+    await component.ensureToolLoaded('json-formatter');
+    component.addInstance();
+    fixture.detectChanges();
+
+    const containers = (fixture.nativeElement as HTMLElement).querySelectorAll('.instance-container');
+    expect(component.scopedInstances()).toHaveLength(2);
+    expect(containers.length).toBe(1);
   });
 });

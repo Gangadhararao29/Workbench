@@ -39,6 +39,21 @@ export interface ParsedBackup {
   sourceFormat: 'indexeddb-v1' | 'legacy-workspace';
 }
 
+export interface AppStorageUsage {
+  appSizeBytes: number;
+  userDataBytes: number;
+  totalSizeBytes: number;
+  indexedDbBytes: number;
+  localStorageBytes: number;
+}
+
+const textEncoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+
+function utf8ByteLength(value: string): number {
+  if (!value) return 0;
+  return textEncoder ? textEncoder.encode(value).byteLength : value.length * 2;
+}
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -477,5 +492,96 @@ export class AppDataService {
       // Ignore storage access failures.
     }
     this.isDark.set(this.getSystemPrefersDark());
+  }
+
+  /**
+   * Computes current browser storage usage split into cached app assets (Cache Storage)
+   * and user data (IndexedDB + localStorage).
+   */
+  async getStorageUsageAsync(): Promise<AppStorageUsage> {
+    await Promise.allSettled([this.ready, this.instanceService.ready]);
+    const [indexedDb, appSizeBytes] = await Promise.all([
+      this.storage.getUsageBytesAsync(),
+      this.measureCacheStorageBytesAsync(),
+    ]);
+    const localStorageBytes = this.measureLocalStorageBytes();
+    const userDataBytes = indexedDb.totalBytes + localStorageBytes;
+    return {
+      appSizeBytes,
+      userDataBytes,
+      totalSizeBytes: appSizeBytes + userDataBytes,
+      indexedDbBytes: indexedDb.totalBytes,
+      localStorageBytes,
+    };
+  }
+
+  private measureLocalStorageBytes(): number {
+    try {
+      if (typeof localStorage === 'undefined') return 0;
+      let bytes = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key === null) continue;
+        const value = localStorage.getItem(key) ?? '';
+        bytes += utf8ByteLength(key) + utf8ByteLength(value);
+      }
+      return bytes;
+    } catch {
+      return 0;
+    }
+  }
+
+  private async measureCacheStorageBytesAsync(): Promise<number> {
+    try {
+      if (typeof caches === 'undefined' || typeof caches.keys !== 'function') {
+        return 0;
+      }
+      const cacheNames = await caches.keys();
+      const cacheSizes = await Promise.all(
+        cacheNames.map(async (name) => {
+          try {
+            const cache = await caches.open(name);
+            const responses =
+              typeof cache.matchAll === 'function'
+                ? await cache.matchAll()
+                : await Promise.all((await cache.keys()).map((req) => cache.match(req)));
+            const entrySizes = await Promise.all(
+              responses
+                .filter((res): res is Response => Boolean(res))
+                .map((res) => this.getResponseByteLengthAsync(res)),
+            );
+            return entrySizes.reduce((sum, size) => sum + size, 0);
+          } catch {
+            return 0;
+          }
+        }),
+      );
+      return cacheSizes.reduce((sum, size) => sum + size, 0);
+    } catch {
+      return 0;
+    }
+  }
+
+  private async getResponseByteLengthAsync(response: Response): Promise<number> {
+    try {
+      if (response.type === 'opaque') return 0;
+      const target = typeof response.clone === 'function' ? response.clone() : response;
+      if (typeof target.blob === 'function') {
+        const blob = await target.blob();
+        if (blob && typeof blob.size === 'number' && Number.isFinite(blob.size)) {
+          return blob.size;
+        }
+      }
+      const contentLength = response.headers?.get?.('content-length');
+      if (contentLength) {
+        const parsed = Number(contentLength);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          return parsed;
+        }
+      }
+    } catch {
+      // Skip unreadable cache entries.
+    }
+    return 0;
   }
 }

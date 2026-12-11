@@ -36,7 +36,7 @@
 .home-options-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 8px;
   padding: 12px;
 }
 
@@ -288,14 +288,16 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  max-height: 210px;
+  max-height: 140px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
 }
 
 .closed-tab-item {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 4px;
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 8px;
@@ -309,7 +311,8 @@
   gap: 8px;
   flex: 1;
   min-width: 0;
-  padding: 7px 8px;
+  /* padding: 7px 8px; */
+  padding-left: 8px;
   border: none;
   background: transparent;
   color: var(--mat-sys-on-surface);
@@ -376,6 +379,80 @@
 .closed-tab-remove:hover {
   color: var(--mat-sys-error);
   background: color-mix(in srgb, var(--mat-sys-error) 10%, transparent);
+}
+
+/* ── Storage Usage ──────────────────────────────────────────────────────── */
+
+.storage-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.storage-refresh-btn mat-icon {
+  font-size: 14px;
+  width: 14px;
+  height: auto;
+}
+
+.storage-refresh-btn mat-icon.spinning {
+  animation: storage-spin 0.8s linear infinite;
+}
+
+@keyframes storage-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storage-refresh-btn mat-icon.spinning {
+    animation: none;
+  }
+}
+
+.storage-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-low);
+}
+
+.storage-metric-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.storage-metric-label {
+  color: var(--mat-sys-on-surface-variant);
+  font-weight: 500;
+}
+
+.storage-metric-value {
+  margin: 0;
+  color: var(--mat-sys-on-surface);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.storage-metric-total {
+  padding-top: 6px;
+  margin-top: 2px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.storage-metric-total .storage-metric-label,
+.storage-metric-total .storage-metric-value {
+  color: var(--mat-sys-on-surface);
+  font-weight: 700;
 }
 
 /* ── Reset Actions ──────────────────────────────────────────────────────── */

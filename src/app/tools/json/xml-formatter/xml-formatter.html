@@ -1,0 +1,159 @@
+<div class="tool-surface-inner">
+  <!-- Formatting & Utility Control Bar -->
+  <div class="conversion-controls-bar" role="toolbar" aria-label="XML formatting controls">
+    <div class="controls-left-group">
+      <label class="indent-control">
+        <span class="indent-label">Indent</span>
+        <select
+          [ngModel]="indent()"
+          (ngModelChange)="setIndent(+$event)"
+          aria-label="Indentation size"
+        >
+          <option [value]="2">2 spaces</option>
+          <option [value]="4">4 spaces</option>
+        </select>
+      </label>
+
+      <button
+        type="button"
+        class="action-btn action-btn--sample"
+        (click)="loadExample()"
+        matTooltip="Load sample XML input"
+      >
+        <mat-icon aria-hidden="true">auto_stories</mat-icon>
+        <span>Load Sample</span>
+      </button>
+    </div>
+
+    <div class="quick-actions-group" role="group" aria-label="Editor actions">
+      <button
+        type="button"
+        class="action-btn"
+        (click)="clear()"
+        [disabled]="!xmlInput() && !formatted()"
+        matTooltip="Clear input and output"
+      >
+        <mat-icon aria-hidden="true">clear</mat-icon>
+        <span>Clear</span>
+      </button>
+
+      <button
+        type="button"
+        class="action-btn"
+        [class.active]="compact()"
+        [attr.aria-pressed]="compact()"
+        (click)="minify()"
+        matTooltip="Minify XML into a single line"
+      >
+        <mat-icon aria-hidden="true">compress</mat-icon>
+        <span>Minify</span>
+      </button>
+
+      <button
+        type="button"
+        class="action-btn"
+        [class.active]="!compact()"
+        [attr.aria-pressed]="!compact()"
+        (click)="beautify()"
+        matTooltip="Beautify XML with indentation"
+      >
+        <mat-icon aria-hidden="true">auto_fix_high</mat-icon>
+        <span>Beautify</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Banner -->
+  @if (errorMessage()) {
+    <div class="error-banner" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <div class="error-content">
+        <span class="error-title">XML Parse Error:</span>
+        <span class="error-text">{{ errorMessage() }}</span>
+      </div>
+    </div>
+  }
+
+  <!-- Dual-Pane Editors Layout -->
+  <div class="editors-grid">
+    <!-- Left Pane: XML Input -->
+    <div class="editor-pane input-pane">
+      <div class="pane-header">
+        <div class="pane-title">
+          <mat-icon aria-hidden="true">code</mat-icon>
+          <span>XML Input</span>
+        </div>
+
+        <div class="pane-actions">
+          @if (xmlInput().trim() && validation().valid) {
+            <span class="stat-pill valid-pill">Valid XML</span>
+          }
+          @if (stats(); as s) {
+            <div class="pane-stats">
+              <span class="stat-pill">{{ s.inLines }} lines</span>
+              <span class="stat-pill">{{ formatBytes(s.inBytes) }}</span>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="editor-wrapper">
+        <app-code-editor
+          [value]="xmlInput()"
+          language="xml"
+          ariaLabel="XML input editor"
+          [resizable]="false"
+          (valueChange)="onInputChange($event)"
+        >
+        </app-code-editor>
+      </div>
+    </div>
+
+    <!-- Right Pane: Formatted XML Output -->
+    <div class="editor-pane output-pane">
+      <div class="pane-header">
+        <div class="pane-title">
+          <mat-icon aria-hidden="true">{{ compact() ? 'compress' : 'description' }}</mat-icon>
+          <span>{{ compact() ? 'Minified XML' : 'Formatted XML' }}</span>
+        </div>
+
+        <div class="pane-actions">
+          @if (stats(); as s) {
+            <div class="pane-stats">
+              <span class="stat-pill">{{ s.outLines }} lines</span>
+              <span class="stat-pill">{{ formatBytes(s.outBytes) }}</span>
+              @if (s.inBytes > 0 && s.outBytes > 0) {
+                <span class="stat-pill ratio-pill" [class.reduced]="s.diffPct < 0">
+                  {{ s.diffPct > 0 ? '+' + s.diffPct + '%' : s.diffPct + '%' }}
+                </span>
+              }
+            </div>
+          }
+
+          <button
+            type="button"
+            class="btn-copy-icon"
+            [class.copied]="copied()"
+            (click)="copyOutput()"
+            [disabled]="!formatted()"
+            [matTooltip]="copied() ? 'Copied!' : 'Copy result'"
+            aria-label="Copy formatted XML"
+          >
+            <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="editor-wrapper">
+        <app-code-editor
+          [value]="formatted()"
+          language="xml"
+          ariaLabel="Formatted XML output editor"
+          [readOnly]="true"
+          [resizable]="false"
+        >
+        </app-code-editor>
+      </div>
+    </div>
+  </div>
+</div>

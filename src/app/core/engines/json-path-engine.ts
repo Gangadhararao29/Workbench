@@ -1,5 +1,6 @@
 import { JSONPath } from 'jsonpath-plus';
 import { getLocation } from 'jsonc-parser';
+import { locateJsonError } from './json-engine';
 
 export interface JsonPathOptions {
   resultType?: 'value' | 'path' | 'pointer';
@@ -29,11 +30,12 @@ export function evaluateJsonPathDetailed(
     return { formatted: 'Please enter a JSONPath expression.', count: 0, results: null };
   }
 
-  let parsed: any;
+  let parsed: unknown;
   try {
     parsed = JSON.parse(source);
   } catch (err) {
-    throw new Error(`Invalid JSON source: ${(err as Error).message}`);
+    const loc = locateJsonError(source);
+    throw new Error(`Invalid JSON source: ${loc?.message ?? (err as Error).message}`);
   }
 
   try {
@@ -46,7 +48,7 @@ export function evaluateJsonPathDetailed(
       json: parsed,
       resultType,
       wrap: true,
-    }) as any[];
+    }) as unknown[];
 
     const count = Array.isArray(rawMatches) ? rawMatches.length : (rawMatches !== undefined ? 1 : 0);
 
@@ -56,9 +58,12 @@ export function evaluateJsonPathDetailed(
 
     // When wrap is false and there is only 1 match, return the direct value
     const finalResult = wrap ? rawMatches : (count === 1 ? rawMatches[0] : rawMatches);
-    const formatted = typeof finalResult === 'string' && resultType === 'value'
-      ? `"${finalResult}"`
-      : JSON.stringify(finalResult, null, 2);
+    const formatted =
+      finalResult === undefined
+        ? 'undefined'
+        : typeof finalResult === 'string' && resultType === 'value'
+          ? `"${finalResult}"`
+          : JSON.stringify(finalResult, null, 2);
 
     return { formatted, count, results: finalResult };
   } catch (err) {

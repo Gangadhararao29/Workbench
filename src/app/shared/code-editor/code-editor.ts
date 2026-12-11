@@ -215,8 +215,10 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
           this.isSettingValue = false;
         }
         this.scheduleLayout();
-        setTimeout(() => this.scheduleLayout(), 50);
-        setTimeout(() => this.scheduleLayout(), 150);
+        this.layoutTimerIds.push(
+          setTimeout(() => this.scheduleLayout(), 50),
+          setTimeout(() => this.scheduleLayout(), 150)
+        );
       }
     }
 
@@ -253,6 +255,8 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
     this.changeSubscription?.dispose();
     this.clickSubscription?.dispose();
     this.cursorSubscription?.dispose();
+    const model = this.editor?.getModel();
     this.editor?.dispose();
+    model?.dispose();
   }
 }

@@ -19,14 +19,30 @@ export interface JsonParseResult<T = any> {
   error?: string;
 }
 
+function resolveIndent(indentOption?: number | string): number | string {
+  if (typeof indentOption === 'number') {
+    return indentOption;
+  }
+  if (typeof indentOption === 'string') {
+    if (indentOption === '4 spaces' || indentOption === '4') {
+      return 4;
+    }
+    if (indentOption === 'Tab' || indentOption === '\t') {
+      return '\t';
+    }
+  }
+  return 2;
+}
+
 /**
  * Single source of truth for formatting JSON across Workbench.
  * Supports string input, object input, custom indentation (numbers or '2 spaces'/'4 spaces'),
  * compact minification, and recursive key sorting.
  */
 export function formatJson(source: string | unknown, options: JsonFormatOptions = {}): string {
+  const fromString = typeof source === 'string';
   let value: unknown;
-  if (typeof source === 'string') {
+  if (fromString) {
     const trimmed = source.trim();
     if (!trimmed) {
       throw new Error('Input is empty.');
@@ -37,27 +53,14 @@ export function formatJson(source: string | unknown, options: JsonFormatOptions 
   }
 
   if (options.sortKeys) {
-    value = sortJsonKeys(value);
+    value = fromString ? sortFreshParsedJsonKeys(value) : sortJsonKeys(value);
   }
 
   if (options.compact) {
     return JSON.stringify(value);
   }
 
-  let indent: number | string = 2;
-  if (typeof options.indent === 'number') {
-    indent = options.indent;
-  } else if (typeof options.indent === 'string') {
-    if (options.indent === '4 spaces' || options.indent === '4') {
-      indent = 4;
-    } else if (options.indent === 'Tab' || options.indent === '\t') {
-      indent = '\t';
-    } else {
-      indent = 2;
-    }
-  }
-
-  return JSON.stringify(value, null, indent);
+  return JSON.stringify(value, null, resolveIndent(options.indent));
 }
 
 /**
@@ -100,6 +103,50 @@ export function safeJsonParse<T = any>(source: string, fallback?: T): JsonParseR
   }
 }
 
+function areKeysSorted(keys: string[]): boolean {
+  for (let i = 1; i < keys.length; i++) {
+    if (keys[i - 1] > keys[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Sorts object keys recursively in-place for freshly JSON.parse'd graphs where no external
+ * references exist, avoiding array copies and unnecessary object allocations when keys are already sorted.
+ */
+export function sortFreshParsedJsonKeys(value: unknown): unknown {
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      value[i] = sortFreshParsedJsonKeys(value[i]);
+    }
+    return value;
+  }
+
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record);
+  if (keys.length <= 1 || areKeysSorted(keys)) {
+    for (let i = 0; i < keys.length; i++) {
+      const key = keys[i];
+      record[key] = sortFreshParsedJsonKeys(record[key]);
+    }
+    return record;
+  }
+
+  keys.sort();
+  const sortedObj: Record<string, unknown> = {};
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    sortedObj[key] = sortFreshParsedJsonKeys(record[key]);
+  }
+  return sortedObj;
+}
+
 /**
  * Recursively sorts all keys in an object or array of objects alphabetically.
  */
@@ -109,14 +156,27 @@ export function sortJsonKeys<T>(value: T): T {
   }
 
   if (Array.isArray(value)) {
-    return value.map((item) => sortJsonKeys(item)) as unknown as T;
+    const len = value.length;
+    const result = new Array(len);
+    for (let i = 0; i < len; i++) {
+      result[i] = sortJsonKeys(value[i]);
+    }
+    return result as unknown as T;
   }
 
-  const sortedObj: Record<string, any> = {};
-  const keys = Object.keys(value as Record<string, any>).sort();
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record);
+  if (keys.length === 0) {
+    return {} as T;
+  }
+  if (keys.length > 1 && !areKeysSorted(keys)) {
+    keys.sort();
+  }
 
-  for (const key of keys) {
-    sortedObj[key] = sortJsonKeys((value as Record<string, any>)[key]);
+  const sortedObj: Record<string, unknown> = {};
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    sortedObj[key] = sortJsonKeys(record[key]);
   }
 
   return sortedObj as T;
@@ -199,10 +259,24 @@ export function formatJsonAsync(
 
   return new Promise((resolve, reject) => {
     const workerSrc = `
+      function areSorted(keys) {
+        for (var i = 1; i < keys.length; i++) {
+          if (keys[i - 1] > keys[i]) return false;
+        }
+        return true;
+      }
       function sortKeys(v) {
         if (v === null || typeof v !== 'object') return v;
-        if (Array.isArray(v)) return v.map(sortKeys);
-        var keys = Object.keys(v).sort();
+        if (Array.isArray(v)) {
+          for (var i = 0; i < v.length; i++) v[i] = sortKeys(v[i]);
+          return v;
+        }
+        var keys = Object.keys(v);
+        if (keys.length <= 1 || areSorted(keys)) {
+          for (var i = 0; i < keys.length; i++) v[keys[i]] = sortKeys(v[keys[i]]);
+          return v;
+        }
+        keys.sort();
         var out = {};
         for (var i = 0; i < keys.length; i++) out[keys[i]] = sortKeys(v[keys[i]]);
         return out;
@@ -223,10 +297,7 @@ export function formatJsonAsync(
     const url = URL.createObjectURL(blob);
     const worker = new Worker(url);
 
-    let indent: number | string = 2;
-    if (typeof options.indent === 'number') indent = options.indent;
-    else if (options.indent === '4 spaces' || options.indent === '4') indent = 4;
-    else if (options.indent === 'Tab' || options.indent === '\t') indent = '\t';
+    const indent = resolveIndent(options.indent);
 
     const cleanup = () => {
       worker.terminate();

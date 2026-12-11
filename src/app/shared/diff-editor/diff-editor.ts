@@ -47,6 +47,7 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
   @Input() readOnly = false;
   @Input() originalReadOnly = false;
   @Input() renderSideBySide = true;
+  @Input() ignoreTrimWhitespace = false;
   @Input() lineNumbers: 'on' | 'off' = 'on';
 
   @Output() originalChange = new EventEmitter<string>();
@@ -89,6 +90,8 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
       readOnly: this.readOnly,
       originalEditable: !this.originalReadOnly,
       renderSideBySide: this.renderSideBySide,
+      ignoreTrimWhitespace: this.ignoreTrimWhitespace,
+      maxComputationTime: 2500,
       lineNumbers: this.lineNumbers,
       automaticLayout: true,
       minimap: { enabled: false },
@@ -168,9 +171,10 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
       }
     }
 
-    if (changes['renderSideBySide']) {
+    if (changes['renderSideBySide'] || changes['ignoreTrimWhitespace']) {
       this.diffEditor.updateOptions({
         renderSideBySide: this.renderSideBySide,
+        ignoreTrimWhitespace: this.ignoreTrimWhitespace,
       });
       this.scheduleLayout();
     }

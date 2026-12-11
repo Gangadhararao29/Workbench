@@ -250,6 +250,27 @@
   min-width: 0;
 }
 
+.diff-header-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mat-sys-on-surface);
+  cursor: pointer;
+}
+
+.inline-check input {
+  accent-color: var(--mat-sys-primary);
+}
+
 .visual-diff-wrapper {
   flex: 1 1 auto;
   height: 100%;

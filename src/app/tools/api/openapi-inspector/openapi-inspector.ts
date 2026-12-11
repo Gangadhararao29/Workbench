@@ -1,4 +1,4 @@
-import { Component, DoCheck, Input, computed, signal, OnInit } from '@angular/core';
+import { Component, Injector, Input, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -14,7 +14,7 @@ import {
   OpenApiEndpoint,
   OpenApiInspection,
   OpenApiSchemaDetail,
-  SAMPLE_OPENAPI_SPEC
+  SAMPLE_OPENAPI_SPEC,
 } from '../../../core/engines/openapi-engine';
 
 export interface EndpointGroup {
@@ -38,12 +38,15 @@ export interface MethodCountStats {
   standalone: true,
   imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
   templateUrl: './openapi-inspector.html',
-  styleUrls: ['./openapi-inspector.css']
+  styleUrls: ['./openapi-inspector.css'],
 })
-export class OpenapiInspector implements OnInit, DoCheck {
+export class OpenapiInspector implements OnInit, OnDestroy {
   @Input({ required: true }) instanceId!: string;
+  private readonly instanceService = inject(InstanceService);
+  private readonly injector = inject(Injector);
   private toolState: ToolState | null = null;
-  private stateFingerprint = '';
+  private saveTimer: ReturnType<typeof setTimeout> | null = null;
+  private copyTimeout: ReturnType<typeof setTimeout> | null = null;
 
   input = signal(SAMPLE_OPENAPI_SPEC);
   inspection = signal<OpenApiInspection | null>(null);
@@ -62,6 +65,8 @@ export class OpenapiInspector implements OnInit, DoCheck {
   activeTab = signal<'endpoints' | 'schemas' | 'overview'>('endpoints');
   groupBy = signal<'tag' | 'path' | 'method' | 'flat'>('tag');
   searchQuery = signal('');
+  schemaSearchQuery = signal('');
+  visibleSchemaLimit = signal(40);
   selectedMethod = signal('ALL');
   selectedServerUrl = signal('');
   curlMultiline = signal(true);
@@ -77,24 +82,27 @@ export class OpenapiInspector implements OnInit, DoCheck {
 
   // Copy feedback state
   copiedId = signal<string | null>(null);
-  private copyTimeout: ReturnType<typeof setTimeout> | null = null;
-
-  constructor(private instanceService: InstanceService) {}
 
   ngOnInit() {
     this.toolState = new ToolState(this.instanceService, this.instanceId, 'openapi-inspector');
-    this.restoreToolState(this.toolState.state());
+    this.toolState.connect(
+      () => this.readToolState(),
+      (snapshot) => this.restoreToolState(snapshot),
+      this.injector,
+    );
     this.inspect();
-    this.saveToolStateIfChanged();
   }
 
-  ngDoCheck(): void {
-    this.saveToolStateIfChanged();
+  ngOnDestroy(): void {
+    if (this.saveTimer) clearTimeout(this.saveTimer);
+    if (this.copyTimeout) clearTimeout(this.copyTimeout);
   }
 
   private readToolState(): ToolStateSnapshot {
     return {
-      input: { document: this.input() },
+      input: {
+        document: this.input(),
+      },
       output: { error: this.error() },
       options: {
         activeTab: this.activeTab(),
@@ -111,31 +119,30 @@ export class OpenapiInspector implements OnInit, DoCheck {
   }
 
   private restoreToolState(state: ToolStateSnapshot): void {
-    this.input.set(state.input['document']);
+    this.input.set(state.input['document'] ?? SAMPLE_OPENAPI_SPEC);
     this.error.set(state.output['error'] ?? '');
-    this.activeTab.set(state.options['activeTab']);
-    this.groupBy.set(state.options['groupBy']);
-    this.searchQuery.set(state.options['searchQuery']);
-    this.selectedMethod.set(state.options['selectedMethod']);
-    this.selectedServerUrl.set(state.options['selectedServerUrl']);
-    this.curlMultiline.set(state.options['curlMultiline']);
+    const restoredTab = state.options['activeTab'];
+    this.activeTab.set(
+      restoredTab === 'endpoints' || restoredTab === 'schemas' || restoredTab === 'overview'
+        ? restoredTab
+        : 'endpoints',
+    );
+    this.groupBy.set(state.options['groupBy'] ?? 'tag');
+    this.searchQuery.set(state.options['searchQuery'] ?? '');
+    this.selectedMethod.set(state.options['selectedMethod'] ?? 'ALL');
+    this.selectedServerUrl.set(state.options['selectedServerUrl'] ?? '');
+    this.curlMultiline.set(state.options['curlMultiline'] ?? true);
     this.expandedEndpoints.set(new Set(state.options['expandedEndpoints'] ?? []));
     this.collapsedGroups.set(new Set(state.options['collapsedGroups'] ?? []));
     this.specEditorCollapsed.set(state.options['specEditorCollapsed'] ?? false);
   }
 
-  private saveToolStateIfChanged(): void {
-    if (!this.toolState) return;
-    const snapshot = this.readToolState();
-    const fingerprint = JSON.stringify(snapshot);
-    if (fingerprint === this.stateFingerprint) return;
-    this.stateFingerprint = fingerprint;
-    this.toolState.save(snapshot);
-  }
-
   setGroupBy(mode: 'tag' | 'path' | 'method' | 'flat'): void {
     this.groupBy.set(mode);
-    this.saveToolStateIfChanged();
+  }
+
+  onSpecInputChange(val: string): void {
+    this.input.set(val);
   }
 
   inspect() {
@@ -147,31 +154,21 @@ export class OpenapiInspector implements OnInit, DoCheck {
         return;
       }
 
-      let jsonString = src;
-      const isYaml =
-        !src.startsWith('{') &&
-        !src.startsWith('[') &&
-        (src.startsWith('openapi:') ||
-          src.startsWith('swagger:') ||
-          /^[a-zA-Z0-9_"-]+:\s*/m.test(src));
-
-      if (isYaml) {
-        try {
-          const parsedYaml = loadYaml(src);
-          if (parsedYaml && typeof parsedYaml === 'object') {
-            jsonString = JSON.stringify(parsedYaml);
-          }
-        } catch (yamlErr) {
-          throw new Error(`Invalid YAML format: ${(yamlErr as Error).message}`);
-        }
-      }
-
-      const res = inspectOpenApi(jsonString, this.selectedServerUrl());
+      const res = inspectOpenApi(src, this.selectedServerUrl());
       this.inspection.set(res);
       this.error.set('');
+      this.visibleSchemaLimit.set(40);
 
       if (!this.selectedServerUrl() && res.servers.length > 0) {
         this.selectedServerUrl.set(res.servers[0].url);
+      }
+
+      // Auto-collapse secondary groups for large specs (> 30 endpoints) so rendering stays fast
+      if (res.endpoints.length > 30 && this.collapsedGroups().size === 0) {
+        const groups = this.groupedEndpoints();
+        if (groups.length > 1) {
+          this.collapsedGroups.set(new Set(groups.slice(1).map((g) => g.name)));
+        }
       }
     } catch (err) {
       this.error.set(`Invalid OpenAPI Specification: ${(err as Error).message}`);
@@ -182,6 +179,7 @@ export class OpenapiInspector implements OnInit, DoCheck {
   loadSample() {
     this.input.set(SAMPLE_OPENAPI_SPEC);
     this.selectedServerUrl.set('');
+    this.collapsedGroups.set(new Set());
     this.inspect();
   }
 
@@ -240,18 +238,16 @@ export class OpenapiInspector implements OnInit, DoCheck {
     const query = this.searchQuery().toLowerCase().trim();
     const method = this.selectedMethod().toUpperCase();
 
-    return insp.endpoints.filter(ep => {
-      // Method filter
+    return insp.endpoints.filter((ep) => {
       if (method !== 'ALL' && ep.method !== method) {
         return false;
       }
 
-      // Search query filter
       if (query) {
         const matchesPath = ep.path.toLowerCase().includes(query);
         const matchesSummary = ep.summary.toLowerCase().includes(query);
         const matchesDesc = ep.description?.toLowerCase().includes(query) ?? false;
-        const matchesTags = ep.tags.some(t => t.toLowerCase().includes(query));
+        const matchesTags = ep.tags.some((t) => t.toLowerCase().includes(query));
         const matchesOpId = ep.operationId?.toLowerCase().includes(query) ?? false;
 
         if (!matchesPath && !matchesSummary && !matchesDesc && !matchesTags && !matchesOpId) {
@@ -262,6 +258,27 @@ export class OpenapiInspector implements OnInit, DoCheck {
       return true;
     });
   });
+
+  // Filtered & paginated schemas for smooth rendering on large OpenAPI specs
+  filteredSchemas = computed(() => {
+    const all = this.inspection()?.schemas ?? [];
+    const q = this.schemaSearchQuery().toLowerCase().trim();
+    if (!q) return all;
+    return all.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        (s.description?.toLowerCase().includes(q) ?? false) ||
+        s.properties.some((p) => p.name.toLowerCase().includes(q)),
+    );
+  });
+
+  visibleSchemas = computed(() => {
+    return this.filteredSchemas().slice(0, this.visibleSchemaLimit());
+  });
+
+  showMoreSchemas(): void {
+    this.visibleSchemaLimit.update((n) => n + 40);
+  }
 
   // Grouped endpoints based on groupBy mode
   groupedEndpoints = computed<EndpointGroup[]>(() => {
@@ -300,13 +317,12 @@ export class OpenapiInspector implements OnInit, DoCheck {
     } else if (mode === 'method') {
       const methodOrder = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD', 'TRACE'];
       for (const m of methodOrder) {
-        const matched = endpoints.filter(e => e.method === m);
+        const matched = endpoints.filter((e) => e.method === m);
         if (matched.length > 0) {
           groupMap.set(m, { endpoints: matched });
         }
       }
     } else {
-      // Flat list
       groupMap.set('All Endpoints', { endpoints });
     }
 
@@ -386,7 +402,8 @@ export class OpenapiInspector implements OnInit, DoCheck {
 
   // cURL Generation for specific endpoint with active settings
   getCurl(endpoint: OpenApiEndpoint): string {
-    const server = this.selectedServerUrl() || this.inspection()?.servers[0]?.url || 'https://api.example.com';
+    const server =
+      this.selectedServerUrl() || this.inspection()?.servers[0]?.url || 'https://api.example.com';
     return generateCurlCommand(endpoint, server, { multiline: this.curlMultiline() });
   }
 
@@ -408,8 +425,14 @@ export class OpenapiInspector implements OnInit, DoCheck {
 
   async copyAllCurls() {
     const endpoints = this.filteredEndpoints();
-    const server = this.selectedServerUrl() || this.inspection()?.servers[0]?.url || 'https://api.example.com';
-    const allCurls = endpoints.map(ep => `# ${ep.method} ${ep.path}\n${generateCurlCommand(ep, server, { multiline: false })}\n`).join('\n');
+    const server =
+      this.selectedServerUrl() || this.inspection()?.servers[0]?.url || 'https://api.example.com';
+    const allCurls = endpoints
+      .map(
+        (ep) =>
+          `# ${ep.method} ${ep.path}\n${generateCurlCommand(ep, server, { multiline: false })}\n`,
+      )
+      .join('\n');
     await this.copyText(allCurls, 'all-curls');
   }
 
@@ -442,14 +465,22 @@ export class OpenapiInspector implements OnInit, DoCheck {
 
   getMethodClass(method: string): string {
     switch (method.toUpperCase()) {
-      case 'GET': return 'method-get';
-      case 'POST': return 'method-post';
-      case 'PUT': return 'method-put';
-      case 'PATCH': return 'method-patch';
-      case 'DELETE': return 'method-delete';
-      case 'OPTIONS': return 'method-options';
-      case 'HEAD': return 'method-head';
-      default: return 'method-default';
+      case 'GET':
+        return 'method-get';
+      case 'POST':
+        return 'method-post';
+      case 'PUT':
+        return 'method-put';
+      case 'PATCH':
+        return 'method-patch';
+      case 'DELETE':
+        return 'method-delete';
+      case 'OPTIONS':
+        return 'method-options';
+      case 'HEAD':
+        return 'method-head';
+      default:
+        return 'method-default';
     }
   }
 }

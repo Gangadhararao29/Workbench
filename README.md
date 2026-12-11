@@ -8,14 +8,14 @@ Developer Workbench is a browser-based workspace for everyday software developme
 
 ## Included Tools
 
-- **JSON:** Formatter, Diff, JSONPath tester, JSON to TypeScript, JSON to C#, and JSON to YAML
-- **.NET / C#:** C# to TypeScript, C# to JSON, C# Formatter, and Feature generator
-- **EF Core:** Entity configuration (Fluent API & annotations) and migration command builder (`dotnet ef` CLI & Package Manager Console)
+- **JSON:** Formatter, Diff, JSONPath tester, JSON to TypeScript, JSON to C#, JSON to YAML / CSV, and XML formatter
+- **.NET / C#:** C# to TypeScript, C# to JSON, C# Formatter, NuGet Helper, and Feature generator
+- **EF Core:** Entity configuration (Fluent API & annotations), DbContext generator, LINQ assistant, and migration command builder (`dotnet ef` CLI & Package Manager Console)
 - **SQL:** Formatter, SQL to C#, SQL generator (DDL parser, SSMS grid import, CRUD, UPSERT/MERGE, batch queries), Search, and Query builder
-- **API:** OpenAPI inspector, HTTP request builder, JWT inspector, and cURL converter
-- **Frontend:** API client generator (Angular, React, Vue, Fetch/Axios)
-- **General:** GUID generator (v4/v7/Nil/Max & inspector), Timestamp converter, Regex tester, Script runner, Terminal snippets, and Log viewer
-- **Other tools:** Curated directory of 54 external developer utilities across generators, converters, image tools, validation, and design
+- **API:** OpenAPI inspector & spec diff, HTTP request builder (timeout, cancellation, auth, form-data, cURL import), JWT inspector/builder/verifier/comparer, URL builder, and cURL converter
+- **Frontend:** API client generator (Angular, React, Vue, Fetch/Axios with OpenAPI endpoint import), Base64 codec, URL encoder, and HTML escape
+- **General:** Diff viewer (Code, JSON, OpenAPI, SQL Schema Diff), GUID generator (v4/v7/Nil/Max & inspector), Hash generator, Timestamp converter, Cron helper, Regex tester, Script runner (isolated Web Worker), Terminal snippets, and Log viewer
+- **Other tools:** Curated directory of external developer utilities across generators, converters, image tools, validation, and design
 
 Tools open at `/tools/:toolType` with multiple tabbed instances per tool, cloning/renaming, recently closed tab recovery, sidebar search and favorites, light/dark theme persistence, and IndexedDB backup export/import.
 
@@ -31,6 +31,7 @@ Tools open at `/tools/:toolType` with multiple tabbed instances per tool, clonin
 ```bash
 npm install
 npm start                    # Local dev server at http://localhost:4200/
+npx tsc --noEmit             # TypeScript typecheck
 npm run build                # Production build in dist/
 npm test -- --watch=false    # Unit tests (Vitest via Angular CLI)
 npm run watch                # Continuous development build
@@ -41,9 +42,9 @@ npm run deploy               # Build and deploy to Firebase
 
 ## Documentation
 
-- [Architecture](docs/architecture.md) — Layered design, `ToolRegistry`, `ToolInstance` / `ToolState`, and IndexedDB persistence.
-- [Performance](docs/performance.md) — Production bundle baseline (`7.44 MB` initial JS) and lazy-loading targets.
-- [Security](docs/security.md) — Client-only boundaries, sandboxed Script Runner iframe, backup validation, and hardening backlog.
+- [Architecture](docs/architecture.md) — Layered design, lazy `ToolRegistry`, `ToolInstance` / `ToolState`, and IndexedDB persistence.
+- [Performance](docs/performance.md) — Production bundle optimization summary (`883.11 kB` `main` JS) and editor lifecycle cleanup.
+- [Security](docs/security.md) — Client-only boundaries, isolated Web Worker Script Runner, backup validation, and hardening backlog.
 
 ---
 
@@ -80,7 +81,7 @@ npm run deploy               # Build and deploy to Firebase
      description: 'What the tool does.',
      defaultConfig: { exampleSetting: true },
      hasSidebarOptions: false,
-     component: MyToolComponent,
+     loadComponent: () => import('./tools/general/my-tool/my-tool').then((m) => m.MyToolComponent),
    });
    ```
 

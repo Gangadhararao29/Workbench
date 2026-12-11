@@ -89,6 +89,16 @@ export function loadToolComponent(toolType: string): Promise<Type<any> | undefin
   return promise;
 }
 
+/**
+ * Awaits all currently in-flight lazy tool component imports.
+ * Useful in tests so dynamic imports settle before Vitest tears down JSDOM.
+ */
+export async function flushPendingToolLoads(): Promise<void> {
+  while (TOOL_COMPONENT_LOADERS.size > 0) {
+    await Promise.allSettled(Array.from(TOOL_COMPONENT_LOADERS.values()));
+  }
+}
+
 export function defaultConfigFor(toolType: string): Record<string, any> {
   const tool = getToolDefinition(toolType);
   if (!tool || !tool.defaultConfig) return {};
@@ -425,35 +435,12 @@ const INITIAL_TOOLS: ToolDefinition[] = [
       'boilerplate',
       'feature',
     ],
-    hasSidebarOptions: false,
+    hasSidebarOptions: true,
     defaultSidebarOpen: false,
     loadComponent: () =>
       import('../../tools/dotnet/feature-generator/feature-generator').then(
         (m) => m.FeatureGenerator,
       ),
-  },
-  {
-    type: 'ef-configuration',
-    groupId: 'dotnet',
-    name: 'EF Entity Configuration',
-    label: 'EF Entity Configuration',
-    description: 'Generate Entity Framework Core Fluent API & annotations configuration.',
-    keywords: [
-      'entity framework',
-      'ef core',
-      'fluent api',
-      'data annotations',
-      'model builder',
-      'mapping',
-      'orm',
-      'entity',
-      'dbcontext',
-    ],
-    hasSidebarOptions: true,
-    defaultSidebarOpen: true,
-    supportsMultipleTabs: false,
-    loadComponent: () =>
-      import('../../tools/ef/ef-configuration/ef-configuration').then((m) => m.EfConfiguration),
   },
   {
     type: 'ef-migrations',
@@ -474,73 +461,11 @@ const INITIAL_TOOLS: ToolDefinition[] = [
       'up',
       'down',
     ],
-    hasSidebarOptions: true,
-    defaultSidebarOpen: true,
+    hasSidebarOptions: false,
+    defaultSidebarOpen: false,
     supportsMultipleTabs: false,
     loadComponent: () =>
       import('../../tools/ef/ef-migrations/ef-migrations').then((m) => m.EfMigrations),
-  },
-  {
-    type: 'ef-dbcontext-generator',
-    groupId: 'dotnet',
-    name: 'EF DbContext Generator',
-    label: 'EF DbContext Generator',
-    description: 'Generate EF Core DbContext and entity models from C# classes or SQL DDL.',
-    keywords: [
-      'entity framework',
-      'ef core',
-      'dbcontext',
-      'dbset',
-      'entities',
-      'scaffold',
-      'sql',
-      'ddl',
-      'c#',
-    ],
-    hasSidebarOptions: false,
-    defaultSidebarOpen: false,
-    supportsMultipleTabs: false,
-    loadComponent: () =>
-      import('../../tools/ef/ef-dbcontext-generator/ef-dbcontext-generator').then(
-        (m) => m.EfDbcontextGenerator,
-      ),
-  },
-  {
-    type: 'linq-assistant',
-    groupId: 'dotnet',
-    name: 'LINQ Assistant',
-    label: 'LINQ Assistant',
-    description: 'Translate SQL queries into EF Core LINQ and browse query patterns.',
-    keywords: [
-      'linq',
-      'ef core',
-      'sql',
-      'query',
-      'translate',
-      'csharp',
-      'c#',
-      'asnotracking',
-      'include',
-    ],
-    hasSidebarOptions: false,
-    defaultSidebarOpen: false,
-    supportsMultipleTabs: false,
-    loadComponent: () =>
-      import('../../tools/ef/linq-assistant/linq-assistant').then((m) => m.LinqAssistant),
-  },
-  {
-    type: 'nuget-helper',
-    groupId: 'dotnet',
-    name: 'NuGet Package Helper',
-    label: 'NuGet Package Helper',
-    description:
-      'Browse curated .NET packages and generate dotnet add package or PackageReference snippets.',
-    keywords: ['nuget', 'dotnet', 'package', 'csproj', 'packagereference', 'dependencies', 'c#'],
-    hasSidebarOptions: false,
-    defaultSidebarOpen: false,
-    supportsMultipleTabs: false,
-    loadComponent: () =>
-      import('../../tools/dotnet/nuget-helper/nuget-helper').then((m) => m.NugetHelper),
   },
 
   // JSON Group
@@ -705,7 +630,7 @@ const INITIAL_TOOLS: ToolDefinition[] = [
       'rest',
       'sdk',
     ],
-    hasSidebarOptions: false,
+    hasSidebarOptions: true,
     defaultSidebarOpen: false,
     loadComponent: () =>
       import('../../tools/frontend/api-generator/api-generator').then((m) => m.ApiGenerator),
@@ -729,6 +654,7 @@ const INITIAL_TOOLS: ToolDefinition[] = [
     ],
     hasSidebarOptions: false,
     defaultSidebarOpen: false,
+    supportsMultipleTabs: false,
     loadComponent: () =>
       import('../../tools/general/script-runner/script-runner').then((m) => m.ScriptRunner),
   },
@@ -975,7 +901,7 @@ const INITIAL_TOOLS: ToolDefinition[] = [
     name: 'CLI Cheatsheet',
     label: 'CLI Cheatsheet',
     description:
-      'Interactive terminal command cheatsheet for Git, Docker, Kubernetes, .NET, npm, and SQL.',
+      'Interactive terminal command cheatsheet for Git, Docker, Kubernetes, .NET, npm, Angular, SQL, and Shell/Net.',
     keywords: [
       'terminal',
       'cheatsheet',
@@ -988,7 +914,13 @@ const INITIAL_TOOLS: ToolDefinition[] = [
       'curl',
       'git',
       'docker',
+      'kubernetes',
+      'kubectl',
+      'angular',
       'powershell',
+      'ssh',
+      'grep',
+      'lsof',
       'snippets',
     ],
     hasSidebarOptions: false,
@@ -996,6 +928,37 @@ const INITIAL_TOOLS: ToolDefinition[] = [
     supportsMultipleTabs: false,
     loadComponent: () =>
       import('../../tools/general/terminal/terminal').then((m) => m.TerminalTool),
+  },
+  {
+    type: 'ef-cheatsheet',
+    groupId: 'references',
+    name: 'EF Core Cheatsheet',
+    label: 'EF Core Cheatsheet',
+    description:
+      'Searchable EF Core LINQ cheatsheet with customizable querying, join, bulk mutation, and raw SQL patterns.',
+    keywords: [
+      'ef',
+      'ef core',
+      'entity framework',
+      'cheatsheet',
+      'ef cheatsheet',
+      'linq',
+      'queries',
+      'asnotracking',
+      'include',
+      'assplitquery',
+      'executeupdate',
+      'executedelete',
+      'sqlquery',
+      'fromsql',
+      'groupby',
+      'transactions',
+    ],
+    hasSidebarOptions: false,
+    defaultSidebarOpen: false,
+    supportsMultipleTabs: false,
+    loadComponent: () =>
+      import('../../tools/ef/ef-cheatsheet/ef-cheatsheet').then((m) => m.EfCheatsheet),
   },
   {
     type: 'other-tools',

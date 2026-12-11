@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import Dexie, { type Table } from 'dexie';
 
 // ---------------------------------------------------------------------------
@@ -24,6 +24,9 @@ class WorkbenchDb extends Dexie {
 }
 
 const db = new WorkbenchDb();
+db.on('blocked', () => {
+  console.warn('[WorkspaceStorage] IndexedDB upgrade blocked by another open Workbench tab.');
+});
 
 // ---------------------------------------------------------------------------
 // Service
@@ -36,7 +39,19 @@ export interface IndexedDbSnapshot {
   workspaces: Record<string, unknown>;
 }
 
+export interface IndexedDbUsage {
+  settingsBytes: number;
+  workspacesBytes: number;
+  totalBytes: number;
+}
+
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const textEncoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+
+function utf8ByteLength(value: string): number {
+  if (!value) return 0;
+  return textEncoder ? textEncoder.encode(value).byteLength : value.length * 2;
+}
 
 /**
  * IndexedDB-backed persistence layer.
@@ -52,6 +67,19 @@ export class WorkspaceStorage {
     workspaces: new Map(),
   };
   private pendingWrites = new Set<Promise<void>>();
+  readonly storageWarning = signal<string | null>(null);
+
+  private recordStorageError(context: string, error: unknown): void {
+    const err = error as { name?: string; message?: string } | null;
+    const name = err?.name || '';
+    if (name === 'QuotaExceededError') {
+      this.storageWarning.set('Browser storage quota exceeded; recent edits remain in memory for this session.');
+    } else if (name === 'VersionError') {
+      this.storageWarning.set('IndexedDB schema version conflict detected; using in-memory session storage.');
+    } else if (name && name !== 'MissingAPIError') {
+      this.storageWarning.set(`Workspace persistence warning (${context}): ${err?.message || name}`);
+    }
+  }
 
   private trackWrite(promise: Promise<void>): Promise<void> {
     this.pendingWrites.add(promise);
@@ -92,21 +120,28 @@ export class WorkspaceStorage {
     const serialized = JSON.stringify(value);
     this.memoryStore.set(key, serialized);
     this.fallbackTables[table].set(key, serialized);
-    try {
-      await db[table].put({ key, value: serialized });
-    } catch {
-      // Fallback map retains the value when IndexedDB is unavailable (e.g., unit tests).
-    }
+    const writePromise = (async () => {
+      try {
+        await db[table].put({ key, value: serialized });
+        if (this.storageWarning()) this.storageWarning.set(null);
+      } catch (error) {
+        this.recordStorageError('write', error);
+      }
+    })();
+    await this.trackWrite(writePromise);
   }
 
   async deleteAsync(key: string, table: StorageTable = 'settings'): Promise<void> {
     this.memoryStore.delete(key);
     this.fallbackTables[table].delete(key);
-    try {
-      await db[table].delete(key);
-    } catch {
-      // Fallback map already updated when IndexedDB is unavailable.
-    }
+    const deletePromise = (async () => {
+      try {
+        await db[table].delete(key);
+      } catch (error) {
+        this.recordStorageError('delete', error);
+      }
+    })();
+    await this.trackWrite(deletePromise);
   }
 
   async getAllAsync<T>(table: StorageTable = 'settings'): Promise<Record<string, T>> {
@@ -143,6 +178,41 @@ export class WorkspaceStorage {
       this.getAllAsync<unknown>('workspaces'),
     ]);
     return { settings, workspaces };
+  }
+
+  private async getTableBytesAsync(table: StorageTable): Promise<number> {
+    try {
+      const entries = await db[table].toArray();
+      let bytes = 0;
+      for (const entry of entries) {
+        if (FORBIDDEN_KEYS.has(entry.key)) continue;
+        bytes += utf8ByteLength(entry.key) + utf8ByteLength(entry.value);
+      }
+      return bytes;
+    } catch {
+      let bytes = 0;
+      for (const [key, raw] of this.fallbackTables[table].entries()) {
+        if (FORBIDDEN_KEYS.has(key)) continue;
+        bytes += utf8ByteLength(key) + utf8ByteLength(raw);
+      }
+      return bytes;
+    }
+  }
+
+  /**
+   * Returns the UTF-8 byte size of stored entries in IndexedDB (or fallback memory tables).
+   */
+  async getUsageBytesAsync(): Promise<IndexedDbUsage> {
+    await this.flushAsync();
+    const [settingsBytes, workspacesBytes] = await Promise.all([
+      this.getTableBytesAsync('settings'),
+      this.getTableBytesAsync('workspaces'),
+    ]);
+    return {
+      settingsBytes,
+      workspacesBytes,
+      totalBytes: settingsBytes + workspacesBytes,
+    };
   }
 
   async replaceAllAsync(snapshot: IndexedDbSnapshot): Promise<void> {

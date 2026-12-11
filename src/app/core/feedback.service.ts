@@ -1,6 +1,4 @@
 import { Injectable } from '@angular/core';
-import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import { getFirestore, collection, addDoc, serverTimestamp, Firestore } from 'firebase/firestore';
 import { environment } from '../../environments/environment';
 
 export type FeedbackType = 'feedback' | 'bug';
@@ -39,46 +37,35 @@ export interface FeedbackPayload {
 export class FeedbackService {
   private readonly storageKey = 'workbench_local_feedback';
   private readonly firebaseAppName = 'workbench-feedback';
-  private db: Firestore | null = null;
   private isConfigured = false;
+  private initChecked = false;
 
   constructor() {
-    this.initFirebase();
+    this.checkPlaceholderConfig();
   }
 
-  private initFirebase(): void {
-    try {
-      const fbConfig = environment.firebase;
-      // Check if config has placeholder values
-      const isPlaceholder =
-        !fbConfig ||
-        !fbConfig.apiKey ||
-        fbConfig.apiKey.includes('DUMMY') ||
-        !fbConfig.projectId ||
-        fbConfig.projectId.includes('placeholder');
+  private hasValidFirebaseConfig(): boolean {
+    const fbConfig = environment.firebase;
+    return !(
+      !fbConfig ||
+      !fbConfig.apiKey ||
+      fbConfig.apiKey.includes('DUMMY') ||
+      !fbConfig.projectId ||
+      fbConfig.projectId.includes('placeholder')
+    );
+  }
 
-      if (isPlaceholder) {
-        console.warn(
-          '[FeedbackService] Running with dummy/placeholder Firebase config. Submissions will be stored in local browser backup until real Firebase credentials are provided in src/environments/environment.ts.'
-        );
-        this.isConfigured = false;
-        return;
-      }
-
-      const existingApp = getApps().find((candidate) => candidate.name === this.firebaseAppName);
-      const app: FirebaseApp = existingApp || initializeApp(fbConfig, this.firebaseAppName);
-
-      if (app.options.projectId !== fbConfig.projectId) {
-        throw new Error(`Firebase app is configured for project "${app.options.projectId}", expected "${fbConfig.projectId}".`);
-      }
-
-      this.db = getFirestore(app);
-      this.isConfigured = true;
-      console.info('[FeedbackService] Firebase Firestore initialized successfully.');
-    } catch (err) {
-      console.warn('[FeedbackService] Failed to initialize Firebase:', err);
+  private checkPlaceholderConfig(): void {
+    if (this.initChecked) return;
+    this.initChecked = true;
+    if (!this.hasValidFirebaseConfig()) {
+      console.warn(
+        '[FeedbackService] Running with dummy/placeholder Firebase config. Submissions will be stored in local browser backup until real Firebase credentials are provided in src/environments/environment.ts.'
+      );
       this.isConfigured = false;
+      return;
     }
+    this.isConfigured = true;
   }
 
   /**
@@ -126,10 +113,19 @@ export class FeedbackService {
     this.saveToLocalBackup(completePayload);
 
     // Keep bug reports and general feedback in separate Firestore collections.
-    if (this.isConfigured && this.db) {
+    if (this.isConfigured) {
       try {
+        const [{ getApps, initializeApp }, { addDoc, collection, getFirestore, serverTimestamp }] =
+          await Promise.all([import('firebase/app'), import('firebase/firestore')]);
+        const fbConfig = environment.firebase;
+        const existingApp = getApps().find((candidate) => candidate.name === this.firebaseAppName);
+        const app = existingApp || initializeApp(fbConfig, this.firebaseAppName);
+        if (app.options.projectId !== fbConfig.projectId) {
+          throw new Error(`Firebase app is configured for project "${app.options.projectId}", expected "${fbConfig.projectId}".`);
+        }
+        const db = getFirestore(app);
         const collectionName = completePayload.type === 'bug' ? 'bugs' : 'feedback';
-        const feedbackCollection = collection(this.db, collectionName);
+        const feedbackCollection = collection(db, collectionName);
         const firestoreData = this.sanitizeForFirestore({
           ...completePayload,
           createdAtServer: serverTimestamp()
@@ -147,7 +143,6 @@ export class FeedbackService {
         // rules/network issue should not prevent the user from completing the form.
         console.warn('[FeedbackService] Firestore write failed; kept local backup:', firestoreError);
         this.isConfigured = false;
-        this.db = null;
         return {
           success: true,
           id: fallbackId
