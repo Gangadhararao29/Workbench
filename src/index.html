@@ -7,14 +7,78 @@
   <base href="/" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#1769aa" />
   <script>
     try {
       var saved = localStorage.getItem('workbench.theme');
-      var isDark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var isDark = false;
+      var scheme = 'light dark';
+      var themeColor = '';
+      if (saved === 'dark') {
+        isDark = true;
+        scheme = 'dark';
+        themeColor = '#111318';
+      } else if (saved === 'light') {
+        isDark = false;
+        scheme = 'light';
+        themeColor = '#1769aa';
+      } else if (saved && saved.charAt(0) === '{') {
+        var parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          if (parsed.mode === 'auto') {
+            if (parsed.autoOverrideScheme === 'dark') {
+              isDark = true;
+              scheme = 'dark';
+            } else if (parsed.autoOverrideScheme === 'light') {
+              isDark = false;
+              scheme = 'light';
+            } else {
+              isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+              scheme = 'light dark';
+            }
+          } else {
+            isDark = Boolean(parsed.isDark);
+            scheme = isDark ? 'dark' : 'light';
+          }
+          var varsRaw = localStorage.getItem('workbench.theme.vars');
+          if (varsRaw && varsRaw.charAt(0) === '{') {
+            var varsPayload = JSON.parse(varsRaw);
+            var vars = varsPayload && varsPayload.vars && varsPayload.isDark === isDark
+              ? varsPayload.vars
+              : (!varsPayload.vars ? varsPayload : null);
+            if (vars && typeof vars === 'object') {
+              var rootStyle = document.documentElement.style;
+              for (var k in vars) {
+                if (
+                  Object.prototype.hasOwnProperty.call(vars, k) &&
+                  k.indexOf('--mat-sys-') === 0 &&
+                  typeof vars[k] === 'string' &&
+                  /^#[0-9a-fA-F]{6}$/.test(vars[k])
+                ) {
+                  rootStyle.setProperty(k, vars[k]);
+                }
+              }
+              if (typeof vars['--mat-sys-primary'] === 'string') {
+                themeColor = isDark && typeof vars['--mat-sys-surface-container'] === 'string'
+                  ? vars['--mat-sys-surface-container']
+                  : vars['--mat-sys-primary'];
+              }
+            }
+          }
+        }
+      } else {
+        isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        themeColor = isDark ? '#111318' : '#1769aa';
+      }
+      var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+      if (schemeMeta) schemeMeta.setAttribute('content', scheme);
+      if (themeColor) {
+        var themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.setAttribute('content', themeColor);
+      }
       if (isDark) document.documentElement.classList.add('dark-theme');
     } catch {}
   </script>
-  <meta name="theme-color" content="#1769aa" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="icon-192.svg" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />

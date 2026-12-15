@@ -1,0 +1,264 @@
+<div class="theme-controls">
+  <button
+    type="button"
+    class="toolbar-btn theme-picker-trigger"
+    popovertarget="wb-theme-popover"
+    [attr.aria-expanded]="isOpen()"
+    aria-controls="wb-theme-popover"
+    aria-label="Customize app theme"
+    matTooltip="Theme appearance"
+    (click)="onTriggerClick()"
+  >
+    <span
+      class="split-circle-swatch trigger-swatch"
+      aria-hidden="true"
+      [style.background]="splitCircleGradient()"
+    ></span>
+    <span class="trigger-label">{{ computedTheme().label }}</span>
+    <mat-icon class="trigger-chevron" aria-hidden="true">expand_more</mat-icon>
+  </button>
+
+  <button
+    type="button"
+    class="toolbar-btn theme-quick-toggle"
+    (click)="toggleDarkLight()"
+    [attr.aria-label]="isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+    [matTooltip]="isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+  >
+    <mat-icon aria-hidden="true">{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+    <span class="sr-only">{{ isDark() ? 'Dark' : 'Light' }}</span>
+  </button>
+</div>
+
+<div
+  #themePopover
+  id="wb-theme-popover"
+  popover="auto"
+  class="theme-popover"
+  [class.is-open-fallback]="isOpen()"
+  role="region"
+  aria-label="Theme customization"
+  (toggle)="onPopoverToggle($event)"
+>
+  <div class="popover-header">
+    <div class="popover-title-group">
+      <span
+        class="split-circle-swatch header-swatch"
+        aria-hidden="true"
+        [style.background]="splitCircleGradient()"
+      ></span>
+      <span class="popover-title">Appearance</span>
+    </div>
+
+    <div class="mode-switch" role="group" aria-label="Theme mode">
+      <button
+        type="button"
+        class="mode-switch-btn"
+        [class.active]="computedTheme().mode === 'auto'"
+        [attr.aria-pressed]="computedTheme().mode === 'auto'"
+        (click)="setMode('auto')"
+      >
+        Auto
+      </button>
+      <button
+        type="button"
+        class="mode-switch-btn"
+        [class.active]="computedTheme().mode === 'custom'"
+        [attr.aria-pressed]="computedTheme().mode === 'custom'"
+        (click)="setMode('custom')"
+      >
+        Custom
+      </button>
+    </div>
+  </div>
+
+  @if (computedTheme().mode === 'auto') {
+    <section class="palette-section" aria-labelledby="theme-auto-light-heading">
+      <div class="section-row">
+        <h2 id="theme-auto-light-heading" class="section-heading">Light theme</h2>
+        <span class="section-hint">{{ !isDark() ? 'Active' : 'Default light' }}</span>
+      </div>
+
+      <div class="swatch-grid">
+        @for (preset of autoLightPresets; track preset.id) {
+          <button
+            type="button"
+            class="swatch-chip"
+            [class.active]="computedTheme().autoLightPresetId === preset.id"
+            [attr.aria-pressed]="computedTheme().autoLightPresetId === preset.id"
+            (click)="selectAutoLightPreset(preset.id)"
+          >
+            <span
+              class="split-circle-swatch chip-split-circle"
+              aria-hidden="true"
+              [style.background]="presetCircleGradient(preset.background, preset.primary)"
+            ></span>
+            <span class="chip-name">{{ preset.name }}</span>
+          </button>
+        }
+      </div>
+    </section>
+
+    <section class="palette-section" aria-labelledby="theme-auto-dark-heading">
+      <div class="section-row">
+        <h2 id="theme-auto-dark-heading" class="section-heading">Dark theme</h2>
+        <span class="section-hint">{{ isDark() ? 'Active' : 'Default dark' }}</span>
+      </div>
+
+      <div class="swatch-grid">
+        @for (preset of autoDarkPresets; track preset.id) {
+          <button
+            type="button"
+            class="swatch-chip"
+            [class.active]="computedTheme().autoDarkPresetId === preset.id"
+            [attr.aria-pressed]="computedTheme().autoDarkPresetId === preset.id"
+            (click)="selectAutoDarkPreset(preset.id)"
+          >
+            <span
+              class="split-circle-swatch chip-split-circle"
+              aria-hidden="true"
+              [style.background]="presetCircleGradient(preset.background, preset.primary)"
+            ></span>
+            <span class="chip-name">{{ preset.name }}</span>
+          </button>
+        }
+      </div>
+    </section>
+
+    <div class="auto-sync-row">
+      @if (computedTheme().autoOverrideScheme !== null) {
+        <span class="auto-sync-status">Pinned to {{ isDark() ? 'dark' : 'light' }}</span>
+        <button type="button" class="sync-os-btn" (click)="syncAutoWithSystem()">
+          <mat-icon aria-hidden="true">brightness_auto</mat-icon>
+          <span>Follow OS</span>
+        </button>
+      } @else {
+        <span class="auto-sync-status">Synced with OS ({{ isDark() ? 'dark' : 'light' }})</span>
+      }
+    </div>
+  } @else {
+    <section class="palette-section" aria-labelledby="theme-bg-heading">
+      <div class="section-row">
+        <h2 id="theme-bg-heading" class="section-heading">Background</h2>
+        <span class="section-hint">{{ isDark() ? 'Dark base' : 'Light base' }}</span>
+      </div>
+
+      <div class="swatch-grid">
+        @for (preset of backgroundPresets; track preset.id) {
+          <button
+            type="button"
+            class="swatch-chip"
+            [class.active]="isBackgroundPresetActive(preset.id)"
+            [attr.aria-pressed]="isBackgroundPresetActive(preset.id)"
+            (click)="selectBackgroundPreset(preset.id)"
+          >
+            <span
+              class="chip-circle"
+              aria-hidden="true"
+              [style.background]="preset.color"
+            ></span>
+            <span class="chip-name">{{ preset.name }}</span>
+          </button>
+        }
+
+        <button
+          type="button"
+          class="swatch-chip swatch-chip-custom"
+          [class.active]="showBackgroundPicker()"
+          [attr.aria-pressed]="showBackgroundPicker()"
+          (click)="openCustomBackground()"
+        >
+          <mat-icon class="chip-custom-icon" aria-hidden="true">colorize</mat-icon>
+          <span class="chip-name">Custom</span>
+        </button>
+      </div>
+
+      @if (showBackgroundPicker()) {
+        <div class="custom-picker-row">
+          <label class="color-control">
+            <input
+              type="color"
+              class="native-color-input"
+              [value]="computedTheme().background"
+              (input)="onBackgroundPicker($event)"
+              aria-label="Pick background color"
+            />
+            <input
+              type="text"
+              class="hex-text-input"
+              [value]="backgroundDraft()"
+              (input)="onBackgroundHexInput($event)"
+              (blur)="commitOrResetDrafts()"
+              maxlength="7"
+              spellcheck="false"
+              autocomplete="off"
+              aria-label="Background hex color"
+            />
+          </label>
+        </div>
+      }
+    </section>
+
+    <section class="palette-section" aria-labelledby="theme-primary-heading">
+      <div class="section-row">
+        <h2 id="theme-primary-heading" class="section-heading">Primary</h2>
+        <span class="section-hint">Accent &amp; controls</span>
+      </div>
+
+      <div class="swatch-grid">
+        @for (preset of primaryPresets; track preset.id) {
+          <button
+            type="button"
+            class="swatch-chip"
+            [class.active]="isPrimaryPresetActive(preset.id)"
+            [attr.aria-pressed]="isPrimaryPresetActive(preset.id)"
+            (click)="selectPrimaryPreset(preset.id)"
+          >
+            <span
+              class="chip-circle"
+              aria-hidden="true"
+              [style.background]="preset.color"
+            ></span>
+            <span class="chip-name">{{ preset.name }}</span>
+          </button>
+        }
+
+        <button
+          type="button"
+          class="swatch-chip swatch-chip-custom"
+          [class.active]="showPrimaryPicker()"
+          [attr.aria-pressed]="showPrimaryPicker()"
+          (click)="openCustomPrimary()"
+        >
+          <mat-icon class="chip-custom-icon" aria-hidden="true">colorize</mat-icon>
+          <span class="chip-name">Custom</span>
+        </button>
+      </div>
+
+      @if (showPrimaryPicker()) {
+        <div class="custom-picker-row">
+          <label class="color-control">
+            <input
+              type="color"
+              class="native-color-input"
+              [value]="computedTheme().primary"
+              (input)="onPrimaryPicker($event)"
+              aria-label="Pick primary color"
+            />
+            <input
+              type="text"
+              class="hex-text-input"
+              [value]="primaryDraft()"
+              (input)="onPrimaryHexInput($event)"
+              (blur)="commitOrResetDrafts()"
+              maxlength="7"
+              spellcheck="false"
+              autocomplete="off"
+              aria-label="Primary hex color"
+            />
+          </label>
+        </div>
+      }
+    </section>
+  }
+</div>

@@ -1,6 +1,27 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import {
+  AUTO_DARK_PRESETS,
+  AUTO_LIGHT_PRESETS,
+  BACKGROUND_PRESETS,
+  type ComputedTheme,
+  DEFAULT_DARK_BACKGROUND,
+  DEFAULT_LIGHT_BACKGROUND,
+  PRIMARY_PRESETS,
+  SYSTEM_CSS_VAR_KEYS,
+  type ThemeMode,
+  type ThemePreference,
+  computeTheme,
+  createDefaultThemePreference,
+  findAutoDarkPreset,
+  findAutoLightPreset,
+  findBackgroundPresetById,
+  findPrimaryPresetById,
+  normalizeHexColor,
+  parseThemePreference,
+  serializeThemePreference,
+} from './engines/theme-engine';
 import { ToolInstanceService, type ToolInstance } from './tool/tool-instance';
 import { resolveToolMigration } from './tool/tool-migration';
 import { findToolDefinition, toolLabelFor } from './tool/tool-registry';
@@ -8,6 +29,7 @@ import { defaultToolStateFor } from './tool/tool-state-defaults';
 import { type IndexedDbSnapshot, WorkspaceStorage } from './workspace-storage';
 
 export const THEME_STORAGE_KEY = 'workbench.theme';
+export const THEME_VARS_STORAGE_KEY = 'workbench.theme.vars';
 export const FAVORITE_TOOLS_KEY = 'workbench.favorite-tools';
 export const EXTERNAL_FAVORITES_STORAGE_KEY = 'workbench_fav_external_tools';
 export const LOCAL_FEEDBACK_STORAGE_KEY = 'workbench_local_feedback';
@@ -152,6 +174,7 @@ function normalizeFavoriteTools(rawFavorites: unknown): string[] {
 @Injectable({ providedIn: 'root' })
 export class AppDataService {
   private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly storage = inject(WorkspaceStorage);
   private readonly instanceService = inject(ToolInstanceService);
   private readonly router = inject(Router, { optional: true });
@@ -159,7 +182,16 @@ export class AppDataService {
   private favoritesDirtyBeforeHydration = false;
   readonly ready: Promise<void>;
 
-  readonly isDark = signal<boolean>(this.loadTheme());
+  readonly autoLightPresets = AUTO_LIGHT_PRESETS;
+  readonly autoDarkPresets = AUTO_DARK_PRESETS;
+  readonly backgroundPresets = BACKGROUND_PRESETS;
+  readonly primaryPresets = PRIMARY_PRESETS;
+  readonly systemPrefersDark = signal<boolean>(this.getSystemPrefersDark());
+  readonly themePreference = signal<ThemePreference>(this.loadThemePreference());
+  readonly computedTheme = computed<ComputedTheme>(() =>
+    computeTheme(this.themePreference(), this.systemPrefersDark()),
+  );
+  readonly isDark = computed<boolean>(() => this.computedTheme().isDark);
   readonly favoriteTools = signal<string[]>(this.storage.get<string[]>(FAVORITE_TOOLS_KEY, []));
   readonly favoriteToolsSet = computed(() => new Set(this.favoriteTools()));
 
@@ -170,11 +202,10 @@ export class AppDataService {
 
   constructor() {
     effect(() => {
-      const dark = this.isDark();
-      this.document?.documentElement?.classList?.toggle('dark-theme', dark);
-      this.document?.body?.classList?.toggle('dark-theme', dark);
+      this.applyThemeToDocument(this.computedTheme());
     });
 
+    this.registerSystemThemeListeners();
     this.ready = this.hydrateFavoritesAsync();
   }
 
@@ -185,17 +216,116 @@ export class AppDataService {
     return window.matchMedia('(prefers-color-scheme: dark)').matches ?? false;
   }
 
-  private loadTheme(): boolean {
+  private registerSystemThemeListeners(): void {
+    if (typeof window === 'undefined') return;
+
+    if (typeof window.matchMedia === 'function') {
+      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      const onMediaChange = (event: MediaQueryListEvent) => {
+        this.systemPrefersDark.set(event.matches);
+      };
+      mediaQuery.addEventListener?.('change', onMediaChange);
+      this.destroyRef.onDestroy(() => {
+        mediaQuery.removeEventListener?.('change', onMediaChange);
+      });
+    }
+
+    const onStorageChange = (event: StorageEvent) => {
+      if (event.key === THEME_STORAGE_KEY || event.key === null) {
+        this.themePreference.set(this.loadThemePreference());
+      }
+    };
+    window.addEventListener?.('storage', onStorageChange);
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener?.('storage', onStorageChange);
+    });
+  }
+
+  private loadThemePreference(): ThemePreference {
     try {
       if (typeof localStorage !== 'undefined') {
-        const saved = localStorage.getItem(THEME_STORAGE_KEY);
-        if (saved === 'dark') return true;
-        if (saved === 'light') return false;
+        return parseThemePreference(
+          localStorage.getItem(THEME_STORAGE_KEY),
+          this.systemPrefersDark(),
+        );
       }
     } catch {
       // Ignore storage access failures.
     }
-    return this.getSystemPrefersDark();
+    return createDefaultThemePreference(this.systemPrefersDark());
+  }
+
+  private applyThemeToDocument(theme: ComputedTheme): void {
+    const root = this.document?.documentElement;
+    const body = this.document?.body;
+
+    root?.classList?.toggle('dark-theme', theme.isDark);
+    body?.classList?.toggle('dark-theme', theme.isDark);
+
+    const rootStyle = root?.style;
+    if (rootStyle) {
+      if (theme.useBuiltinMaterialTokens) {
+        for (const key of SYSTEM_CSS_VAR_KEYS) {
+          rootStyle.removeProperty(key);
+        }
+      } else {
+        for (const key of SYSTEM_CSS_VAR_KEYS) {
+          const val = theme.cssVars[key];
+          if (val) {
+            rootStyle.setProperty(key, val);
+          } else {
+            rootStyle.removeProperty(key);
+          }
+        }
+      }
+    }
+
+    const schemeMeta = this.document?.querySelector?.('meta[name="color-scheme"]');
+    if (schemeMeta) {
+      schemeMeta.setAttribute(
+        'content',
+        theme.mode === 'auto' && theme.autoOverrideScheme === null
+          ? 'light dark'
+          : theme.colorScheme,
+      );
+    }
+
+    const themeMeta = this.document?.querySelector?.('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', theme.metaThemeColor);
+    }
+
+    try {
+      if (typeof localStorage !== 'undefined') {
+        if (theme.useBuiltinMaterialTokens) {
+          localStorage.removeItem(THEME_VARS_STORAGE_KEY);
+        } else {
+          localStorage.setItem(
+            THEME_VARS_STORAGE_KEY,
+            JSON.stringify({ isDark: theme.isDark, vars: theme.cssVars }),
+          );
+        }
+      }
+    } catch {
+      // Ignore storage access failures.
+    }
+  }
+
+  private persistThemePreference(pref: ThemePreference): void {
+    this.themePreference.set(pref);
+    const serialized = serializeThemePreference(pref);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        if (serialized === null) {
+          localStorage.removeItem(THEME_STORAGE_KEY);
+          localStorage.removeItem(THEME_VARS_STORAGE_KEY);
+        } else {
+          localStorage.setItem(THEME_STORAGE_KEY, serialized);
+        }
+      }
+    } catch {
+      // Ignore storage access failures.
+    }
   }
 
   private async hydrateFavoritesAsync(): Promise<void> {
@@ -207,26 +337,144 @@ export class AppDataService {
   }
 
   toggleTheme(): void {
-    const next = !this.isDark();
-    this.isDark.set(next);
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(THEME_STORAGE_KEY, next ? 'dark' : 'light');
-      }
-    } catch {
-      // Ignore storage access failures.
+    const current = this.computedTheme();
+    const targetIsDark = !current.isDark;
+
+    if (current.mode === 'auto') {
+      const nextOverride: 'light' | 'dark' | null =
+        targetIsDark === this.systemPrefersDark() ? null : targetIsDark ? 'dark' : 'light';
+      this.persistThemePreference({
+        ...this.themePreference(),
+        mode: 'auto',
+        autoOverrideScheme: nextOverride,
+      });
+      return;
     }
+
+    this.persistThemePreference({
+      ...this.themePreference(),
+      mode: 'custom',
+      background: targetIsDark ? DEFAULT_DARK_BACKGROUND : DEFAULT_LIGHT_BACKGROUND,
+      primary: current.primary,
+    });
+  }
+
+  setThemeMode(mode: ThemeMode): void {
+    const current = this.themePreference();
+    const computed = this.computedTheme();
+    if (mode === current.mode) return;
+    if (mode === 'auto') {
+      this.persistThemePreference({
+        ...current,
+        mode: 'auto',
+      });
+      return;
+    }
+    this.persistThemePreference({
+      ...current,
+      mode: 'custom',
+      background: computed.background,
+      primary: computed.primary,
+    });
+  }
+
+  setSystemTheme(): void {
+    this.persistThemePreference(createDefaultThemePreference(this.systemPrefersDark()));
+  }
+
+  syncAutoWithSystem(): void {
+    const current = this.themePreference();
+    this.persistThemePreference({
+      ...current,
+      mode: 'auto',
+      autoOverrideScheme: null,
+    });
+  }
+
+  selectAutoLightPreset(presetId: string): void {
+    const preset = findAutoLightPreset(presetId);
+    if (!preset) return;
+    const current = this.themePreference();
+    this.persistThemePreference({
+      ...current,
+      mode: 'auto',
+      autoLightPresetId: preset.id,
+      autoOverrideScheme: this.systemPrefersDark() ? 'light' : null,
+    });
+  }
+
+  selectAutoDarkPreset(presetId: string): void {
+    const preset = findAutoDarkPreset(presetId);
+    if (!preset) return;
+    const current = this.themePreference();
+    this.persistThemePreference({
+      ...current,
+      mode: 'auto',
+      autoDarkPresetId: preset.id,
+      autoOverrideScheme: this.systemPrefersDark() ? null : 'dark',
+    });
+  }
+
+  selectBackgroundPreset(presetId: string): void {
+    const preset = findBackgroundPresetById(presetId);
+    if (!preset) return;
+    const current = this.computedTheme();
+    this.persistThemePreference({
+      ...this.themePreference(),
+      mode: 'custom',
+      background: preset.color,
+      primary: current.primary,
+    });
+  }
+
+  selectPrimaryPreset(presetId: string): void {
+    const preset = findPrimaryPresetById(presetId);
+    if (!preset) return;
+    const current = this.computedTheme();
+    this.persistThemePreference({
+      ...this.themePreference(),
+      mode: 'custom',
+      background: current.background,
+      primary: preset.color,
+    });
+  }
+
+  setBackgroundColor(background: string): void {
+    const current = this.computedTheme();
+    const bg = normalizeHexColor(background) ?? current.background;
+    this.persistThemePreference({
+      ...this.themePreference(),
+      mode: 'custom',
+      background: bg,
+      primary: current.primary,
+    });
+  }
+
+  setPrimaryColor(primary: string): void {
+    const current = this.computedTheme();
+    const pri = normalizeHexColor(primary) ?? current.primary;
+    this.persistThemePreference({
+      ...this.themePreference(),
+      mode: 'custom',
+      background: current.background,
+      primary: pri,
+    });
+  }
+
+  setCustomTheme(background: string, primary: string): void {
+    const current = this.computedTheme();
+    const bg = normalizeHexColor(background) ?? current.background;
+    const pri = normalizeHexColor(primary) ?? current.primary;
+    this.persistThemePreference({
+      ...this.themePreference(),
+      mode: 'custom',
+      background: bg,
+      primary: pri,
+    });
   }
 
   resetThemePreference(): void {
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.removeItem(THEME_STORAGE_KEY);
-      }
-    } catch {
-      // Ignore storage access failures.
-    }
-    this.isDark.set(this.getSystemPrefersDark());
+    this.setSystemTheme();
   }
 
   isFavoriteTool(toolType: string): boolean {
@@ -484,6 +732,7 @@ export class AppDataService {
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.removeItem(THEME_STORAGE_KEY);
+        localStorage.removeItem(THEME_VARS_STORAGE_KEY);
         localStorage.removeItem(EXTERNAL_FAVORITES_STORAGE_KEY);
         localStorage.removeItem(LOCAL_FEEDBACK_STORAGE_KEY);
         localStorage.removeItem(DISMISSED_BANNERS_STORAGE_KEY);
@@ -491,7 +740,7 @@ export class AppDataService {
     } catch {
       // Ignore storage access failures.
     }
-    this.isDark.set(this.getSystemPrefersDark());
+    this.themePreference.set(createDefaultThemePreference(this.systemPrefersDark()));
   }
 
   /**

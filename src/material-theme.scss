@@ -2,7 +2,16 @@
 
 html {
   height: 100%;
-  color-scheme: light;
+  color-scheme: light dark;
+  accent-color: var(--mat-sys-primary);
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
 
   @include mat.theme((
     color: (
@@ -129,8 +138,7 @@ body .mat-icon {
   font-family: 'Material Symbols Outlined' !important;
 }
 
-html.dark-theme,
-body.dark-theme {
+html.dark-theme {
   color-scheme: dark;
 
   @include mat.theme((

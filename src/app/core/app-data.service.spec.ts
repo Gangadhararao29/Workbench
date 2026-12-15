@@ -8,6 +8,7 @@ import {
   FAVORITE_TOOLS_KEY,
   LOCAL_FEEDBACK_STORAGE_KEY,
   THEME_STORAGE_KEY,
+  THEME_VARS_STORAGE_KEY,
 } from './app-data.service';
 import { ToolInstanceService } from './tool/tool-instance';
 import { WorkspaceStorage } from './workspace-storage';
@@ -248,5 +249,34 @@ describe('AppDataService', () => {
         writable: true,
       });
     }
+  });
+
+  it('supports Auto light/dark defaults and Custom background/primary themes with auto contrast', async () => {
+    service.selectAutoLightPreset('parchment');
+    service.selectAutoDarkPreset('charcoal');
+    TestBed.flushEffects();
+
+    expect(service.computedTheme().mode).toBe('auto');
+    expect(service.computedTheme().label).toBe('Auto');
+    expect(service.isDark()).toBe(true);
+    expect(document.documentElement.classList.contains('dark-theme')).toBe(true);
+    expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#212121');
+    expect(localStorage.getItem(THEME_VARS_STORAGE_KEY)).toBeTruthy();
+
+    service.toggleTheme();
+    TestBed.flushEffects();
+    expect(service.isDark()).toBe(false);
+    expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#fdf6e3');
+
+    service.setCustomTheme('#0f172a', '#38bdf8');
+    TestBed.flushEffects();
+    expect(service.isDark()).toBe(true);
+    expect(service.computedTheme().label).toBe('Custom');
+
+    await service.resetLocalPreferencesAsync();
+    TestBed.flushEffects();
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(THEME_VARS_STORAGE_KEY)).toBeNull();
+    expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('');
   });
 });
