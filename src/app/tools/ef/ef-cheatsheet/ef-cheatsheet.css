@@ -19,7 +19,7 @@
 .search-input-wrapper {
   position: relative;
   width: 100%;
-  min-width: 280px;
+  min-width: 0;
   display: flex;
   align-items: center;
 }
@@ -37,13 +37,14 @@
 .search-input-wrapper input {
   box-sizing: border-box;
   width: 100%;
-  padding: 8px 34px 8px 38px;
+  min-height: 40px;
+  padding: 8px 42px 8px 38px;
   border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 8px;
   background: light-dark(var(--mat-sys-surface-container-lowest), var(--mat-sys-surface-container));
   color: var(--mat-sys-on-surface);
   font: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   outline: none;
   box-shadow: 0 1px 2px color-mix(in srgb, var(--mat-sys-shadow) light-dark(4%, 25%), transparent);
   transition:
@@ -56,9 +57,10 @@
   opacity: 0.75;
 }
 
-.search-input-wrapper input:focus {
+.search-input-wrapper input:focus-visible {
   border-color: var(--mat-sys-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mat-sys-primary) 20%, transparent);
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
 }
 
 .btn-clear-search {
@@ -71,8 +73,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px;
-  border-radius: 4px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
   transition:
     color 0.15s ease,
     background-color 0.15s ease;
@@ -95,11 +99,18 @@
   gap: 6px;
 }
 
+.result-count {
+  align-self: flex-end;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.8rem;
+}
+
 .category-pill {
   border: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface-container);
   color: var(--mat-sys-on-surface-variant);
-  padding: 4px 11px;
+  min-height: 36px;
+  padding: 5px 11px;
   border-radius: 999px;
   font: inherit;
   font-size: 12px;
@@ -114,6 +125,13 @@
 .category-pill:hover {
   border-color: var(--mat-sys-primary);
   color: var(--mat-sys-on-surface);
+}
+
+.category-pill:focus-visible,
+.btn-clear-search:focus-visible,
+.btn-copy:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
 }
 
 .category-pill.active {

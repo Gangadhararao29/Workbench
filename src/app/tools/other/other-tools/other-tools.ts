@@ -35,11 +35,24 @@ export const TOOL_CATEGORIES: ExternalCategory[] = [
   { id: 'other', name: 'Docs & APIs', icon: 'menu_book' },
 ];
 
+const LEGACY_TOOL_URLS = new Map<string, string>([
+  ['http://www.lipsum.com', 'https://www.lipsum.com/'],
+  ['https://source.unsplash.com/', 'https://picsum.photos/'],
+  ['http://minifier.org', 'https://www.toptal.com/developers/javascript-minifier'],
+  ['http://www.webtoolkitonline.com', 'https://lesscss.org/less-preview/'],
+  ['http://jpeg-optimizer.com/', 'https://jpeg-optimizer.com/'],
+  ['https://repl.it', 'https://replit.com/'],
+  [
+    'https://github.com/toddmotto/public-apis?utm_source=mybridge&utm_medium=blog&utm_campaign=read_more',
+    'https://github.com/public-apis/public-apis',
+  ],
+]);
+
 export const EXTERNAL_TOOLS: ExternalToolItem[] = [
   // GENERATORS
   {
     name: 'Text Content Generator',
-    url: 'http://www.lipsum.com',
+    url: 'https://www.lipsum.com/',
     description: 'Standard Lorem Ipsum placeholder text, paragraphs, and dummy copy generator.',
     category: 'generators',
     icon: 'text_fields',
@@ -114,9 +127,9 @@ export const EXTERNAL_TOOLS: ExternalToolItem[] = [
     tag: 'Stock Photos',
   },
   {
-    name: 'Free Stock Images With Great API (Unsplash)',
+    name: 'Free Stock Images & API (Unsplash)',
     url: 'https://unsplash.com/',
-    description: 'Beautiful free photography with developer API support.',
+    description: 'Browse photography and developer API resources; review current API terms and usage limits.',
     category: 'image-resources',
     icon: 'image',
     tag: 'Photos & API',
@@ -131,13 +144,13 @@ export const EXTERNAL_TOOLS: ExternalToolItem[] = [
     tag: 'Vectors & PSD',
   },
   {
-    name: 'Dummy Image Placeholders (Source Unsplash)',
-    url: 'https://source.unsplash.com/',
+    name: 'Random Placeholder Images (Lorem Picsum)',
+    url: 'https://picsum.photos/',
     description:
-      'Embeddable photo placeholder URLs for embedding themed images during UI prototyping.',
+      'Use simple image URLs to add random or seeded photo placeholders to prototypes and mockups.',
     category: 'image-resources',
     icon: 'burst_mode',
-    tag: 'Placeholder',
+    tag: 'Photo Placeholder',
   },
   {
     name: 'Dummy Image Placeholders (Placeholder.com)',
@@ -159,12 +172,12 @@ export const EXTERNAL_TOOLS: ExternalToolItem[] = [
 
   // CODE OPTIMIZATION
   {
-    name: 'Minify JS & CSS',
-    url: 'http://minifier.org',
-    description: 'Fast, lightweight online minification engine for JavaScript and CSS stylesheets.',
+    name: 'JavaScript Minifier (Toptal)',
+    url: 'https://www.toptal.com/developers/javascript-minifier',
+    description: 'Minify JavaScript in the browser. Review the output before using it in a build pipeline.',
     category: 'code-optimization',
     icon: 'compress',
-    tag: 'Minification',
+    tag: 'JavaScript',
   },
   {
     name: 'Code Optimization Tools (CodeBeautify)',
@@ -204,9 +217,9 @@ export const EXTERNAL_TOOLS: ExternalToolItem[] = [
   },
   {
     name: 'Less Converter & More',
-    url: 'http://www.webtoolkitonline.com',
+    url: 'https://lesscss.org/less-preview/',
     description:
-      'Online web tools and converters for Less stylesheets, JSON, and string transforms.',
+      'Official Less online playground for compiling and previewing Less stylesheets.',
     category: 'converters',
     icon: 'swap_horiz',
     tag: 'Less / CSS',
@@ -239,12 +252,13 @@ export const EXTERNAL_TOOLS: ExternalToolItem[] = [
     tag: 'Multi-Format',
   },
   {
-    name: 'Compress JPG (JPEG Optimizer)',
-    url: 'http://jpeg-optimizer.com/',
-    description: 'Compress, optimize, and resize digital JPEG photos for web performance.',
+    name: 'Image Optimizer (JPEG Optimizer)',
+    url: 'https://jpeg-optimizer.com/',
+    description:
+      'Compress and resize JPEG, PNG, and GIF images; the site states processing happens in your browser.',
     category: 'image-compression',
     icon: 'tune',
-    tag: 'JPEG Only',
+    tag: 'JPEG / PNG / GIF',
   },
   {
     name: 'Compress PNG (TinyPNG)',
@@ -317,7 +331,7 @@ export const EXTERNAL_TOOLS: ExternalToolItem[] = [
   },
   {
     name: 'Server Side Code (Replit)',
-    url: 'https://repl.it',
+    url: 'https://replit.com/',
     description:
       'Collaborative browser IDE and cloud workspace for fullstack and backend languages.',
     category: 'in-browser-coding',
@@ -443,7 +457,7 @@ export const EXTERNAL_TOOLS: ExternalToolItem[] = [
   // OTHER
   {
     name: 'Public API Resources',
-    url: 'https://github.com/toddmotto/public-apis?utm_source=mybridge&utm_medium=blog&utm_campaign=read_more',
+    url: 'https://github.com/public-apis/public-apis',
     description: 'Extensive, categorized directory of free APIs for software and web developers.',
     category: 'other',
     icon: 'api',
@@ -476,6 +490,7 @@ export class OtherTools {
   searchQuery = signal<string>('');
   activeCategory = signal<string>('all');
   copiedUrl = signal<string | null>(null);
+  copyAnnouncement = signal('');
   favoriteUrls = signal<string[]>(this.loadFavorites());
 
   // Filtered tools list
@@ -539,9 +554,15 @@ export class OtherTools {
     return this.tools.filter((t) => t.category === catId).length;
   }
 
-  copyUrl(url: string, event?: Event): void {
+  async copyUrl(url: string, event?: Event): Promise<boolean> {
     event?.stopPropagation();
-    copyWithKeySignal(url, url, this.copiedUrl);
+    const copied = await copyWithKeySignal(url, url, this.copiedUrl);
+    this.copyAnnouncement.set(
+      copied
+        ? `Copied link to ${this.getDomain(url)}.`
+        : 'Copy failed. Use Visit to open the link, or copy it manually.',
+    );
+    return copied;
   }
 
   toggleFavorite(url: string, event?: Event): void {
@@ -565,7 +586,20 @@ export class OtherTools {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
         const raw = window.localStorage.getItem('workbench_fav_external_tools');
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed: unknown = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+
+          const knownUrls = new Set(this.tools.map((tool) => tool.url));
+          return Array.from(
+            new Set(
+              parsed
+                .filter((url): url is string => typeof url === 'string')
+                .map((url) => LEGACY_TOOL_URLS.get(url) ?? url)
+                .filter((url) => knownUrls.has(url)),
+            ),
+          );
+        }
       }
     } catch {
       // Ignore

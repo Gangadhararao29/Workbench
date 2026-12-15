@@ -27,12 +27,6 @@
   flex-shrink: 0;
 }
 
-.guid-tab-bar .tab-btn.active,
-.guid-tab-bar .tab-btn.active:hover {
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-}
-
 .guid-panel {
   display: flex;
   flex-direction: column;

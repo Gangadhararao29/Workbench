@@ -1,4 +1,4 @@
-<div class="tool-surface-inner">
+<div class="tool-surface-inner tool-surface-inner--wide">
   <!-- Formatting & Utility Control Bar -->
   <div class="conversion-controls-bar" role="toolbar" aria-label="XML formatting controls">
     <div class="controls-left-group">
@@ -97,7 +97,7 @@
         </div>
       </div>
 
-      <div class="editor-wrapper">
+      <div class="editor-wrapper editor-wrapper--fill">
         <app-code-editor
           [value]="xmlInput()"
           language="xml"
@@ -144,7 +144,7 @@
         </div>
       </div>
 
-      <div class="editor-wrapper">
+      <div class="editor-wrapper editor-wrapper--fill">
         <app-code-editor
           [value]="formatted()"
           language="xml"

@@ -1,4 +1,4 @@
-<div class="tool-surface-inner">
+<div class="tool-surface-inner tool-surface-inner--wide">
   <!-- Top Bar: Quick Sample Templates & Presets -->
   <div class="top-bar">
     <div class="presets-section">
@@ -23,7 +23,7 @@
 
   <!-- Direction & Utility Control Bar -->
   <div class="conversion-controls-bar">
-    <div class="mode-toggle-group">
+    <div class="mode-toggle-group mode-toggle-group--segmented">
       <button
         type="button"
         class="mode-btn"
@@ -119,7 +119,7 @@
         }
       </div>
 
-      <div class="editor-wrapper">
+      <div class="editor-wrapper editor-wrapper--fill">
         <app-code-editor
           [value]="input()"
           [language]="inputLanguage()"
@@ -165,7 +165,7 @@
         </div>
       </div>
 
-      <div class="editor-wrapper">
+      <div class="editor-wrapper editor-wrapper--fill">
         <app-code-editor
           [value]="result()"
           [language]="outputLanguage()"

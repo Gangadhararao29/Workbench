@@ -33,6 +33,7 @@
         [class.active]="leftDrawerOpened()"
         (click)="toggleLeft()"
         [attr.aria-expanded]="leftDrawerOpened()"
+        aria-controls="tool-drawer"
         [attr.aria-label]="leftDrawerOpened() ? 'Hide tools panel' : 'Show tools panel'"
       >
         <mat-icon aria-hidden="true">{{ isCompact() ? 'apps' : 'dock_to_right' }}</mat-icon>
@@ -46,6 +47,7 @@
         (click)="toggleRight()"
         [disabled]="!canOpenRightPanel()"
         [attr.aria-expanded]="instanceService.rightDrawerOpened()"
+        aria-controls="options-drawer"
         [attr.aria-label]="
           instanceService.rightDrawerOpened() ? 'Hide options panel' : 'Show options panel'
         "
@@ -79,6 +81,7 @@
     <!-- Left Drawer (Sidebar) -->
     <mat-sidenav
       #leftDrawer
+      id="tool-drawer"
       [mode]="isCompact() ? 'over' : 'side'"
       [opened]="leftDrawerOpened()"
       (openedChange)="leftDrawerOpened.set($event)"
@@ -102,6 +105,7 @@
     <!-- Right Drawer (Options Panel) -->
     <mat-sidenav
       #rightDrawer
+      id="options-drawer"
       [mode]="isCompact() ? 'over' : 'side'"
       [opened]="instanceService.rightDrawerOpened()"
       (openedChange)="instanceService.setRightDrawer($event)"
@@ -115,4 +119,5 @@
       }
     </mat-sidenav>
   </mat-sidenav-container>
+
 </div>

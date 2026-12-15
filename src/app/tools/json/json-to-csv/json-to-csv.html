@@ -1,7 +1,7 @@
-<div class="tool-surface-inner">
+<div class="tool-surface-inner tool-surface-inner--wide">
   <!-- Direction & Utility Control Bar -->
   <div class="conversion-controls-bar" role="toolbar" aria-label="JSON and CSV conversion controls">
-    <div class="mode-toggle-group" role="group" aria-label="Conversion direction">
+    <div class="mode-toggle-group mode-toggle-group--segmented" role="group" aria-label="Conversion direction">
       <button
         type="button"
         class="mode-btn"
@@ -56,7 +56,7 @@
           type="file"
           (change)="handleFileUpload($event)"
           accept=".json,.csv,.tsv,.txt"
-          hidden
+          class="upload-input"
         />
       </label>
 
@@ -137,7 +137,7 @@
         }
       </div>
 
-      <div class="editor-wrapper">
+      <div class="editor-wrapper editor-wrapper--fill">
         <app-code-editor
           [value]="input()"
           [language]="inputLanguage()"
@@ -180,7 +180,7 @@
           <button
             type="button"
             matButton="outlined"
-            class="action-btn download-btn"
+            class="action-btn action-btn--sm download-btn"
             (click)="downloadResult()"
             [disabled]="!result()"
             matTooltip="Download output file"
@@ -202,7 +202,7 @@
         </div>
       </div>
 
-      <div class="editor-wrapper">
+      <div class="editor-wrapper editor-wrapper--fill">
         <app-code-editor
           [value]="result()"
           [language]="outputLanguage()"

@@ -38,8 +38,8 @@ export const EF_CHEATSHEET_PATTERNS: EfCheatsheetPattern[] = [
     efVersion: 'EF Core 6+',
     tags: 'find findasync firstordefault singleordefault lookup by id get one',
     note: 'FindAsync checks tracked entities before hitting SQL. Prefer FirstOrDefaultAsync (TOP 1); use SingleOrDefaultAsync (TOP 2) only when >1 row must throw.',
-    code: `// 1. Primary key lookup (checks in-memory change tracker first):
-var byId = await dbContext.Orders.FindAsync([orderId], ct);
+    code: `    // 1. Primary key lookup (checks in-memory change tracker first):
+    var byId = await dbContext.Orders.FindAsync(new object?[] { orderId }, ct);
 
 // 2. Normal lookup (SQL TOP 1 — returns first match or null):
 var byNumber = await dbContext.Orders
@@ -342,10 +342,7 @@ var deleted = await dbContext.AuditLogs
     tags: 'raw sql fromsql composable interpolation parameterization',
     note: 'Interpolated values ($"...") are automatically converted into SQL parameters (@p0). Never build SQL strings with + or string.Format.',
     code: `var orders = await dbContext.Orders
-    .FromSql($"""
-        SELECT * FROM Orders
-        WHERE CustomerId = {customerId} AND Status = {status}
-        """)
+        .FromSql($"SELECT * FROM Orders WHERE CustomerId = {customerId} AND Status = {status}")
     .AsNoTracking()
     .OrderByDescending(o => o.CreatedAtUtc)
     .ToListAsync(ct);`,

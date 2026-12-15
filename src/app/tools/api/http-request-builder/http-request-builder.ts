@@ -5,7 +5,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
 import { BrowserLimitationBanner } from '../../../shared/browser-limitation-banner/browser-limitation-banner';
-import { copyWithSignal, downloadTextFile, formatBytes } from '../../../shared/browser-utils';
+import {
+  copyWithSignal,
+  downloadBlobFile,
+  downloadTextFile,
+  formatBytes,
+} from '../../../shared/browser-utils';
 import { parseCurlCommand } from '../../../core/engines/curl-engine';
 import { formatJson } from '../../../core/engines/json-engine';
 import { InstanceService } from '../../../core/tool/tool-instance';
@@ -1054,12 +1059,7 @@ export class HttpRequestBuilder implements OnInit, DoCheck, OnDestroy {
 
   downloadResponse() {
     if (this.isBinaryResponse() && this.lastBinaryBlob) {
-      const url = URL.createObjectURL(this.lastBinaryBlob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = this.lastBinaryFilename || `response-${Date.now()}.bin`;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadBlobFile(this.lastBinaryBlob, this.lastBinaryFilename || `response-${Date.now()}.bin`);
       return;
     }
     const ext = this.responseLanguage() === 'json' ? 'json' : this.responseLanguage() === 'html' ? 'html' : 'txt';

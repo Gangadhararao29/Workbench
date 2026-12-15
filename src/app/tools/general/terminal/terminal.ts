@@ -281,20 +281,28 @@ export class TerminalTool implements OnInit {
     }
   }
 
-  // Copy final generated command text to system clipboard
-  copyCommand(): void {
+  async copyCommand(): Promise<boolean> {
     const cmd = this.generatedCommand();
-    if (!cmd) return;
-    copyWithSignal(cmd, this.copied, 1500);
-    this.announce(`Copied "${cmd}" to clipboard`);
+    if (!cmd) return false;
+    const copied = await copyWithSignal(cmd, this.copied, 1500);
+    this.announce(
+      copied
+        ? 'Command copied to clipboard.'
+        : 'Copy failed. Select the command and copy it manually.',
+    );
+    return copied;
   }
 
-  // Quick 1-click copy from command list or flag snippet
-  copySnippet(text: string, key: string, event?: Event): void {
+  async copySnippet(text: string, key: string, event?: Event): Promise<boolean> {
     if (event) event.stopPropagation();
-    if (!text) return;
-    copyWithKeySignal(text, key, this.copiedInlineKey, 1500);
-    this.announce(`Copied "${text}" to clipboard`);
+    if (!text) return false;
+    const copied = await copyWithKeySignal(text, key, this.copiedInlineKey, 1500);
+    this.announce(
+      copied
+        ? 'Snippet copied to clipboard.'
+        : 'Copy failed. Select the snippet and copy it manually.',
+    );
+    return copied;
   }
 
   categoryLabelFor(cat: TerminalCategoryFilter): string {

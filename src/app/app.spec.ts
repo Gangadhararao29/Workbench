@@ -132,7 +132,7 @@ describe('App', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/']);
   });
 
-  it('adapts labels and drawer behavior when switching to compact viewport without a separate Home button', () => {
+  it('adapts toolbar labels and drawer behavior in a compact viewport', () => {
     component.isCompact.set(true);
     component.leftDrawerOpened.set(false);
     instanceService.setRightDrawer(false);
@@ -147,6 +147,7 @@ describe('App', () => {
     expect(component.leftDrawer.mode).toBe('over');
     expect(component.rightDrawer.mode).toBe('over');
   });
+
 });
 
 describe('App navigation with RouteReuseStrategy', () => {

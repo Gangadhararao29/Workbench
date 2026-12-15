@@ -38,6 +38,7 @@
   height: 32px !important;
   line-height: 32px !important;
   padding: 0 12px !important;
+  border: 1px solid transparent;
   color: var(--mat-sys-on-surface-variant);
   border-radius: 6px;
   transition: all 0.15s ease;
@@ -54,17 +55,17 @@
   color: var(--mat-sys-on-surface);
 }
 
-.action-tab.active {
-  background: var(--mat-sys-primary) !important;
-  color: var(--mat-sys-on-primary) !important;
-  font-weight: 600;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--mat-sys-shadow) 12%, transparent);
+.action-tab:focus-visible {
+  outline: var(--wb-focus-ring);
+  outline-offset: 2px;
 }
 
-.mode-toggle-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.action-tab.active {
+  background: var(--tab-active-bg) !important;
+  color: var(--tab-active-fg) !important;
+  border-color: var(--tab-active-border);
+  font-weight: 600;
+  box-shadow: var(--tab-active-shadow);
 }
 
 .mode-label {
@@ -73,27 +74,6 @@
   text-transform: uppercase;
   font-weight: 700;
   letter-spacing: 0.5px;
-}
-
-.mode-btn {
-  font-size: 11px !important;
-  height: 28px !important;
-  line-height: 28px !important;
-  padding: 0 10px !important;
-  border-radius: 6px;
-  color: var(--mat-sys-on-surface-variant);
-  transition: all 0.15s ease;
-}
-
-.mode-btn:hover {
-  background: var(--mat-sys-surface-container-highest);
-  color: var(--mat-sys-on-surface);
-}
-
-.mode-btn.active {
-  background: var(--mat-sys-secondary-container) !important;
-  color: var(--mat-sys-on-secondary-container) !important;
-  font-weight: 600;
 }
 
 .main-split {
@@ -208,10 +188,7 @@
 }
 
 .pane-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 28px;
+  min-height: var(--wb-control-height-compact);
 }
 
 .output-actions {

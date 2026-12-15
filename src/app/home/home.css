@@ -246,8 +246,8 @@
 }
 
 .home-tab[aria-selected='true'] {
-  background: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
-  color: var(--mat-sys-primary);
+  background: var(--tab-active-bg);
+  color: var(--tab-active-fg);
 }
 
 .home-tab[aria-selected='true']::after {

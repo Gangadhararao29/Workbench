@@ -6,6 +6,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { load as loadYaml } from 'js-yaml';
 import { formatJson } from '../../../core/engines/json-engine';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { copyWithKeySignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 import {
@@ -46,7 +47,6 @@ export class OpenapiInspector implements OnInit, OnDestroy {
   private readonly injector = inject(Injector);
   private toolState: ToolState | null = null;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
-  private copyTimeout: ReturnType<typeof setTimeout> | null = null;
 
   input = signal(SAMPLE_OPENAPI_SPEC);
   inspection = signal<OpenApiInspection | null>(null);
@@ -95,7 +95,6 @@ export class OpenapiInspector implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.saveTimer) clearTimeout(this.saveTimer);
-    if (this.copyTimeout) clearTimeout(this.copyTimeout);
   }
 
   private readToolState(): ToolStateSnapshot {
@@ -436,27 +435,8 @@ export class OpenapiInspector implements OnInit, OnDestroy {
     await this.copyText(allCurls, 'all-curls');
   }
 
-  private async copyText(text: string, id: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      this.setCopiedFeedback(id);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      this.setCopiedFeedback(id);
-    }
-  }
-
-  private setCopiedFeedback(id: string) {
-    this.copiedId.set(id);
-    if (this.copyTimeout) clearTimeout(this.copyTimeout);
-    this.copyTimeout = setTimeout(() => {
-      this.copiedId.set(null);
-    }, 2200);
+  private copyText(text: string, id: string): Promise<boolean> {
+    return copyWithKeySignal(text, id, this.copiedId, 2200);
   }
 
   isCopied(id: string): boolean {

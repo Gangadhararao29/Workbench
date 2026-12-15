@@ -26,18 +26,20 @@ export class EfCheatsheet implements OnInit {
   private readonly injector = inject(Injector);
 
   readonly categories: readonly string[] = ['All', ...EF_CHEATSHEET_CATEGORIES];
+  readonly patterns = EF_CHEATSHEET_PATTERNS;
 
   query = signal('');
   category = signal<string>('All');
   copiedTitle = signal<string | null>(null);
+  copyAnnouncement = signal('');
   private toolState: ToolState | null = null;
 
   results = computed<EfCheatsheetPattern[]>(() => {
     const selectedCategory = this.category();
     const base =
       selectedCategory === 'All'
-        ? EF_CHEATSHEET_PATTERNS
-        : EF_CHEATSHEET_PATTERNS.filter((pattern) => pattern.category === selectedCategory);
+        ? this.patterns
+        : this.patterns.filter((pattern) => pattern.category === selectedCategory);
 
     const terms = this.query().toLowerCase().split(/\s+/).filter(Boolean);
     if (!terms.length) return base;
@@ -101,8 +103,14 @@ export class EfCheatsheet implements OnInit {
     this.category.set('All');
   }
 
-  copyCode(pattern: EfCheatsheetPattern, event?: Event): void {
+  async copyCode(pattern: EfCheatsheetPattern, event?: Event): Promise<boolean> {
     if (event) event.stopPropagation();
-    copyWithKeySignal(pattern.code, pattern.title, this.copiedTitle);
+    const copied = await copyWithKeySignal(pattern.code, pattern.title, this.copiedTitle);
+    this.copyAnnouncement.set(
+      copied
+        ? `${pattern.title} copied to clipboard.`
+        : 'Copy failed. Select the code and copy it manually.',
+    );
+    return copied;
   }
 }

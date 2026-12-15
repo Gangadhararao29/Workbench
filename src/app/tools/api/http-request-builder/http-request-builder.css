@@ -60,28 +60,6 @@
   flex-shrink: 0;
 }
 
-.action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  background: var(--mat-sys-surface-container);
-  color: var(--mat-sys-on-surface-variant);
-  font-size: 11.5px;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.action-btn mat-icon {
-  font-size: 15px;
-  width: 15px;
-  height: auto;
-}
-
 @media (max-width: 1020px) {
   .top-toolbar {
     flex-wrap: wrap;
@@ -89,18 +67,6 @@
   .top-actions {
     flex-wrap: wrap;
   }
-}
-
-.action-btn:hover {
-  background: var(--mat-sys-surface-container-high);
-  color: var(--mat-sys-on-surface);
-  border-color: var(--mat-sys-outline);
-}
-
-.action-btn.active {
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
-  border-color: var(--mat-sys-primary);
 }
 
 /* --- Collapsible Panels (cURL Import & History) --- */
@@ -114,12 +80,6 @@
   background: var(--mat-sys-surface-container);
   border: 1px solid var(--mat-sys-outline-variant);
   box-shadow: 0 4px 12px color-mix(in srgb, var(--mat-sys-shadow) 5%, transparent);
-}
-
-.panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 }
 
 .panel-title {

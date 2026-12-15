@@ -61,4 +61,26 @@ describe('EfCheatsheet', () => {
       'No matching EF Core patterns found.',
     );
   });
+
+  it('exposes filter state and reports compatible EF Core examples', () => {
+    const instance = instanceService.open('ef-cheatsheet');
+    const fixture: ComponentFixture<EfCheatsheet> = TestBed.createComponent(EfCheatsheet);
+    fixture.componentRef.setInput('instanceId', instance.id);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('[aria-label="Search EF Core examples"]')).not.toBeNull();
+    expect(compiled.querySelector('[role="group"]')).not.toBeNull();
+    expect(compiled.querySelector('.category-pill[aria-pressed="true"]')?.textContent).toContain(
+      'All',
+    );
+    expect(compiled.querySelector('.result-count')?.textContent).toContain(
+      `${EF_CHEATSHEET_PATTERNS.length} of`,
+    );
+
+    const findExample = EF_CHEATSHEET_PATTERNS.find((pattern) =>
+      pattern.title.startsWith('Get Single Record'),
+    );
+    expect(findExample?.code).toContain('FindAsync(new object?[] { orderId }, ct)');
+  });
 });

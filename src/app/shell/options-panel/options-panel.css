@@ -12,28 +12,6 @@
   box-sizing: border-box;
 }
 
-.panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-  color: var(--mat-sys-on-surface-variant);
-  font-size: 14px;
-  font-weight: 700;
-  text-transform: uppercase;
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-}
-
-.panel-title {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .panel-header button {
   flex: 0 0 auto;
   width: 36px;

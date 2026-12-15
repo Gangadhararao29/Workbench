@@ -32,9 +32,15 @@
   cursor: pointer;
 }
 
+.vt-btn:focus-visible {
+  outline: var(--wb-focus-ring);
+  outline-offset: -2px;
+}
+
 .vt-btn.active {
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
+  background: var(--tab-active-bg);
+  color: var(--tab-active-fg);
+  font-weight: 600;
 }
 
 .tree-panel {

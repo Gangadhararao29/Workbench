@@ -1,10 +1,14 @@
 <div class="tool-surface-inner">
+  <span class="sr-only" role="status" aria-live="polite">{{ copyAnnouncement() }}</span>
   <div class="search-toolbar">
     <div class="search-input-wrapper">
-      <mat-icon class="search-icon">search</mat-icon>
+      <mat-icon class="search-icon" aria-hidden="true">search</mat-icon>
       <input
+        id="ef-cheatsheet-search"
+        type="search"
         [ngModel]="query()"
         (ngModelChange)="onQueryChange($event)"
+        aria-label="Search EF Core examples"
         placeholder="Search EF Core tasks (find, pagination, insert, update, left join, raw sql, transaction)..."
       />
       @if (query()) {
@@ -14,22 +18,27 @@
           (click)="onQueryChange('')"
           aria-label="Clear search"
         >
-          <mat-icon>close</mat-icon>
+          <mat-icon aria-hidden="true">close</mat-icon>
         </button>
       }
     </div>
 
-    <div class="category-pills" role="tablist" aria-label="Filter EF Core patterns by category">
+    <div class="category-pills" role="group" aria-label="Filter EF Core examples by category">
       @for (cat of categories; track cat) {
         <button
           type="button"
           class="category-pill"
           [class.active]="category() === cat"
+          [attr.aria-pressed]="category() === cat"
           (click)="onCategoryChange(cat)"
         >
           {{ cat }}
         </button>
       }
+    </div>
+
+    <div class="result-count" role="status" aria-live="polite">
+      {{ results().length }} of {{ patterns.length }} examples
     </div>
   </div>
 
@@ -61,6 +70,7 @@
             type="button"
             class="btn-copy btn-copy--sm btn-copy--overlay"
             [class.copied]="copiedTitle() === pattern.title"
+            [attr.aria-label]="'Copy EF Core example: ' + pattern.title"
             (click)="copyCode(pattern, $event)"
             matTooltip="Copy EF Core snippet to clipboard"
           >

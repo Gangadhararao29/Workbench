@@ -14,6 +14,24 @@ html {
     density: 0,
   ));
 
+  --wb-space-1: 4px;
+  --wb-space-2: 8px;
+  --wb-space-3: 12px;
+  --wb-space-4: 16px;
+  --wb-space-5: 24px;
+  --wb-control-height: 36px;
+  --wb-control-height-compact: 32px;
+  --wb-radius-sm: 6px;
+  --wb-radius-md: 8px;
+  --wb-radius-lg: 12px;
+  --wb-text-label: 0.8125rem;
+  --wb-text-body: 0.875rem;
+  --wb-text-title-sm: 0.9375rem;
+  --wb-text-caption: 0.75rem;
+  --wb-icon-size: 18px;
+  --wb-transition-fast: 150ms ease;
+  --wb-focus-ring: 2px solid var(--mat-sys-primary);
+
   /* ── Custom semantic tokens (not in M3 spec) ── */
   /* Success (green) */
   --color-success:            #16a34a;
@@ -121,6 +139,8 @@ body.dark-theme {
       primary: mat.$cyan-palette,
       tertiary: mat.$orange-palette,
     ),
+    typography: Roboto,
+    density: 0,
   ));
 
   /* ── Custom semantic tokens — dark overrides ── */
@@ -189,10 +209,14 @@ body.dark-theme {
   --method-default-solid-fg:  #0f172a;
 
   /* Parameter location tokens — dark */
-  --param-path-fg:            #fbbf24;
-  --param-query-fg:           #60a5fa;
-  --param-header-fg:          #c084fc;
-  --param-cookie-fg:          #2dd4bf;
+  --param-path-bg: rgba(251, 191, 36, 0.2);
+  --param-path-fg: #fbbf24;
+  --param-query-bg: rgba(96, 165, 250, 0.2);
+  --param-query-fg: #60a5fa;
+  --param-header-bg: rgba(192, 132, 252, 0.2);
+  --param-header-fg: #c084fc;
+  --param-cookie-bg: rgba(45, 212, 191, 0.2);
+  --param-cookie-fg: #2dd4bf;
 
   /* Regex mark — dark */
   --mark-bg:                  rgba(234, 179, 8, 0.28);

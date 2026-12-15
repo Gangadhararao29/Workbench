@@ -33,6 +33,7 @@ import {
 } from '../../../core/engines/datetime-engine';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
+import { copyWithKeySignal } from '../../../shared/browser-utils';
 
 @Component({
   selector: 'app-timestamp-converter',
@@ -95,7 +96,6 @@ export class TimestampConverter implements OnInit, OnDestroy {
 
   // Copy Feedback
   copiedField = signal<string | null>(null);
-  private copyTimeout: any = null;
 
   // Computed Live Outputs
   liveData = computed(() => {
@@ -325,7 +325,6 @@ export class TimestampConverter implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.stopTicker();
-    if (this.copyTimeout) clearTimeout(this.copyTimeout);
   }
 
   setTab(tab: 'convert' | 'timezones' | 'math' | 'business') {
@@ -498,18 +497,8 @@ export class TimestampConverter implements OnInit, OnDestroy {
     }
   }
 
-  async copyText(text: string, key: string) {
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      this.copiedField.set(key);
-      if (this.copyTimeout) clearTimeout(this.copyTimeout);
-      this.copyTimeout = setTimeout(() => {
-        this.copiedField.set(null);
-      }, 2000);
-    } catch {
-      // Fallback
-    }
+  copyText(text: string, key: string): void {
+    void copyWithKeySignal(text, key, this.copiedField);
   }
 
   isCopied(key: string): boolean {

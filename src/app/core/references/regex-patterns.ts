@@ -67,7 +67,8 @@ export const REGEX_PATTERN_LIBRARY: RegexPatternEntry[] = [
     category: 'Identity & Auth',
     pattern: '^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$',
     flags: '',
-    description: 'Matches signed header.payload.signature JSON Web Token strings.',
+    description:
+      'Checks the three-part compact token shape only; it does not decode claims or verify a signature.',
     sampleMatch: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
     sampleNonMatch: ['header.payload', 'not a jwt'],
     tags: ['jwt', 'token', 'oauth', 'oidc', 'auth'],
@@ -100,7 +101,8 @@ export const REGEX_PATTERN_LIBRARY: RegexPatternEntry[] = [
     category: 'Identity & Auth',
     pattern: '\\b(?:api[_-]?key|client[_-]?secret|auth[_-]?token|access[_-]?token|secret[_-]?key|password|pwd)\\s*[:=]\\s*[\'"][^\'"\\r\\n]{8,}[\'"]',
     flags: 'i',
-    description: 'Pre-commit security check for hardcoded secrets, tokens, or passwords in source or config files.',
+    description:
+      'Heuristic finder for common quoted key/value assignments; it is not a complete secret scanner and can miss credentials.',
     sampleMatch: 'api_key = "sk_live_51N9xExampleSecretKey"',
     tags: ['security', 'secret', 'api-key', 'pre-commit', 'leak'],
     vsCodeSupported: true,

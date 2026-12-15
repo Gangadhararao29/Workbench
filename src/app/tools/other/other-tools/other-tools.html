@@ -1,4 +1,5 @@
 <div class="tool-surface-inner ">
+  <span class="sr-only" role="status" aria-live="polite">{{ copyAnnouncement() }}</span>
 
   <!-- Header Banner -->
   <header class="hub-header">
@@ -9,7 +10,7 @@
         </div>
         <div class="hub-title-text">
           <h1>Other Tools & Web Resources</h1>
-          <p>Curated directory of external developer utilities, generators, converters, and design assets.</p>
+          <p>Curated directory of third-party developer utilities, reference sites, and design resources.</p>
         </div>
       </div>
       <div class="hub-stats">
@@ -24,11 +25,20 @@
       </div>
     </div>
 
+    <p class="external-resource-note" role="note">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>
+        These sites are external to Workbench and may change or require an account. Check their
+        privacy terms before sharing code, credentials, or personal data.
+      </span>
+    </p>
+
     <!-- Search & Filter Bar -->
     <div class="hub-search-bar">
       <div class="hub-search-input-wrap">
-        <mat-icon class="search-icon">search</mat-icon>
-        <input type="text" class="hub-search-input"
+        <mat-icon class="search-icon" aria-hidden="true">search</mat-icon>
+        <input type="search" class="hub-search-input"
+          aria-label="Search external tools by name, description, URL, or tag"
           placeholder="Search tools by name, description, URL, or tag (e.g. diff, tinypng, babel, wireframe)..."
           [value]="searchQuery()" (input)="searchQuery.set($any($event.target).value)" />
         @if (searchQuery()) {
@@ -39,23 +49,24 @@
         }
       </div>
       @if (searchQuery().trim()) {
-      <div class="hub-search-count">
+      <div class="hub-search-count" role="status" aria-live="polite">
         Found {{ filteredTools().length }} {{ filteredTools().length === 1 ? 'tool' : 'tools' }}
       </div>
       }
     </div>
 
     <!-- Category Filter Pills -->
-    <nav class="category-pills" aria-label="Tool Categories">
+    <div class="category-pills" role="group" aria-label="Filter external tools by category">
       @for (cat of categories; track cat.id) {
       <button type="button" class="category-pill" [class.active]="activeCategory() === cat.id"
+        [attr.aria-pressed]="activeCategory() === cat.id"
         (click)="selectCategory(cat.id)">
-        <mat-icon class="pill-icon">{{ cat.icon }}</mat-icon>
+        <mat-icon class="pill-icon" aria-hidden="true">{{ cat.icon }}</mat-icon>
         <span class="pill-label">{{ cat.name }}</span>
         <span class="pill-count">{{ getCategoryCount(cat.id) }}</span>
       </button>
       }
-    </nav>
+    </div>
   </header>
 
   <!-- Starred / Pinned Section (if any and not actively searching a different category) -->
@@ -94,7 +105,7 @@
               <mat-icon aria-hidden="true">{{ copiedUrl() === tool.url ? 'check' : 'content_copy' }}</mat-icon>
               <span>{{ copiedUrl() === tool.url ? 'Copied' : 'Copy' }}</span>
             </button>
-            <a [href]="tool.url" target="_blank" rel="noopener noreferrer" class="action-btn visit-btn"
+            <a [href]="tool.url" target="_blank" rel="noopener noreferrer" class="action-btn action-btn--sm visit-btn"
               matTooltip="Open in new tab" [attr.aria-label]="'Visit ' + tool.name">
               <span>Visit</span>
               <mat-icon>open_in_new</mat-icon>
@@ -111,10 +122,10 @@
   @if (filteredTools().length === 0) {
   <div class="empty-state">
     <div class="empty-icon-wrap">
-      <mat-icon>search_off</mat-icon>
+      <mat-icon aria-hidden="true">search_off</mat-icon>
     </div>
     <h3>No matching tools found</h3>
-    <p>No external tools matched your current filter "{{ searchQuery().trim() }}".</p>
+    <p>No external tools match the current search and category. Try another search or reset the filters.</p>
     <button type="button" class="btn-reset" (click)="clearSearch()">
       <mat-icon>restart_alt</mat-icon>
       Reset Filters
@@ -155,7 +166,7 @@
               <mat-icon aria-hidden="true">{{ copiedUrl() === tool.url ? 'check' : 'content_copy' }}</mat-icon>
               <span>{{ copiedUrl() === tool.url ? 'Copied' : 'Copy' }}</span>
             </button>
-            <a [href]="tool.url" target="_blank" rel="noopener noreferrer" class="action-btn visit-btn"
+            <a [href]="tool.url" target="_blank" rel="noopener noreferrer" class="action-btn action-btn--sm visit-btn"
               matTooltip="Open in new tab" [attr.aria-label]="'Visit ' + tool.name">
               <span>Visit</span>
               <mat-icon>open_in_new</mat-icon>
@@ -208,7 +219,7 @@
               <mat-icon aria-hidden="true">{{ copiedUrl() === tool.url ? 'check' : 'content_copy' }}</mat-icon>
               <span>{{ copiedUrl() === tool.url ? 'Copied' : 'Copy' }}</span>
             </button>
-            <a [href]="tool.url" target="_blank" rel="noopener noreferrer" class="action-btn visit-btn"
+            <a [href]="tool.url" target="_blank" rel="noopener noreferrer" class="action-btn action-btn--sm visit-btn"
               matTooltip="Open in new tab" [attr.aria-label]="'Visit ' + tool.name">
               <span>Visit</span>
               <mat-icon>open_in_new</mat-icon>

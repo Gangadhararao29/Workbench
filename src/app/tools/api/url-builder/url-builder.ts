@@ -193,7 +193,7 @@ export class UrlBuilder implements OnInit {
     }
   }
 
-  copyBuiltUrl(): void {
-    copyWithSignal(this.builtUrl(), this.copied, 1500);
+  copyBuiltUrl(): Promise<boolean> {
+    return copyWithSignal(this.builtUrl(), this.copied, 1500);
   }
 }

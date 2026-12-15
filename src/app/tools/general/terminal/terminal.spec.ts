@@ -6,6 +6,7 @@ import {
   matchesCommandSearch,
 } from '../../../core/references/terminal-commands';
 import { TerminalTool } from './terminal';
+import { describe, expect, it, vi } from 'vitest';
 
 describe('TerminalTool', () => {
   let instanceService: InstanceService;
@@ -93,5 +94,62 @@ describe('TerminalTool', () => {
 
     const portWin = TERMINAL_COMMANDS.find((c) => c.id === 'shell-port-windows')!;
     expect(matchesCommandSearch(portWin, 'powershell port')).toBeGreaterThan(0);
+  });
+
+  it('uses current Git syntax and marks destructive commands for review', () => {
+    const commandById = new Map(TERMINAL_COMMANDS.map((command) => [command.id, command]));
+    expect(commandById.get('git-checkout-branch')?.command).toBe('git switch -c {branchName}');
+    expect(commandById.get('git-stash-save')?.command).toBe('git stash push -m "{message}"');
+    expect(commandById.get('git-unstage')?.command).toBe('git restore --staged {filePath}');
+    expect(commandById.get('npm-audit-fix')?.level).toBe('advanced');
+
+    for (const id of [
+      'git-clean',
+      'git-reset-hard',
+      'git-reset-origin',
+      'docker-prune',
+      'k8s-delete',
+      'npm-audit-fix',
+    ]) {
+      expect(commandById.get(id)?.dangerous).toBe(true);
+    }
+  });
+
+  it('announces copy failure instead of claiming the command was copied', async () => {
+    const instance = instanceService.open('terminal');
+    const fixture: ComponentFixture<TerminalTool> = TestBed.createComponent(TerminalTool);
+    fixture.componentRef.setInput('instanceId', instance.id);
+    fixture.detectChanges();
+
+    const clipboardDescriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    const execCommandDescriptor = Object.getOwnPropertyDescriptor(document, 'execCommand');
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error('permission denied')) },
+    });
+    Object.defineProperty(document, 'execCommand', {
+      configurable: true,
+      value: vi.fn().mockReturnValue(false),
+    });
+    vi.useFakeTimers();
+
+    try {
+      await expect(fixture.componentInstance.copyCommand()).resolves.toBe(false);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(fixture.componentInstance.liveAnnouncement()).toContain('Copy failed');
+      expect(fixture.componentInstance.copied()).toBe(false);
+    } finally {
+      if (clipboardDescriptor) {
+        Object.defineProperty(navigator, 'clipboard', clipboardDescriptor);
+      } else {
+        Reflect.deleteProperty(navigator, 'clipboard');
+      }
+      if (execCommandDescriptor) {
+        Object.defineProperty(document, 'execCommand', execCommandDescriptor);
+      } else {
+        Reflect.deleteProperty(document, 'execCommand');
+      }
+      vi.useRealTimers();
+    }
   });
 });

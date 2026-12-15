@@ -1,7 +1,7 @@
 <div class="tool-surface-inner">
   <app-browser-limitation-banner
-    title="Command Library (Browser-Only)"
-    summary="Interactive command builder and quick-reference cheatsheet — a browser app cannot spawn a local OS shell or run CLI commands directly."
+    title="CLI Cheatsheet (Browser-Only)"
+    summary="Build and copy commands here; Workbench does not run them. Review the command, active environment, and target before pasting—some operations can overwrite or delete data."
   />
 
   <!-- Search & Quick Filter Row -->
@@ -56,10 +56,12 @@
       <button
         #categoryTabBtn
         type="button"
+        id="category-tab-all"
         role="tab"
         class="category-tab"
         [attr.aria-selected]="activeCategory() === 'all'"
         [attr.tabindex]="activeCategory() === 'all' ? 0 : -1"
+        aria-controls="command-panel"
         (click)="setCategory('all')"
         (keydown)="onTabKeydown($event, 0)"
       >
@@ -72,10 +74,12 @@
         <button
           #categoryTabBtn
           type="button"
+          [id]="'category-tab-' + cat.id"
           role="tab"
           class="category-tab"
           [attr.aria-selected]="activeCategory() === cat.id"
           [attr.tabindex]="activeCategory() === cat.id ? 0 : -1"
+          aria-controls="command-panel"
           (click)="setCategory(cat.id)"
           (keydown)="onTabKeydown($event, idx + 1)"
         >
@@ -105,10 +109,19 @@
   <!-- Work Area Grid -->
   <div class="terminal-grid">
     <!-- Left Panel: Compact Command Templates List -->
-    <section class="commands-panel" aria-label="Command list">
+    <section
+      id="command-panel"
+      class="commands-panel"
+      role="tabpanel"
+      tabindex="0"
+      [attr.aria-labelledby]="'category-tab-' + activeCategory()"
+    >
       <div class="panel-header-row">
         <span class="panel-header-title">
-          Commands <span class="panel-count">({{ filteredCommands().length }})</span>
+          Commands
+          <span class="panel-count" role="status" aria-live="polite">
+            ({{ filteredCommands().length }})
+          </span>
         </span>
         <div class="level-toggle-group" role="group" aria-label="Filter by command level">
           <button
@@ -265,7 +278,7 @@
           <div class="card-header console-header">
             <div class="console-title">
               <mat-icon aria-hidden="true">terminal</mat-icon>
-              <span>Command Output</span>
+              <span>Command Preview</span>
               @if (hasCustomParams()) {
                 <span class="customized-badge">Customized</span>
               }
@@ -373,5 +386,5 @@
     </section>
   </div>
 
-  <span class="sr-only" aria-live="polite">{{ liveAnnouncement() }}</span>
+  <span class="sr-only" role="status" aria-live="polite">{{ liveAnnouncement() }}</span>
 </div>
