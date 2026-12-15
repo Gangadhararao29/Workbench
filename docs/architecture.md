@@ -44,7 +44,7 @@ export interface ToolDefinition<TConfig = Record<string, any>> {
 }
 ```
 
-- **Lazy loading & mounting:** `INITIAL_TOOLS` registers all built-in tools across 8 groups via dynamic `loadComponent: () => import(...)` loaders resolved by `ToolPage`.
+- **Lazy loading & mounting:** `INITIAL_TOOLS` registers all built-in tools across 7 groups via dynamic `loadComponent: () => import(...)` loaders resolved by `ToolPage`.
 - **Single active instance mount:** `ToolPage` mounts only the currently active `selectedInstance()` (keyed by `inst.id` so switching tabs disposes inactive Monaco editors/models and re-initializes `ToolState`), while `ToolInstanceService` keeps all tab snapshots persisted in IndexedDB.
 
 ### `ToolInstance` & `ToolState` (`src/app/core/tool/`)

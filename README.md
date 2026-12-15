@@ -8,16 +8,15 @@ Developer Workbench is a browser-based workspace for everyday software developme
 
 ## Included Tools
 
-- **JSON:** Formatter, Diff, JSONPath tester, JSON to TypeScript, JSON to C#, JSON to YAML / CSV, and XML formatter
-- **.NET / C#:** C# to TypeScript, C# to JSON, C# Formatter, NuGet Helper, and Feature generator
-- **EF Core:** Entity configuration (Fluent API & annotations), DbContext generator, LINQ assistant, and migration command builder (`dotnet ef` CLI & Package Manager Console)
-- **SQL:** Formatter, SQL to C#, SQL generator (DDL parser, SSMS grid import, CRUD, UPSERT/MERGE, batch queries), Search, and Query builder
-- **API:** OpenAPI inspector & spec diff, HTTP request builder (timeout, cancellation, auth, form-data, cURL import), JWT inspector/builder/verifier/comparer, URL builder, and cURL converter
-- **Frontend:** API client generator (Angular, React, Vue, Fetch/Axios with OpenAPI endpoint import), Base64 codec, URL encoder, and HTML escape
-- **General:** Diff viewer (Code, JSON, OpenAPI, SQL Schema Diff), GUID generator (v4/v7/Nil/Max & inspector), Hash generator, Timestamp converter, Cron helper, Regex tester, Script runner (isolated Web Worker), Terminal snippets, and Log viewer
-- **Other tools:** Curated directory of external developer utilities across generators, converters, image tools, validation, and design
+- **JSON:** Formatter, Path Tester, JSON → TypeScript, JSON → C#, JSON ↔ YAML, JSON ↔ CSV, and XML Formatter
+- **SQL:** SQL Formatter, SQL Generator (DDL parser, SSMS grid import, CRUD, UPSERT/MERGE, batch queries), SQL → C#, and SQL Reference
+- **C# / .NET:** C# → TypeScript, C# → JSON, C# Formatter, Feature Generator, and EF Migrations Helper (`dotnet ef` CLI & Package Manager Console)
+- **API:** HTTP Client (timeout, cancellation, auth, form-data, cURL import), OpenAPI Viewer, JWT Inspector (decode, verify, build, compare), cURL Converter, and URL Builder (with HTTP status code reference)
+- **FrontEnd:** API Client Generator (Angular, React, Vue, Fetch/Axios with OpenAPI endpoint import), JS Playground (isolated Web Worker), Base64 Codec, URL Encoder / Decoder, and HTML Escape
+- **General:** GUID Generator (v4/v7, formats & inspector), Date / Time Converter, Unified Diff (Code, JSON, OpenAPI, SQL Schema), Regex Tester, Log Viewer, Hash & HMAC Generator, Cron Helper, and Random Data Generator
+- **References:** Regex Pattern Library, CLI Cheatsheet, EF Core Cheatsheet, and Other Tools (curated directory of external developer utilities)
 
-Tools open at `/tools/:toolType` with multiple tabbed instances per tool, cloning/renaming, recently closed tab recovery, sidebar search and favorites, light/dark theme persistence, and IndexedDB backup export/import.
+Tools open at `/tools/:toolType` with tabbed workspace instances (multi-tab where supported), cloning/renaming, recently closed tab recovery, sidebar search and favorites, theme persistence, and IndexedDB backup export/import.
 
 ---
 
