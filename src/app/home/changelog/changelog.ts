@@ -23,14 +23,14 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     version: '26.12',
     date: 'December 2026',
     summary:
-      'New developer tools across JSON, API, Frontend, General, and References (including EF Core Cheatsheet), lazy tool loading, engine and reference upgrades, Home Options backup/restore, and Material 3 UI refinements.',
+      'New developer tools across JSON, SQL, API, Frontend, General, and References (including JSON → SQL, SQL → JSON, and EF Core Cheatsheet), Theme Selector with Auto/Custom presets, auto-updating service worker, major engine and diff upgrades, hardened backup/restore, and Material 3 UI refinements.',
     isLatest: true,
     entries: [
       {
         category: 'Added',
-        title: 'New JSON, API & Frontend tools',
+        title: 'New JSON, SQL, API & Frontend tools',
         description:
-          'Added JSON ↔ CSV, XML Formatter, URL Builder (with HTTP status reference), Base64 Codec, URL Encoder/Decoder, and HTML Escape.',
+          'Added JSON → SQL, SQL → JSON, JSON ↔ CSV, XML Formatter, URL Builder (with HTTP status reference), Base64 Codec, URL Encoder/Decoder, and HTML Escape.',
       },
       {
         category: 'Added',
@@ -40,33 +40,33 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       },
       {
         category: 'Added',
-        title: 'Home Options, Changelog & dismissible banners',
+        title: 'Theme Selector, auto-updates & Home Options',
         description:
-          'Added IndexedDB workspace backup/restore, recently closed tab history, local data resets, an in-app Changelog, and dismissible browser-limitation banners.',
+          'Added a Theme Selector with Auto/Custom light & dark presets synced to Material 3 and Monaco themes, automatic service-worker update checks and reload, IndexedDB workspace backup/restore, recently closed tab history, local data resets, an in-app Changelog, and dismissible browser-limitation banners.',
       },
       {
         category: 'Improved',
-        title: 'Upgraded tools, engines & references',
+        title: 'Upgraded engines, diffs & code generators',
         description:
-          'Added lazy tool loading, CLI Cheatsheet overhaul (All view, starred favorites, flags, Shell & Net), Regex Library Logs & Config and VS Code filter, XML Formatter stats/actions, EF Migrations executable copy, GUID v7/converter, HTTP collections & environments, Feature Generator file tree, and JSON tree/worker mode.',
+          'Added JSON → C# Data generation mode, multi-row SSMS batch support in SQL Generator, deeper SQL Schema Diff (UNIQUE/CHECK constraints, indexes, computed columns, and migration blocking guards), faster single-pass JSON Diff with whitespace-ignore and YAML formatting in Unified Diff, dot-path nested unflattening in JSON ↔ CSV, and multipart/timeout/binary response support in HTTP Client.',
       },
       {
         category: 'Improved',
-        title: 'Navigation shell & Material 3 UI',
+        title: 'Lazy loading, references & Material 3 UI',
         description:
-          'Refined the top toolbar and category-filtered sidebar, added pre-paint dark theme, and unified native selects, copy buttons, Swagger-standard HTTP method tokens, and shared CSS.',
+          'Added lazy tool loading, Generated Files Explorer for API/OpenAPI output, CLI Cheatsheet overhaul (All view, starred favorites, flags, Shell & Net), Regex Library Logs & Config and VS Code filter, XML Formatter stats/actions, EF Migrations executable copy, GUID v7/converter, Feature Generator file tree, JSON tree/worker mode, and unified Material 3 styling and accessibility across tools.',
       },
       {
         category: 'Fixed',
-        title: 'Reactivity, isolation & stability',
+        title: 'Reliability, sandbox hardening & stability',
         description:
-          'Fixed Feature Generator reactive sidebar options, tool sidebar drawer state across Home and tab switches, JS Playground Web Worker isolation, Monaco worker cleanup, and engine edge cases.',
+          'Hardened IndexedDB persistence, backup/restore verification, and quota error handling with active-operation update guards; locked down JS Playground Web Worker globals and fetch() origin rules; and fixed Feature Generator reactive options, tool sidebar drawer state, Monaco worker cleanup, and engine edge cases.',
       },
       {
         category: 'Changed',
         title: 'Streamlined tool lineup & migrations',
         description:
-          'Consolidated References, retired EF Entity Configuration, EF DbContext Generator, LINQ Assistant, NuGet Package Helper, and OpenAPI Viewer diff tab (dedicated OpenAPI diff lives in Unified Diff), and migrated legacy routes.',
+          'Consolidated References, retired EF Entity Configuration, EF DbContext Generator, LINQ Assistant, NuGet Package Helper, and OpenAPI Viewer diff tab (dedicated OpenAPI diff lives in Unified Diff), folded SQL Generator SSMS batch output into main tabs, and migrated legacy routes.',
       },
     ],
   },
