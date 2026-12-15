@@ -1,9 +1,13 @@
 import {
+  normalizeSqlExpression,
   parseSqlDdl,
+  type ParsedCheckConstraint,
   type ParsedColumn,
   type ParsedForeignKey,
+  type ParsedIndex,
   type ParsedPrimaryKey,
   type ParsedTable,
+  type ParsedUniqueConstraint,
   type ParserDiagnostic,
   type SqlParserDialect,
 } from './sql-ddl-parser';
@@ -40,6 +44,9 @@ export interface TableDiff {
   columnDiffs: ColumnDiff[];
   primaryKeyDiff?: KeyDiff;
   foreignKeyDiffs: KeyDiff[];
+  uniqueConstraintDiffs: KeyDiff[];
+  indexDiffs: KeyDiff[];
+  checkConstraintDiffs: KeyDiff[];
 }
 
 export interface SqlSchemaDiffResult {
@@ -50,9 +57,12 @@ export interface SqlSchemaDiffResult {
   modifiedTablesCount: number;
   sourceDiagnostics: ParserDiagnostic[];
   targetDiagnostics: ParserDiagnostic[];
+  sourceUnsupportedStatements: string[];
+  targetUnsupportedStatements: string[];
   migrationScript: string;
   hasDestructiveChanges: boolean;
   hasErrors: boolean;
+  migrationBlocked: boolean;
 }
 
 function tableLookupKey(table: { schema?: string; name: string }): string {
@@ -81,11 +91,7 @@ function quoteTable(table: { schema?: string; name: string }, dialect: Migration
 
 function normalizeDefault(val?: string): string {
   if (!val) return '';
-  let trimmed = val.trim();
-  while (trimmed.startsWith('(') && trimmed.endsWith(')')) {
-    trimmed = trimmed.slice(1, -1).trim();
-  }
-  return trimmed.toLowerCase();
+  return normalizeSqlExpression(val);
 }
 
 function normalizeType(col: ParsedColumn): string {
@@ -99,11 +105,27 @@ function fkSignature(fk: ParsedForeignKey): string {
   return `${cols}->${refTbl}(${refCols})`;
 }
 
+function uniqueSignature(uq: ParsedUniqueConstraint): string {
+  return uq.columns.map((c) => c.toLowerCase()).join(',');
+}
+
 function formatColumnSpec(
   col: ParsedColumn,
   dialect: MigrationDialect,
   inlineSqlitePk = false,
 ): string {
+  if (col.computedExpression !== undefined) {
+    if (dialect === 'tsql') {
+      const persisted = col.generatedStorage === 'PERSISTED' ? ' PERSISTED' : '';
+      const nullClause = !col.nullable ? ' NOT NULL' : '';
+      return `${quoteIdent(col.name, dialect)} AS (${col.computedExpression})${persisted}${nullClause}`;
+    }
+    const storage = col.generatedStorage ?? 'STORED';
+    const base = col.baseType === 'COMPUTED' ? 'TEXT' : col.dataType;
+    const nullClause = !col.nullable ? ' NOT NULL' : '';
+    return `${quoteIdent(col.name, dialect)} ${base} GENERATED ALWAYS AS (${col.computedExpression}) ${storage}${nullClause}`;
+  }
+
   const parts: string[] = [quoteIdent(col.name, dialect), col.fullType];
   if (inlineSqlitePk && dialect === 'sqlite') {
     parts.push('PRIMARY KEY');
@@ -155,6 +177,136 @@ function formatFkConstraint(
   return stmt;
 }
 
+function formatUniqueConstraint(
+  uq: ParsedUniqueConstraint,
+  dialect: MigrationDialect,
+  fallbackName?: string,
+): string {
+  const cols = uq.columns.map((c) => quoteIdent(c, dialect)).join(', ');
+  const name = uq.name ?? fallbackName;
+  return name
+    ? `CONSTRAINT ${quoteIdent(name, dialect)} UNIQUE (${cols})`
+    : `UNIQUE (${cols})`;
+}
+
+function formatCheckConstraint(
+  ck: ParsedCheckConstraint,
+  dialect: MigrationDialect,
+  fallbackName?: string,
+): string {
+  const name = ck.name ?? fallbackName;
+  return name
+    ? `CONSTRAINT ${quoteIdent(name, dialect)} CHECK (${ck.expression})`
+    : `CHECK (${ck.expression})`;
+}
+
+function formatIndexColumnSpec(spec: string, dialect: MigrationDialect): string {
+  const prefixMatch = spec.match(/^([^(]+)\((\d+)\)(.*)$/);
+  if (prefixMatch) {
+    const [, col, len, rest] = prefixMatch;
+    return `${quoteIdent(col.trim(), dialect)}(${len})${rest}`;
+  }
+  const fnMatch = spec.match(/^([a-zA-Z_][a-zA-Z0-9_]*\s*\(.+\))(.*)$/);
+  if (fnMatch) {
+    return `${fnMatch[1]}${fnMatch[2]}`;
+  }
+  const parts = spec.trim().split(/\s+/);
+  const col = parts[0];
+  const modifiers = parts.slice(1).join(' ');
+  return modifiers ? `${quoteIdent(col, dialect)} ${modifiers}` : quoteIdent(col, dialect);
+}
+
+function formatCreateIndexSql(
+  tblRef: string,
+  idx: ParsedIndex,
+  dialect: MigrationDialect,
+): string {
+  const specs = idx.columnSpecs ?? idx.columns;
+  const colsSql = specs.map((s) => formatIndexColumnSpec(s, dialect)).join(', ');
+  const uniqueKw = idx.unique ? 'UNIQUE ' : '';
+  const clusteredKw =
+    dialect === 'tsql' && idx.clustered !== undefined
+      ? idx.clustered
+        ? 'CLUSTERED '
+        : 'NONCLUSTERED '
+      : '';
+  const specialMethodKw =
+    dialect === 'mysql' && (idx.method === 'FULLTEXT' || idx.method === 'SPATIAL')
+      ? `${idx.method} `
+      : '';
+  const pgUsing =
+    dialect === 'postgres' && idx.method ? ` USING ${idx.method}` : '';
+  const mysqlUsing =
+    dialect === 'mysql' &&
+    idx.method &&
+    idx.method !== 'FULLTEXT' &&
+    idx.method !== 'SPATIAL'
+      ? ` USING ${idx.method}`
+      : '';
+  const includeClause =
+    (dialect === 'tsql' || dialect === 'postgres') && idx.includeColumns?.length
+      ? ` INCLUDE (${idx.includeColumns.map((c) => quoteIdent(c, dialect)).join(', ')})`
+      : '';
+  const whereClause =
+    dialect !== 'mysql' && idx.whereClause ? ` WHERE ${idx.whereClause}` : '';
+
+  return `CREATE ${uniqueKw}${specialMethodKw}${clusteredKw}INDEX ${quoteIdent(idx.name, dialect)} ON ${tblRef}${pgUsing} (${colsSql})${mysqlUsing}${includeClause}${whereClause};`;
+}
+
+function buildDropIndexSql(
+  table: ParsedTable,
+  tblRef: string,
+  idx: ParsedIndex,
+  dialect: MigrationDialect,
+): string {
+  if (dialect === 'tsql' || dialect === 'mysql') {
+    return `DROP INDEX ${quoteIdent(idx.name, dialect)} ON ${tblRef};`;
+  }
+  if (dialect === 'postgres') {
+    const idxRef = table.schema
+      ? `${quoteIdent(table.schema, dialect)}.${quoteIdent(idx.name, dialect)}`
+      : quoteIdent(idx.name, dialect);
+    return `DROP INDEX IF EXISTS ${idxRef};`;
+  }
+  return `DROP INDEX IF EXISTS ${quoteIdent(idx.name, dialect)};`;
+}
+
+function buildCreateTableSql(
+  table: ParsedTable,
+  tableRef: string,
+  dialect: MigrationDialect,
+  schemaLookup: Map<string, ParsedTable>,
+): string {
+  const singleSqliteAutoIncPkCol =
+    dialect === 'sqlite' && table.primaryKey?.columns.length === 1
+      ? table.columns.find(
+          (c) =>
+            c.name.toLowerCase() === table.primaryKey!.columns[0].toLowerCase() &&
+            c.isIdentity &&
+            /^int(eger)?$/i.test(c.baseType),
+        )
+      : undefined;
+
+  const defs = table.columns.map((c) =>
+    `  ${formatColumnSpec(c, dialect, c === singleSqliteAutoIncPkCol)}`,
+  );
+  if (table.primaryKey && !singleSqliteAutoIncPkCol) {
+    defs.push(`  ${formatPkConstraint(table, table.primaryKey, dialect)}`);
+  }
+  for (const uq of table.uniqueConstraints) {
+    defs.push(`  ${formatUniqueConstraint(uq, dialect)}`);
+  }
+  for (const ck of table.checkConstraints) {
+    defs.push(`  ${formatCheckConstraint(ck, dialect)}`);
+  }
+  if (dialect === 'sqlite') {
+    for (const fk of table.foreignKeys) {
+      defs.push(`  ${formatFkConstraint(table, fk, dialect, schemaLookup)}`);
+    }
+  }
+  return `CREATE TABLE ${tableRef} (\n${defs.join(',\n')}\n);`;
+}
+
 /**
  * Topologically orders tables so referenced (parent) tables appear before
  * referencing (child) tables. Cycles fall back deterministically to input order.
@@ -204,7 +356,6 @@ function sortTablesParentFirst(tables: ParsedTable[]): ParsedTable[] {
       }
     }
     if (!progressed) {
-      // Break cycle deterministically by taking the next remaining table
       const nextKey = remaining.values().next().value!;
       ordered.push(byKey.get(nextKey)!);
       placed.add(nextKey);
@@ -318,8 +469,235 @@ function compareForeignKeys(
 }
 
 /**
+ * Matches constraints by structural signature first, then by explicit name for modified items.
+ */
+function compareNamedOrStructural<T extends { name?: string }>(
+  sourceItems: T[],
+  targetItems: T[],
+  getSignature: (item: T) => string,
+  describeModified: (src: T, tgt: T) => string[],
+  describeAdded: (tgt: T) => { label: string; detail: string },
+  describeRemoved: (src: T) => { label: string; detail: string },
+): { diffs: KeyDiff[]; toDrop: T[]; toAdd: T[] } {
+  const diffs: KeyDiff[] = [];
+  const toDrop: T[] = [];
+  const toAdd: T[] = [];
+
+  const matchedSrc = new Set<number>();
+  const matchedTgt = new Set<number>();
+
+  // Pass 1: exact structural signature match (prefer matching name)
+  for (let i = 0; i < sourceItems.length; i++) {
+    const src = sourceItems[i];
+    const sig = getSignature(src);
+    let foundIdx = -1;
+    for (let j = 0; j < targetItems.length; j++) {
+      if (matchedTgt.has(j)) continue;
+      if (getSignature(targetItems[j]) === sig) {
+        if (foundIdx === -1) foundIdx = j;
+        if (src.name && targetItems[j].name && src.name.toLowerCase() === targetItems[j].name!.toLowerCase()) {
+          foundIdx = j;
+          break;
+        }
+      }
+    }
+    if (foundIdx !== -1) {
+      matchedSrc.add(i);
+      matchedTgt.add(foundIdx);
+    }
+  }
+
+  // Pass 2: match remaining by explicit constraint name
+  for (let i = 0; i < sourceItems.length; i++) {
+    if (matchedSrc.has(i)) continue;
+    const src = sourceItems[i];
+    if (!src.name) continue;
+    const j = targetItems.findIndex(
+      (t, idx) => !matchedTgt.has(idx) && t.name && t.name.toLowerCase() === src.name!.toLowerCase(),
+    );
+    if (j !== -1) {
+      matchedSrc.add(i);
+      matchedTgt.add(j);
+      const tgt = targetItems[j];
+      diffs.push({
+        kind: 'modified',
+        label: tgt.name || src.name,
+        details: describeModified(src, tgt),
+      });
+      toDrop.push(src);
+      toAdd.push(tgt);
+    }
+  }
+
+  // Pass 3: unmatched source items -> removed
+  for (let i = 0; i < sourceItems.length; i++) {
+    if (matchedSrc.has(i)) continue;
+    const src = sourceItems[i];
+    const info = describeRemoved(src);
+    diffs.push({ kind: 'removed', label: info.label, details: [info.detail] });
+    toDrop.push(src);
+  }
+
+  // Pass 4: unmatched target items -> added
+  for (let j = 0; j < targetItems.length; j++) {
+    if (matchedTgt.has(j)) continue;
+    const tgt = targetItems[j];
+    const info = describeAdded(tgt);
+    diffs.push({ kind: 'added', label: info.label, details: [info.detail] });
+    toAdd.push(tgt);
+  }
+
+  return { diffs, toDrop, toAdd };
+}
+
+function compareUniqueConstraints(
+  sourceUqs: ParsedUniqueConstraint[],
+  targetUqs: ParsedUniqueConstraint[],
+) {
+  return compareNamedOrStructural(
+    sourceUqs,
+    targetUqs,
+    uniqueSignature,
+    (src, tgt) => [`Columns changed: (${src.columns.join(', ')}) -> (${tgt.columns.join(', ')})`],
+    (tgt) => ({
+      label: tgt.name || `UNIQUE (${tgt.columns.join(', ')})`,
+      detail: `Added UNIQUE (${tgt.columns.join(', ')})`,
+    }),
+    (src) => ({
+      label: src.name || `UNIQUE (${src.columns.join(', ')})`,
+      detail: `Removed UNIQUE (${src.columns.join(', ')})`,
+    }),
+  );
+}
+
+function compareCheckConstraints(
+  sourceChecks: ParsedCheckConstraint[],
+  targetChecks: ParsedCheckConstraint[],
+) {
+  return compareNamedOrStructural(
+    sourceChecks,
+    targetChecks,
+    (ck) => normalizeSqlExpression(ck.expression),
+    (src, tgt) => [`Expression changed: (${src.expression}) -> (${tgt.expression})`],
+    (tgt) => ({
+      label: tgt.name || 'CHECK',
+      detail: `Added CHECK (${tgt.expression})`,
+    }),
+    (src) => ({
+      label: src.name || 'CHECK',
+      detail: `Removed CHECK (${src.expression})`,
+    }),
+  );
+}
+
+function compareIndexes(
+  sourceIndexes: ParsedIndex[],
+  targetIndexes: ParsedIndex[],
+): { diffs: KeyDiff[]; toDrop: ParsedIndex[]; toAdd: ParsedIndex[] } {
+  const diffs: KeyDiff[] = [];
+  const toDrop: ParsedIndex[] = [];
+  const toAdd: ParsedIndex[] = [];
+
+  const srcByName = new Map<string, ParsedIndex>();
+  const tgtByName = new Map<string, ParsedIndex>();
+  for (const idx of sourceIndexes) srcByName.set(idx.name.toLowerCase(), idx);
+  for (const idx of targetIndexes) tgtByName.set(idx.name.toLowerCase(), idx);
+
+  for (const [key, srcIdx] of srcByName.entries()) {
+    const tgtIdx = tgtByName.get(key);
+    if (!tgtIdx) {
+      const specs = srcIdx.columnSpecs ?? srcIdx.columns;
+      diffs.push({
+        kind: 'removed',
+        label: srcIdx.name,
+        details: [`Removed ${srcIdx.unique ? 'UNIQUE ' : ''}INDEX (${specs.join(', ')})`],
+      });
+      toDrop.push(srcIdx);
+      continue;
+    }
+
+    const changes: string[] = [];
+    if (Boolean(srcIdx.unique) !== Boolean(tgtIdx.unique)) {
+      changes.push(`Unique: ${srcIdx.unique ? 'yes' : 'no'} -> ${tgtIdx.unique ? 'yes' : 'no'}`);
+    }
+    const srcCols = (srcIdx.columnSpecs ?? srcIdx.columns).map((c) => c.toLowerCase()).join(',');
+    const tgtCols = (tgtIdx.columnSpecs ?? tgtIdx.columns).map((c) => c.toLowerCase()).join(',');
+    if (srcCols !== tgtCols) {
+      changes.push(
+        `Columns: (${(srcIdx.columnSpecs ?? srcIdx.columns).join(', ')}) -> (${(tgtIdx.columnSpecs ?? tgtIdx.columns).join(', ')})`,
+      );
+    }
+    if ((srcIdx.clustered !== undefined || tgtIdx.clustered !== undefined) && srcIdx.clustered !== tgtIdx.clustered) {
+      changes.push(
+        `Clustered: ${srcIdx.clustered === undefined ? 'default' : srcIdx.clustered ? 'CLUSTERED' : 'NONCLUSTERED'} -> ${tgtIdx.clustered === undefined ? 'default' : tgtIdx.clustered ? 'CLUSTERED' : 'NONCLUSTERED'}`,
+      );
+    }
+    if ((srcIdx.method ?? '').toLowerCase() !== (tgtIdx.method ?? '').toLowerCase()) {
+      changes.push(`Method: ${srcIdx.method ?? 'default'} -> ${tgtIdx.method ?? 'default'}`);
+    }
+    const srcInc = (srcIdx.includeColumns ?? []).map((c) => c.toLowerCase()).join(',');
+    const tgtInc = (tgtIdx.includeColumns ?? []).map((c) => c.toLowerCase()).join(',');
+    if (srcInc !== tgtInc) {
+      changes.push(
+        `Include: (${srcIdx.includeColumns?.join(', ') || 'none'}) -> (${tgtIdx.includeColumns?.join(', ') || 'none'})`,
+      );
+    }
+    if (normalizeSqlExpression(srcIdx.whereClause ?? '') !== normalizeSqlExpression(tgtIdx.whereClause ?? '')) {
+      changes.push(`Filter: ${srcIdx.whereClause ?? 'none'} -> ${tgtIdx.whereClause ?? 'none'}`);
+    }
+
+    if (changes.length > 0) {
+      diffs.push({ kind: 'modified', label: tgtIdx.name, details: changes });
+      toDrop.push(srcIdx);
+      toAdd.push(tgtIdx);
+    }
+  }
+
+  for (const [key, tgtIdx] of tgtByName.entries()) {
+    if (!srcByName.has(key)) {
+      const specs = tgtIdx.columnSpecs ?? tgtIdx.columns;
+      diffs.push({
+        kind: 'added',
+        label: tgtIdx.name,
+        details: [`Added ${tgtIdx.unique ? 'UNIQUE ' : ''}INDEX (${specs.join(', ')})`],
+      });
+      toAdd.push(tgtIdx);
+    }
+  }
+
+  return { diffs, toDrop, toAdd };
+}
+
+function hasNonConstantSqliteDefault(defaultValue?: string): boolean {
+  if (!defaultValue) return false;
+  const upper = defaultValue.trim().toUpperCase();
+  if (/^(CURRENT_TIME|CURRENT_DATE|CURRENT_TIMESTAMP)$/.test(upper)) return true;
+  if (upper.startsWith('(') && /[A-Z_]+\s*\(/i.test(upper.slice(1, -1))) return true;
+  return false;
+}
+
+function columnUsedInConstraintsOrIndexes(colName: string, table: ParsedTable): boolean {
+  const lower = colName.toLowerCase();
+  if (table.primaryKey?.columns.some((c) => c.toLowerCase() === lower)) return true;
+  if (table.foreignKeys.some((fk) => fk.columns.some((c) => c.toLowerCase() === lower))) return true;
+  if (table.uniqueConstraints.some((uq) => uq.columns.some((c) => c.toLowerCase() === lower))) return true;
+  if (table.indexes.some((idx) => idx.columns.some((c) => c.toLowerCase() === lower))) return true;
+  if (
+    table.checkConstraints.some(
+      (ck) =>
+        ck.columnName?.toLowerCase() === lower ||
+        new RegExp(`\\b${colName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(ck.expression),
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
  * Compares Source and Target SQL DDL scripts and produces structured table, column,
- * primary key, and foreign key differences along with a reviewable migration script.
+ * primary key, foreign key, unique constraint, index, and check constraint differences
+ * along with a reviewable migration script.
  */
 export function diffSqlSchemas(
   sourceDdl: string,
@@ -337,6 +715,14 @@ export function diffSqlSchemas(
   const targetErrors = targetParsed.diagnostics.filter((d) => d.severity === 'error');
   const hasErrors = sourceErrors.length > 0 || targetErrors.length > 0;
 
+  const sourceBlocking = sourceParsed.diagnostics.filter((d) => d.blocking);
+  const targetBlocking = targetParsed.diagnostics.filter((d) => d.blocking);
+  const hasUnsupportedBlocking =
+    sourceParsed.unsupportedStatements.length > 0 ||
+    targetParsed.unsupportedStatements.length > 0 ||
+    sourceBlocking.length > 0 ||
+    targetBlocking.length > 0;
+
   if (hasErrors) {
     const errorLines = [
       ...sourceErrors.map((d) => `--   [Source line ${d.line}:${d.column}] ${d.message}`),
@@ -350,11 +736,14 @@ export function diffSqlSchemas(
       modifiedTablesCount: 0,
       sourceDiagnostics: sourceParsed.diagnostics,
       targetDiagnostics: targetParsed.diagnostics,
+      sourceUnsupportedStatements: sourceParsed.unsupportedStatements,
+      targetUnsupportedStatements: targetParsed.unsupportedStatements,
       migrationScript:
         `-- Migration generation blocked due to SQL DDL parse error(s).\n` +
         `-- Fix the errors below and re-run the diff:\n${errorLines.join('\n')}\n`,
       hasDestructiveChanges: false,
       hasErrors: true,
+      migrationBlocked: true,
     };
   }
 
@@ -365,12 +754,19 @@ export function diffSqlSchemas(
 
   const tableDiffs: TableDiff[] = [];
   const dropFkStatements: string[] = [];
+  const dropIndexStatements: string[] = [];
+  const dropCheckStatements: string[] = [];
+  const dropUniqueStatements: string[] = [];
   const dropPkStatements: string[] = [];
   const createTableStatements: string[] = [];
   const alterAddColStatements: string[] = [];
   const alterModifyColStatements: string[] = [];
+  const sqliteRebuildStatements: string[] = [];
   const dropColStatements: string[] = [];
   const addPkStatements: string[] = [];
+  const addUniqueStatements: string[] = [];
+  const addCheckStatements: string[] = [];
+  const createIndexStatements: string[] = [];
   const addFkStatements: string[] = [];
   const dropTableStatements: string[] = [];
 
@@ -378,6 +774,7 @@ export function diffSqlSchemas(
   let removedTablesCount = 0;
   let modifiedTablesCount = 0;
   let hasDestructiveChanges = false;
+  let sqliteNeedsForeignKeysOff = false;
 
   // 1. Removed tables (ordered child-before-parent to respect FK dependencies)
   const removedTables = sortTablesParentFirst(
@@ -403,6 +800,9 @@ export function diffSqlSchemas(
         changes: ['Table removed'],
       })),
       foreignKeyDiffs: [],
+      uniqueConstraintDiffs: [],
+      indexDiffs: [],
+      checkConstraintDiffs: [],
     });
 
     const tblRef = quoteTable(srcTable, dialect);
@@ -412,6 +812,8 @@ export function diffSqlSchemas(
           const fkName = fk.name || `FK_${srcTable.name}_${fk.columns.join('_')}`;
           dropFkStatements.push(buildDropFkSql(tblRef, fkName, dialect));
         }
+      } else if (srcTable.foreignKeys.length > 0) {
+        sqliteNeedsForeignKeysOff = true;
       }
       dropTableStatements.push(`-- WARNING: Destructive change — review before running\nDROP TABLE ${tblRef};`);
     } else {
@@ -446,32 +848,29 @@ export function diffSqlSchemas(
         label: fk.name || `FK (${fk.columns.join(', ')})`,
         details: [`Added FK -> ${fk.referencedTable}(${fk.referencedColumns.join(', ')})`],
       })),
+      uniqueConstraintDiffs: tgtTable.uniqueConstraints.map((uq) => ({
+        kind: 'added',
+        label: uq.name || `UNIQUE (${uq.columns.join(', ')})`,
+        details: [`Added UNIQUE (${uq.columns.join(', ')})`],
+      })),
+      indexDiffs: tgtTable.indexes.map((idx) => ({
+        kind: 'added',
+        label: idx.name,
+        details: [`Added ${idx.unique ? 'UNIQUE ' : ''}INDEX (${(idx.columnSpecs ?? idx.columns).join(', ')})`],
+      })),
+      checkConstraintDiffs: tgtTable.checkConstraints.map((ck) => ({
+        kind: 'added',
+        label: ck.name || 'CHECK',
+        details: [`Added CHECK (${ck.expression})`],
+      })),
     });
 
     const tblRef = quoteTable(tgtTable, dialect);
-    const singleSqliteAutoIncPkCol =
-      dialect === 'sqlite' &&
-      tgtTable.primaryKey?.columns.length === 1
-        ? tgtTable.columns.find(
-            (c) =>
-              c.name.toLowerCase() === tgtTable.primaryKey!.columns[0].toLowerCase() &&
-              c.isIdentity &&
-              /^int(eger)?$/i.test(c.baseType),
-          )
-        : undefined;
+    createTableStatements.push(buildCreateTableSql(tgtTable, tblRef, dialect, targetMap));
 
-    const defs = tgtTable.columns.map((c) =>
-      `  ${formatColumnSpec(c, dialect, c === singleSqliteAutoIncPkCol)}`,
-    );
-    if (tgtTable.primaryKey && !singleSqliteAutoIncPkCol) {
-      defs.push(`  ${formatPkConstraint(tgtTable, tgtTable.primaryKey, dialect)}`);
+    for (const idx of tgtTable.indexes) {
+      createIndexStatements.push(formatCreateIndexSql(tblRef, idx, dialect));
     }
-    if (dialect === 'sqlite') {
-      for (const fk of tgtTable.foreignKeys) {
-        defs.push(`  ${formatFkConstraint(tgtTable, fk, dialect, targetMap)}`);
-      }
-    }
-    createTableStatements.push(`CREATE TABLE ${tblRef} (\n${defs.join(',\n')}\n);`);
 
     if (dialect !== 'sqlite') {
       for (const fk of tgtTable.foreignKeys) {
@@ -492,22 +891,20 @@ export function diffSqlSchemas(
     const srcCols = new Map(srcTable.columns.map((c) => [c.name.toLowerCase(), c]));
     const tgtCols = new Map(tgtTable.columns.map((c) => [c.name.toLowerCase(), c]));
 
+    const addedCols: ParsedColumn[] = [];
+    const modifiedCols: { src: ParsedColumn; tgt: ParsedColumn }[] = [];
+    const removedCols: ParsedColumn[] = [];
+
     for (const [colKey, tgtCol] of tgtCols.entries()) {
       const srcCol = srcCols.get(colKey);
       if (!srcCol) {
+        addedCols.push(tgtCol);
         colDiffs.push({
           kind: 'added',
           columnName: tgtCol.name,
           target: tgtCol,
           changes: [`Added (${tgtCol.fullType}, ${tgtCol.nullable ? 'NULL' : 'NOT NULL'})`],
         });
-        const warnPrefix =
-          !tgtCol.nullable && !tgtCol.defaultValue
-            ? `-- WARNING: Adding NOT NULL column ${quoteIdent(tgtCol.name, dialect)} without DEFAULT will fail if ${tblRef} contains existing rows.\n`
-            : '';
-        alterAddColStatements.push(
-          `${warnPrefix}ALTER TABLE ${tblRef} ADD ${dialect === 'postgres' ? 'COLUMN ' : ''}${formatColumnSpec(tgtCol, dialect)};`,
-        );
       } else {
         const changes: string[] = [];
         if (normalizeType(srcCol) !== normalizeType(tgtCol)) {
@@ -522,8 +919,17 @@ export function diffSqlSchemas(
         if (srcCol.isIdentity !== tgtCol.isIdentity) {
           changes.push(`Identity: ${srcCol.isIdentity ? 'yes' : 'no'} -> ${tgtCol.isIdentity ? 'yes' : 'no'}`);
         }
+        if (
+          normalizeSqlExpression(srcCol.computedExpression ?? '') !==
+          normalizeSqlExpression(tgtCol.computedExpression ?? '')
+        ) {
+          changes.push(
+            `Computed: ${srcCol.computedExpression ?? 'none'} -> ${tgtCol.computedExpression ?? 'none'}`,
+          );
+        }
 
         if (changes.length > 0) {
+          modifiedCols.push({ src: srcCol, tgt: tgtCol });
           colDiffs.push({
             kind: 'modified',
             columnName: tgtCol.name,
@@ -531,7 +937,6 @@ export function diffSqlSchemas(
             target: tgtCol,
             changes,
           });
-          alterModifyColStatements.push(buildAlterColumnSql(tgtTable, tblRef, srcCol, tgtCol, dialect));
         }
       }
     }
@@ -539,74 +944,267 @@ export function diffSqlSchemas(
     for (const [colKey, srcCol] of srcCols.entries()) {
       if (!tgtCols.has(colKey)) {
         hasDestructiveChanges = true;
+        removedCols.push(srcCol);
         colDiffs.push({
           kind: 'removed',
           columnName: srcCol.name,
           source: srcCol,
           changes: [`Removed (${srcCol.fullType})`],
         });
-        const stmt =
-          dialect === 'sqlite'
-            ? `-- Note: Verify SQLite version (>= 3.35.0) before running DROP COLUMN\nALTER TABLE ${tblRef} DROP COLUMN ${quoteIdent(srcCol.name, dialect)};`
-            : `ALTER TABLE ${tblRef} DROP COLUMN ${quoteIdent(srcCol.name, dialect)};`;
+      }
+    }
+
+    const pkDiff = comparePrimaryKeys(srcTable.primaryKey, tgtTable.primaryKey);
+    const fkCompare = compareForeignKeys(srcTable.foreignKeys, tgtTable.foreignKeys);
+    const uqCompare = compareUniqueConstraints(srcTable.uniqueConstraints, tgtTable.uniqueConstraints);
+    const idxCompare = compareIndexes(srcTable.indexes, tgtTable.indexes);
+    const ckCompare = compareCheckConstraints(srcTable.checkConstraints, tgtTable.checkConstraints);
+
+    const hasTableChanges =
+      colDiffs.length > 0 ||
+      !!pkDiff ||
+      fkCompare.diffs.length > 0 ||
+      uqCompare.diffs.length > 0 ||
+      idxCompare.diffs.length > 0 ||
+      ckCompare.diffs.length > 0;
+
+    if (!hasTableChanges) continue;
+
+    modifiedTablesCount++;
+    tableDiffs.push({
+      kind: 'modified',
+      tableKey: key,
+      schema: tgtTable.schema,
+      tableName: tgtTable.name,
+      source: srcTable,
+      target: tgtTable,
+      columnDiffs: colDiffs,
+      primaryKeyDiff: pkDiff,
+      foreignKeyDiffs: fkCompare.diffs,
+      uniqueConstraintDiffs: uqCompare.diffs,
+      indexDiffs: idxCompare.diffs,
+      checkConstraintDiffs: ckCompare.diffs,
+    });
+
+    // SQLite-specific handling: use native ADD/DROP/INDEX when safe, otherwise 12-step table rebuild
+    if (dialect === 'sqlite') {
+      const addRequiresRebuild = addedCols.some(
+        (c) =>
+          c.isPrimaryKey ||
+          c.isUnique ||
+          !!c.references ||
+          !!c.computedExpression ||
+          (!c.nullable && !c.defaultValue) ||
+          hasNonConstantSqliteDefault(c.defaultValue),
+      );
+      const dropRequiresRebuild =
+        includeDrops && removedCols.some((c) => columnUsedInConstraintsOrIndexes(c.name, srcTable));
+
+      const needsSqliteRebuild =
+        modifiedCols.length > 0 ||
+        !!pkDiff ||
+        fkCompare.diffs.length > 0 ||
+        uqCompare.diffs.length > 0 ||
+        ckCompare.diffs.length > 0 ||
+        addRequiresRebuild ||
+        dropRequiresRebuild;
+
+      if (needsSqliteRebuild) {
+        sqliteNeedsForeignKeysOff = true;
+        const tempName = `_mig_new_${tgtTable.name}`;
+        const tempRef = quoteIdent(tempName, 'sqlite');
+        const commonCols = tgtTable.columns.filter(
+          (c) => srcCols.has(c.name.toLowerCase()) && c.computedExpression === undefined,
+        );
+        const lines: string[] = [`-- Rebuild ${tblRef} to apply SQLite schema changes`];
+
+        if (removedCols.length > 0) {
+          const removedList = removedCols.map((c) => c.name).join(', ');
+          lines.push(
+            includeDrops
+              ? `-- WARNING: Destructive change — data in removed column(s) (${removedList}) will be lost`
+              : `-- WARNING: Destructive change — SQLite table rebuild drops removed column(s): ${removedList}`,
+          );
+        }
+
+        const unsafeAddedNotNull = addedCols.filter((c) => !c.nullable && !c.defaultValue);
+        if (unsafeAddedNotNull.length > 0) {
+          lines.push(
+            `-- WARNING: Added NOT NULL column(s) (${unsafeAddedNotNull.map((c) => c.name).join(', ')}) have no DEFAULT; supply backfill values in INSERT ... SELECT below.`,
+          );
+        }
+
+        const nullToNotNull = modifiedCols.filter((m) => m.src.nullable && !m.tgt.nullable);
+        if (nullToNotNull.length > 0) {
+          lines.push(
+            `-- Note: Column(s) (${nullToNotNull.map((m) => m.tgt.name).join(', ')}) changed from NULL to NOT NULL; ensure no NULL rows exist before copying.`,
+          );
+        }
+
+        lines.push(buildCreateTableSql(tgtTable, tempRef, 'sqlite', targetMap));
+
+        if (commonCols.length > 0) {
+          const colList = commonCols.map((c) => quoteIdent(c.name, 'sqlite')).join(', ');
+          lines.push(`INSERT INTO ${tempRef} (${colList})\nSELECT ${colList} FROM ${tblRef};`);
+        }
+
+        lines.push(`DROP TABLE ${tblRef};`);
+        lines.push(`ALTER TABLE ${tempRef} RENAME TO ${quoteIdent(tgtTable.name, 'sqlite')};`);
+
+        for (const idx of tgtTable.indexes) {
+          lines.push(formatCreateIndexSql(tblRef, idx, 'sqlite'));
+        }
+
+        sqliteRebuildStatements.push(lines.join('\n'));
+        continue;
+      }
+
+      // Simple SQLite operations without rebuild
+      for (const idx of idxCompare.toDrop) {
+        dropIndexStatements.push(buildDropIndexSql(srcTable, tblRef, idx, 'sqlite'));
+      }
+      for (const tgtCol of addedCols) {
+        alterAddColStatements.push(
+          `ALTER TABLE ${tblRef} ADD COLUMN ${formatColumnSpec(tgtCol, 'sqlite')};`,
+        );
+      }
+      for (const idx of idxCompare.toAdd) {
+        createIndexStatements.push(formatCreateIndexSql(tblRef, idx, 'sqlite'));
+      }
+      for (const srcCol of removedCols) {
+        const stmt = `-- Note: Verify SQLite version (>= 3.35.0) before running DROP COLUMN\nALTER TABLE ${tblRef} DROP COLUMN ${quoteIdent(srcCol.name, 'sqlite')};`;
         if (includeDrops) {
-          const tsqlDefaultDrop =
-            dialect === 'tsql' && srcCol.defaultValue
-              ? `${buildTsqlDropDefaultSql(srcTable, tblRef, srcCol.name)}\n`
-              : '';
           dropColStatements.push(
-            `-- WARNING: Destructive change — data in ${srcCol.name} will be lost\n${tsqlDefaultDrop}${stmt}`,
+            `-- WARNING: Destructive change — data in ${srcCol.name} will be lost\n${stmt}`,
           );
         } else {
           dropColStatements.push(`-- Skipped destructive drop:\n-- ${stmt.replace(/\n/g, '\n-- ')}`);
         }
       }
+      continue;
     }
 
-    const pkDiff = comparePrimaryKeys(srcTable.primaryKey, tgtTable.primaryKey);
+    // Standard ALTER-capable dialects (tsql, postgres, mysql)
+    for (const tgtCol of addedCols) {
+      const warnPrefix =
+        !tgtCol.nullable && !tgtCol.defaultValue && tgtCol.computedExpression === undefined
+          ? `-- WARNING: Adding NOT NULL column ${quoteIdent(tgtCol.name, dialect)} without DEFAULT will fail if ${tblRef} contains existing rows.\n`
+          : '';
+      alterAddColStatements.push(
+        `${warnPrefix}ALTER TABLE ${tblRef} ADD ${dialect === 'postgres' ? 'COLUMN ' : ''}${formatColumnSpec(tgtCol, dialect)};`,
+      );
+    }
+
+    for (const { src, tgt } of modifiedCols) {
+      alterModifyColStatements.push(buildAlterColumnSql(tgtTable, tblRef, src, tgt, dialect));
+    }
+
+    for (const srcCol of removedCols) {
+      const stmt = `ALTER TABLE ${tblRef} DROP COLUMN ${quoteIdent(srcCol.name, dialect)};`;
+      if (includeDrops) {
+        const tsqlDefaultDrop =
+          dialect === 'tsql' && srcCol.defaultValue
+            ? `${buildTsqlDropDefaultSql(srcTable, tblRef, srcCol.name)}\n`
+            : '';
+        dropColStatements.push(
+          `-- WARNING: Destructive change — data in ${srcCol.name} will be lost\n${tsqlDefaultDrop}${stmt}`,
+        );
+      } else {
+        dropColStatements.push(`-- Skipped destructive drop:\n-- ${stmt}`);
+      }
+    }
+
     if (pkDiff) {
       if (pkDiff.kind === 'removed' || pkDiff.kind === 'modified') {
         const pkName = srcTable.primaryKey?.name || `PK_${srcTable.name}`;
         dropPkStatements.push(buildDropPkSql(tblRef, pkName, dialect));
       }
-      if (pkDiff.kind === 'added' || pkDiff.kind === 'modified') {
-        if (tgtTable.primaryKey) {
-          addPkStatements.push(
-            dialect === 'sqlite'
-              ? `-- Note: SQLite requires table rebuild to add PRIMARY KEY on ${tgtTable.name}`
-              : `ALTER TABLE ${tblRef} ADD ${formatPkConstraint(tgtTable, tgtTable.primaryKey, dialect)};`,
-          );
-        }
+      if ((pkDiff.kind === 'added' || pkDiff.kind === 'modified') && tgtTable.primaryKey) {
+        addPkStatements.push(
+          `ALTER TABLE ${tblRef} ADD ${formatPkConstraint(tgtTable, tgtTable.primaryKey, dialect)};`,
+        );
       }
     }
 
-    const fkCompare = compareForeignKeys(srcTable.foreignKeys, tgtTable.foreignKeys);
     for (const fk of fkCompare.toDrop) {
       const fkName = fk.name || `FK_${srcTable.name}_${fk.columns.join('_')}`;
       dropFkStatements.push(buildDropFkSql(tblRef, fkName, dialect));
     }
     for (const fk of fkCompare.toAdd) {
       addFkStatements.push(
-        dialect === 'sqlite'
-          ? `-- Note: SQLite requires table rebuild to add FK (${fk.columns.join(', ')} -> ${fk.referencedTable})`
-          : `ALTER TABLE ${tblRef} ADD ${formatFkConstraint(tgtTable, fk, dialect, targetMap)};`,
+        `ALTER TABLE ${tblRef} ADD ${formatFkConstraint(tgtTable, fk, dialect, targetMap)};`,
       );
     }
 
-    if (colDiffs.length > 0 || pkDiff || fkCompare.diffs.length > 0) {
-      modifiedTablesCount++;
-      tableDiffs.push({
-        kind: 'modified',
-        tableKey: key,
-        schema: tgtTable.schema,
-        tableName: tgtTable.name,
-        source: srcTable,
-        target: tgtTable,
-        columnDiffs: colDiffs,
-        primaryKeyDiff: pkDiff,
-        foreignKeyDiffs: fkCompare.diffs,
-      });
+    for (const uq of uqCompare.toDrop) {
+      if (uq.name) {
+        dropUniqueStatements.push(buildDropUniqueSql(tblRef, uq.name, dialect));
+      } else {
+        dropUniqueStatements.push(
+          `-- WARNING: Unnamed UNIQUE constraint on (${uq.columns.join(', ')}) in ${tblRef} cannot be dropped automatically; verify and drop the database-generated constraint name manually.`,
+        );
+      }
     }
+    for (const uq of uqCompare.toAdd) {
+      const fallback = `UQ_${tgtTable.name}_${uq.columns.join('_')}`;
+      addUniqueStatements.push(
+        `ALTER TABLE ${tblRef} ADD ${formatUniqueConstraint(uq, dialect, fallback)};`,
+      );
+    }
+
+    for (const ck of ckCompare.toDrop) {
+      if (ck.name) {
+        dropCheckStatements.push(buildDropCheckSql(tblRef, ck.name, dialect));
+      } else {
+        dropCheckStatements.push(
+          `-- WARNING: Unnamed CHECK constraint (${ck.expression}) on ${tblRef} cannot be dropped automatically; verify and drop the database-generated constraint name manually.`,
+        );
+      }
+    }
+    ckCompare.toAdd.forEach((ck, i) => {
+      const fallback = `CK_${tgtTable.name}_${i + 1}`;
+      addCheckStatements.push(
+        `ALTER TABLE ${tblRef} ADD ${formatCheckConstraint(ck, dialect, fallback)};`,
+      );
+    });
+
+    for (const idx of idxCompare.toDrop) {
+      dropIndexStatements.push(buildDropIndexSql(srcTable, tblRef, idx, dialect));
+    }
+    for (const idx of idxCompare.toAdd) {
+      createIndexStatements.push(formatCreateIndexSql(tblRef, idx, dialect));
+    }
+  }
+
+  if (hasUnsupportedBlocking) {
+    const blockedLines = [
+      ...sourceParsed.unsupportedStatements.map((s) => `--   [Source] ${s}`),
+      ...sourceBlocking
+        .filter((d) => !d.statement || !sourceParsed.unsupportedStatements.includes(d.statement))
+        .map((d) => `--   [Source line ${d.line}:${d.column}] ${d.message}`),
+      ...targetParsed.unsupportedStatements.map((s) => `--   [Target] ${s}`),
+      ...targetBlocking
+        .filter((d) => !d.statement || !targetParsed.unsupportedStatements.includes(d.statement))
+        .map((d) => `--   [Target line ${d.line}:${d.column}] ${d.message}`),
+    ];
+
+    return {
+      dialect,
+      tableDiffs,
+      addedTablesCount,
+      removedTablesCount,
+      modifiedTablesCount,
+      sourceDiagnostics: sourceParsed.diagnostics,
+      targetDiagnostics: targetParsed.diagnostics,
+      sourceUnsupportedStatements: sourceParsed.unsupportedStatements,
+      targetUnsupportedStatements: targetParsed.unsupportedStatements,
+      migrationScript:
+        `-- Migration generation blocked due to unsupported DDL statement(s) that could produce an incomplete result.\n` +
+        `-- Remove or convert the unsupported DDL below and re-run the diff:\n${blockedLines.join('\n')}\n`,
+      hasDestructiveChanges,
+      hasErrors: false,
+      migrationBlocked: true,
+    };
   }
 
   const sections: string[] = [];
@@ -616,14 +1214,21 @@ export function diffSqlSchemas(
   };
 
   pushSection('1. Drop removed / modified foreign keys', dropFkStatements);
-  pushSection('2. Drop removed / modified primary keys', dropPkStatements);
-  pushSection('3. Create new tables', createTableStatements);
-  pushSection('4. Add new columns', alterAddColStatements);
-  pushSection('5. Alter modified columns', alterModifyColStatements);
-  pushSection('6. Add primary keys', addPkStatements);
-  pushSection('7. Add foreign keys', addFkStatements);
-  pushSection('8. Drop removed columns', dropColStatements);
-  pushSection('9. Drop removed tables', dropTableStatements);
+  pushSection('2. Drop removed / modified indexes', dropIndexStatements);
+  pushSection('3. Drop removed / modified check constraints', dropCheckStatements);
+  pushSection('4. Drop removed / modified unique constraints', dropUniqueStatements);
+  pushSection('5. Drop removed / modified primary keys', dropPkStatements);
+  pushSection('6. Create new tables', createTableStatements);
+  pushSection('7. Add new columns', alterAddColStatements);
+  pushSection('8. Alter modified columns', alterModifyColStatements);
+  pushSection('9. SQLite table rebuilds', sqliteRebuildStatements);
+  pushSection('10. Add primary keys', addPkStatements);
+  pushSection('11. Add unique constraints', addUniqueStatements);
+  pushSection('12. Add check constraints', addCheckStatements);
+  pushSection('13. Create indexes', createIndexStatements);
+  pushSection('14. Add foreign keys', addFkStatements);
+  pushSection('15. Drop removed columns', dropColStatements);
+  pushSection('16. Drop removed tables', dropTableStatements);
 
   let migrationScript = '';
   if (sections.length === 0) {
@@ -631,6 +1236,10 @@ export function diffSqlSchemas(
   } else {
     const header = `-- Generated SQL Schema Migration (${dialect.toUpperCase()})\n-- Review carefully before executing against a live database.\n`;
     const body = sections.join('\n\n');
+    const pragmaPre = sqliteNeedsForeignKeysOff ? 'PRAGMA foreign_keys = OFF;\n\n' : '';
+    const pragmaCheck = sqliteNeedsForeignKeysOff ? '\n\nPRAGMA foreign_key_check;' : '';
+    const pragmaPost = sqliteNeedsForeignKeysOff ? '\n\nPRAGMA foreign_keys = ON;' : '';
+
     if (wrapInTransaction) {
       const beginTx =
         dialect === 'tsql'
@@ -639,9 +1248,9 @@ export function diffSqlSchemas(
             ? 'START TRANSACTION;'
             : 'BEGIN;';
       const commitTx = dialect === 'tsql' ? 'COMMIT TRANSACTION;' : 'COMMIT;';
-      migrationScript = `${header}\n${beginTx}\n\n${body}\n\n${commitTx}\n`;
+      migrationScript = `${header}\n${pragmaPre}${beginTx}\n\n${body}${pragmaCheck}\n\n${commitTx}${pragmaPost}\n`;
     } else {
-      migrationScript = `${header}\n${body}\n`;
+      migrationScript = `${header}\n${pragmaPre}${body}${pragmaCheck}${pragmaPost}\n`;
     }
   }
 
@@ -653,9 +1262,12 @@ export function diffSqlSchemas(
     modifiedTablesCount,
     sourceDiagnostics: sourceParsed.diagnostics,
     targetDiagnostics: targetParsed.diagnostics,
+    sourceUnsupportedStatements: sourceParsed.unsupportedStatements,
+    targetUnsupportedStatements: targetParsed.unsupportedStatements,
     migrationScript,
     hasDestructiveChanges,
     hasErrors: false,
+    migrationBlocked: false,
   };
 }
 
@@ -742,15 +1354,12 @@ function buildAlterColumnSql(
     return stmts.join('\n') || `-- Review column ${tgtCol.name} changes manually`;
   }
 
-  return `-- Note: SQLite does not support ALTER COLUMN on ${tblRef}.${colIdent}; rebuild table to apply (${tgtCol.fullType} ${tgtCol.nullable ? 'NULL' : 'NOT NULL'}).`;
+  return `-- Note: SQLite requires table rebuild to alter column ${tblRef}.${colIdent}.`;
 }
 
 function buildDropPkSql(tblRef: string, pkName: string, dialect: MigrationDialect): string {
   if (dialect === 'mysql') {
     return `ALTER TABLE ${tblRef} DROP PRIMARY KEY;`;
-  }
-  if (dialect === 'sqlite') {
-    return `-- Note: SQLite requires table rebuild to drop PRIMARY KEY on ${tblRef}`;
   }
   return `ALTER TABLE ${tblRef} DROP CONSTRAINT ${quoteIdent(pkName, dialect)};`;
 }
@@ -759,8 +1368,19 @@ function buildDropFkSql(tblRef: string, fkName: string, dialect: MigrationDialec
   if (dialect === 'mysql') {
     return `ALTER TABLE ${tblRef} DROP FOREIGN KEY ${quoteIdent(fkName, dialect)};`;
   }
-  if (dialect === 'sqlite') {
-    return `-- Note: SQLite requires table rebuild to drop FOREIGN KEY ${fkName} on ${tblRef}`;
-  }
   return `ALTER TABLE ${tblRef} DROP CONSTRAINT ${quoteIdent(fkName, dialect)};`;
+}
+
+function buildDropUniqueSql(tblRef: string, uqName: string, dialect: MigrationDialect): string {
+  if (dialect === 'mysql') {
+    return `ALTER TABLE ${tblRef} DROP INDEX ${quoteIdent(uqName, dialect)};`;
+  }
+  return `ALTER TABLE ${tblRef} DROP CONSTRAINT ${quoteIdent(uqName, dialect)};`;
+}
+
+function buildDropCheckSql(tblRef: string, ckName: string, dialect: MigrationDialect): string {
+  if (dialect === 'mysql') {
+    return `ALTER TABLE ${tblRef} DROP CHECK ${quoteIdent(ckName, dialect)};`;
+  }
+  return `ALTER TABLE ${tblRef} DROP CONSTRAINT ${quoteIdent(ckName, dialect)};`;
 }

@@ -617,7 +617,9 @@
             <span class="badge badge-warn"
               >~{{ sqlDiffResult().modifiedTablesCount }} Modified</span
             >
-            @if (sqlDiffResult().hasDestructiveChanges) {
+            @if (sqlDiffResult().migrationBlocked) {
+              <span class="badge badge-danger">Migration blocked</span>
+            } @else if (sqlDiffResult().hasDestructiveChanges) {
               <span class="badge badge-danger">Destructive changes</span>
             }
           </div>
@@ -702,11 +704,18 @@
           sqlDiffResult().sourceDiagnostics.length > 0 ||
           sqlDiffResult().targetDiagnostics.length > 0
         ) {
-          <div class="diag-banner" [class.diag-error]="sqlDiffResult().hasErrors" role="alert">
-            <mat-icon>{{ sqlDiffResult().hasErrors ? 'error_outline' : 'warning_amber' }}</mat-icon>
+          <div class="diag-banner" [class.diag-error]="sqlDiffResult().migrationBlocked" role="alert">
+            <mat-icon>{{
+              sqlDiffResult().migrationBlocked ? 'error_outline' : 'warning_amber'
+            }}</mat-icon>
             <div>
               @if (sqlDiffResult().hasErrors) {
                 <strong>Migration generation blocked due to SQL DDL parse error(s):</strong>
+              } @else if (sqlDiffResult().migrationBlocked) {
+                <strong>
+                  Migration generation blocked because unsupported DDL statement(s) could produce an
+                  incomplete result:
+                </strong>
               }
               @for (d of sqlDiffResult().sourceDiagnostics; track $index) {
                 <div>
@@ -751,6 +760,27 @@
                     <div class="sub-diff">
                       <strong>FK {{ fk.label }} ({{ fk.kind }}):</strong>
                       {{ fk.details.join('; ') }}
+                    </div>
+                  }
+
+                  @for (uq of tbl.uniqueConstraintDiffs; track $index) {
+                    <div class="sub-diff">
+                      <strong>UNIQUE {{ uq.label }} ({{ uq.kind }}):</strong>
+                      {{ uq.details.join('; ') }}
+                    </div>
+                  }
+
+                  @for (idx of tbl.indexDiffs; track $index) {
+                    <div class="sub-diff">
+                      <strong>INDEX {{ idx.label }} ({{ idx.kind }}):</strong>
+                      {{ idx.details.join('; ') }}
+                    </div>
+                  }
+
+                  @for (ck of tbl.checkConstraintDiffs; track $index) {
+                    <div class="sub-diff">
+                      <strong>CHECK {{ ck.label }} ({{ ck.kind }}):</strong>
+                      {{ ck.details.join('; ') }}
                     </div>
                   }
 

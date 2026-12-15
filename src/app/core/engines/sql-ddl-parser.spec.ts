@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { parseSqlDdl, tokenizeSql } from './sql-ddl-parser';
+import { normalizeSqlExpression, parseSqlDdl, tokenizeSql } from './sql-ddl-parser';
+import {
+  MYSQL_INVENTORY_V1,
+  POSTGRES_SAAS_V1,
+  SQLITE_SYNC_V1,
+  TSQL_ECOMMERCE_V1,
+  UNSUPPORTED_POSTGRES_WITH_VIEWS_AND_TRIGGERS,
+} from './sql-ddl-fixtures';
 
 describe('sql-ddl-parser', () => {
   it('tokenizes comments, strings, quoted identifiers, and line/column coordinates', () => {
@@ -151,6 +158,117 @@ describe('sql-ddl-parser', () => {
     const res3 = parseSqlDdl(negativeDefault, 'tsql');
     expect(res3.diagnostics).toEqual([]);
     expect(res3.tables[0].columns[1].defaultValue).toBe('-1');
+  });
+
+  it('parses inline and table-level UNIQUE and CHECK constraints and indexes with INCLUDE/WHERE/DESC', () => {
+    const sql = `
+      CREATE TABLE dbo.Accounts (
+        Id INT PRIMARY KEY,
+        Email NVARCHAR(255) NOT NULL CONSTRAINT UQ_Accounts_Email UNIQUE,
+        Age INT NOT NULL CONSTRAINT CK_Accounts_Age CHECK (Age >= 18),
+        Balance DECIMAL(18, 2) NOT NULL,
+        IsActive BIT NOT NULL,
+        CONSTRAINT UQ_Accounts_Email_Active UNIQUE (Email, IsActive),
+        CONSTRAINT CK_Accounts_Balance CHECK (Balance >= 0) NOT FOR REPLICATION
+      );
+      CREATE NONCLUSTERED INDEX IX_Accounts_Balance
+        ON dbo.Accounts (Balance DESC, Id ASC)
+        INCLUDE (Email)
+        WHERE (IsActive = 1);
+    `;
+
+    const result = parseSqlDdl(sql, 'tsql');
+    expect(result.diagnostics).toEqual([]);
+    const tbl = result.tables[0];
+    expect(tbl.uniqueConstraints).toEqual([
+      { name: 'UQ_Accounts_Email_Active', columns: ['Email', 'IsActive'] },
+      { name: 'UQ_Accounts_Email', columns: ['Email'] },
+    ]);
+    expect(tbl.checkConstraints).toEqual([
+      { name: 'CK_Accounts_Balance', expression: 'Balance >= 0' },
+      { name: 'CK_Accounts_Age', expression: 'Age >= 18', columnName: 'Age' },
+    ]);
+    expect(tbl.indexes).toEqual([
+      {
+        name: 'IX_Accounts_Balance',
+        columns: ['Balance', 'Id'],
+        unique: false,
+        clustered: false,
+        includeColumns: ['Email'],
+        whereClause: '(IsActive = 1)',
+        columnSpecs: ['Balance DESC', 'Id'],
+      },
+    ]);
+  });
+
+  it('detects incomplete DDL parsing across constraints, indexes, parens, and ALTER TABLE', () => {
+    const cases = [
+      `CREATE TABLE dbo.T (Id INT PRIMARY KEY, CONSTRAINT FK_Broken FOREIGN KEY (Id));`,
+      `CREATE TABLE dbo.T (Id INT PRIMARY KEY, CONSTRAINT CK_Empty CHECK ());`,
+      `CREATE TABLE dbo.T (Id INT PRIMARY KEY, CONSTRAINT UQ_Empty UNIQUE ());`,
+      `CREATE INDEX IX_MissingOn dbo.T (Id);`,
+      `CREATE INDEX IX_Unclosed ON dbo.T (Id;`,
+      `CREATE TABLE dbo.T (Id INT PRIMARY KEY));`,
+      `CREATE TABLE dbo.T (Id DECIMAL(18);`,
+      `ALTER TABLE dbo.T ADD;`,
+    ];
+
+    for (const badSql of cases) {
+      const res = parseSqlDdl(badSql, 'tsql');
+      expect(res.diagnostics.some((d) => d.severity === 'error')).toBe(true);
+    }
+  });
+
+  it('handles PostgreSQL dollar-quoted strings without splitting statements and reports unsupported functions/views', () => {
+    const res = parseSqlDdl(UNSUPPORTED_POSTGRES_WITH_VIEWS_AND_TRIGGERS, 'postgres');
+    expect(res.tables).toHaveLength(1);
+    expect(res.unsupportedStatements).toHaveLength(2);
+    expect(res.unsupportedStatements[0]).toContain('CREATE OR REPLACE FUNCTION');
+    expect(res.unsupportedStatements[1]).toContain('CREATE VIEW');
+
+    const unterminatedDollar = `CREATE FUNCTION fn() RETURNS void AS $$ BEGIN RETURN;`;
+    const badRes = parseSqlDdl(unterminatedDollar, 'postgres');
+    expect(badRes.diagnostics.some((d) => d.severity === 'error' && d.message.includes('dollar-quoted'))).toBe(true);
+  });
+
+  it('parses real-world T-SQL, PostgreSQL, MySQL, and SQLite fixtures without diagnostics', () => {
+    const tsql = parseSqlDdl(TSQL_ECOMMERCE_V1, 'tsql');
+    expect(tsql.diagnostics).toEqual([]);
+    expect(tsql.unsupportedStatements).toEqual([]);
+    expect(tsql.tables.map((t) => t.name)).toEqual(['Customers', 'Orders', 'LegacyAuditLog']);
+    expect(tsql.tables[1].foreignKeys).toHaveLength(1);
+    expect(tsql.tables[1].indexes).toHaveLength(1);
+    expect(tsql.tables[1].checkConstraints).toHaveLength(1);
+
+    const pg = parseSqlDdl(POSTGRES_SAAS_V1, 'postgres');
+    expect(pg.diagnostics).toEqual([]);
+    expect(pg.unsupportedStatements).toEqual([]);
+    expect(pg.tables[0].primaryKey?.columns).toEqual(['id']);
+    expect(pg.tables[0].uniqueConstraints).toHaveLength(1);
+    expect(pg.tables[0].checkConstraints).toHaveLength(1);
+    expect(pg.tables[0].indexes[0].method).toBe('btree');
+
+    const mysql = parseSqlDdl(MYSQL_INVENTORY_V1, 'mysql');
+    expect(mysql.diagnostics).toEqual([]);
+    expect(mysql.unsupportedStatements).toEqual([]);
+    expect(mysql.tables[1].indexes).toHaveLength(1);
+    expect(mysql.tables[1].checkConstraints).toHaveLength(1);
+
+    const sqlite = parseSqlDdl(SQLITE_SYNC_V1, 'sqlite');
+    expect(sqlite.diagnostics).toEqual([]);
+    expect(sqlite.unsupportedStatements).toEqual([]);
+    expect(sqlite.tables[0].uniqueConstraints).toHaveLength(1);
+    expect(sqlite.tables[0].checkConstraints).toHaveLength(1);
+    expect(sqlite.tables[1].indexes).toHaveLength(2);
+  });
+
+  it('normalizes SQL expressions while preserving string literal case', () => {
+    expect(normalizeSqlExpression("(([Status] IN ('Active', 'Pending')))")).toBe(
+      normalizeSqlExpression("status in ('Active', 'Pending')"),
+    );
+    expect(normalizeSqlExpression("Status = 'Active'")).not.toBe(
+      normalizeSqlExpression("Status = 'ACTIVE'"),
+    );
   });
 });
 
