@@ -3,6 +3,7 @@ import { formatJson } from './json-engine';
 export interface CsvParseOptions {
   delimiter?: string;
   hasHeader?: boolean;
+  unflattenNested?: boolean;
   inferTypes?: boolean;
   trimFields?: boolean;
   indent?: number;
@@ -164,6 +165,61 @@ function inferPrimitive(value: string): unknown {
   return value;
 }
 
+const FORBIDDEN_PATH_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Assigns a value into a nested object structure from a dot-separated key path.
+ * Falls back to a flat property on empty segments, prototype keys, or type collisions.
+ */
+function setNestedProperty(
+  target: Record<string, unknown>,
+  key: string,
+  value: unknown,
+): void {
+  if (!key.includes('.')) {
+    if (!FORBIDDEN_PATH_SEGMENTS.has(key)) {
+      target[key] = value;
+    }
+    return;
+  }
+
+  const parts = key.split('.');
+  if (parts.some((p) => p.length === 0 || FORBIDDEN_PATH_SEGMENTS.has(p))) {
+    if (!FORBIDDEN_PATH_SEGMENTS.has(key)) {
+      target[key] = value;
+    }
+    return;
+  }
+
+  let current = target;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const segment = parts[i];
+    if (Object.prototype.hasOwnProperty.call(current, segment)) {
+      const existing = current[segment];
+      if (!isPlainObject(existing)) {
+        target[key] = value;
+        return;
+      }
+      current = existing;
+    } else {
+      const next: Record<string, unknown> = {};
+      current[segment] = next;
+      current = next;
+    }
+  }
+
+  const leaf = parts[parts.length - 1];
+  if (Object.prototype.hasOwnProperty.call(current, leaf) && isPlainObject(current[leaf])) {
+    target[key] = value;
+    return;
+  }
+  current[leaf] = value;
+}
+
 export function csvToJson(
   csvText: string,
   options: CsvParseOptions = {},
@@ -173,6 +229,7 @@ export function csvToJson(
       ? detectCsvDelimiter(csvText)
       : (options.delimiter ?? ',');
   const hasHeader = options.hasHeader ?? true;
+  const unflattenNested = options.unflattenNested ?? true;
   const inferTypes = options.inferTypes ?? true;
   const trimFields = options.trimFields ?? false;
 
@@ -215,7 +272,12 @@ export function csvToJson(
     headers.forEach((h, idx) => {
       const rawCell = r[idx] ?? '';
       const val = normalize(rawCell);
-      obj[h] = inferTypes ? inferPrimitive(val) : val;
+      const parsed = inferTypes ? inferPrimitive(val) : val;
+      if (unflattenNested) {
+        setNestedProperty(obj, h, parsed);
+      } else {
+        obj[h] = parsed;
+      }
     });
     return obj;
   });

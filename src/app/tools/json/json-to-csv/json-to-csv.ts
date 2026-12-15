@@ -217,6 +217,7 @@ export class JsonToCsv implements OnInit {
         const res = csvToJson(inputVal, {
           delimiter,
           hasHeader: cfg['hasHeader'] ?? true,
+          unflattenNested: cfg['unflattenNested'] ?? true,
           inferTypes: cfg['inferTypes'] ?? true,
           trimFields: Boolean(cfg['trimFields']),
           indent,

@@ -1,29 +1,134 @@
 <div class="tool-surface-inner">
+  <div class="conversion-controls-bar" role="toolbar" aria-label="C# generation controls">
+    <div
+      class="mode-toggle-group mode-toggle-group--segmented"
+      role="group"
+      aria-label="C# output mode"
+    >
+      <button
+        type="button"
+        class="mode-btn"
+        [class.active]="outputMode() === 'schema'"
+        [attr.aria-pressed]="outputMode() === 'schema'"
+        (click)="setOutputMode('schema')"
+        matTooltip="Generate C# model classes only"
+      >
+        <mat-icon aria-hidden="true">code</mat-icon>
+        <span>Schema</span>
+      </button>
+
+      <button
+        type="button"
+        class="mode-btn"
+        [class.active]="outputMode() === 'data'"
+        [attr.aria-pressed]="outputMode() === 'data'"
+        (click)="setOutputMode('data')"
+        matTooltip="Generate C# object or List<T> data initializer"
+      >
+        <mat-icon aria-hidden="true">data_array</mat-icon>
+        <span>Data</span>
+      </button>
+
+      <button
+        type="button"
+        class="mode-btn"
+        [class.active]="outputMode() === 'both'"
+        [attr.aria-pressed]="outputMode() === 'both'"
+        (click)="setOutputMode('both')"
+        matTooltip="Generate both C# data initializer and model classes"
+      >
+        <mat-icon aria-hidden="true">layers</mat-icon>
+        <span>Schema + Data</span>
+      </button>
+    </div>
+
+    <div class="quick-actions-group" role="group" aria-label="Editor actions">
+      <button
+        type="button"
+        matButton="outlined"
+        class="action-btn"
+        (click)="loadExample()"
+        matTooltip="Load sample JSON list input"
+      >
+        <mat-icon aria-hidden="true">auto_stories</mat-icon>
+        <span>Example</span>
+      </button>
+
+      <button
+        type="button"
+        matButton="outlined"
+        class="action-btn"
+        (click)="formatInput()"
+        [disabled]="!input().trim()"
+        matTooltip="Format / Beautify JSON input"
+      >
+        <mat-icon aria-hidden="true">auto_fix_high</mat-icon>
+        <span>Beautify</span>
+      </button>
+
+      <button
+        type="button"
+        matButton="outlined"
+        class="action-btn"
+        (click)="clear()"
+        [disabled]="!input() && !result()"
+        matTooltip="Clear input and output"
+      >
+        <mat-icon aria-hidden="true">clear</mat-icon>
+        <span>Clear</span>
+      </button>
+    </div>
+  </div>
 
   <div class="field">
     <div class="field-header"><label>JSON Input</label></div>
-    <app-code-editor [value]="input()" language="json" ariaLabel="JSON input"
-      (valueChange)="onInputChange($event)"></app-code-editor>
+    <app-code-editor
+      [value]="input()"
+      language="json"
+      ariaLabel="JSON input"
+      (valueChange)="onInputChange($event)"
+    ></app-code-editor>
   </div>
 
   <div class="toolbar-row">
     <div class="result-header">
-      <span class="result-label">C# Output</span>
-      <button type="button" class="btn-copy-icon" [class.copied]="copied()" (click)="copyResult()"
-        [matTooltip]="copied() ? 'Copied!' : 'Copy result'" aria-label="Copy result">
+      <span class="result-label">{{ outputLabel() }}</span>
+      <button
+        type="button"
+        class="btn-copy-icon"
+        [class.copied]="copied()"
+        (click)="copyResult()"
+        [disabled]="!result()"
+        [matTooltip]="copied() ? 'Copied!' : 'Copy result'"
+        aria-label="Copy result"
+      >
         <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
       </button>
     </div>
     <div class="format-actions">
+      <button
+        type="button"
+        matButton="outlined"
+        (click)="downloadResult()"
+        [disabled]="!result()"
+        matTooltip="Download generated C# file"
+      >
+        <mat-icon aria-hidden="true">download</mat-icon>
+        <span>Download</span>
+      </button>
       <button matButton="filled" (click)="convert()">
-        <mat-icon>auto_fix_high</mat-icon>
+        <mat-icon aria-hidden="true">auto_fix_high</mat-icon>
         <span>Generate C#</span>
       </button>
     </div>
   </div>
 
   <div class="field grow">
-    <app-code-editor [value]="result()" language="csharp" ariaLabel="C# output" [readOnly]="true"></app-code-editor>
+    <app-code-editor
+      [value]="result()"
+      language="csharp"
+      ariaLabel="C# output"
+      [readOnly]="true"
+    ></app-code-editor>
   </div>
-
 </div>

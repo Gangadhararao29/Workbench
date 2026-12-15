@@ -546,13 +546,15 @@
         (input)="update('rootName', $any($event.target).value)"
       />
     </div>
-    <div class="field">
-      <label>Namespace</label>
-      <input
-        [value]="instance.config['namespace'] || 'Workbench.Models'"
-        (input)="update('namespace', $any($event.target).value)"
-      />
-    </div>
+    @if ((instance.config['outputMode'] || 'schema') !== 'data') {
+      <div class="field">
+        <label>Namespace</label>
+        <input
+          [value]="instance.config['namespace'] || 'Workbench.Models'"
+          (input)="update('namespace', $any($event.target).value)"
+        />
+      </div>
+    }
     <div class="field">
       <label>Array collection type</label>
       <mat-select
@@ -563,6 +565,23 @@
         <mat-option value="array">T[]</mat-option>
       </mat-select>
     </div>
+    @if ((instance.config['outputMode'] || 'schema') !== 'schema') {
+      <div class="field">
+        <label>Variable name</label>
+        <input
+          [value]="instance.config['variableName'] ?? ''"
+          placeholder="Auto (e.g. users)"
+          (input)="update('variableName', $any($event.target).value)"
+        />
+      </div>
+      <div class="toggle-row">
+        <span>Use var keyword</span>
+        <mat-slide-toggle
+          [checked]="instance.config['useVar'] ?? true"
+          (change)="update('useVar', $event.checked)"
+        />
+      </div>
+    }
   }
   @case ('json-to-yaml') {
     <div class="field">
@@ -610,8 +629,9 @@
   }
   @case ('json-to-csv') {
     <div class="field">
-      <label>Delimiter</label>
+      <label for="json-to-csv-delimiter">Delimiter</label>
       <mat-select
+        id="json-to-csv-delimiter"
         [value]="instance.config['delimiter'] || ','"
         (selectionChange)="update('delimiter', $event.value)"
       >
@@ -621,72 +641,88 @@
         <mat-option value="|">Pipe (|)</mat-option>
       </mat-select>
     </div>
-    <div class="field">
-      <label>JSON indentation (CSV &rarr; JSON)</label>
-      <mat-select
-        [value]="instance.config['indent'] || '2 spaces'"
-        (selectionChange)="update('indent', $event.value)"
-      >
-        <mat-option value="2 spaces">2 spaces (Standard)</mat-option>
-        <mat-option value="4 spaces">4 spaces</mat-option>
-      </mat-select>
-    </div>
-    <div class="toggle-row">
-      <span>Include header row (JSON &rarr; CSV)</span>
-      <mat-slide-toggle
-        [checked]="instance.config['includeHeader'] ?? true"
-        (change)="update('includeHeader', $event.checked)"
-      />
-    </div>
-    <div class="toggle-row">
-      <span>Flatten nested objects (JSON &rarr; CSV)</span>
-      <mat-slide-toggle
-        [checked]="instance.config['flattenNested'] ?? true"
-        (change)="update('flattenNested', $event.checked)"
-      />
-    </div>
-    <div class="toggle-row">
-      <span>Excel formula protection (JSON &rarr; CSV)</span>
-      <mat-slide-toggle
-        [checked]="instance.config['escapeFormula'] ?? false"
-        (change)="update('escapeFormula', $event.checked)"
-      />
-    </div>
-    <div class="toggle-row">
-      <span>First row is header (CSV &rarr; JSON)</span>
-      <mat-slide-toggle
-        [checked]="instance.config['hasHeader'] ?? true"
-        (change)="update('hasHeader', $event.checked)"
-      />
-    </div>
-    <div class="toggle-row">
-      <span>Infer numbers &amp; booleans (CSV &rarr; JSON)</span>
-      <mat-slide-toggle
-        [checked]="instance.config['inferTypes'] ?? true"
-        (change)="update('inferTypes', $event.checked)"
-      />
-    </div>
-    <div class="toggle-row">
-      <span>Trim field whitespace (CSV &rarr; JSON)</span>
-      <mat-slide-toggle
-        [checked]="instance.config['trimFields'] ?? false"
-        (change)="update('trimFields', $event.checked)"
-      />
-    </div>
-    <div class="toggle-row">
-      <span>Sort object keys alphabetically (CSV &rarr; JSON)</span>
-      <mat-slide-toggle
-        [checked]="instance.config['sortKeys'] ?? false"
-        (change)="update('sortKeys', $event.checked)"
-      />
-    </div>
-    <div class="toggle-row">
-      <span>Minify JSON output (CSV &rarr; JSON)</span>
-      <mat-slide-toggle
-        [checked]="instance.config['compactJson'] ?? false"
-        (change)="update('compactJson', $event.checked)"
-      />
-    </div>
+
+    <section class="options-section" aria-labelledby="json-to-csv-heading">
+      <h2 id="json-to-csv-heading" class="options-section-title">JSON &rarr; CSV</h2>
+      <div class="toggle-row">
+        <span>Include header row</span>
+        <mat-slide-toggle
+          [checked]="instance.config['includeHeader'] ?? true"
+          (change)="update('includeHeader', $event.checked)"
+        />
+      </div>
+      <div class="toggle-row">
+        <span>Flatten nested objects</span>
+        <mat-slide-toggle
+          [checked]="instance.config['flattenNested'] ?? true"
+          (change)="update('flattenNested', $event.checked)"
+        />
+      </div>
+      <div class="toggle-row">
+        <span>Excel formula protection</span>
+        <mat-slide-toggle
+          [checked]="instance.config['escapeFormula'] ?? false"
+          (change)="update('escapeFormula', $event.checked)"
+        />
+      </div>
+    </section>
+
+    <section class="options-section" aria-labelledby="csv-to-json-heading">
+      <h2 id="csv-to-json-heading" class="options-section-title">CSV &rarr; JSON</h2>
+      <div class="field">
+        <label for="csv-to-json-indent">JSON indentation</label>
+        <mat-select
+          id="csv-to-json-indent"
+          [value]="instance.config['indent'] || '2 spaces'"
+          (selectionChange)="update('indent', $event.value)"
+        >
+          <mat-option value="2 spaces">2 spaces (Standard)</mat-option>
+          <mat-option value="4 spaces">4 spaces</mat-option>
+        </mat-select>
+      </div>
+      <div class="toggle-row">
+        <span>First row is header</span>
+        <mat-slide-toggle
+          [checked]="instance.config['hasHeader'] ?? true"
+          (change)="update('hasHeader', $event.checked)"
+        />
+      </div>
+      <div class="toggle-row">
+        <span>Unflatten nested objects</span>
+        <mat-slide-toggle
+          [checked]="instance.config['unflattenNested'] ?? true"
+          (change)="update('unflattenNested', $event.checked)"
+        />
+      </div>
+      <div class="toggle-row">
+        <span>Infer numbers &amp; booleans</span>
+        <mat-slide-toggle
+          [checked]="instance.config['inferTypes'] ?? true"
+          (change)="update('inferTypes', $event.checked)"
+        />
+      </div>
+      <div class="toggle-row">
+        <span>Trim field whitespace</span>
+        <mat-slide-toggle
+          [checked]="instance.config['trimFields'] ?? false"
+          (change)="update('trimFields', $event.checked)"
+        />
+      </div>
+      <div class="toggle-row">
+        <span>Sort object keys alphabetically</span>
+        <mat-slide-toggle
+          [checked]="instance.config['sortKeys'] ?? false"
+          (change)="update('sortKeys', $event.checked)"
+        />
+      </div>
+      <div class="toggle-row">
+        <span>Minify JSON output</span>
+        <mat-slide-toggle
+          [checked]="instance.config['compactJson'] ?? false"
+          (change)="update('compactJson', $event.checked)"
+        />
+      </div>
+    </section>
   }
   @case ('sql-to-csharp') {
     <div class="field">

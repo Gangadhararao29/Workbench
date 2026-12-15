@@ -103,4 +103,22 @@ describe('JsonToCsv', () => {
     expect(component.errorMessage()).toBeTruthy();
     expect(component.rowCount()).toBe(0);
   });
+
+  it('unflattens dot-notation CSV headers into nested JSON objects when enabled', async () => {
+    const instance = await setupComponent({ mode: 'csv-to-json' });
+    component.onInputChange('id,m.a,m.b\n1,alpha,true');
+    expect(JSON.parse(component.result())).toEqual([
+      { id: 1, m: { a: 'alpha', b: true } },
+    ]);
+
+    instanceService.updateState(instance.id, {
+      options: { unflattenNested: false },
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(component.errorMessage()).toBe('');
+    expect(JSON.parse(component.result())).toEqual([
+      { id: 1, 'm.a': 'alpha', 'm.b': true },
+    ]);
+  });
 });

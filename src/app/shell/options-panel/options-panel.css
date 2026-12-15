@@ -123,6 +123,30 @@ mat-select {
   flex-shrink: 0;
 }
 
+.options-section {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.options-section-title {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mat-sys-primary);
+  background: color-mix(in srgb, var(--mat-sys-primary) 8%, var(--mat-sys-surface-container-low));
+  border-top: 1px solid var(--mat-sys-outline-variant);
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+.options-section-title + .field,
+.options-section-title + .toggle-row {
+  border-top: none;
+}
+
 /* Regex & JSONPath Cheat Sheet in Sidebar */
 .cheat-sheet-container {
   display: flex;

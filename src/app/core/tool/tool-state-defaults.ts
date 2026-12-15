@@ -95,7 +95,14 @@ const defaults: Record<string, ToolStateSnapshot> = {
   'json-to-csharp': {
     input: { document: '{"id":1,"name":"Ada","active":true}' },
     output: { document: '' },
-    options: { rootName: 'Root', namespace: 'Workbench.Models', arrayType: 'list' },
+    options: {
+      rootName: 'Root',
+      namespace: 'Workbench.Models',
+      arrayType: 'list',
+      outputMode: 'schema',
+      variableName: '',
+      useVar: true,
+    },
   },
   'json-to-yaml': {
     input: { document: yamlPreset.json, activePreset: yamlPreset.name },
@@ -120,6 +127,7 @@ const defaults: Record<string, ToolStateSnapshot> = {
       flattenNested: true,
       escapeFormula: false,
       hasHeader: true,
+      unflattenNested: true,
       inferTypes: true,
       trimFields: false,
       indent: '2 spaces',
