@@ -210,6 +210,57 @@ describe('ToolInstanceService', () => {
     expect(migrated?.state.options['trimFields']).toBe(true);
   });
 
+  it('hydrates json-to-sql and sql-to-json instances and merges missing defaults', async () => {
+    const storage = new WorkspaceStorage();
+    const savedInstances = [
+      {
+        id: 'saved-j2s',
+        toolType: 'json-to-sql',
+        label: 'JSON → SQL',
+        groupId: 'json',
+        config: {},
+        state: {
+          input: { document: '{"id":9,"name":"Linus"}', tableName: 'Users' },
+          output: {},
+          options: { dialect: 'postgres' },
+        },
+      },
+      {
+        id: 'saved-s2j',
+        toolType: 'sql-to-json',
+        label: 'SQL → JSON',
+        groupId: 'sql',
+        config: {},
+        state: {
+          input: { document: 'Id\tName\n9\tLinus' },
+          output: {},
+          options: { outputFormat: 'minified' },
+        },
+      },
+    ];
+    vi.spyOn(storage, 'getAsync').mockImplementation(async <T>(key: string, fallback: T): Promise<T> => {
+      return (key === 'workbench.instances' ? savedInstances : fallback) as T;
+    });
+
+    const restoredService = new ToolInstanceService(storage);
+    await restoredService.ready;
+
+    const j2s = restoredService.instances().find((i) => i.id === 'saved-j2s');
+    const s2j = restoredService.instances().find((i) => i.id === 'saved-s2j');
+    expect(j2s?.toolType).toBe('json-to-sql');
+    expect(j2s?.groupId).toBe('json');
+    expect(s2j?.toolType).toBe('sql-to-json');
+    expect(s2j?.groupId).toBe('sql');
+
+    const j2sState = new ToolState(restoredService, 'saved-j2s').state();
+    expect(j2sState.options['dialect']).toBe('postgres');
+    expect(j2sState.options['activeOutputTab']).toBe('insert');
+
+    const s2jState = new ToolState(restoredService, 'saved-s2j').state();
+    expect(s2jState.options['outputFormat']).toBe('minified');
+    expect(s2jState.options['firstRowAsHeaders']).toBe(true);
+  });
+
   it('opens and selects a tool instance with default configuration and sidebar state', () => {
     service.open('sql-formatter', 'sql');
 

@@ -22,6 +22,8 @@ describe('tool-registry', () => {
     expect(toolLabelFor('json-formatter')).toBe('Formatter');
     expect(toolLabelFor('csharp-to-typescript')).toBe('C# → TypeScript');
     expect(toolLabelFor('json-to-csv')).toBe('JSON ↔ CSV');
+    expect(toolLabelFor('json-to-sql')).toBe('JSON → SQL');
+    expect(toolLabelFor('sql-to-json')).toBe('SQL → JSON');
   });
 
   it('toolLabelFor falls back to toolType if unknown', () => {
@@ -30,7 +32,9 @@ describe('tool-registry', () => {
 
   it('isValidToolType correctly identifies valid and invalid tool types', () => {
     expect(isValidToolType('json-formatter')).toBe(true);
+    expect(isValidToolType('json-to-sql')).toBe(true);
     expect(isValidToolType('sql-formatter')).toBe(true);
+    expect(isValidToolType('sql-to-json')).toBe(true);
     expect(isValidToolType('csharp-to-typescript')).toBe(true);
     expect(isValidToolType('other-tools')).toBe(true);
     expect(isValidToolType('documentation-hub')).toBe(false);
@@ -81,6 +85,8 @@ describe('tool-registry', () => {
     expect(isValidToolType('datetime-converter')).toBe(false);
 
     expect(findToolDefinition('js-playground')?.group.id).toBe('frontend');
+    expect(findToolDefinition('json-to-sql')?.group.id).toBe('json');
+    expect(findToolDefinition('sql-to-json')?.group.id).toBe('sql');
     expect(findToolDefinition('regex-library')?.group.id).toBe('references');
     expect(findToolDefinition('terminal')?.group.id).toBe('references');
     expect(findToolDefinition('ef-cheatsheet')?.group.id).toBe('references');

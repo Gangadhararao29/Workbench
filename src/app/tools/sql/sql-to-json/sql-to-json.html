@@ -1,0 +1,155 @@
+<div class="tool-surface-inner tool-surface-inner--wide">
+  <!-- Controls Bar -->
+  <div class="conversion-controls-bar" role="toolbar" aria-label="SQL to JSON controls">
+    <div class="controls-left">
+      <div
+        class="mode-toggle-group mode-toggle-group--segmented"
+        role="group"
+        aria-label="JSON output formatting"
+      >
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="outputFormat() === 'pretty'"
+          [attr.aria-pressed]="outputFormat() === 'pretty'"
+          (click)="setOutputFormat('pretty')"
+          matTooltip="Format JSON with 2-space indentation"
+        >
+          <mat-icon aria-hidden="true">auto_fix_high</mat-icon>
+          <span>Pretty</span>
+        </button>
+
+        <button
+          type="button"
+          class="mode-btn"
+          [class.active]="outputFormat() === 'minified'"
+          [attr.aria-pressed]="outputFormat() === 'minified'"
+          (click)="setOutputFormat('minified')"
+          matTooltip="Minify JSON onto a single line"
+        >
+          <mat-icon aria-hidden="true">compress</mat-icon>
+          <span>Minified</span>
+        </button>
+      </div>
+
+      <label class="header-toggle">
+        <input
+          type="checkbox"
+          [checked]="firstRowAsHeaders()"
+          (change)="setFirstRowAsHeaders($any($event.target).checked)"
+        />
+        <span>First row is headers</span>
+      </label>
+    </div>
+
+    <div class="quick-actions-group" role="group" aria-label="Editor actions">
+      <button
+        type="button"
+        matButton="outlined"
+        class="action-btn"
+        (click)="loadExample()"
+        matTooltip="Load sample SSMS result-grid paste"
+      >
+        <mat-icon aria-hidden="true">auto_stories</mat-icon>
+        <span>Example</span>
+      </button>
+
+      <button
+        type="button"
+        matButton="outlined"
+        class="action-btn"
+        (click)="clear()"
+        [disabled]="!input()"
+        matTooltip="Clear input and output"
+      >
+        <mat-icon aria-hidden="true">clear</mat-icon>
+        <span>Clear</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Error / Duplicate-Header Validation Banner -->
+  @if (errorMessage()) {
+    <div class="error-banner" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <div class="error-content">
+        <span class="error-title">Validation Error:</span>
+        <span class="error-text">{{ errorMessage() }}</span>
+      </div>
+    </div>
+  }
+
+  <!-- Dual-Pane Editors Layout -->
+  <div class="editors-grid">
+    <!-- Left Pane: SSMS Tab-Separated Input -->
+    <div class="editor-pane input-pane">
+      <div class="pane-header">
+        <div class="pane-title">
+          <mat-icon aria-hidden="true">table_chart</mat-icon>
+          <span>SSMS Result Grid (Tab-Separated)</span>
+        </div>
+        @if (columnCount() > 0) {
+          <div class="pane-stats">
+            <span class="stat-pill"
+              >{{ columnCount() }} {{ columnCount() === 1 ? 'col' : 'cols' }}</span
+            >
+            <span class="stat-pill">{{ rowCount() }} {{ rowCount() === 1 ? 'row' : 'rows' }}</span>
+          </div>
+        }
+      </div>
+
+      <div class="editor-wrapper editor-wrapper--fill">
+        <app-code-editor
+          [value]="input()"
+          language="plaintext"
+          ariaLabel="SSMS tab-separated grid input"
+          [resizable]="false"
+          (valueChange)="onInputChange($event)"
+        ></app-code-editor>
+      </div>
+    </div>
+
+    <!-- Right Pane: JSON Array Output -->
+    <div class="editor-pane output-pane">
+      <div class="pane-header">
+        <div class="pane-title">
+          <mat-icon aria-hidden="true">data_object</mat-icon>
+          <span>JSON Output</span>
+        </div>
+
+        <div class="pane-actions">
+          @if (result()) {
+            <div class="pane-stats">
+              <span class="stat-pill"
+                >{{ rowCount() }} {{ rowCount() === 1 ? 'object' : 'objects' }}</span
+              >
+              <span class="stat-pill">{{ formatBytes(outputBytes()) }}</span>
+            </div>
+          }
+
+          <button
+            type="button"
+            class="btn-copy-icon"
+            [class.copied]="copied()"
+            (click)="copyResult()"
+            [disabled]="!result()"
+            [matTooltip]="copied() ? 'Copied!' : 'Copy JSON output'"
+            aria-label="Copy JSON output"
+          >
+            <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+          </button>
+        </div>
+      </div>
+
+      <div class="editor-wrapper editor-wrapper--fill">
+        <app-code-editor
+          [value]="result()"
+          language="json"
+          ariaLabel="JSON output"
+          [readOnly]="true"
+          [resizable]="false"
+        ></app-code-editor>
+      </div>
+    </div>
+  </div>
+</div>

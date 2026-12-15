@@ -1,6 +1,8 @@
 import { YAML_PRESETS } from '../engines/yaml-engine';
 import { CSV_PRESETS } from '../engines/csv-engine';
 import { SAMPLE_OPENAPI_SPEC } from '../engines/openapi-engine';
+import { SAMPLE_JSON_TO_SQL } from '../engines/json-to-sql-engine';
+import { SAMPLE_SQL_TO_JSON_INPUT } from '../engines/sql-to-json-engine';
 import type { ToolStateSnapshot } from './tool-state';
 
 const jsonPathSample = JSON.stringify(
@@ -135,6 +137,22 @@ const defaults: Record<string, ToolStateSnapshot> = {
       compactJson: false,
     },
   },
+  'json-to-sql': {
+    input: {
+      document: SAMPLE_JSON_TO_SQL,
+      tableName: 'dbo.Users',
+      columns: null,
+    },
+    output: { document: '' },
+    options: {
+      dialect: 'tsql',
+      activeOutputTab: 'insert',
+      outputFormat: 'formatted',
+      quoteIdentifiers: true,
+      insertGuard: 'none',
+      upsertStrategy: 'if_exists',
+    },
+  },
   'xml-formatter': {
     input: {
       xmlInput: '<?xml version="1.0" encoding="UTF-8"?><catalog><book id="101"><title>Clean Code</title><price>34.99</price></book></catalog>',
@@ -214,6 +232,16 @@ const defaults: Record<string, ToolStateSnapshot> = {
     },
     output: { document: '', errorMessage: '' },
     options: { outputType: 'class', className: 'QueryResult', nullableRefTypes: true },
+  },
+  'sql-to-json': {
+    input: {
+      document: SAMPLE_SQL_TO_JSON_INPUT,
+    },
+    output: { document: '', errorMessage: '' },
+    options: {
+      firstRowAsHeaders: true,
+      outputFormat: 'pretty',
+    },
   },
   'sql-generator': {
     input: {
