@@ -3,6 +3,13 @@
 </div>
 
 <div class="home-options-body">
+  @if (appData.storageWarning(); as warning) {
+    <div class="status-banner status-error" role="alert" aria-live="assertive">
+      <mat-icon class="status-icon" aria-hidden="true">warning_amber</mat-icon>
+      <span class="status-text">{{ warning }}</span>
+    </div>
+  }
+
   @if (status(); as currentStatus) {
     <div
       class="status-banner"

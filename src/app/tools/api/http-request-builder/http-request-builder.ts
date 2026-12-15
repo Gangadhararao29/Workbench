@@ -1,4 +1,4 @@
-import { Component, DoCheck, Input, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, DoCheck, Input, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -16,6 +16,7 @@ import { formatJson } from '../../../core/engines/json-engine';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 import { WorkspaceStorage } from '../../../core/workspace-storage';
+import { ActiveOperationsService } from '../../../core/active-operations.service';
 
 export interface KeyValueItem {
   key: string;
@@ -106,6 +107,8 @@ export class HttpRequestBuilder implements OnInit, DoCheck, OnDestroy {
   private toolState: ToolState | null = null;
   private stateFingerprint = '';
   private activeAbortController: AbortController | null = null;
+  private endActiveRequestOp: (() => void) | null = null;
+  private readonly activeOps = inject(ActiveOperationsService, { optional: true });
   private activeRequestSeq = 0;
   private destroyed = false;
   private lastBinaryBlob: Blob | null = null;
@@ -279,18 +282,24 @@ export class HttpRequestBuilder implements OnInit, DoCheck, OnDestroy {
     this.activeRequestSeq++;
     this.activeAbortController?.abort();
     this.activeAbortController = null;
+    this.endActiveRequestOp?.();
+    this.endActiveRequestOp = null;
   }
 
   private async loadSharedHttpStores(): Promise<void> {
-    const [savedCols, savedEnvs] = await Promise.all([
-      this.storage.getAsync<SavedRequestItem[]>(HTTP_COLLECTIONS_KEY, [], 'workspaces'),
-      this.storage.getAsync<HttpEnvironment[]>(HTTP_ENVIRONMENTS_KEY, [], 'workspaces'),
-    ]);
-    if (Array.isArray(savedCols)) {
-      this.collections.set(savedCols);
-    }
-    if (Array.isArray(savedEnvs) && savedEnvs.length > 0) {
-      this.environments.set(savedEnvs);
+    try {
+      const [savedCols, savedEnvs] = await Promise.all([
+        this.storage.getAsync<SavedRequestItem[]>(HTTP_COLLECTIONS_KEY, [], 'workspaces'),
+        this.storage.getAsync<HttpEnvironment[]>(HTTP_ENVIRONMENTS_KEY, [], 'workspaces'),
+      ]);
+      if (Array.isArray(savedCols)) {
+        this.collections.set(savedCols);
+      }
+      if (Array.isArray(savedEnvs) && savedEnvs.length > 0) {
+        this.environments.set(savedEnvs);
+      }
+    } catch {
+      // Keep default collections/environments if storage read fails; WorkspaceStorage records warning.
     }
   }
 
@@ -679,6 +688,8 @@ export class HttpRequestBuilder implements OnInit, DoCheck, OnDestroy {
     this.activeRequestSeq++;
     this.activeAbortController?.abort();
     this.activeAbortController = null;
+    this.endActiveRequestOp?.();
+    this.endActiveRequestOp = null;
     this.loading.set(false);
     this.hasResponse.set(true);
     this.statusCode.set(null);
@@ -695,8 +706,11 @@ export class HttpRequestBuilder implements OnInit, DoCheck, OnDestroy {
     if (!this.url.trim()) return;
 
     this.activeAbortController?.abort();
+    this.endActiveRequestOp?.();
     const controller = new AbortController();
     this.activeAbortController = controller;
+    const endOp = this.activeOps?.begin('http-request') ?? null;
+    this.endActiveRequestOp = endOp;
     const reqSeq = ++this.activeRequestSeq;
 
     this.loading.set(true);
@@ -911,6 +925,10 @@ export class HttpRequestBuilder implements OnInit, DoCheck, OnDestroy {
       }
       if (this.activeAbortController === controller) {
         this.activeAbortController = null;
+      }
+      endOp?.();
+      if (this.endActiveRequestOp === endOp) {
+        this.endActiveRequestOp = null;
       }
       if (!this.destroyed && reqSeq === this.activeRequestSeq) {
         this.loading.set(false);

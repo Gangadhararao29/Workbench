@@ -279,4 +279,152 @@ describe('AppDataService', () => {
     expect(localStorage.getItem(THEME_VARS_STORAGE_KEY)).toBeNull();
     expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('');
   });
+
+  it('flushes pending tab changes automatically during backup creation without flushEffects', async () => {
+    const tab = instanceService.open('json-formatter', 'json');
+    service.toggleFavoriteTool('sql-formatter');
+
+    const { backup, stats } = await service.createBackupAsync();
+    const saved = backup.data.workspaces['workbench.instances'] as Array<{ id: string }>;
+
+    expect(stats.openTabs).toBe(1);
+    expect(saved.map((i) => i.id)).toEqual([tab.id]);
+    expect(backup.data.settings[FAVORITE_TOOLS_KEY]).toEqual(['sql-formatter']);
+  });
+
+  it('replaces existing open and closed tabs on restore instead of merging them', async () => {
+    const existingOpen = instanceService.open('json-formatter', 'json');
+    const existingClosed = instanceService.open('guid-generator', 'general');
+    instanceService.close(existingClosed.id);
+    service.toggleFavoriteTool('json-formatter');
+    TestBed.flushEffects();
+
+    const parsed = service.parseBackup(
+      JSON.stringify({
+        app: 'workbench',
+        version: 1,
+        exportedAt: '2026-12-01T12:00:00.000Z',
+        data: {
+          settings: { [FAVORITE_TOOLS_KEY]: ['sql-formatter'] },
+          workspaces: {
+            'workbench.instances': [
+              {
+                id: 'backup-tab-1',
+                toolType: 'sql-formatter',
+                label: 'SQL Tab',
+                groupId: 'sql',
+                config: {},
+                state: { input: { document: 'SELECT 1;' }, output: {}, options: {} },
+              },
+            ],
+          },
+        },
+      }),
+    );
+
+    const stats = await service.restoreBackupAsync(parsed);
+    TestBed.flushEffects();
+
+    expect(stats.openTabs).toBe(1);
+    expect(stats.closedTabs).toBe(0);
+    expect(instanceService.instances().map((i) => i.id)).toEqual(['backup-tab-1']);
+    expect(instanceService.instances().some((i) => i.id === existingOpen.id)).toBe(false);
+    expect(instanceService.archived()).toEqual([]);
+    expect(service.favoriteTools()).toEqual(['sql-formatter']);
+  });
+
+  it('propagates quota and transaction failures during restore and preserves existing workspace', async () => {
+    const existing = instanceService.open('json-formatter', 'json');
+    service.toggleFavoriteTool('json-formatter');
+    TestBed.flushEffects();
+
+    const parsed = service.parseBackup(
+      JSON.stringify({
+        app: 'workbench',
+        version: 1,
+        exportedAt: '2026-12-01T12:00:00.000Z',
+        data: {
+          settings: { [FAVORITE_TOOLS_KEY]: ['sql-formatter'] },
+          workspaces: {
+            'workbench.instances': [
+              {
+                id: 'new-tab',
+                toolType: 'sql-formatter',
+                label: 'SQL',
+                groupId: 'sql',
+                config: {},
+                state: { input: {}, output: {}, options: {} },
+              },
+            ],
+          },
+        },
+      }),
+    );
+
+    vi.spyOn(storage, 'replaceAllAsync').mockRejectedValueOnce(
+      Object.assign(new Error('Storage quota exceeded'), { name: 'QuotaExceededError' }),
+    );
+
+    await expect(service.restoreBackupAsync(parsed)).rejects.toMatchObject({
+      name: 'QuotaExceededError',
+    });
+
+    expect(instanceService.instances().map((i) => i.id)).toEqual([existing.id]);
+    expect(service.favoriteTools()).toEqual(['json-formatter']);
+
+    vi.spyOn(storage, 'replaceAllAsync').mockRejectedValueOnce(
+      Object.assign(new Error('Transaction aborted'), { name: 'AbortError' }),
+    );
+    await expect(service.restoreBackupAsync(parsed)).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    expect(instanceService.instances().map((i) => i.id)).toEqual([existing.id]);
+  });
+
+  it('fails restore when verification detects mismatched persisted workspace data', async () => {
+    const parsed = service.parseBackup(
+      JSON.stringify({
+        app: 'workbench',
+        version: 1,
+        exportedAt: '2026-12-01T12:00:00.000Z',
+        data: {
+          settings: { [FAVORITE_TOOLS_KEY]: ['sql-formatter'] },
+          workspaces: {
+            'workbench.instances': [
+              {
+                id: 'expected-tab',
+                toolType: 'sql-formatter',
+                label: 'SQL',
+                groupId: 'sql',
+                config: {},
+                state: { input: {}, output: {}, options: {} },
+              },
+            ],
+          },
+        },
+      }),
+    );
+
+    vi.spyOn(storage, 'replaceAllAsync').mockResolvedValueOnce(undefined);
+    vi.spyOn(storage, 'exportAllAsync').mockResolvedValueOnce({
+      settings: {},
+      workspaces: {},
+    });
+
+    await expect(service.restoreBackupAsync(parsed)).rejects.toThrow(
+      'Restored workspace verification failed',
+    );
+  });
+
+  it('propagates transaction failures on backup creation and data reset', async () => {
+    vi.spyOn(storage, 'exportAllAsync').mockRejectedValueOnce(
+      Object.assign(new Error('IndexedDB read failed'), { name: 'AbortError' }),
+    );
+    await expect(service.createBackupAsync()).rejects.toMatchObject({ name: 'AbortError' });
+
+    vi.spyOn(storage, 'clearAllAsync').mockRejectedValueOnce(
+      Object.assign(new Error('IndexedDB clear failed'), { name: 'AbortError' }),
+    );
+    await expect(service.resetAppDataAsync()).rejects.toMatchObject({ name: 'AbortError' });
+  });
 });

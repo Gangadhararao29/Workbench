@@ -267,4 +267,44 @@ describe('HomeOptionsPanel', () => {
     expect(updatedText).toContain('4.0 KB');
     expect(updatedText).toContain('6.0 KB');
   });
+
+  it('surfaces quota and transaction failures in the status banner during restore', async () => {
+    const backupJson = JSON.stringify({
+      app: 'workbench',
+      version: 1,
+      exportedAt: '2026-12-01T00:00:00.000Z',
+      data: {
+        settings: {},
+        workspaces: {},
+      },
+    });
+    const fakeFile = {
+      size: backupJson.length,
+      text: async () => backupJson,
+    } as unknown as File;
+
+    vi.spyOn(appData, 'restoreBackupAsync').mockRejectedValueOnce(
+      Object.assign(new Error('Quota exceeded'), { name: 'QuotaExceededError' }),
+    );
+
+    await component.onRestoreFileSelected({
+      target: { files: [fakeFile], value: 'backup.json' },
+    } as unknown as Event);
+    await confirmOpenModal();
+
+    expect(component.status()?.tone).toBe('error');
+    expect(component.status()?.message).toContain('quota exceeded');
+
+    vi.spyOn(appData, 'restoreBackupAsync').mockRejectedValueOnce(
+      new Error('Restored workspace verification failed: missing key.'),
+    );
+
+    await component.onRestoreFileSelected({
+      target: { files: [fakeFile], value: 'backup.json' },
+    } as unknown as Event);
+    await confirmOpenModal();
+
+    expect(component.status()?.tone).toBe('error');
+    expect(component.status()?.message).toContain('Restored workspace verification failed');
+  });
 });

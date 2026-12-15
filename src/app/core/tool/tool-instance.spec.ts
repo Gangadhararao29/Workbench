@@ -424,4 +424,58 @@ describe('ToolInstanceService', () => {
     expect(raceService.instances().some((i) => i.id === created.id)).toBe(true);
     expect(raceService.activeInstance()?.id).toBe(created.id);
   });
+
+  it('replaces existing instances instead of merging when rehydrate() is called', async () => {
+    const storage = new WorkspaceStorage();
+    const svc = new ToolInstanceService(storage);
+    await svc.ready;
+
+    const oldTab = svc.open('json-formatter', 'json');
+    expect(svc.instances().map((i) => i.id)).toEqual([oldTab.id]);
+
+    const restoredTab = {
+      id: 'restored-1',
+      toolType: 'sql-formatter',
+      label: 'Restored SQL',
+      groupId: 'sql',
+      config: {},
+      state: { input: { document: 'SELECT 1;' }, output: {}, options: {} },
+    };
+    await storage.replaceAllAsync({
+      settings: {},
+      workspaces: { 'workbench.instances': [restoredTab] },
+    });
+
+    await svc.rehydrate();
+    expect(svc.instances().map((i) => i.id)).toEqual(['restored-1']);
+    expect(svc.activeInstance()).toBeNull();
+  });
+
+  it('flushes pending instances to storage via flushAsync()', async () => {
+    const storage = new WorkspaceStorage();
+    const svc = new ToolInstanceService(storage);
+    await svc.ready;
+
+    const created = svc.open('json-formatter', 'json');
+    await svc.flushAsync();
+
+    const snapshot = await storage.exportAllAsync();
+    const saved = snapshot.workspaces['workbench.instances'] as Array<{ id: string }>;
+    expect(saved.map((i) => i.id)).toEqual([created.id]);
+    expect(snapshot.workspaces['workbench.active-instance']).toBe(created.id);
+  });
+
+  it('does not wipe IndexedDB when initial hydration fails with a transaction error', async () => {
+    const storage = new WorkspaceStorage();
+    const removeSpy = vi.spyOn(storage, 'remove');
+    vi.spyOn(storage, 'getAsync').mockRejectedValue(
+      Object.assign(new Error('IndexedDB read aborted'), { name: 'AbortError' }),
+    );
+
+    const failedService = new ToolInstanceService(storage);
+    await failedService.ready;
+
+    expect(failedService.instances()).toEqual([]);
+    expect(removeSpy).not.toHaveBeenCalled();
+  });
 });

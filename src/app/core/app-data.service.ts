@@ -26,6 +26,7 @@ import { ToolInstanceService, type ToolInstance } from './tool/tool-instance';
 import { resolveToolMigration } from './tool/tool-migration';
 import { findToolDefinition, toolLabelFor } from './tool/tool-registry';
 import { defaultToolStateFor } from './tool/tool-state-defaults';
+import { ActiveOperationsService } from './active-operations.service';
 import { type IndexedDbSnapshot, WorkspaceStorage } from './workspace-storage';
 
 export const THEME_STORAGE_KEY = 'workbench.theme';
@@ -99,17 +100,38 @@ function sanitizeRecord(value: Record<string, unknown>): Record<string, unknown>
   return sanitizeJsonValue(value) as Record<string, unknown>;
 }
 
+function deepValuesEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== typeof b || a === null || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    return a.every((item, idx) => deepValuesEqual(item, b[idx]));
+  }
+  if (typeof a === 'object' && typeof b === 'object') {
+    const aObj = a as Record<string, unknown>;
+    const bObj = b as Record<string, unknown>;
+    const aKeys = Object.keys(aObj);
+    const bKeys = Object.keys(bObj);
+    if (aKeys.length !== bKeys.length) return false;
+    return aKeys.every(
+      (key) => Object.prototype.hasOwnProperty.call(bObj, key) && deepValuesEqual(aObj[key], bObj[key]),
+    );
+  }
+  return false;
+}
+
 function normalizeInstances(rawInstances: unknown): ToolInstance[] {
   if (!Array.isArray(rawInstances)) {
     throw new Error('Backup contains an invalid instances list.');
   }
 
+  const seenIds = new Set<string>();
   const normalized: ToolInstance[] = [];
   for (const item of rawInstances) {
     if (!isPlainObject(item)) continue;
     const id = typeof item['id'] === 'string' ? item['id'].trim() : '';
     const rawToolType = typeof item['toolType'] === 'string' ? item['toolType'].trim() : '';
-    if (!id || !rawToolType) continue;
+    if (!id || !rawToolType || seenIds.has(id)) continue;
 
     const rawState = isPlainObject(item['state']) ? item['state'] : {};
     const defaultsBefore = defaultToolStateFor(rawToolType) ?? { input: {}, output: {}, options: {} };
@@ -148,6 +170,7 @@ function normalizeInstances(rawInstances: unknown): ToolInstance[] {
       instance.closedAt = item['closedAt'];
     }
 
+    seenIds.add(id);
     normalized.push(instance);
   }
 
@@ -178,9 +201,11 @@ export class AppDataService {
   private readonly storage = inject(WorkspaceStorage);
   private readonly instanceService = inject(ToolInstanceService);
   private readonly router = inject(Router, { optional: true });
+  private readonly activeOps = inject(ActiveOperationsService, { optional: true });
 
   private favoritesDirtyBeforeHydration = false;
   readonly ready: Promise<void>;
+  readonly storageWarning = this.storage.storageWarning;
 
   readonly autoLightPresets = AUTO_LIGHT_PRESETS;
   readonly autoDarkPresets = AUTO_DARK_PRESETS;
@@ -329,10 +354,14 @@ export class AppDataService {
   }
 
   private async hydrateFavoritesAsync(): Promise<void> {
-    const saved = await this.storage.getAsync<string[]>(FAVORITE_TOOLS_KEY, [], 'settings');
-    if (this.favoritesDirtyBeforeHydration) return;
-    if (Array.isArray(saved)) {
-      this.favoriteTools.set(normalizeFavoriteTools(saved));
+    try {
+      const saved = await this.storage.getAsync<string[]>(FAVORITE_TOOLS_KEY, [], 'settings');
+      if (this.favoritesDirtyBeforeHydration) return;
+      if (Array.isArray(saved)) {
+        this.favoriteTools.set(normalizeFavoriteTools(saved));
+      }
+    } catch {
+      // Keep default favorites if initial read fails; WorkspaceStorage records warning.
     }
   }
 
@@ -494,71 +523,147 @@ export class AppDataService {
     this.storage.set(FAVORITE_TOOLS_KEY, next, 'settings');
   }
 
+  private trackOperation<T>(label: string, work: () => Promise<T>): Promise<T> {
+    return this.activeOps ? this.activeOps.track(label, work) : work();
+  }
+
+  private verifySnapshotMatches(actual: IndexedDbSnapshot, expected: IndexedDbSnapshot): void {
+    const verifyTable = (table: 'settings' | 'workspaces') => {
+      const actualRec = actual[table];
+      const expectedRec = expected[table];
+      const expectedKeys = Object.keys(expectedRec).filter(
+        (key) => !FORBIDDEN_KEYS.has(key) && expectedRec[key] !== undefined,
+      );
+      const actualKeys = Object.keys(actualRec).filter((key) => !FORBIDDEN_KEYS.has(key));
+      if (actualKeys.length !== expectedKeys.length) {
+        throw new Error(
+          `Restored workspace verification failed for "${table}": expected ${expectedKeys.length} keys, found ${actualKeys.length}.`,
+        );
+      }
+      for (const key of expectedKeys) {
+        if (!Object.prototype.hasOwnProperty.call(actualRec, key)) {
+          throw new Error(
+            `Restored workspace verification failed for "${table}": missing key "${key}".`,
+          );
+        }
+        if (!deepValuesEqual(actualRec[key], expectedRec[key])) {
+          throw new Error(
+            `Restored workspace verification failed for "${table}": value mismatch for "${key}".`,
+          );
+        }
+      }
+    };
+
+    verifyTable('settings');
+    verifyTable('workspaces');
+  }
+
+  private verifyRestoredRuntime(
+    expectedSnapshot: IndexedDbSnapshot,
+    expectedFavorites: string[],
+    actualFavorites: string[],
+  ): void {
+    const expectedInstances = Array.isArray(expectedSnapshot.workspaces[INSTANCES_KEY])
+      ? (expectedSnapshot.workspaces[INSTANCES_KEY] as ToolInstance[])
+      : [];
+    const expectedIds = new Set(expectedInstances.map((inst) => inst.id));
+    const actualInstances = [
+      ...this.instanceService.instances(),
+      ...this.instanceService.archived(),
+    ];
+    const actualIds = new Set(actualInstances.map((inst) => inst.id));
+
+    if (actualIds.size !== expectedIds.size) {
+      throw new Error(
+        `Restored workspace verification failed: expected ${expectedIds.size} tool tabs, found ${actualIds.size}.`,
+      );
+    }
+    for (const id of expectedIds) {
+      if (!actualIds.has(id)) {
+        throw new Error(
+          `Restored workspace verification failed: missing restored tab "${id}".`,
+        );
+      }
+    }
+
+    if (!deepValuesEqual(actualFavorites, expectedFavorites)) {
+      throw new Error(
+        'Restored workspace verification failed: favorite tools do not match backup.',
+      );
+    }
+  }
+
   async createBackupAsync(): Promise<{
     backup: WorkbenchBackup;
     json: string;
     filename: string;
     stats: BackupStats;
   }> {
-    const snapshot = await this.storage.exportAllAsync();
-    const exportedAt = new Date().toISOString();
-    const backup: WorkbenchBackup = {
-      app: 'workbench',
-      version: 1,
-      exportedAt,
-      data: snapshot,
-    };
+    return this.trackOperation('backup', async () => {
+      await Promise.allSettled([this.ready, this.instanceService.ready]);
+      await this.instanceService.flushAsync();
+      const snapshot = await this.storage.exportAllAsync();
+      const exportedAt = new Date().toISOString();
+      const backup: WorkbenchBackup = {
+        app: 'workbench',
+        version: 1,
+        exportedAt,
+        data: snapshot,
+      };
 
-    const instances = Array.isArray(snapshot.workspaces[INSTANCES_KEY])
-      ? (snapshot.workspaces[INSTANCES_KEY] as ToolInstance[])
-      : [];
-    const favorites = Array.isArray(snapshot.settings[FAVORITE_TOOLS_KEY])
-      ? (snapshot.settings[FAVORITE_TOOLS_KEY] as string[])
-      : [];
+      const instances = Array.isArray(snapshot.workspaces[INSTANCES_KEY])
+        ? (snapshot.workspaces[INSTANCES_KEY] as ToolInstance[])
+        : [];
+      const favorites = Array.isArray(snapshot.settings[FAVORITE_TOOLS_KEY])
+        ? (snapshot.settings[FAVORITE_TOOLS_KEY] as string[])
+        : [];
 
-    const stats: BackupStats = {
-      openTabs: instances.filter((i) => !i?.closedAt).length,
-      closedTabs: instances.filter((i) => Boolean(i?.closedAt)).length,
-      favoriteTools: favorites.length,
-      settingsKeys: Object.keys(snapshot.settings).length,
-      workspaceKeys: Object.keys(snapshot.workspaces).length,
-      exportedAt,
-    };
+      const stats: BackupStats = {
+        openTabs: instances.filter((i) => !i?.closedAt).length,
+        closedTabs: instances.filter((i) => Boolean(i?.closedAt)).length,
+        favoriteTools: favorites.length,
+        settingsKeys: Object.keys(snapshot.settings).length,
+        workspaceKeys: Object.keys(snapshot.workspaces).length,
+        exportedAt,
+      };
 
-    const stamp = exportedAt.slice(0, 19).replace(/[:T]/g, '-');
-    return {
-      backup,
-      json: JSON.stringify(backup, null, 2),
-      filename: `workbench-backup-${stamp}.json`,
-      stats,
-    };
+      const stamp = exportedAt.slice(0, 19).replace(/[:T]/g, '-');
+      return {
+        backup,
+        json: JSON.stringify(backup, null, 2),
+        filename: `workbench-backup-${stamp}.json`,
+        stats,
+      };
+    });
   }
 
   async downloadBackupAsync(): Promise<BackupStats> {
-    const { json, filename, stats } = await this.createBackupAsync();
-    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      try {
-        const anchor = this.document.createElement('a');
-        anchor.href = url;
-        anchor.download = filename;
-        anchor.style.display = 'none';
-        this.document.body?.appendChild(anchor);
-        anchor.click();
-        anchor.remove();
-      } finally {
-        URL.revokeObjectURL(url);
+    return this.trackOperation('backup', async () => {
+      const { json, filename, stats } = await this.createBackupAsync();
+      if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        try {
+          const anchor = this.document.createElement('a');
+          anchor.href = url;
+          anchor.download = filename;
+          anchor.style.display = 'none';
+          this.document.body?.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+        } finally {
+          setTimeout(() => URL.revokeObjectURL(url), 0);
+        }
       }
-    }
-    return stats;
+      return stats;
+    });
   }
 
   parseBackup(raw: string): ParsedBackup {
     if (typeof raw !== 'string' || !raw.trim()) {
       throw new Error('Backup file is empty.');
     }
-    if (raw.length > MAX_BACKUP_BYTES) {
+    if (utf8ByteLength(raw) > MAX_BACKUP_BYTES) {
       throw new Error('Backup file exceeds the 25 MB size limit.');
     }
 
@@ -676,21 +781,48 @@ export class AppDataService {
   }
 
   async restoreBackupAsync(parsed: ParsedBackup): Promise<BackupStats> {
-    await this.storage.replaceAllAsync(parsed.backup.data);
-    await this.instanceService.rehydrate();
+    return this.trackOperation('restore', async () => {
+      await Promise.allSettled([this.ready, this.instanceService.ready]);
+      await this.instanceService.flushAsync();
+      await this.storage.replaceAllAsync(parsed.backup.data);
 
-    const currentUrl = (this.router?.url || '').split('?')[0].split('#')[0];
-    if (!currentUrl || currentUrl === '/') {
-      this.instanceService.clearSelection();
-    }
+      const persisted = await this.storage.exportAllAsync();
+      this.verifySnapshotMatches(persisted, parsed.backup.data);
 
-    const restoredFavorites = parsed.backup.data.settings[FAVORITE_TOOLS_KEY];
-    this.favoritesDirtyBeforeHydration = true;
-    this.favoriteTools.set(
-      Array.isArray(restoredFavorites) ? normalizeFavoriteTools(restoredFavorites) : [],
-    );
+      await this.instanceService.rehydrate({ replace: true });
 
-    return parsed.stats;
+      const storedFavoritesRaw = await this.storage.getAsync<unknown>(
+        FAVORITE_TOOLS_KEY,
+        [],
+        'settings',
+      );
+      const actualFavorites = Array.isArray(storedFavoritesRaw)
+        ? normalizeFavoriteTools(storedFavoritesRaw)
+        : [];
+      const expectedFavoritesRaw = parsed.backup.data.settings[FAVORITE_TOOLS_KEY];
+      const expectedFavorites = Array.isArray(expectedFavoritesRaw)
+        ? normalizeFavoriteTools(expectedFavoritesRaw)
+        : [];
+
+      this.verifyRestoredRuntime(parsed.backup.data, expectedFavorites, actualFavorites);
+
+      const currentUrl = (this.router?.url || '').split('?')[0].split('#')[0];
+      if (!currentUrl || currentUrl === '/') {
+        this.instanceService.clearSelection();
+      }
+
+      this.favoritesDirtyBeforeHydration = true;
+      this.favoriteTools.set(actualFavorites);
+
+      return {
+        openTabs: this.instanceService.instances().length,
+        closedTabs: this.instanceService.archived().length,
+        favoriteTools: actualFavorites.length,
+        settingsKeys: Object.keys(persisted.settings).length,
+        workspaceKeys: Object.keys(persisted.workspaces).length,
+        exportedAt: parsed.stats.exportedAt,
+      };
+    });
   }
 
   reopenClosedTab(id: string): ToolInstance | null {
@@ -710,37 +842,44 @@ export class AppDataService {
   }
 
   async resetLocalPreferencesAsync(): Promise<void> {
-    this.resetThemePreference();
-    this.favoritesDirtyBeforeHydration = true;
-    this.favoriteTools.set([]);
-    await this.storage.deleteAsync(FAVORITE_TOOLS_KEY, 'settings');
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.removeItem(EXTERNAL_FAVORITES_STORAGE_KEY);
-        localStorage.removeItem(DISMISSED_BANNERS_STORAGE_KEY);
+    await this.trackOperation('reset-preferences', async () => {
+      await Promise.allSettled([this.ready]);
+      await this.storage.deleteAsync(FAVORITE_TOOLS_KEY, 'settings');
+      this.resetThemePreference();
+      this.favoritesDirtyBeforeHydration = true;
+      this.favoriteTools.set([]);
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem(EXTERNAL_FAVORITES_STORAGE_KEY);
+          localStorage.removeItem(DISMISSED_BANNERS_STORAGE_KEY);
+        }
+      } catch {
+        // Ignore storage access failures.
       }
-    } catch {
-      // Ignore storage access failures.
-    }
+    });
   }
 
   async resetAppDataAsync(): Promise<void> {
-    await this.storage.clearAllAsync();
-    this.instanceService.resetAll();
-    this.favoritesDirtyBeforeHydration = true;
-    this.favoriteTools.set([]);
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.removeItem(THEME_STORAGE_KEY);
-        localStorage.removeItem(THEME_VARS_STORAGE_KEY);
-        localStorage.removeItem(EXTERNAL_FAVORITES_STORAGE_KEY);
-        localStorage.removeItem(LOCAL_FEEDBACK_STORAGE_KEY);
-        localStorage.removeItem(DISMISSED_BANNERS_STORAGE_KEY);
+    await this.trackOperation('reset-app-data', async () => {
+      await Promise.allSettled([this.ready, this.instanceService.ready]);
+      await this.instanceService.flushAsync();
+      await this.storage.clearAllAsync();
+      this.instanceService.resetAll();
+      this.favoritesDirtyBeforeHydration = true;
+      this.favoriteTools.set([]);
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem(THEME_STORAGE_KEY);
+          localStorage.removeItem(THEME_VARS_STORAGE_KEY);
+          localStorage.removeItem(EXTERNAL_FAVORITES_STORAGE_KEY);
+          localStorage.removeItem(LOCAL_FEEDBACK_STORAGE_KEY);
+          localStorage.removeItem(DISMISSED_BANNERS_STORAGE_KEY);
+        }
+      } catch {
+        // Ignore storage access failures.
       }
-    } catch {
-      // Ignore storage access failures.
-    }
-    this.themePreference.set(createDefaultThemePreference(this.systemPrefersDark()));
+      this.themePreference.set(createDefaultThemePreference(this.systemPrefersDark()));
+    });
   }
 
   /**

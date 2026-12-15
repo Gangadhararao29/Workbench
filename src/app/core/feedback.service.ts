@@ -1,5 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { environment } from '../../environments/environment';
+import { ActiveOperationsService } from './active-operations.service';
 
 export type FeedbackType = 'feedback' | 'bug';
 export type FeedbackSeverity = 'low' | 'medium' | 'high' | 'critical';
@@ -37,6 +38,7 @@ export interface FeedbackPayload {
 export class FeedbackService {
   private readonly storageKey = 'workbench_local_feedback';
   private readonly firebaseAppName = 'workbench-feedback';
+  private readonly activeOps = inject(ActiveOperationsService, { optional: true });
   private isConfigured = false;
   private initChecked = false;
 
@@ -100,64 +102,69 @@ export class FeedbackService {
    * Saves to Firebase Cloud Firestore if configured, with local backup fallback.
    */
   async submitFeedback(payload: Omit<FeedbackPayload, 'createdAt' | 'status'>): Promise<{ success: boolean; id: string }> {
-    const fallbackId = 'fb_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
-    const completePayload: FeedbackPayload = {
-      ...payload,
-      id: fallbackId,
-      createdAt: new Date().toISOString(),
-      status: 'new',
-      systemInfo: payload.includeSystemInfo ? (payload.systemInfo || this.collectSystemInfo()) : undefined
-    };
+    const endOp = this.activeOps?.begin('feedback-submit');
+    try {
+      const fallbackId = 'fb_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
+      const completePayload: FeedbackPayload = {
+        ...payload,
+        id: fallbackId,
+        createdAt: new Date().toISOString(),
+        status: 'new',
+        systemInfo: payload.includeSystemInfo ? (payload.systemInfo || this.collectSystemInfo()) : undefined
+      };
 
-    // Always keep a local copy as backup
-    this.saveToLocalBackup(completePayload);
+      // Always keep a local copy as backup
+      this.saveToLocalBackup(completePayload);
 
-    // Keep bug reports and general feedback in separate Firestore collections.
-    if (this.isConfigured) {
-      try {
-        const [{ getApps, initializeApp }, { addDoc, collection, getFirestore, serverTimestamp }] =
-          await Promise.all([import('firebase/app'), import('firebase/firestore')]);
-        const fbConfig = environment.firebase;
-        const existingApp = getApps().find((candidate) => candidate.name === this.firebaseAppName);
-        const app = existingApp || initializeApp(fbConfig, this.firebaseAppName);
-        if (app.options.projectId !== fbConfig.projectId) {
-          throw new Error(`Firebase app is configured for project "${app.options.projectId}", expected "${fbConfig.projectId}".`);
+      // Keep bug reports and general feedback in separate Firestore collections.
+      if (this.isConfigured) {
+        try {
+          const [{ getApps, initializeApp }, { addDoc, collection, getFirestore, serverTimestamp }] =
+            await Promise.all([import('firebase/app'), import('firebase/firestore')]);
+          const fbConfig = environment.firebase;
+          const existingApp = getApps().find((candidate) => candidate.name === this.firebaseAppName);
+          const app = existingApp || initializeApp(fbConfig, this.firebaseAppName);
+          if (app.options.projectId !== fbConfig.projectId) {
+            throw new Error(`Firebase app is configured for project "${app.options.projectId}", expected "${fbConfig.projectId}".`);
+          }
+          const db = getFirestore(app);
+          const collectionName = completePayload.type === 'bug' ? 'bugs' : 'feedback';
+          const feedbackCollection = collection(db, collectionName);
+          const firestoreData = this.sanitizeForFirestore({
+            ...completePayload,
+            createdAtServer: serverTimestamp()
+          });
+
+          const docRef = await addDoc(feedbackCollection, firestoreData);
+
+          console.info(`[FeedbackService] Written to Cloud Firestore ${collectionName} document ID:`, docRef.id);
+          return {
+            success: true,
+            id: docRef.id
+          };
+        } catch (firestoreError) {
+          // The local copy was saved above, so a blocked browser request or a temporary
+          // rules/network issue should not prevent the user from completing the form.
+          console.warn('[FeedbackService] Firestore write failed; kept local backup:', firestoreError);
+          this.isConfigured = false;
+          return {
+            success: true,
+            id: fallbackId
+          };
         }
-        const db = getFirestore(app);
-        const collectionName = completePayload.type === 'bug' ? 'bugs' : 'feedback';
-        const feedbackCollection = collection(db, collectionName);
-        const firestoreData = this.sanitizeForFirestore({
-          ...completePayload,
-          createdAtServer: serverTimestamp()
-        });
-
-        const docRef = await addDoc(feedbackCollection, firestoreData);
-
-        console.info(`[FeedbackService] Written to Cloud Firestore ${collectionName} document ID:`, docRef.id);
-        return {
-          success: true,
-          id: docRef.id
-        };
-      } catch (firestoreError) {
-        // The local copy was saved above, so a blocked browser request or a temporary
-        // rules/network issue should not prevent the user from completing the form.
-        console.warn('[FeedbackService] Firestore write failed; kept local backup:', firestoreError);
-        this.isConfigured = false;
-        return {
-          success: true,
-          id: fallbackId
-        };
       }
+
+      // Fallback simulation for placeholder/offline mode
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      console.info('[FeedbackService] Saved submission locally (placeholder mode):', completePayload);
+
+      return {
+        success: true,
+        id: fallbackId
+      };
+    } finally {
+      endOp?.();
     }
-
-    // Fallback simulation for placeholder/offline mode
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    console.info('[FeedbackService] Saved submission locally (placeholder mode):', completePayload);
-
-    return {
-      success: true,
-      id: fallbackId
-    };
   }
 
   private saveToLocalBackup(entry: FeedbackPayload): void {

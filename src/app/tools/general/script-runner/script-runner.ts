@@ -1,4 +1,4 @@
-import { Component, DoCheck, Input, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, DoCheck, Input, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -8,6 +8,7 @@ import { CodeEditor } from '../../../shared/code-editor/code-editor';
 import { BrowserLimitationBanner } from '../../../shared/browser-limitation-banner/browser-limitation-banner';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
+import { ActiveOperationsService } from '../../../core/active-operations.service';
 
 export type RunnerStatus = 'idle' | 'running' | 'success' | 'error' | 'cancelled' | 'imported';
 
@@ -36,6 +37,8 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
   private toolState: ToolState | null = null;
   private stateFingerprint = '';
   private activeAbortController: AbortController | null = null;
+  private endActiveScriptOp: (() => void) | null = null;
+  private readonly activeOps = inject(ActiveOperationsService, { optional: true });
   private destroyed = false;
 
   constructor(private instanceService: InstanceService) {}
@@ -84,6 +87,8 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
     this.destroyed = true;
     this.activeAbortController?.abort();
     this.activeAbortController = null;
+    this.endActiveScriptOp?.();
+    this.endActiveScriptOp = null;
   }
 
   ngDoCheck(): void {
@@ -162,8 +167,11 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
 
   async execute() {
     this.activeAbortController?.abort();
+    this.endActiveScriptOp?.();
     const controller = new AbortController();
     this.activeAbortController = controller;
+    const endOp = this.activeOps?.begin('script-execution') ?? null;
+    this.endActiveScriptOp = endOp;
 
     this.status.set('running');
     this.durationMs.set(null);
@@ -229,6 +237,10 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
     } finally {
       if (this.activeAbortController === controller) {
         this.activeAbortController = null;
+      }
+      endOp?.();
+      if (this.endActiveScriptOp === endOp) {
+        this.endActiveScriptOp = null;
       }
     }
     if (!this.destroyed) {
