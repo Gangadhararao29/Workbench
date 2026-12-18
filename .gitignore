@@ -5,11 +5,12 @@
 /tmp
 /out-tsc
 /bazel-out
+/coverage
 
 # Node
 /node_modules
-npm-debug.log
 yarn-error.log
+npm-debug.log*
 
 # IDEs and editors
 .idea/
@@ -30,10 +31,9 @@ yarn-error.log
 .history/*
 
 # Miscellaneous
-/.angular/cache
+/.angular/
 .sass-cache/
 /connect.lock
-/coverage
 /libpeerconnection.log
 testem.log
 /typings
@@ -44,4 +44,6 @@ __screenshots__/
 Thumbs.db
 
 .firebase/
-firebase-debug.log
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log
