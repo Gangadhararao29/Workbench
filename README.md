@@ -1,41 +1,43 @@
 # Workbench
 
-Developer Workbench is a browser-based workspace for everyday software development tasks—bringing formatters, converters, generators, API utilities, and database tools into one client-side interface.
-
-**Hosted site:** [work-bench2.web.app](https://work-bench2.web.app/)
+Workbench is a client-side collection of developer utilities for formatting, converting, generating, and inspecting common software artifacts. Data processing and workspace persistence run in the browser.
 
 ---
 
 ## Included Tools
 
-- **JSON:** Formatter, Path Tester, JSON → TypeScript, JSON → C#, JSON ↔ YAML, JSON ↔ CSV, and XML Formatter
-- **SQL:** SQL Formatter, SQL Generator (DDL parser, SSMS grid import, CRUD, UPSERT/MERGE, batch queries), SQL → C#, and SQL Reference
-- **C# / .NET:** C# → TypeScript, C# → JSON, C# Formatter, Feature Generator, and EF Migrations Helper (`dotnet ef` CLI & Package Manager Console)
-- **API:** HTTP Client (timeout, cancellation, auth, form-data, cURL import), OpenAPI Viewer, JWT Inspector (decode, verify, build, compare), cURL Converter, and URL Builder (with HTTP status code reference)
-- **FrontEnd:** API Client Generator (Angular, React, Vue, Fetch/Axios with OpenAPI endpoint import), JS Playground (isolated Web Worker), Base64 Codec, URL Encoder / Decoder, and HTML Escape
-- **General:** GUID Generator (v4/v7, formats & inspector), Date / Time Converter, Unified Diff (Code, JSON, OpenAPI, SQL Schema), Regex Tester, Log Viewer, Hash & HMAC Generator, Cron Helper, and Random Data Generator
-- **References:** Regex Pattern Library, CLI Cheatsheet, EF Core Cheatsheet, and Other Tools (curated directory of external developer utilities)
+- **JSON and data:** JSON formatter and path tester, JSON converters (TypeScript, C#, YAML, CSV, SQL), XML formatter, and unified diff
+- **SQL and .NET:** SQL formatter, query and schema tools, SQL converters, C# formatter and converters, feature generator, and EF migration helper
+- **API and frontend:** HTTP client, OpenAPI viewer, JWT inspector, cURL converter, URL builder, API client generator, JavaScript playground, and encoding utilities
+- **General:** GUID, date/time, regex, log, hash/HMAC, cron, and random-data tools
+- **References:** Regex patterns, CLI and EF Core cheatsheets, HTTP status codes, and curated external tools
 
-Tools open at `/tools/:toolType` with tabbed workspace instances (multi-tab where supported), cloning/renaming, recently closed tab recovery, sidebar search and favorites, theme persistence, and IndexedDB backup export/import.
+Tools are available at `/tools/:toolType`. The workspace supports tabs, cloning and renaming instances, recently closed tabs, search and favorites, theme persistence, and IndexedDB backup export/import.
 
 ---
 
 ## Requirements
 
-- Node.js compatible with Angular 22
+- Node.js 24
 - npm 11 (`npm@11.17.0`)
 
 ## Commands
 
 ```bash
 npm install
-npm start                    # Local dev server at http://localhost:4200/
-npx tsc --noEmit             # TypeScript typecheck
-npm run build                # Production build in dist/
-npm test -- --watch=false    # Unit tests (Vitest via Angular CLI)
-npm run watch                # Continuous development build
-npm run deploy               # Build and deploy to Firebase
+npm start                 # Local dev server at http://localhost:4200/
+npm test -- --watch=false # Unit tests
+npx tsc --noEmit          # TypeScript typecheck
+npm run build             # Production build in dist/
+npm run deploy            # Build and deploy Firebase Hosting only
+npm run watch             # Continuous development build
 ```
+
+## Continuous deployment
+
+GitHub Actions runs a continuous deployment pipeline on pushes to `master`. The pipeline runs the unit tests and production build, then deploys **Firebase Hosting and Firestore rules**.
+
+To enable deployment, add a GitHub Actions repository secret named `FIREBASE_SERVICE_ACCOUNT` containing a Firebase service account JSON key with permission to deploy Firebase Hosting and Firestore rules to the `work-bench2` project.
 
 ---
 
@@ -52,7 +54,7 @@ npm run deploy               # Build and deploy to Firebase
 - `docs/` — Architecture, performance, and security documentation
 - `src/app/core/` — Shared services (`AppDataService`, `WorkspaceStorage`), tool registry/state (`core/tool/`), and pure engines (`core/engines/`)
 - `src/app/shell/` — Navigation shell, `ToolSidebar`, `ToolPage` tabbed workspace, and `OptionsPanel`
-- `src/app/home/` — Home dashboard, changelog, feedback, and workspace backup/options drawer
+- `src/app/home/` — Home dashboard, changelog, feedback, and workspace options
 - `src/app/tools/` — Standalone tool components grouped by domain
 - `src/app/shared/` — Reusable UI components (`CodeEditor`, `DiffEditor`) and browser utilities
 - `public/` — Static assets and web app manifest
