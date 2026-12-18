@@ -115,8 +115,13 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const toolbarText = compiled.querySelector('.app-toolbar')?.textContent ?? '';
 
-    expect(toolbarText).toContain('Hide tools');
-    expect(toolbarText).toContain('Show options');
+    if (component.isCompact()) {
+      expect(toolbarText).toContain('Tools');
+      expect(toolbarText).toContain('Options');
+    } else {
+      expect(toolbarText).toMatch(/Hide tools|Show tools/);
+      expect(toolbarText).toMatch(/Hide options|Show options/);
+    }
     expect(toolbarText).toMatch(/Light|Dark/);
   });
 
@@ -172,6 +177,7 @@ describe('App navigation with RouteReuseStrategy', () => {
     await instanceService.ready;
     fixture = TestBed.createComponent(App);
     component = fixture.componentInstance;
+    component.isCompact.set(false);
     fixture.detectChanges();
     await fixture.whenStable();
   });

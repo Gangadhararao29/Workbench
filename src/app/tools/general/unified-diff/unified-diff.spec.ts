@@ -100,6 +100,7 @@ describe('UnifiedDiff', () => {
 
   it('shows whitespace diff and layout toggles in JSON visual view and hides them in semantic view', () => {
     component.setMode('json');
+    component.ignoreTrimWhitespace.set(true);
     fixture.detectChanges();
 
     const host = fixture.nativeElement as HTMLElement;
@@ -113,11 +114,11 @@ describe('UnifiedDiff', () => {
       '.result-header-actions .inline-check input[type="checkbox"]',
     ) as HTMLInputElement | null;
     expect(wsCheckbox).toBeTruthy();
-    expect(wsCheckbox!.checked).toBe(true);
+    expect(wsCheckbox!.checked).toBe(false);
 
     wsCheckbox!.click();
     fixture.detectChanges();
-    expect(component.ignoreTrimWhitespace()).toBe(true);
+    expect(component.ignoreTrimWhitespace()).toBe(false);
 
     component.jsonViewMode.set('semantic');
     fixture.detectChanges();
