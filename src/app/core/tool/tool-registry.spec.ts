@@ -22,6 +22,8 @@ describe('tool-registry', () => {
     expect(toolLabelFor('json-formatter')).toBe('Formatter');
     expect(toolLabelFor('csharp-to-typescript')).toBe('C# → TypeScript');
     expect(toolLabelFor('json-to-csv')).toBe('JSON ↔ CSV');
+    expect(toolLabelFor('json-to-sql')).toBe('JSON → SQL');
+    expect(toolLabelFor('sql-to-json')).toBe('SQL → JSON');
   });
 
   it('toolLabelFor falls back to toolType if unknown', () => {
@@ -30,7 +32,9 @@ describe('tool-registry', () => {
 
   it('isValidToolType correctly identifies valid and invalid tool types', () => {
     expect(isValidToolType('json-formatter')).toBe(true);
+    expect(isValidToolType('json-to-sql')).toBe(true);
     expect(isValidToolType('sql-formatter')).toBe(true);
+    expect(isValidToolType('sql-to-json')).toBe(true);
     expect(isValidToolType('csharp-to-typescript')).toBe(true);
     expect(isValidToolType('other-tools')).toBe(true);
     expect(isValidToolType('documentation-hub')).toBe(false);
@@ -69,18 +73,25 @@ describe('tool-registry', () => {
 
     const dotnetGroup = TOOL_GROUPS.find((group) => group.id === 'dotnet');
     const dotnetTypes = dotnetGroup?.tools.map((tool) => tool.type) ?? [];
-    expect(dotnetTypes).toContain('ef-configuration');
     expect(dotnetTypes).toContain('ef-migrations');
+    expect(isValidToolType('ef-configuration')).toBe(false);
     expect(isValidToolType('sql-query-builder')).toBe(false);
     expect(isValidToolType('csv-to-json')).toBe(false);
     expect(isValidToolType('ef-linq')).toBe(false);
+    expect(isValidToolType('linq-assistant')).toBe(false);
+    expect(isValidToolType('nuget-helper')).toBe(false);
+    expect(isValidToolType('ef-dbcontext-generator')).toBe(false);
     expect(isValidToolType('developer-references')).toBe(false);
     expect(isValidToolType('datetime-converter')).toBe(false);
 
     expect(findToolDefinition('js-playground')?.group.id).toBe('frontend');
+    expect(findToolDefinition('json-to-sql')?.group.id).toBe('json');
+    expect(findToolDefinition('sql-to-json')?.group.id).toBe('sql');
     expect(findToolDefinition('regex-library')?.group.id).toBe('references');
     expect(findToolDefinition('terminal')?.group.id).toBe('references');
+    expect(findToolDefinition('ef-cheatsheet')?.group.id).toBe('references');
     expect(toolLabelFor('terminal')).toBe('CLI Cheatsheet');
+    expect(toolLabelFor('ef-cheatsheet')).toBe('EF Core Cheatsheet');
     expect(toolLabelFor('timestamp-converter')).toBe('Date / Time Converter');
   });
 
@@ -89,7 +100,6 @@ describe('tool-registry', () => {
     expect(defaultConfigFor('sql-formatter')).toEqual({});
     expect(defaultConfigFor('csharp-formatter')).toEqual({});
     expect(defaultConfigFor('sql-to-csharp')).toEqual({});
-    expect(defaultConfigFor('ef-configuration')).toEqual({});
     expect(defaultConfigFor('ef-migrations')).toEqual({});
     const unknownDefaults = defaultConfigFor('unknown-tool');
     expect(unknownDefaults).toEqual({});

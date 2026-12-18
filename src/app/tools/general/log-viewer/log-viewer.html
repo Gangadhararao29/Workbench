@@ -18,9 +18,10 @@
         
         <div class="format-select-field flex flex-col gap-1 min-w-[220px]">
           <label for="log-format-selector">Log format</label>
-          <div class="select-wrapper flex items-center h-[38px]">
-            <mat-icon class="select-icon">description</mat-icon>
+          <div class="select-wrapper">
+            <mat-icon class="select-icon" aria-hidden="true">description</mat-icon>
             <select
+              class="tool-select--with-icon"
               id="log-format-selector"
               [ngModel]="selectedFormat()"
               (ngModelChange)="setFormat($event)"

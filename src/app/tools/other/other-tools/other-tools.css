@@ -61,6 +61,28 @@
   gap: 8px;
 }
 
+.external-resource-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--color-info-border);
+  border-radius: 8px;
+  background: var(--color-info-container);
+  color: var(--mat-sys-on-surface);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.external-resource-note mat-icon {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--color-info);
+  font-size: 18px;
+}
+
 .stat-badge {
   display: inline-flex;
   align-items: center;
@@ -116,11 +138,14 @@
 }
 
 .hub-search-input {
+  box-sizing: border-box;
   width: 100%;
+  min-width: 0;
   padding: 10px 38px 10px 38px;
   border: none;
   background: transparent;
   color: var(--mat-sys-on-surface);
+  font: inherit;
   font-size: 13px;
   outline: none;
   font-family: inherit;
@@ -180,6 +205,7 @@
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
+  min-height: 36px;
   border-radius: 20px;
   border: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface);
@@ -225,6 +251,16 @@
 .category-pill.active .pill-count {
   background: color-mix(in srgb, var(--mat-sys-primary) 22%, transparent);
   color: var(--mat-sys-primary);
+}
+
+.category-pill:focus-visible,
+.hub-clear-search-btn:focus-visible,
+.star-btn:focus-visible,
+.btn-copy:focus-visible,
+.visit-btn:focus-visible,
+.btn-reset:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
 }
 
 /* Section */
@@ -431,61 +467,6 @@
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-.action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  text-decoration: none;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  font-family: inherit;
-  border: 1px solid transparent;
-}
-
-.copy-btn {
-  background: transparent;
-  color: var(--mat-sys-on-surface-variant);
-  border-color: var(--mat-sys-outline-variant);
-}
-
-.copy-btn:hover {
-  background: var(--mat-sys-surface-container-high);
-  color: var(--mat-sys-on-surface);
-  border-color: var(--mat-sys-outline);
-}
-
-.copy-btn.copied {
-  color: var(--color-success);
-  border-color: var(--color-success);
-  background: color-mix(in srgb, var(--color-success) 12%, transparent);
-}
-
-.copy-btn mat-icon {
-  font-size: 14px;
-  width: 14px;
-  height: auto;
-}
-
-.visit-btn {
-  background: var(--mat-sys-primary);
-  color: var(--mat-sys-on-primary);
-}
-
-.visit-btn:hover {
-  opacity: 0.92;
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--mat-sys-primary) 35%, transparent);
-}
-
-.visit-btn mat-icon {
-  font-size: 14px;
-  width: 14px;
-  height: auto;
 }
 
 /* Empty State */

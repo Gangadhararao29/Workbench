@@ -107,6 +107,7 @@ describe('json-engine', () => {
       expect(Object.keys(sorted.a)).toEqual(['c', 'd']);
       expect(Object.keys(sorted.m[0])).toEqual(['x', 'y']);
       expect(Object.keys(sorted.m[1])).toEqual(['a', 'b']);
+      expect(Object.keys(input)).toEqual(['z', 'a', 'm']);
     });
 
     it('sortKeys option in formatJson produces sorted formatted output', () => {

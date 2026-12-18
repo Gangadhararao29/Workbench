@@ -71,20 +71,10 @@ export class ToolPage implements OnInit, OnDestroy {
 
   constructor() {
     effect(() => {
-      const instances = this.instanceService.instances();
       const activeType = this.toolType();
-      const types = new Set<string>();
-      for (const inst of instances) {
-        types.add(inst.toolType);
-      }
-      if (activeType) {
-        types.add(activeType);
-      }
-
+      if (!activeType) return;
       untracked(() => {
-        for (const type of types) {
-          void this.ensureToolLoaded(type);
-        }
+        void this.ensureToolLoaded(activeType);
       });
     });
     effect(() => {

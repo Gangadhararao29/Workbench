@@ -16,6 +16,7 @@ import { GoogleAnalyticsService } from './core/google-analytics.service';
 import { ToolSidebar } from './shell/tool-sidebar/tool-sidebar';
 import { OptionsPanel } from './shell/options-panel/options-panel';
 import { HomeOptionsPanel } from './home/home-options-panel/home-options-panel';
+import { ThemePicker } from './shell/theme-picker/theme-picker';
 
 const COMPACT_MEDIA_QUERY = '(max-width: 1024px)';
 
@@ -34,6 +35,7 @@ const COMPACT_MEDIA_QUERY = '(max-width: 1024px)';
     ToolSidebar,
     OptionsPanel,
     HomeOptionsPanel,
+    ThemePicker,
   ],
   templateUrl: './app.html',
   styleUrls: ['./app.css'],

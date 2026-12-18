@@ -1,0 +1,61 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* Control Bar */
+.conversion-controls-bar {
+  padding: 6px 10px;
+  border: 1px solid var(--mat-sys-outline-variant);
+}
+
+.controls-left-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.indent-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+/* Error text specifics (base error-banner is in tool-common.css) */
+.error-content {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+}
+
+.error-title {
+  font-weight: 700;
+}
+
+.error-text {
+  font-family: var(--font-mono, monospace);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Dual Editor Grid */
+.stat-pill.valid-pill {
+  font-family: inherit;
+  font-weight: 600;
+  background: var(--color-success-container);
+  border-color: var(--color-success-border);
+  color: var(--color-success);
+}
+
+@media (max-width: 1100px) {
+  .stat-pill.ratio-pill {
+    display: none;
+  }
+}

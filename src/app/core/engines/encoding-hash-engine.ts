@@ -16,13 +16,18 @@ export function decodeUrlText(text: string, mode: UrlEncodeMode = 'component'): 
 
 // ── UTF-8 Base64 & Base64URL ─────────────────────────────────────────────────
 
+function bytesToBinaryString(bytes: Uint8Array): string {
+  const chunks: string[] = [];
+  const CHUNK = 0x8000;
+  for (let i = 0; i < bytes.length; i += CHUNK) {
+    chunks.push(String.fromCharCode(...bytes.subarray(i, i + CHUNK)));
+  }
+  return chunks.join('');
+}
+
 export function encodeBase64Utf8(text: string, urlSafe = false, omitPadding = false): string {
   const bytes = new TextEncoder().encode(text);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  let b64 = btoa(binary);
+  let b64 = btoa(bytesToBinaryString(bytes));
   if (urlSafe) {
     b64 = b64.replace(/\+/g, '-').replace(/\//g, '_');
   }
@@ -33,7 +38,10 @@ export function encodeBase64Utf8(text: string, urlSafe = false, omitPadding = fa
 }
 
 export function decodeBase64Utf8(encoded: string): string {
-  const cleaned = encoded.trim().replace(/-/g, '+').replace(/_/g, '/');
+  const cleaned = encoded.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  if (cleaned.length % 4 === 1 || !/^[A-Za-z0-9+/]*={0,2}$/.test(cleaned)) {
+    throw new Error('Invalid Base64 input string.');
+  }
   const padLen = (4 - (cleaned.length % 4)) % 4;
   const padded = cleaned + '='.repeat(padLen);
   const binary = atob(padded);
@@ -67,6 +75,27 @@ const HTML_NAMED_ENTITIES: Record<string, string> = {
   mdash: '—',
   ndash: '–',
   hellip: '…',
+  euro: '€',
+  pound: '£',
+  yen: '¥',
+  cent: '¢',
+  sect: '§',
+  para: '¶',
+  deg: '°',
+  plusmn: '±',
+  times: '×',
+  divide: '÷',
+  middot: '·',
+  bull: '•',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+  laquo: '«',
+  raquo: '»',
+  frac14: '¼',
+  frac12: '½',
+  frac34: '¾',
 };
 
 export function escapeHtml(input: string, includeSpaces = false): string {
@@ -78,14 +107,14 @@ export function escapeHtml(input: string, includeSpaces = false): string {
 }
 
 export function unescapeHtml(input: string): string {
-  return input.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (full, entity: string) => {
+  return input.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z0-9]+);/g, (full, entity: string) => {
     if (entity.startsWith('#x') || entity.startsWith('#X')) {
       const cp = parseInt(entity.slice(2), 16);
-      return Number.isFinite(cp) ? String.fromCodePoint(cp) : full;
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : full;
     }
     if (entity.startsWith('#')) {
       const cp = parseInt(entity.slice(1), 10);
-      return Number.isFinite(cp) ? String.fromCodePoint(cp) : full;
+      return Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : full;
     }
     return HTML_NAMED_ENTITIES[entity] ?? full;
   });
@@ -99,9 +128,7 @@ export function bytesToHex(bytes: Uint8Array, upper = false): string {
 }
 
 export function bytesToBase64(bytes: Uint8Array): string {
-  let bin = '';
-  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin);
+  return btoa(bytesToBinaryString(bytes));
 }
 
 export async function digestBytes(

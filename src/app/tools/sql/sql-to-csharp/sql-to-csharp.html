@@ -9,8 +9,9 @@
   <div class="toolbar-row">
     <div class="result-header">
       <span class="result-label">C# Output</span>
-      <button class="btn-copy-result" [class.copied]="copied()" (click)="copyResult()" title="Copy result">
-        <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+      <button type="button" class="btn-copy-icon" [class.copied]="copied()" (click)="copyResult()"
+        [matTooltip]="copied() ? 'Copied!' : 'Copy result'" aria-label="Copy result">
+        <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
       </button>
     </div>
     <div class="format-actions">

@@ -1,44 +1,96 @@
 import type { WritableSignal } from '@angular/core';
 
+const copyFeedbackTimers = new WeakMap<object, ReturnType<typeof setTimeout>>();
+
+/**
+ * Copies text using the Clipboard API with a legacy browser fallback.
+ */
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (!text) return false;
+
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Permission failures may still allow the legacy copy fallback.
+  }
+
+  if (typeof document === 'undefined' || !document.body || !document.execCommand) {
+    return false;
+  }
+
+  const previousFocus = document.activeElement as HTMLElement | null;
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.setAttribute('readonly', '');
+  field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+
+  try {
+    document.body.append(field);
+    field.select();
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    field.remove();
+    try {
+      previousFocus?.focus?.({ preventScroll: true });
+    } catch {
+      // The copy result should not depend on restoring a previously focused element.
+    }
+  }
+}
+
 /**
  * Copies text to the system clipboard and toggles a boolean copied signal for a short duration.
  */
-export function copyWithSignal(
+export async function copyWithSignal(
   text: string,
   copiedSignal: WritableSignal<boolean>,
   durationMs = 2000,
-): void {
-  if (!text) return;
-  try {
-    void navigator?.clipboard?.writeText?.(text)?.catch(() => undefined);
-  } catch {
-    // Ignore clipboard unavailability in restricted or test contexts.
-  }
+): Promise<boolean> {
+  copiedSignal.set(false);
+  if (!(await copyTextToClipboard(text))) return false;
   copiedSignal.set(true);
-  setTimeout(() => copiedSignal.set(false), durationMs);
+  resetCopyFeedbackTimer(copiedSignal, durationMs, () => copiedSignal.set(false));
+  return true;
 }
 
 /**
  * Copies text to the system clipboard and tracks the copied item key in a nullable string signal.
  */
-export function copyWithKeySignal(
+export async function copyWithKeySignal(
   text: string,
   key: string,
   copiedKeySignal: WritableSignal<string | null>,
   durationMs = 2000,
-): void {
-  if (!text) return;
-  try {
-    void navigator?.clipboard?.writeText?.(text)?.catch(() => undefined);
-  } catch {
-    // Ignore clipboard unavailability in restricted or test contexts.
-  }
+): Promise<boolean> {
+  copiedKeySignal.set(null);
+  if (!(await copyTextToClipboard(text))) return false;
   copiedKeySignal.set(key);
-  setTimeout(() => {
+  resetCopyFeedbackTimer(copiedKeySignal, durationMs, () => {
     if (copiedKeySignal() === key) {
       copiedKeySignal.set(null);
     }
+  });
+  return true;
+}
+
+function resetCopyFeedbackTimer(
+  signal: object,
+  durationMs: number,
+  reset: () => void,
+): void {
+  const existingTimer = copyFeedbackTimers.get(signal);
+  if (existingTimer !== undefined) clearTimeout(existingTimer);
+
+  const timer = setTimeout(() => {
+    copyFeedbackTimers.delete(signal);
+    reset();
   }, durationMs);
+  copyFeedbackTimers.set(signal, timer);
 }
 
 /**
@@ -49,13 +101,25 @@ export function downloadTextFile(
   filename: string,
   mimeType = 'text/plain;charset=utf-8',
 ): void {
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
+  downloadBlobFile(new Blob([content], { type: mimeType }), filename);
+}
+
+/**
+ * Triggers a client-side file download from a Blob.
+ */
+export function downloadBlobFile(blob: Blob, filename: string): void {
   const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
+  const url = URL.createObjectURL(blob);
+  try {
+    link.href = url;
+    link.download = filename;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+  } finally {
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
 }
 
 /**

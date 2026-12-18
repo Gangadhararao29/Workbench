@@ -8,16 +8,15 @@ Developer Workbench is a browser-based workspace for everyday software developme
 
 ## Included Tools
 
-- **JSON:** Formatter, Diff, JSONPath tester, JSON to TypeScript, JSON to C#, and JSON to YAML
-- **.NET / C#:** C# to TypeScript, C# to JSON, C# Formatter, and Feature generator
-- **EF Core:** Entity configuration (Fluent API & annotations) and migration command builder (`dotnet ef` CLI & Package Manager Console)
-- **SQL:** Formatter, SQL to C#, SQL generator (DDL parser, SSMS grid import, CRUD, UPSERT/MERGE, batch queries), Search, and Query builder
-- **API:** OpenAPI inspector, HTTP request builder, JWT inspector, and cURL converter
-- **Frontend:** API client generator (Angular, React, Vue, Fetch/Axios)
-- **General:** GUID generator (v4/v7/Nil/Max & inspector), Timestamp converter, Regex tester, Script runner, Terminal snippets, and Log viewer
-- **Other tools:** Curated directory of 54 external developer utilities across generators, converters, image tools, validation, and design
+- **JSON:** Formatter, Path Tester, JSON → TypeScript, JSON → C#, JSON ↔ YAML, JSON ↔ CSV, and XML Formatter
+- **SQL:** SQL Formatter, SQL Generator (DDL parser, SSMS grid import, CRUD, UPSERT/MERGE, batch queries), SQL → C#, and SQL Reference
+- **C# / .NET:** C# → TypeScript, C# → JSON, C# Formatter, Feature Generator, and EF Migrations Helper (`dotnet ef` CLI & Package Manager Console)
+- **API:** HTTP Client (timeout, cancellation, auth, form-data, cURL import), OpenAPI Viewer, JWT Inspector (decode, verify, build, compare), cURL Converter, and URL Builder (with HTTP status code reference)
+- **FrontEnd:** API Client Generator (Angular, React, Vue, Fetch/Axios with OpenAPI endpoint import), JS Playground (isolated Web Worker), Base64 Codec, URL Encoder / Decoder, and HTML Escape
+- **General:** GUID Generator (v4/v7, formats & inspector), Date / Time Converter, Unified Diff (Code, JSON, OpenAPI, SQL Schema), Regex Tester, Log Viewer, Hash & HMAC Generator, Cron Helper, and Random Data Generator
+- **References:** Regex Pattern Library, CLI Cheatsheet, EF Core Cheatsheet, and Other Tools (curated directory of external developer utilities)
 
-Tools open at `/tools/:toolType` with multiple tabbed instances per tool, cloning/renaming, recently closed tab recovery, sidebar search and favorites, light/dark theme persistence, and IndexedDB backup export/import.
+Tools open at `/tools/:toolType` with tabbed workspace instances (multi-tab where supported), cloning/renaming, recently closed tab recovery, sidebar search and favorites, theme persistence, and IndexedDB backup export/import.
 
 ---
 
@@ -31,6 +30,7 @@ Tools open at `/tools/:toolType` with multiple tabbed instances per tool, clonin
 ```bash
 npm install
 npm start                    # Local dev server at http://localhost:4200/
+npx tsc --noEmit             # TypeScript typecheck
 npm run build                # Production build in dist/
 npm test -- --watch=false    # Unit tests (Vitest via Angular CLI)
 npm run watch                # Continuous development build
@@ -41,9 +41,9 @@ npm run deploy               # Build and deploy to Firebase
 
 ## Documentation
 
-- [Architecture](docs/architecture.md) — Layered design, `ToolRegistry`, `ToolInstance` / `ToolState`, and IndexedDB persistence.
-- [Performance](docs/performance.md) — Production bundle baseline (`7.44 MB` initial JS) and lazy-loading targets.
-- [Security](docs/security.md) — Client-only boundaries, sandboxed Script Runner iframe, backup validation, and hardening backlog.
+- [Architecture](docs/architecture.md) — Layered design, lazy `ToolRegistry`, `ToolInstance` / `ToolState`, and IndexedDB persistence.
+- [Performance](docs/performance.md) — Production bundle optimization summary (`883.11 kB` `main` JS) and editor lifecycle cleanup.
+- [Security](docs/security.md) — Client-only boundaries, isolated Web Worker Script Runner, backup validation, and hardening backlog.
 
 ---
 
@@ -80,7 +80,7 @@ npm run deploy               # Build and deploy to Firebase
      description: 'What the tool does.',
      defaultConfig: { exampleSetting: true },
      hasSidebarOptions: false,
-     component: MyToolComponent,
+     loadComponent: () => import('./tools/general/my-tool/my-tool').then((m) => m.MyToolComponent),
    });
    ```
 

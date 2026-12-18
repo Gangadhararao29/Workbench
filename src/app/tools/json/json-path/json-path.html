@@ -27,7 +27,7 @@
         <input class="path-input" [ngModel]="path()" (ngModelChange)="onPathChange($event)" (keydown.enter)="evaluate()"
           placeholder="e.g. $.users[0].name, $..role, $.users[*], $..skills[0]" aria-label="JSONPath expression" />
         @if (path()) {
-        <button type="button" class="clear-btn" (click)="onPathChange(''); evaluate()" title="Clear path"
+        <button type="button" class="clear-btn" (click)="clearPath()" title="Clear path"
           aria-label="Clear path">
           <mat-icon class="clear-icon">close</mat-icon>
         </button>
@@ -63,19 +63,26 @@
         }
       </div>
 
-      <!-- Result Type Segmented Switch (Value / Path / Pointer) -->
-      <div class="view-switch" role="group" aria-label="Result format">
-        <button type="button" class="seg-btn" [class.active-mode]="resultType() === 'value'"
-          (click)="setResultType('value')" title="Return matched values">
-          <span>Value</span>
-        </button>
-        <button type="button" class="seg-btn" [class.active-mode]="resultType() === 'path'"
-          (click)="setResultType('path')" title="Return normalized JSONPath strings">
-          <span>Path</span>
-        </button>
-        <button type="button" class="seg-btn" [class.active-mode]="resultType() === 'pointer'"
-          (click)="setResultType('pointer')" title="Return JSON Pointers (RFC 6901)">
-          <span>Pointer</span>
+      <div class="result-header-actions">
+        <div class="view-switch" role="group" aria-label="Result format">
+          <button type="button" class="seg-btn" [class.active-mode]="resultType() === 'value'"
+            (click)="setResultType('value')" title="Return matched values">
+            <span>Value</span>
+          </button>
+          <button type="button" class="seg-btn" [class.active-mode]="resultType() === 'path'"
+            (click)="setResultType('path')" title="Return normalized JSONPath strings">
+            <span>Path</span>
+          </button>
+          <button type="button" class="seg-btn" [class.active-mode]="resultType() === 'pointer'"
+            (click)="setResultType('pointer')" title="Return JSON Pointers (RFC 6901)">
+            <span>Pointer</span>
+          </button>
+        </div>
+
+        <button type="button" matButton="outlined" class="btn-copy btn-copy--sm" [class.copied]="copied()" (click)="copyResult()"
+          [disabled]="!result() || !!errorMsg()" aria-label="Copy JSONPath result">
+          <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+          <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
         </button>
       </div>
     </div>

@@ -104,6 +104,7 @@
       <div class="select-wrapper">
         <mat-icon class="select-icon">developer_mode</mat-icon>
         <select
+          class="tool-select--with-icon"
           id="tech-selector"
           [ngModel]="selectedTech()"
           (ngModelChange)="onTechChange($event)"
@@ -120,6 +121,7 @@
       <div class="select-wrapper">
         <mat-icon class="select-icon">extension</mat-icon>
         <select
+          class="tool-select--with-icon"
           id="type-selector"
           [ngModel]="selectedType()"
           (ngModelChange)="onTypeChange($event)"
@@ -135,13 +137,13 @@
       <button
         type="button"
         matButton="filled"
-        class="copy-btn"
+        class="btn-copy btn-copy--lg"
         [class.copied]="copied()"
         (click)="copyResult()"
         [disabled]="!result()"
         matTooltip="Copy generated code">
-        <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-        <span>{{ copied() ? 'Copied!' : 'Copy Code' }}</span>
+        <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+        <span>{{ copied() ? 'Copied' : 'Copy Code' }}</span>
       </button>
     </div>
   </div>

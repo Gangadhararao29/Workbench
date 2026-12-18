@@ -1,4 +1,4 @@
-﻿:host {
+:host {
   display: block;
   width: 100%;
 }
@@ -136,8 +136,7 @@
 
 input[type='text'],
 input[type='email'],
-textarea,
-select {
+textarea {
   width: 100%;
   box-sizing: border-box;
   padding: 6px 8px;
@@ -155,8 +154,7 @@ select {
 
 input[type='text']:focus,
 input[type='email']:focus,
-textarea:focus,
-select:focus {
+textarea:focus {
   border-color: var(--mat-sys-primary);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--mat-sys-primary) 20%, transparent);
 }
@@ -164,28 +162,6 @@ select:focus {
 textarea {
   resize: vertical;
   line-height: 1.5;
-}
-
-.select-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.select-wrapper select {
-  appearance: none;
-  padding-right: 36px;
-  cursor: pointer;
-}
-
-.select-arrow {
-  position: absolute;
-  right: 10px;
-  pointer-events: none;
-  font-size: 20px;
-  width: 20px;
-  height: 20px;
-  color: var(--mat-sys-on-surface-variant);
 }
 
 /* ── Severity Pills (Bug Mode) ───────────────────────────────────── */

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { App } from './app';
 import { provideRouter, RouteReuseStrategy, Router } from '@angular/router';
 import { InstanceService } from './core/tool/tool-instance';
+import { flushPendingToolLoads } from './core/tool/tool-registry';
 import { routes } from './app.routes';
 import { WorkbenchRouteReuseStrategy } from './core/route-reuse.strategy';
 
@@ -33,6 +34,10 @@ describe('App', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     await fixture.whenStable();
+  });
+
+  afterEach(async () => {
+    await flushPendingToolLoads();
   });
 
   it('should create the app shell', () => {
@@ -127,7 +132,7 @@ describe('App', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/']);
   });
 
-  it('adapts labels and drawer behavior when switching to compact viewport without a separate Home button', () => {
+  it('adapts toolbar labels and drawer behavior in a compact viewport', () => {
     component.isCompact.set(true);
     component.leftDrawerOpened.set(false);
     instanceService.setRightDrawer(false);
@@ -142,6 +147,7 @@ describe('App', () => {
     expect(component.leftDrawer.mode).toBe('over');
     expect(component.rightDrawer.mode).toBe('over');
   });
+
 });
 
 describe('App navigation with RouteReuseStrategy', () => {
@@ -168,6 +174,10 @@ describe('App navigation with RouteReuseStrategy', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     await fixture.whenStable();
+  });
+
+  afterEach(async () => {
+    await flushPendingToolLoads();
   });
 
   it('restores active instance and options panel when returning to the same tool from Home', async () => {

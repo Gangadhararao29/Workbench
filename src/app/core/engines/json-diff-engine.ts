@@ -1,10 +1,16 @@
 import * as jsondiffpatch from 'jsondiffpatch';
 import type { Delta } from 'jsondiffpatch';
-import { sortJsonKeys } from './json-engine';
+import {
+  formatJson,
+  formatJsonAsync,
+  sortFreshParsedJsonKeys,
+  sortJsonKeys,
+} from './json-engine';
 
 export interface JsonDiffOptions {
   arrayMode?: 'index' | 'key';
   arrayKeyField?: string;
+  includeFormattedDelta?: boolean;
 }
 
 export interface JsonDiffResult {
@@ -39,6 +45,12 @@ export function diffJson(
   rightSource: string | unknown,
   options: JsonDiffOptions = {}
 ): JsonDiffResult {
+  if (typeof leftSource === 'string' && !leftSource.trim()) {
+    throw new Error('Left JSON input is empty.');
+  }
+  if (typeof rightSource === 'string' && !rightSource.trim()) {
+    throw new Error('Right JSON input is empty.');
+  }
   const left = typeof leftSource === 'string' ? JSON.parse(leftSource) : leftSource;
   const right = typeof rightSource === 'string' ? JSON.parse(rightSource) : rightSource;
 
@@ -71,7 +83,8 @@ export function diffJson(
 
   const changes = deltaToChanges(delta, '', left, right, arrayMode, preferredKey);
   const summary = changes.length > 0 ? changes.join('\n') : 'No differences found. JSON documents are identical.';
-  const formattedDelta = JSON.stringify(delta, null, 2);
+  const formattedDelta =
+    options.includeFormattedDelta === false ? '' : JSON.stringify(delta, null, 2);
 
   return {
     changes,
@@ -88,8 +101,33 @@ export function diffJson(
  */
 export function sortAndFormatJson(source: string | unknown): string {
   if (typeof source === 'string' && !source.trim()) return '';
-  const parsed = typeof source === 'string' ? JSON.parse(source) : source;
-  return JSON.stringify(sortJsonKeys(parsed), null, 2);
+  return formatJson(source, { sortKeys: true, indent: 2 });
+}
+
+/**
+ * Worker-backed async variant of sortAndFormatJson for large JSON payloads.
+ */
+export function sortAndFormatJsonAsync(source: string): Promise<string> {
+  if (!source.trim()) return Promise.resolve('');
+  return formatJsonAsync(source, { sortKeys: true, indent: 2 });
+}
+
+/**
+ * Parses, recursively sorts keys, and formats JSON in a single pass, returning both
+ * the formatted text and the sorted value so callers can diff without re-parsing.
+ */
+export function sortAndFormatJsonWithParsed(source: string | unknown): {
+  formatted: string;
+  parsed: unknown;
+} {
+  if (typeof source === 'string') {
+    const trimmed = source.trim();
+    if (!trimmed) return { formatted: '', parsed: undefined };
+    const sorted = sortFreshParsedJsonKeys(JSON.parse(trimmed));
+    return { formatted: JSON.stringify(sorted, null, 2), parsed: sorted };
+  }
+  const sorted = sortJsonKeys(source);
+  return { formatted: JSON.stringify(sorted, null, 2), parsed: sorted };
 }
 
 function deltaToChanges(
@@ -175,12 +213,31 @@ function deltaToChanges(
       changes.push(`+ Added ${itemPath}: ${JSON.stringify(itemVal)}`);
     }
 
-    // Modified array items
+    // Modified array items (idx is the right-side array index in jsondiffpatch)
+    let leftByKey: Map<string, any> | null = null;
+    if (arrayMode === 'key' && modifiedKeys.size > 0 && Array.isArray(left)) {
+      leftByKey = new Map<string, any>();
+      for (let i = 0; i < left.length; i++) {
+        const info = findItemKey(left[i], preferredKey);
+        if (info) {
+          const mapKey = `${info.keyName}\0${info.keyValue}`;
+          if (!leftByKey.has(mapKey)) {
+            leftByKey.set(mapKey, left[i]);
+          }
+        }
+      }
+    }
+
     for (const [idx, val] of modifiedKeys.entries()) {
       const numIdx = parseInt(idx, 10);
       const rightItem = Array.isArray(right) ? right[numIdx] : undefined;
-      const leftItem = Array.isArray(left) ? left[numIdx] : undefined;
-      const keyInfo = arrayMode === 'key' ? findItemKey(rightItem ?? leftItem, preferredKey) : undefined;
+      const rightKeyInfo = arrayMode === 'key' ? findItemKey(rightItem, preferredKey) : undefined;
+      let leftItem = Array.isArray(left) ? left[numIdx] : undefined;
+      if (rightKeyInfo && leftByKey) {
+        const matchedLeft = leftByKey.get(`${rightKeyInfo.keyName}\0${rightKeyInfo.keyValue}`);
+        if (matchedLeft !== undefined) leftItem = matchedLeft;
+      }
+      const keyInfo = rightKeyInfo ?? (arrayMode === 'key' ? findItemKey(leftItem, preferredKey) : undefined);
       const label = keyInfo ? `[${keyInfo.keyName}=${keyInfo.keyValue}]` : `[${idx}]`;
       const itemPath = path ? `${path}${label}` : label;
       changes.push(...deltaToChanges(val, itemPath, leftItem, rightItem, arrayMode, preferredKey));

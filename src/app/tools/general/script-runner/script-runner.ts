@@ -1,4 +1,4 @@
-import { Component, DoCheck, Input, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, DoCheck, Input, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -8,6 +8,7 @@ import { CodeEditor } from '../../../shared/code-editor/code-editor';
 import { BrowserLimitationBanner } from '../../../shared/browser-limitation-banner/browser-limitation-banner';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
+import { ActiveOperationsService } from '../../../core/active-operations.service';
 
 export type RunnerStatus = 'idle' | 'running' | 'success' | 'error' | 'cancelled' | 'imported';
 
@@ -36,6 +37,9 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
   private toolState: ToolState | null = null;
   private stateFingerprint = '';
   private activeAbortController: AbortController | null = null;
+  private endActiveScriptOp: (() => void) | null = null;
+  private readonly activeOps = inject(ActiveOperationsService, { optional: true });
+  private destroyed = false;
 
   constructor(private instanceService: InstanceService) {}
 
@@ -68,9 +72,9 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
   ];
 
   readonly sandboxDetails = [
-    'Scripts run inside an isolated Web Worker — they cannot access the main DOM, document, cookies, localStorage, or IndexedDB.',
-    'Runs enforce a hard execution timeout, manual cancellation via worker termination, and output limits (200 log lines / 128 KB).',
-    'Network requests (fetch) inside the worker remain subject to browser CORS and mixed-content rules.',
+    'Scripts execute in a short-lived Web Worker with locked-down storage, messaging, and nested worker globals (no DOM, cookies, localStorage, or IndexedDB access).',
+    'Runs enforce a hard execution timeout (2s–30s), manual cancellation via worker.terminate(), and output caps (200 log lines / 128 KB).',
+    'fetch() inside the worker forces credentials: "omit", blocks same-origin calls to Workbench, and remains subject to browser CORS and mixed-content rules.',
   ];
 
   ngOnInit(): void {
@@ -80,8 +84,11 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.activeAbortController?.abort();
     this.activeAbortController = null;
+    this.endActiveScriptOp?.();
+    this.endActiveScriptOp = null;
   }
 
   ngDoCheck(): void {
@@ -160,8 +167,11 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
 
   async execute() {
     this.activeAbortController?.abort();
+    this.endActiveScriptOp?.();
     const controller = new AbortController();
     this.activeAbortController = controller;
+    const endOp = this.activeOps?.begin('script-execution') ?? null;
+    this.endActiveScriptOp = endOp;
 
     this.status.set('running');
     this.durationMs.set(null);
@@ -183,6 +193,7 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
       }
 
       const output = await runScript(this.script, options);
+      if (this.destroyed || controller.signal.aborted) return;
 
       let outputText = '';
       if (output.logs && output.logs.length > 0) {
@@ -209,6 +220,7 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
       this.truncated.set(output.truncated);
       this.status.set('success');
     } catch (error) {
+      if (this.destroyed) return;
       const err = error as Error & { logs?: string[]; truncated?: boolean };
       if (controller.signal.aborted) {
         this.result.set('Execution cancelled by user.');
@@ -226,8 +238,14 @@ export class ScriptRunner implements OnInit, DoCheck, OnDestroy {
       if (this.activeAbortController === controller) {
         this.activeAbortController = null;
       }
+      endOp?.();
+      if (this.endActiveScriptOp === endOp) {
+        this.endActiveScriptOp = null;
+      }
     }
-    this.saveToolState();
+    if (!this.destroyed) {
+      this.saveToolState();
+    }
   }
 
   cancelExecution(): void {

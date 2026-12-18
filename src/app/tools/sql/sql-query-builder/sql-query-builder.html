@@ -481,6 +481,7 @@
           <!-- Right: Regenerate & Copy icon buttons -->
           <div class="console-actions">
             <button 
+              type="button"
               matIconButton 
               (click)="regenerate()" 
               class="btn-icon-action" 
@@ -492,14 +493,14 @@
             </button>
 
             <button 
-              matIconButton 
+              type="button"
               (click)="copySql()" 
-              class="btn-icon-action btn-icon-copy"
+              class="btn-copy-icon"
               [class.copied]="copied()"
               [matTooltip]="copied() ? 'Copied!' : 'Copy SQL'"
               aria-label="Copy SQL"
             >
-              <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+              <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
             </button>
           </div>
         </div>

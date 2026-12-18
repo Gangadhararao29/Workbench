@@ -1,0 +1,96 @@
+<div class="tool-surface-inner">
+  <span class="sr-only" role="status" aria-live="polite">{{ copyAnnouncement() }}</span>
+  <div class="search-toolbar">
+    <div class="search-input-wrapper">
+      <mat-icon class="search-icon" aria-hidden="true">search</mat-icon>
+      <input
+        id="ef-cheatsheet-search"
+        type="search"
+        [ngModel]="query()"
+        (ngModelChange)="onQueryChange($event)"
+        aria-label="Search EF Core examples"
+        placeholder="Search EF Core tasks (find, pagination, insert, update, left join, raw sql, transaction)..."
+      />
+      @if (query()) {
+        <button
+          type="button"
+          class="btn-clear-search"
+          (click)="onQueryChange('')"
+          aria-label="Clear search"
+        >
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      }
+    </div>
+
+    <div class="category-pills" role="group" aria-label="Filter EF Core examples by category">
+      @for (cat of categories; track cat) {
+        <button
+          type="button"
+          class="category-pill"
+          [class.active]="category() === cat"
+          [attr.aria-pressed]="category() === cat"
+          (click)="onCategoryChange(cat)"
+        >
+          {{ cat }}
+        </button>
+      }
+    </div>
+
+    <div class="result-count" role="status" aria-live="polite">
+      {{ results().length }} of {{ patterns.length }} examples
+    </div>
+  </div>
+
+  <div class="pattern-list">
+    @for (pattern of results(); track pattern.title) {
+      <article class="pattern-card">
+        <div class="pattern-header">
+          <div class="pattern-heading">
+            <h2>{{ pattern.title }}</h2>
+          </div>
+          <div class="pattern-meta">
+            <span class="meta-tag meta-category">{{ pattern.category }}</span>
+            <span class="meta-tag meta-version">{{ pattern.efVersion }}</span>
+          </div>
+        </div>
+
+        <p class="pattern-desc">{{ pattern.description }}</p>
+
+        @if (pattern.note) {
+          <p class="pattern-note">
+            <mat-icon class="note-icon" aria-hidden="true">lightbulb</mat-icon>
+            <span>{{ pattern.note }}</span>
+          </p>
+        }
+
+        <div class="code-box-wrapper">
+          <pre class="ef-code">{{ pattern.code }}</pre>
+          <button
+            type="button"
+            class="btn-copy btn-copy--sm btn-copy--overlay"
+            [class.copied]="copiedTitle() === pattern.title"
+            [attr.aria-label]="'Copy EF Core example: ' + pattern.title"
+            (click)="copyCode(pattern, $event)"
+            matTooltip="Copy EF Core snippet to clipboard"
+          >
+            <mat-icon aria-hidden="true">{{
+              copiedTitle() === pattern.title ? 'check' : 'content_copy'
+            }}</mat-icon>
+            <span>{{ copiedTitle() === pattern.title ? 'Copied' : 'Copy' }}</span>
+          </button>
+        </div>
+      </article>
+    } @empty {
+      <div class="empty-state-box">
+        <div class="empty-icon-wrapper">
+          <mat-icon class="empty-icon">search_off</mat-icon>
+        </div>
+        <p>No matching EF Core patterns found.</p>
+        @if (query() || category() !== 'All') {
+          <button matButton="outlined" (click)="resetFilters()">Reset filters</button>
+        }
+      </div>
+    }
+  </div>
+</div>

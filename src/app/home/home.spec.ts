@@ -89,7 +89,7 @@ describe('Home', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const githubLink = compiled.querySelector('footer.home-contribute-footer a.github-link-btn') as HTMLAnchorElement;
     expect(githubLink).toBeTruthy();
-    expect(githubLink.href).toContain('https://github.com/Gangadhararao29/client');
+    expect(githubLink.href).toContain('https://github.com/Gangadhararao29/Workbench');
   });
 
   it('switches tabs to feedback and renders app-feedback', () => {

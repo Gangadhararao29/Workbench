@@ -60,4 +60,45 @@ describe('JWT Engine', () => {
     const deptClaim = comparison.claims.find(c => c.claim === 'department');
     expect(deptClaim?.status).toBe('only-b');
   });
+
+  it('should support HS384 and HS512 build and verification', async () => {
+    for (const alg of ['HS384', 'HS512'] as const) {
+      const token = await buildJwt({ sub: '42' }, 'strong-secret-key', { alg, typ: 'JWT' });
+      const inspected = inspectJwt(token);
+      expect(inspected.algorithm).toBe(alg);
+
+      const verified = await verifyJwt(token, 'strong-secret-key');
+      expect(verified.valid).toBe(true);
+      expect(verified.payload?.['sub']).toBe('42');
+    }
+  });
+
+  it('should report expired, not-yet-valid, and unsecured alg=none warnings accurately', async () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    const expiredToken = await buildJwt({ sub: '1', exp: nowSec - 120 }, 'sec');
+    const expiredInfo = inspectJwt(expiredToken, nowSec * 1000);
+    expect(expiredInfo.status).toBe('Expired');
+    expect(expiredInfo.expired).toBe(true);
+    expect(expiredInfo.relativeExpiry).toContain('ago');
+
+    const futureToken = await buildJwt({ sub: '1', nbf: nowSec + 300, exp: nowSec + 600 }, 'sec');
+    const futureInfo = inspectJwt(futureToken, nowSec * 1000);
+    expect(futureInfo.status).toBe('Not yet valid');
+    expect(futureInfo.notYetValid).toBe(true);
+
+    const enc = (obj: unknown) =>
+      btoa(JSON.stringify(obj)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const noneToken = `${enc({ alg: 'none', typ: 'JWT' })}.${enc({ sub: 'anon' })}.`;
+    const noneInfo = inspectJwt(noneToken);
+    expect(noneInfo.warnings.some((w) => w.includes('alg: "none"'))).toBe(true);
+
+    const noneVerify = await verifyJwt(noneToken, 'sec');
+    expect(noneVerify.valid).toBe(false);
+    expect(noneVerify.error).toContain('none');
+
+    const rs256Token = `${enc({ alg: 'RS256', typ: 'JWT' })}.${enc({ sub: 'anon' })}.sig`;
+    const rsVerify = await verifyJwt(rs256Token, 'sec');
+    expect(rsVerify.valid).toBe(false);
+    expect(rsVerify.error).toContain('RS256');
+  });
 });

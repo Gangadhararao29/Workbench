@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
 import { DiffEditor } from '../../../shared/diff-editor/diff-editor';
-import { diffJson, sortAndFormatJson } from '../../../core/engines/json-diff-engine';
+import { diffJson, sortAndFormatJsonWithParsed } from '../../../core/engines/json-diff-engine';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState } from '../../../core/tool/tool-state';
 import { defaultToolStateFor } from '../../../core/tool/tool-state-defaults';
@@ -41,6 +41,7 @@ export class JsonDiff implements OnInit {
   errorMsg = computed(() => this.toolState()?.state().output['errorMsg'] ?? null);
   viewMode = computed(() => this.toolState()?.state().options['viewMode'] ?? 'visual');
   renderSideBySide = computed(() => this.toolState()?.state().options['renderSideBySide'] ?? true);
+  ignoreTrimWhitespace = computed(() => this.toolState()?.state().options['ignoreTrimWhitespace'] ?? false);
 
   constructor(private instanceService: InstanceService) {}
 
@@ -55,6 +56,10 @@ export class JsonDiff implements OnInit {
 
   setSideBySide(renderSideBySide: boolean) {
     this.toolState()?.updateOptions({ renderSideBySide });
+  }
+
+  setIgnoreTrimWhitespace(ignoreTrimWhitespace: boolean) {
+    this.toolState()?.updateOptions({ ignoreTrimWhitespace });
   }
 
   onSplitResizeStart(event: PointerEvent) {
@@ -116,14 +121,59 @@ export class JsonDiff implements OnInit {
   }
 
   formatAndSort() {
+    const rawLeft = this.left();
+    const rawRight = this.right();
+    const errors: string[] = [];
+    let nextLeft = rawLeft;
+    let nextRight = rawRight;
+    let parsedLeft: unknown;
+    let parsedRight: unknown;
+    let leftOk = false;
+    let rightOk = false;
+
     try {
-      const formattedLeft = sortAndFormatJson(this.left());
-      const formattedRight = sortAndFormatJson(this.right());
-      this.toolState()?.updateInput({ left: formattedLeft, right: formattedRight });
-      this.toolState()?.updateOutput({ comparedLeft: formattedLeft, comparedRight: formattedRight });
-      this.runDiff(formattedLeft, formattedRight);
+      const res = sortAndFormatJsonWithParsed(rawLeft);
+      nextLeft = res.formatted;
+      parsedLeft = res.parsed;
+      leftOk = Boolean(rawLeft.trim());
     } catch (err) {
-      this.toolState()?.updateOutput({ errorMsg: `Formatting error: ${(err as Error).message}` });
+      errors.push(`JSON A: ${(err as Error).message}`);
+    }
+
+    try {
+      const res = sortAndFormatJsonWithParsed(rawRight);
+      nextRight = res.formatted;
+      parsedRight = res.parsed;
+      rightOk = Boolean(rawRight.trim());
+    } catch (err) {
+      errors.push(`JSON B: ${(err as Error).message}`);
+    }
+
+    const inputPatch: Record<string, string> = {};
+    const outputPatch: Record<string, string> = {};
+    if (nextLeft !== rawLeft) {
+      inputPatch['left'] = nextLeft;
+    }
+    if (nextRight !== rawRight) {
+      inputPatch['right'] = nextRight;
+    }
+    outputPatch['comparedLeft'] = nextLeft;
+    outputPatch['comparedRight'] = nextRight;
+    if (Object.keys(inputPatch).length > 0) {
+      this.toolState()?.updateInput(inputPatch);
+    }
+    this.toolState()?.updateOutput(outputPatch);
+
+    if (errors.length > 0) {
+      const msg = `Formatting error: ${errors.join(' | ')}`;
+      this.toolState()?.updateOutput({ errorMsg: msg, changeCount: null, isIdentical: false, result: msg });
+      return;
+    }
+
+    if (leftOk && rightOk) {
+      this.runDiff(parsedLeft, parsedRight);
+    } else {
+      this.runDiff(nextLeft, nextRight);
     }
   }
 
@@ -140,9 +190,9 @@ export class JsonDiff implements OnInit {
     this.runDiff(this.left(), this.right());
   }
 
-  private runDiff(leftVal: string, rightVal: string) {
+  private runDiff(leftVal: string | unknown, rightVal: string | unknown) {
     try {
-      const { summary, changeCount } = diffJson(leftVal, rightVal);
+      const { summary, changeCount } = diffJson(leftVal, rightVal, { includeFormattedDelta: false });
       this.toolState()?.updateOutput({ result: summary, changeCount, isIdentical: changeCount === 0, errorMsg: null });
     } catch (error) {
       const msg = `Invalid JSON: ${(error as Error).message}`;

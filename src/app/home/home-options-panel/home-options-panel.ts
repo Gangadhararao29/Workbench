@@ -1,9 +1,12 @@
-import { Component, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { AppDataService, type ParsedBackup } from '../../core/app-data.service';
+import { ActiveOperationsService } from '../../core/active-operations.service';
+import { AppDataService, type AppStorageUsage, type ParsedBackup } from '../../core/app-data.service';
 import { findToolDefinition } from '../../core/tool/tool-registry';
+import { isQuotaExceededError } from '../../core/workspace-storage';
+import { formatBytes } from '../../shared/browser-utils';
 
 type ConfirmKind = 'restore-backup' | 'reset-preferences' | 'clear-closed-tabs' | 'reset-app-data';
 
@@ -31,16 +34,55 @@ const MAX_FILE_BYTES = 25 * 1024 * 1024;
   templateUrl: './home-options-panel.html',
   styleUrls: ['./home-options-panel.css'],
 })
-export class HomeOptionsPanel {
+export class HomeOptionsPanel implements OnInit {
   readonly appData = inject(AppDataService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly activeOps = inject(ActiveOperationsService, { optional: true });
 
   private readonly confirmDialog = viewChild<ElementRef<HTMLDialogElement>>('confirmDialog');
   private readonly cancelDialogBtn = viewChild<ElementRef<HTMLButtonElement>>('cancelDialogBtn');
   private readonly restoreFileInput = viewChild<ElementRef<HTMLInputElement>>('restoreFileInput');
 
+  private storageRefreshSeq = 0;
+  private endDialogOp: (() => void) | null = null;
+
   readonly busy = signal(false);
   readonly status = signal<StatusBanner | null>(null);
   readonly pendingDialog = signal<PendingConfirmDialog | null>(null);
+  readonly storageUsage = signal<AppStorageUsage | null>(null);
+  readonly storageLoading = signal(false);
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.endDialogOp?.();
+      this.endDialogOp = null;
+    });
+  }
+
+  ngOnInit(): void {
+    void this.refreshStorageUsage();
+  }
+
+  async refreshStorageUsage(): Promise<void> {
+    const seq = ++this.storageRefreshSeq;
+    this.storageLoading.set(true);
+    try {
+      const usage = await this.appData.getStorageUsageAsync();
+      if (seq === this.storageRefreshSeq) {
+        this.storageUsage.set(usage);
+      }
+    } catch {
+      // Storage warning is surfaced by WorkspaceStorage when reads fail.
+    } finally {
+      if (seq === this.storageRefreshSeq) {
+        this.storageLoading.set(false);
+      }
+    }
+  }
+
+  formatSize(bytes: number): string {
+    return formatBytes(Math.max(0, Math.round(bytes)));
+  }
 
   clearStatus(): void {
     this.status.set(null);
@@ -56,13 +98,14 @@ export class HomeOptionsPanel {
         tone: 'success',
         message: `Backup downloaded (${stats.openTabs} open, ${stats.closedTabs} closed, ${stats.favoriteTools} favorites).`,
       });
-    } catch {
+    } catch (error) {
       this.status.set({
         tone: 'error',
-        message: 'Failed to export IndexedDB backup.',
+        message: this.formatOperationError(error, 'Failed to export IndexedDB backup.'),
       });
     } finally {
       this.busy.set(false);
+      queueMicrotask(() => void this.refreshStorageUsage());
     }
   }
 
@@ -116,10 +159,12 @@ export class HomeOptionsPanel {
 
   reopenTab(id: string): void {
     this.appData.reopenClosedTab(id);
+    queueMicrotask(() => void this.refreshStorageUsage());
   }
 
   removeClosedTab(id: string): void {
     this.appData.deleteClosedTab(id);
+    queueMicrotask(() => void this.refreshStorageUsage());
   }
 
   promptClearClosedTabs(): void {
@@ -189,6 +234,8 @@ export class HomeOptionsPanel {
   }
 
   private openConfirmModal(dialog: PendingConfirmDialog): void {
+    this.endDialogOp?.();
+    this.endDialogOp = this.activeOps?.begin('confirmation-dialog') ?? null;
     this.pendingDialog.set(dialog);
     queueMicrotask(() => {
       const dialogEl = this.confirmDialog()?.nativeElement;
@@ -217,8 +264,26 @@ export class HomeOptionsPanel {
     const pending = this.pendingDialog();
     this.pendingDialog.set(null);
     if (result === 'confirm' && pending) {
-      void this.executeConfirmedAction(pending);
+      const endActionOp = this.activeOps?.begin(pending.kind) ?? null;
+      this.endDialogOp?.();
+      this.endDialogOp = null;
+      void this.executeConfirmedAction(pending).finally(() => {
+        endActionOp?.();
+      });
+    } else {
+      this.endDialogOp?.();
+      this.endDialogOp = null;
     }
+  }
+
+  private formatOperationError(error: unknown, fallback: string): string {
+    if (isQuotaExceededError(error)) {
+      return 'Browser storage quota exceeded. Free up space or export a backup before retrying.';
+    }
+    if (error instanceof Error && error.message.trim()) {
+      return error.message;
+    }
+    return fallback;
   }
 
   private async executeConfirmedAction(pending: PendingConfirmDialog): Promise<void> {
@@ -260,13 +325,14 @@ export class HomeOptionsPanel {
           break;
         }
       }
-    } catch {
+    } catch (error) {
       this.status.set({
         tone: 'error',
-        message: 'Operation failed. Please try again.',
+        message: this.formatOperationError(error, 'Operation failed. Please try again.'),
       });
     } finally {
       this.busy.set(false);
+      queueMicrotask(() => void this.refreshStorageUsage());
     }
   }
 }

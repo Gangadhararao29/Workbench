@@ -18,7 +18,7 @@ import {
 } from '../../../core/engines/guid-engine';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
-import { downloadTextFile } from '../../../shared/browser-utils';
+import { copyTextToClipboard, downloadTextFile } from '../../../shared/browser-utils';
 
 export type GuidToolTab = 'generate' | 'convert';
 
@@ -367,17 +367,7 @@ export class GuidGenerator implements OnInit, DoCheck, OnDestroy {
     this.copiedKey.set(null);
     this.copyFailedKey.set(null);
 
-    let ok = false;
-    try {
-      if (navigator?.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-        ok = true;
-      } else {
-        ok = this.legacyCopy(text);
-      }
-    } catch {
-      ok = this.legacyCopy(text);
-    }
+    const ok = await copyTextToClipboard(text);
 
     if (ok) {
       this.copiedKey.set(key);
@@ -397,23 +387,5 @@ export class GuidGenerator implements OnInit, DoCheck, OnDestroy {
       this.copyFailedKey.set(null);
       this.copyAnnouncement.set('');
     }, 2000);
-  }
-
-  private legacyCopy(text: string): boolean {
-    try {
-      const previousFocus = document.activeElement as HTMLElement | null;
-      const field = document.createElement('textarea');
-      field.value = text;
-      field.setAttribute('readonly', '');
-      field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
-      document.body.append(field);
-      field.select();
-      const success = document.execCommand('copy');
-      field.remove();
-      previousFocus?.focus?.({ preventScroll: true });
-      return success;
-    } catch {
-      return false;
-    }
   }
 }

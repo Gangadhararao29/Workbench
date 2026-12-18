@@ -26,9 +26,11 @@
             <mat-icon>clear_all</mat-icon>
             <span>Clear</span>
           </button>
-          <button class="btn-copy-result" [class.copied]="copiedKey() === 'inspectInput'"
-            (click)="copyText(inspectInput(), 'inspectInput')" title="Copy token">
-            <mat-icon>{{ copiedKey() === 'inspectInput' ? 'check' : 'content_copy' }}</mat-icon>
+          <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'inspectInput'"
+            (click)="copyText(inspectInput(), 'inspectInput')"
+            [matTooltip]="copiedKey() === 'inspectInput' ? 'Copied!' : 'Copy token'"
+            aria-label="Copy token">
+            <mat-icon aria-hidden="true">{{ copiedKey() === 'inspectInput' ? 'check' : 'content_copy' }}</mat-icon>
           </button>
         </div>
       </div>
@@ -53,21 +55,42 @@
 
     @if (inspection(); as token) {
     <div class="status-row">
-      <div class="status-badge" [class.status-expired]="token.status === 'Expired'"
-        [class.status-valid]="token.status === 'Not expired'">
-        <mat-icon>{{ token.status === 'Expired' ? 'timer_off' : 'check_circle' }}</mat-icon>
+      <div class="status-badge" [class.status-expired]="token.expired || token.notYetValid"
+        [class.status-valid]="!token.expired && !token.notYetValid && token.status === 'Not expired'">
+        <mat-icon>{{ token.expired || token.notYetValid ? 'timer_off' : 'check_circle' }}</mat-icon>
         <strong>{{ token.status }}</strong>
       </div>
-      <span class="expiry-text">Expires: {{ token.expiry }}</span>
+      <span class="expiry-text">Alg: <strong>{{ token.algorithm }}</strong></span>
+      <span class="expiry-text">
+        Expires: {{ token.expiry }}
+        @if (token.relativeExpiry) {
+        <span>({{ token.relativeExpiry }})</span>
+        }
+      </span>
+      @if (token.issuedAt !== 'Not provided') {
+      <span class="expiry-text">Issued: {{ token.issuedAt }}</span>
+      }
+      @if (token.notBefore !== 'Not provided') {
+      <span class="expiry-text">Not Before: {{ token.notBefore }}</span>
+      }
     </div>
+
+    @if (token.warnings.length > 0) {
+    <div class="error-banner" role="alert">
+      <mat-icon>warning</mat-icon>
+      <span>{{ token.warnings.join(' ') }}</span>
+    </div>
+    }
 
     <div class="jwt-grid">
       <div class="field">
         <div class="field-header">
           <label>Header</label>
-          <button class="btn-copy-result" [class.copied]="copiedKey() === 'header'"
-            (click)="copyJson(token.header, 'header')" title="Copy header">
-            <mat-icon>{{ copiedKey() === 'header' ? 'check' : 'content_copy' }}</mat-icon>
+          <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'header'"
+            (click)="copyJson(token.header, 'header')"
+            [matTooltip]="copiedKey() === 'header' ? 'Copied!' : 'Copy header'"
+            aria-label="Copy header">
+            <mat-icon aria-hidden="true">{{ copiedKey() === 'header' ? 'check' : 'content_copy' }}</mat-icon>
           </button>
         </div>
         <pre class="code-result">{{ token.header | json }}</pre>
@@ -75,9 +98,11 @@
       <div class="field">
         <div class="field-header">
           <label>Payload & Claims</label>
-          <button class="btn-copy-result" [class.copied]="copiedKey() === 'payload'"
-            (click)="copyJson(token.payload, 'payload')" title="Copy payload">
-            <mat-icon>{{ copiedKey() === 'payload' ? 'check' : 'content_copy' }}</mat-icon>
+          <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'payload'"
+            (click)="copyJson(token.payload, 'payload')"
+            [matTooltip]="copiedKey() === 'payload' ? 'Copied!' : 'Copy payload'"
+            aria-label="Copy payload">
+            <mat-icon aria-hidden="true">{{ copiedKey() === 'payload' ? 'check' : 'content_copy' }}</mat-icon>
           </button>
         </div>
         <pre class="code-result">{{ token.payload | json }}</pre>
@@ -98,6 +123,8 @@
         <label>Algorithm</label>
         <select [ngModel]="buildAlgorithm()" (ngModelChange)="buildAlgorithm.set($event)" class="select-input">
           <option value="HS256">HS256 (HMAC with SHA-256)</option>
+          <option value="HS384">HS384 (HMAC with SHA-384)</option>
+          <option value="HS512">HS512 (HMAC with SHA-512)</option>
         </select>
       </div>
 
@@ -111,9 +138,11 @@
     <div class="field">
       <div class="field-header">
         <label>JWT Payload (JSON)</label>
-        <button class="btn-copy-result" [class.copied]="copiedKey() === 'buildPayload'"
-          (click)="copyText(buildPayload(), 'buildPayload')" title="Copy payload">
-          <mat-icon>{{ copiedKey() === 'buildPayload' ? 'check' : 'content_copy' }}</mat-icon>
+        <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'buildPayload'"
+          (click)="copyText(buildPayload(), 'buildPayload')"
+          [matTooltip]="copiedKey() === 'buildPayload' ? 'Copied!' : 'Copy payload'"
+          aria-label="Copy payload">
+          <mat-icon aria-hidden="true">{{ copiedKey() === 'buildPayload' ? 'check' : 'content_copy' }}</mat-icon>
         </button>
       </div>
       <app-code-editor class="builder-payload-editor" [value]="buildPayload()" language="json" wordWrap="on"
@@ -139,9 +168,11 @@
     <div class="field">
       <div class="field-header">
         <label>Signed JWT Output</label>
-        <button class="btn-copy-result" [class.copied]="copiedKey() === 'builtToken'"
-          (click)="copyBuiltToken()" title="Copy token">
-          <mat-icon>{{ copiedKey() === 'builtToken' ? 'check' : 'content_copy' }}</mat-icon>
+        <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'builtToken'"
+          (click)="copyBuiltToken()"
+          [matTooltip]="copiedKey() === 'builtToken' ? 'Copied!' : 'Copy token'"
+          aria-label="Copy token">
+          <mat-icon aria-hidden="true">{{ copiedKey() === 'builtToken' ? 'check' : 'content_copy' }}</mat-icon>
         </button>
       </div>
       <textarea class="jwt-token-input" [ngModel]="builtToken()" readonly
@@ -162,9 +193,11 @@
             <mat-icon>clear_all</mat-icon>
             <span>Clear</span>
           </button>
-          <button class="btn-copy-result" [class.copied]="copiedKey() === 'verifyToken'"
-            (click)="copyText(verifyTokenInput(), 'verifyToken')" title="Copy token">
-            <mat-icon>{{ copiedKey() === 'verifyToken' ? 'check' : 'content_copy' }}</mat-icon>
+          <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'verifyToken'"
+            (click)="copyText(verifyTokenInput(), 'verifyToken')"
+            [matTooltip]="copiedKey() === 'verifyToken' ? 'Copied!' : 'Copy token'"
+            aria-label="Copy token">
+            <mat-icon aria-hidden="true">{{ copiedKey() === 'verifyToken' ? 'check' : 'content_copy' }}</mat-icon>
           </button>
         </div>
       </div>
@@ -174,7 +207,7 @@
     </div>
 
     <div class="field">
-      <label>Secret Key (HMAC SHA-256)</label>
+      <label>Secret Key (HMAC HS256 / HS384 / HS512)</label>
       <input type="text" [ngModel]="verifySecretInput()" (ngModelChange)="verifySecretInput.set($event)"
         class="text-input" placeholder="Enter the secret key used to sign this token..." />
     </div>
@@ -200,9 +233,11 @@
       <div class="field">
         <div class="field-header">
           <label>Verified Header</label>
-          <button class="btn-copy-result" [class.copied]="copiedKey() === 'vHeader'"
-            (click)="copyJson(res.header, 'vHeader')" title="Copy verified header">
-            <mat-icon>{{ copiedKey() === 'vHeader' ? 'check' : 'content_copy' }}</mat-icon>
+          <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'vHeader'"
+            (click)="copyJson(res.header, 'vHeader')"
+            [matTooltip]="copiedKey() === 'vHeader' ? 'Copied!' : 'Copy verified header'"
+            aria-label="Copy verified header">
+            <mat-icon aria-hidden="true">{{ copiedKey() === 'vHeader' ? 'check' : 'content_copy' }}</mat-icon>
           </button>
         </div>
         <pre class="code-result">{{ res.header | json }}</pre>
@@ -210,9 +245,11 @@
       <div class="field">
         <div class="field-header">
           <label>Verified Payload</label>
-          <button class="btn-copy-result" [class.copied]="copiedKey() === 'vPayload'"
-            (click)="copyJson(res.payload, 'vPayload')" title="Copy verified payload">
-            <mat-icon>{{ copiedKey() === 'vPayload' ? 'check' : 'content_copy' }}</mat-icon>
+          <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'vPayload'"
+            (click)="copyJson(res.payload, 'vPayload')"
+            [matTooltip]="copiedKey() === 'vPayload' ? 'Copied!' : 'Copy verified payload'"
+            aria-label="Copy verified payload">
+            <mat-icon aria-hidden="true">{{ copiedKey() === 'vPayload' ? 'check' : 'content_copy' }}</mat-icon>
           </button>
         </div>
         <pre class="code-result">{{ res.payload | json }}</pre>
@@ -243,9 +280,11 @@
               <mat-icon>clear_all</mat-icon>
               <span>Clear</span>
             </button>
-            <button class="btn-copy-result" [class.copied]="copiedKey() === 'compareA'"
-              (click)="copyText(compareTokenA(), 'compareA')" title="Copy token A">
-              <mat-icon>{{ copiedKey() === 'compareA' ? 'check' : 'content_copy' }}</mat-icon>
+            <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'compareA'"
+              (click)="copyText(compareTokenA(), 'compareA')"
+              [matTooltip]="copiedKey() === 'compareA' ? 'Copied!' : 'Copy token A'"
+              aria-label="Copy token A">
+              <mat-icon aria-hidden="true">{{ copiedKey() === 'compareA' ? 'check' : 'content_copy' }}</mat-icon>
             </button>
           </div>
         </div>
@@ -262,9 +301,11 @@
               <mat-icon>clear_all</mat-icon>
               <span>Clear</span>
             </button>
-            <button class="btn-copy-result" [class.copied]="copiedKey() === 'compareB'"
-              (click)="copyText(compareTokenB(), 'compareB')" title="Copy token B">
-              <mat-icon>{{ copiedKey() === 'compareB' ? 'check' : 'content_copy' }}</mat-icon>
+            <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'compareB'"
+              (click)="copyText(compareTokenB(), 'compareB')"
+              [matTooltip]="copiedKey() === 'compareB' ? 'Copied!' : 'Copy token B'"
+              aria-label="Copy token B">
+              <mat-icon aria-hidden="true">{{ copiedKey() === 'compareB' ? 'check' : 'content_copy' }}</mat-icon>
             </button>
           </div>
         </div>

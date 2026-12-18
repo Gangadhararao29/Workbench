@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   CSV_PRESETS,
   csvToJson,
+  detectCsvDelimiter,
   detectCsvOrJsonFormat,
   jsonToCsv,
   normalizeCsv,
@@ -42,8 +43,31 @@ describe('csv-engine (RFC 4180)', () => {
     expect(csv).toContain('"Hello ""World""\nLine 2"');
 
     const back = JSON.parse(csvToJson(csv).json);
-    expect(back[0]['user.name']).toBe('Ada, A.');
-    expect(back[0]['bio']).toBe('Hello "World"\nLine 2');
+    expect(back[0]).toEqual({
+      id: 1,
+      user: { name: 'Ada, A.', role: 'admin' },
+      bio: 'Hello "World"\nLine 2',
+    });
+
+    const flatBack = JSON.parse(csvToJson(csv, { unflattenNested: false }).json);
+    expect(flatBack[0]['user.name']).toBe('Ada, A.');
+    expect(flatBack[0]['bio']).toBe('Hello "World"\nLine 2');
+  });
+
+  it('unflattens dot-notation headers into nested objects and guards collisions/prototype keys', () => {
+    const csv = 'm.a,m.b,m.nested.x\n1,hello,true';
+    expect(JSON.parse(csvToJson(csv).json)).toEqual([
+      { m: { a: 1, b: 'hello', nested: { x: true } } },
+    ]);
+
+    const conflictCsv = 'm,m.a,__proto__.polluted\nscalar,2,bad';
+    const parsed = JSON.parse(csvToJson(conflictCsv).json);
+    expect(parsed[0]).toEqual({
+      m: 'scalar',
+      'm.a': 2,
+      '__proto__.polluted': 'bad',
+    });
+    expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
   });
 
   it('supports indent, compact, and sortKeys options in csvToJson', () => {
@@ -65,6 +89,23 @@ describe('csv-engine (RFC 4180)', () => {
       expect(csv).toBe(preset.csv);
       expect(() => JSON.parse(csvToJson(preset.csv).json)).not.toThrow();
     }
+  });
+
+  it('auto-detects semicolon/tab/pipe delimiters, preserves leading zeros, and deduplicates headers', () => {
+    expect(detectCsvDelimiter('id;zip;big\n1;00123;9007199254740993')).toBe(';');
+    expect(detectCsvDelimiter('id\tname\n1\tAda')).toBe('\t');
+
+    const { json, headers } = csvToJson('id;zip;big;id\n1;00123;9007199254740993;extra', {
+      delimiter: 'auto',
+    });
+    expect(headers).toEqual(['id', 'zip', 'big', 'id_2']);
+    const parsed = JSON.parse(json);
+    expect(parsed[0]).toEqual({
+      id: 1,
+      zip: '00123',
+      big: '9007199254740993',
+      id_2: 'extra',
+    });
   });
 });
 

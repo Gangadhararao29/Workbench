@@ -1,5 +1,4 @@
 <div class="tool-surface-inner">
-
   <div class="field">
     <div class="field-header">
       <label>JSON Input</label>
@@ -10,25 +9,46 @@
         </button>
       </div>
     </div>
-    <app-code-editor [value]="input()" language="json" ariaLabel="JSON input"
-      (valueChange)="onInputChange($event)"></app-code-editor>
+    <app-code-editor
+      [value]="input()"
+      language="json"
+      ariaLabel="JSON input"
+      (valueChange)="onInputChange($event)"
+    ></app-code-editor>
   </div>
 
   <div class="toolbar-row">
     <div class="result-header">
       <span class="result-label">Result</span>
-      <button class="btn-copy-result" [class.copied]="copied()" (click)="copyResult()" title="Copy result">
-        <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+      <button
+        type="button"
+        class="btn-copy-icon"
+        [class.copied]="copied()"
+        (click)="copyResult()"
+        [matTooltip]="copied() ? 'Copied!' : 'Copy result'"
+        aria-label="Copy result"
+      >
+        <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
       </button>
+    </div>
 
-      <div class="view-toggle" role="tablist" aria-label="Result view mode">
-        <button type="button" class="vt-btn" [class.active]="viewMode() === 'raw'" (click)="viewMode.set('raw')">
-          Raw
-        </button>
-        <button type="button" class="vt-btn" [class.active]="viewMode() === 'tree'" (click)="viewMode.set('tree')">
-          Tree View
-        </button>
-      </div>
+    <div class="view-toggle" role="tablist" aria-label="Result view mode">
+      <button
+        type="button"
+        class="vt-btn"
+        [class.active]="viewMode() === 'raw'"
+        (click)="viewMode.set('raw')"
+      >
+        Raw
+      </button>
+      <button
+        type="button"
+        class="vt-btn"
+        [class.active]="viewMode() === 'tree'"
+        (click)="viewMode.set('tree')"
+      >
+        Tree View
+      </button>
     </div>
 
     <div class="format-actions">
@@ -48,19 +68,28 @@
   </div>
 
   @if (status()) {
-    <p class="status-message" [class.error-message]="status().startsWith('Invalid')">{{ status() }}</p>
+    <p class="status-message" [class.error-message]="status().startsWith('Invalid')">
+      {{ status() }}
+    </p>
   }
 
   @if (viewMode() === 'raw') {
     <div class="field grow">
-      <app-code-editor [value]="result()" language="json" ariaLabel="JSON result" [readOnly]="true"></app-code-editor>
+      <app-code-editor
+        [value]="result()"
+        language="json"
+        ariaLabel="JSON result"
+        [readOnly]="true"
+      ></app-code-editor>
     </div>
   } @else {
     <div class="tree-panel">
       <div class="tree-toolbar">
         <span>Click any path to copy its JSONPath</span>
         <div class="tree-toolbar-actions">
-          <button type="button" class="tree-mini-btn" (click)="expandAllTopLevel()">Expand Level 1</button>
+          <button type="button" class="tree-mini-btn" (click)="expandAllTopLevel()">
+            Expand Level 1
+          </button>
           <button type="button" class="tree-mini-btn" (click)="collapseAll()">Collapse All</button>
         </div>
       </div>
@@ -72,8 +101,15 @@
           @for (node of visibleTreeNodes(); track node.path) {
             <div class="tree-row" [style.padding-left.px]="8 + node.depth * 18">
               @if (node.type === 'object' || node.type === 'array') {
-                <button type="button" class="tree-toggle" (click)="toggleNode(node.path)" aria-label="Toggle node">
-                  <mat-icon>{{ expandedPaths().has(node.path) ? 'expand_more' : 'chevron_right' }}</mat-icon>
+                <button
+                  type="button"
+                  class="tree-toggle"
+                  (click)="toggleNode(node.path)"
+                  aria-label="Toggle node"
+                >
+                  <mat-icon>{{
+                    expandedPaths().has(node.path) ? 'expand_more' : 'chevron_right'
+                  }}</mat-icon>
                 </button>
               } @else {
                 <span class="tree-leaf-spacer"></span>
@@ -90,5 +126,4 @@
       }
     </div>
   }
-
 </div>

@@ -9,8 +9,12 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
+  effect,
+  inject,
 } from '@angular/core';
 import * as monaco from 'monaco-editor';
+import { AppDataService } from '../../core/app-data.service';
+import { applyMonacoTheme } from '../monaco-theme';
 import { configureMonacoWorkers } from '../monaco-workers';
 
 // ---------------------------------------------------------------------------
@@ -70,11 +74,20 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
   // Guard against re-emitting valueChange when we programmatically call setValue().
   private isSettingValue = false;
 
+  private readonly appData = inject(AppDataService, { optional: true });
+
   isResizing = false;
   private startY = 0;
   private startHeight = 0;
 
-  constructor(private elementRef: ElementRef<HTMLElement>) {}
+  constructor(private elementRef: ElementRef<HTMLElement>) {
+    effect(() => {
+      const theme = this.appData?.computedTheme();
+      if (theme && this.editor) {
+        applyMonacoTheme(theme);
+      }
+    });
+  }
 
   private scheduleLayout() {
     if (this.layoutRafId !== null) {
@@ -88,6 +101,10 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
 
   ngAfterViewInit() {
     configureMonacoWorkers();
+    const initialTheme = this.appData?.computedTheme();
+    if (initialTheme) {
+      applyMonacoTheme(initialTheme);
+    }
     this.editor = monaco.editor.create(this.editorHost.nativeElement, {
       value: this.value,
       language: this.language,
@@ -103,7 +120,11 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
       scrollbar: {
         alwaysConsumeMouseWheel: false,
       },
-      theme: document.body.classList.contains('dark-theme') ? 'vs-dark' : 'vs',
+      theme: initialTheme
+        ? initialTheme.monacoThemeName
+        : document.body.classList.contains('dark-theme')
+          ? 'vs-dark'
+          : 'vs',
       ariaLabel: this.ariaLabel,
     });
 
@@ -215,8 +236,10 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
           this.isSettingValue = false;
         }
         this.scheduleLayout();
-        setTimeout(() => this.scheduleLayout(), 50);
-        setTimeout(() => this.scheduleLayout(), 150);
+        this.layoutTimerIds.push(
+          setTimeout(() => this.scheduleLayout(), 50),
+          setTimeout(() => this.scheduleLayout(), 150)
+        );
       }
     }
 
@@ -253,6 +276,8 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
     this.changeSubscription?.dispose();
     this.clickSubscription?.dispose();
     this.cursorSubscription?.dispose();
+    const model = this.editor?.getModel();
     this.editor?.dispose();
+    model?.dispose();
   }
 }

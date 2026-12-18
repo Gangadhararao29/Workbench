@@ -1,3 +1,4 @@
+import { load as loadYaml } from 'js-yaml';
 import type { OpenAPIObject, OperationObject, ParameterObject, RequestBodyObject, ResponseObject, SchemaObject, ServerObject, TagObject } from 'openapi3-ts/oas30';
 
 export interface OpenApiParameter {
@@ -9,7 +10,8 @@ export interface OpenApiParameter {
   format?: string;
   defaultValue?: unknown;
   example?: unknown;
-  enum?: string[];
+  enum?: unknown[];
+  schema?: unknown;
 }
 
 export interface OpenApiRequestBody {
@@ -17,6 +19,7 @@ export interface OpenApiRequestBody {
   required: boolean;
   contentTypes: string[];
   schema?: unknown;
+  contentSchemas?: Record<string, unknown>;
   example?: unknown;
   sampleJson?: string;
 }
@@ -26,6 +29,7 @@ export interface OpenApiResponse {
   description: string;
   contentTypes: string[];
   schema?: unknown;
+  contentSchemas?: Record<string, unknown>;
 }
 
 export interface OpenApiServer {
@@ -38,13 +42,27 @@ export interface OpenApiTag {
   description?: string;
 }
 
+export interface OpenApiSecurityScheme {
+  name: string;
+  type: string;
+  description?: string;
+  in?: string;
+  scheme?: string;
+  bearerFormat?: string;
+  paramName?: string;
+}
+
 export interface OpenApiSchemaProperty {
   name: string;
   type: string;
   format?: string;
   description?: string;
   required: boolean;
+  nullable?: boolean;
+  enum?: unknown[];
   example?: unknown;
+  circularRef?: string;
+  children?: OpenApiSchemaProperty[];
 }
 
 export interface OpenApiSchemaDetail {
@@ -52,6 +70,9 @@ export interface OpenApiSchemaDetail {
   type: string;
   description?: string;
   required: string[];
+  enum?: unknown[];
+  nullable?: boolean;
+  hasCircularRef?: boolean;
   properties: OpenApiSchemaProperty[];
   sampleJson: string;
 }
@@ -69,48 +90,122 @@ export interface OpenApiEndpoint {
   requestBody?: OpenApiRequestBody;
   responses: OpenApiResponse[];
   security: string[];
+  securityRequirements?: Array<Record<string, string[]>>;
   curl: string;
 }
 
 export interface OpenApiInspection {
   title: string;
   version: string;
+  specVersion: string;
   description?: string;
   servers: OpenApiServer[];
   tags: OpenApiTag[];
+  securitySchemes: OpenApiSecurityScheme[];
+  globalSecurity: Array<Record<string, string[]>>;
   endpoints: OpenApiEndpoint[];
   schemas: OpenApiSchemaDetail[];
+  warnings: string[];
 }
 
 const HTTP_METHODS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'] as const;
 
 /**
- * Parse and inspect an OpenAPI 3.x / Swagger 2.x JSON document.
- * Resolves inline $refs locally without external network or file requests.
+ * Parses and validates an OpenAPI 3.x or Swagger 2.0 JSON/YAML string.
+ */
+export function parseOpenApiDocument(source: string): OpenAPIObject {
+  const trimmed = source.trim();
+  if (!trimmed) {
+    throw new Error('OpenAPI document is empty.');
+  }
+
+  let parsed: unknown;
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch (err) {
+      throw new Error(`Invalid JSON syntax: ${(err as Error).message}`);
+    }
+  } else {
+    try {
+      parsed = loadYaml(trimmed);
+    } catch (err) {
+      throw new Error(`Invalid YAML syntax: ${(err as Error).message}`);
+    }
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('OpenAPI specification must be a JSON or YAML object.');
+  }
+
+  const record = parsed as Record<string, unknown>;
+  const openapiVer = typeof record['openapi'] === 'string' ? record['openapi'].trim() : '';
+  const swaggerVer = typeof record['swagger'] === 'string' ? record['swagger'].trim() : '';
+
+  if (!openapiVer && !swaggerVer) {
+    throw new Error(
+      'Missing "openapi" (3.x) or "swagger" (2.0) version field. Provide a valid OpenAPI or Swagger document.',
+    );
+  }
+
+  if (openapiVer && !/^3\.\d+/.test(openapiVer)) {
+    throw new Error(`Unsupported OpenAPI version "${openapiVer}". Expected 3.x.`);
+  }
+
+  if (swaggerVer && !/^2\.0/.test(swaggerVer)) {
+    throw new Error(`Unsupported Swagger version "${swaggerVer}". Expected 2.0.`);
+  }
+
+  if (record['paths'] !== undefined && (typeof record['paths'] !== 'object' || record['paths'] === null || Array.isArray(record['paths']))) {
+    throw new Error('Invalid "paths" field: expected an object mapping path strings to path items.');
+  }
+
+  return parsed as OpenAPIObject;
+}
+
+/**
+ * Parse and inspect an OpenAPI 3.x / Swagger 2.x JSON or YAML document.
+ * Resolves local #/... $refs on demand without stack overflows on circular references.
  */
 export function inspectOpenApi(source: string, defaultServerUrl?: string): OpenApiInspection {
-  const document = JSON.parse(source) as OpenAPIObject;
+  const document = parseOpenApiDocument(source);
+  const warnings: string[] = [];
+  const warningSet = new Set<string>();
+  const addWarning = (msg: string) => {
+    if (!warningSet.has(msg)) {
+      warningSet.add(msg);
+      warnings.push(msg);
+    }
+  };
 
-  // Resolve inline $refs locally
-  const resolved = resolveInlineRefs(document) as OpenAPIObject;
+  const docRecord = document as unknown as Record<string, unknown>;
+  const specVersion =
+    typeof docRecord['openapi'] === 'string'
+      ? `OpenAPI ${docRecord['openapi']}`
+      : `Swagger ${String(docRecord['swagger'] ?? '2.0')}`;
 
-  const info = (resolved as unknown as Record<string, Record<string, string>>)['info'] ?? {};
-  const title = info['title'] ?? 'OpenAPI Specification';
-  const version = info['version'] ?? '1.0.0';
-  const description = info['description'] ?? '';
+  const rawInfo = docRecord['info'];
+  if (!rawInfo || typeof rawInfo !== 'object' || Array.isArray(rawInfo)) {
+    addWarning('Missing "info" metadata object.');
+  }
+  const info = (rawInfo && typeof rawInfo === 'object' ? rawInfo : {}) as Record<string, unknown>;
+  const title = typeof info['title'] === 'string' && info['title'].trim() ? info['title'] : 'OpenAPI Specification';
+  const version = typeof info['version'] === 'string' && info['version'].trim() ? info['version'] : '1.0.0';
+  const description = typeof info['description'] === 'string' ? info['description'] : '';
 
   // Extract servers
   let servers: OpenApiServer[] = [];
-  if (Array.isArray(resolved.servers) && resolved.servers.length > 0) {
-    servers = resolved.servers.map((s: ServerObject) => ({
-      url: s.url || '/',
-      description: s.description,
+  if (Array.isArray(document.servers) && document.servers.length > 0) {
+    servers = document.servers.map((s: ServerObject) => ({
+      url: s?.url || '/',
+      description: s?.description,
     }));
-  } else if ((resolved as unknown as Record<string, unknown>)['host']) {
-    // Swagger 2.0 fallback
-    const host = (resolved as unknown as Record<string, string>)['host'];
-    const basePath = (resolved as unknown as Record<string, string>)['basePath'] || '';
-    const schemes = (resolved as unknown as Record<string, string[]>)['schemes'] || ['https'];
+  } else if (docRecord['host']) {
+    const host = String(docRecord['host']);
+    const basePath = typeof docRecord['basePath'] === 'string' ? docRecord['basePath'] : '';
+    const schemes = Array.isArray(docRecord['schemes']) && docRecord['schemes'].length > 0
+      ? (docRecord['schemes'] as string[])
+      : ['https'];
     servers = [{ url: `${schemes[0]}://${host}${basePath}`, description: 'Swagger 2.0 Host' }];
   } else {
     servers = [{ url: 'https://api.example.com/v1', description: 'Default Server' }];
@@ -119,74 +214,98 @@ export function inspectOpenApi(source: string, defaultServerUrl?: string): OpenA
   const activeServerUrl = defaultServerUrl || servers[0]?.url || 'https://api.example.com';
 
   // Extract tags
-  const definedTags: OpenApiTag[] = Array.isArray(resolved.tags)
-    ? resolved.tags.map((t: TagObject) => ({
-        name: t.name,
-        description: t.description,
-      }))
+  const definedTags: OpenApiTag[] = Array.isArray(document.tags)
+    ? document.tags
+        .filter((t): t is TagObject => Boolean(t && typeof t.name === 'string'))
+        .map((t) => ({ name: t.name, description: t.description }))
+    : [];
+
+  // Extract security schemes (OAS 3.x components.securitySchemes or Swagger 2.0 securityDefinitions)
+  const components = (docRecord['components'] as Record<string, unknown> | undefined) ?? {};
+  const rawSecSchemes =
+    (components['securitySchemes'] as Record<string, unknown> | undefined) ??
+    (docRecord['securityDefinitions'] as Record<string, unknown> | undefined) ??
+    {};
+
+  const securitySchemes: OpenApiSecurityScheme[] = Object.entries(rawSecSchemes).map(([name, raw]) => {
+    const resolved = resolveRefShallow(raw, document, new Set(), addWarning) as Record<string, unknown>;
+    return {
+      name,
+      type: String(resolved['type'] ?? 'unknown'),
+      description: typeof resolved['description'] === 'string' ? resolved['description'] : undefined,
+      in: typeof resolved['in'] === 'string' ? resolved['in'] : undefined,
+      scheme: typeof resolved['scheme'] === 'string' ? resolved['scheme'] : undefined,
+      bearerFormat: typeof resolved['bearerFormat'] === 'string' ? resolved['bearerFormat'] : undefined,
+      paramName: typeof resolved['name'] === 'string' ? resolved['name'] : undefined,
+    };
+  });
+
+  const globalSecurity: Array<Record<string, string[]>> = Array.isArray(document.security)
+    ? (document.security as Array<Record<string, string[]>>)
     : [];
 
   // Extract schemas
   const schemasObj =
-    (resolved as unknown as Record<string, Record<string, Record<string, SchemaObject>>>)['components']?.['schemas'] ??
-    (resolved as unknown as Record<string, Record<string, SchemaObject>>)['definitions'] ??
+    (components['schemas'] as Record<string, unknown> | undefined) ??
+    (docRecord['definitions'] as Record<string, unknown> | undefined) ??
     {};
 
-  const schemas: OpenApiSchemaDetail[] = Object.entries(schemasObj).map(([name, schema]) => {
-    const requiredList = Array.isArray(schema.required) ? schema.required : [];
-    const props: OpenApiSchemaProperty[] = Object.entries(schema.properties ?? {}).map(([propName, propSchema]) => {
-      const p = propSchema as SchemaObject;
-      const propTypeStr = Array.isArray(p.type)
-        ? p.type.join(', ')
-        : (p.type ?? (p.items ? `array<${Array.isArray((p.items as SchemaObject).type) ? ((p.items as SchemaObject).type as string[]).join(', ') : ((p.items as SchemaObject).type ?? 'object')}>` : 'object'));
-
-      return {
-        name: propName,
-        type: propTypeStr,
-        format: p.format,
-        description: p.description,
-        required: requiredList.includes(propName),
-        example: p.example ?? (p as unknown as Record<string, unknown>)['default'],
-      };
-    });
-
-    const schemaTypeStr = Array.isArray(schema.type) ? schema.type.join(', ') : (schema.type ?? 'object');
+  const schemas: OpenApiSchemaDetail[] = Object.entries(schemasObj).map(([name, rawSchema]) => {
+    const schemaRef = `#/components/schemas/${name}`;
+    const resolved = resolveEffectiveSchema(rawSchema, document, new Set([schemaRef]), addWarning);
+    const requiredList = Array.isArray(resolved.required) ? resolved.required : [];
+    const circularTracker = { detected: Boolean(resolved.$circularRef) };
+    const props = extractSchemaProperties(resolved, document, new Set([schemaRef]), addWarning, circularTracker, 0);
+    if (circularTracker.detected) {
+      addWarning(`Circular schema reference detected in "${name}".`);
+    }
 
     return {
       name,
-      type: schemaTypeStr,
-      description: schema.description,
+      type: formatSchemaTypeLabel(rawSchema, document, new Set([schemaRef])),
+      description: resolved.description,
       required: requiredList,
+      enum: resolved.enum,
+      nullable: Boolean((resolved as unknown as Record<string, unknown>)['nullable']),
+      hasCircularRef: circularTracker.detected,
       properties: props,
-      sampleJson: JSON.stringify(generateSampleFromSchema(schema), null, 2),
+      sampleJson: JSON.stringify(
+        generateSampleFromSchema(rawSchema as SchemaObject, 0, new Set([schemaRef]), document),
+        null,
+        2,
+      ),
     };
   });
 
   // Extract endpoints
-  const endpoints: OpenApiEndpoint[] = Object.entries(resolved.paths ?? {}).flatMap(([path, pathItem]) => {
-    const item = pathItem as Record<string, unknown>;
-    const commonParameters = Array.isArray(item['parameters']) ? (item['parameters'] as ParameterObject[]) : [];
+  const endpoints: OpenApiEndpoint[] = Object.entries(document.paths ?? {}).flatMap(([path, rawPathItem]) => {
+    if (!rawPathItem || typeof rawPathItem !== 'object') return [];
+    const item = resolveRefShallow(rawPathItem, document, new Set(), addWarning) as Record<string, unknown>;
+    const commonParameters = Array.isArray(item['parameters']) ? (item['parameters'] as unknown[]) : [];
 
-    return HTTP_METHODS.filter(method => method in item).map(method => {
-      const operation = (item as Record<string, OperationObject>)[method] || {};
+    return HTTP_METHODS.filter((method) => method in item && item[method] && typeof item[method] === 'object').map((method) => {
+      const operation = resolveRefShallow<OperationObject>(item[method], document, new Set(), addWarning);
       const methodUpper = method.toUpperCase();
-      const operationParameters = Array.isArray(operation.parameters) ? (operation.parameters as ParameterObject[]) : [];
+      const operationParameters = Array.isArray(operation.parameters) ? (operation.parameters as unknown[]) : [];
 
-      // Combine path-level and operation-level parameters (operation overrides path)
       const allParamsMap = new Map<string, ParameterObject>();
-      for (const p of commonParameters) {
-        if (p && p.name && p.in) allParamsMap.set(`${p.in}:${p.name}`, p);
-      }
-      for (const p of operationParameters) {
-        if (p && p.name && p.in) allParamsMap.set(`${p.in}:${p.name}`, p);
+      for (const rawP of [...commonParameters, ...operationParameters]) {
+        const p = resolveRefShallow<ParameterObject>(rawP, document, new Set(), addWarning);
+        if (p && p.name && p.in) {
+          allParamsMap.set(`${p.in}:${p.name}`, p);
+        }
       }
 
-      const parameters: OpenApiParameter[] = Array.from(allParamsMap.values()).map(p => {
-        const schema = (p.schema as SchemaObject) || {};
+      const parameters: OpenApiParameter[] = Array.from(allParamsMap.values()).map((p) => {
         const pRecord = p as unknown as Record<string, unknown>;
-        const pType = schema.type !== undefined
-          ? (Array.isArray(schema.type) ? schema.type.join(', ') : String(schema.type))
-          : (pRecord['type'] ? String(pRecord['type']) : undefined);
+        const resolvedSchema = p.schema
+          ? resolveEffectiveSchema(p.schema, document, new Set(), addWarning)
+          : undefined;
+        const pType = resolvedSchema
+          ? formatSchemaTypeLabel(p.schema, document, new Set())
+          : pRecord['type']
+            ? String(pRecord['type'])
+            : undefined;
 
         return {
           name: p.name,
@@ -194,57 +313,77 @@ export function inspectOpenApi(source: string, defaultServerUrl?: string): OpenA
           required: Boolean(p.required || p.in === 'path'),
           description: p.description,
           type: pType,
-          format: schema.format,
-          defaultValue: pRecord['default'] ?? schema.default,
-          example: p.example ?? schema.example,
-          enum: schema.enum as string[] | undefined,
+          format: resolvedSchema?.format,
+          defaultValue: pRecord['default'] ?? resolvedSchema?.default,
+          example: p.example ?? resolvedSchema?.example,
+          enum: resolvedSchema?.enum,
+          schema: resolvedSchema,
         };
       });
 
-      // Request Body
+      // Request Body (OAS 3.x requestBody or Swagger 2.0 body/formData parameters)
       let requestBody: OpenApiRequestBody | undefined;
-      const rawBody = operation.requestBody as RequestBodyObject | undefined;
-      if (rawBody) {
+      if (operation.requestBody) {
+        const rawBody = resolveRefShallow<RequestBodyObject>(operation.requestBody, document, new Set(), addWarning);
         const content = rawBody.content || {};
         const contentTypes = Object.keys(content);
-        const firstContentType = contentTypes[0];
-        const mediaObj = firstContentType ? content[firstContentType] : undefined;
+        const contentSchemas: Record<string, unknown> = {};
+        for (const ct of contentTypes) {
+          if (content[ct]?.schema) {
+            contentSchemas[ct] = resolveSchemaTreeSafe(content[ct].schema, document, new Set(), addWarning, 0);
+          }
+        }
+        const preferredCt = content['application/json'] ? 'application/json' : contentTypes[0];
+        const mediaObj = preferredCt ? content[preferredCt] : undefined;
         const bodySchema = mediaObj?.schema as SchemaObject | undefined;
-        const sample = mediaObj?.example ?? (bodySchema ? generateSampleFromSchema(bodySchema) : undefined);
+        const sample =
+          mediaObj?.example ??
+          (bodySchema ? generateSampleFromSchema(bodySchema, 0, new Set(), document) : undefined);
 
         requestBody = {
           description: rawBody.description,
           required: Boolean(rawBody.required),
           contentTypes,
-          schema: bodySchema,
+          schema: bodySchema ? contentSchemas[preferredCt!] : undefined,
+          contentSchemas,
           example: sample,
-          sampleJson: sample ? JSON.stringify(sample, null, 2) : undefined,
+          sampleJson: sample !== undefined ? JSON.stringify(sample, null, 2) : undefined,
         };
       }
 
       // Responses
-      const responses: OpenApiResponse[] = Object.entries(operation.responses ?? {}).map(([statusCode, resp]) => {
-        const resObj = resp as ResponseObject;
-        const content = resObj.content || {};
+      const responses: OpenApiResponse[] = Object.entries(operation.responses ?? {}).map(([statusCode, rawResp]) => {
+        const resObj = resolveRefShallow<ResponseObject>(rawResp, document, new Set(), addWarning);
+        const content = resObj?.content || {};
+        const contentTypes = Object.keys(content);
+        const contentSchemas: Record<string, unknown> = {};
+        for (const ct of contentTypes) {
+          if (content[ct]?.schema) {
+            contentSchemas[ct] = resolveSchemaTreeSafe(content[ct].schema, document, new Set(), addWarning, 0);
+          }
+        }
+        const rawSwgSchema = (resObj as unknown as Record<string, unknown>)?.['schema'];
+        const primarySchema =
+          contentSchemas['application/json'] ??
+          (contentTypes[0] ? contentSchemas[contentTypes[0]] : undefined) ??
+          (rawSwgSchema ? resolveSchemaTreeSafe(rawSwgSchema, document, new Set(), addWarning, 0) : undefined);
+
         return {
           statusCode,
-          description: resObj.description ?? '',
-          contentTypes: Object.keys(content),
-          schema: (content['application/json']?.schema || Object.values(content)[0]?.schema) as SchemaObject | undefined,
+          description: resObj?.description ?? '',
+          contentTypes,
+          schema: primarySchema,
+          contentSchemas,
         };
       });
 
       // Security
-      const securityList: string[] = [];
-      if (Array.isArray(operation.security)) {
-        for (const sec of operation.security) {
-          securityList.push(...Object.keys(sec));
-        }
-      } else if (Array.isArray(resolved.security)) {
-        for (const sec of resolved.security) {
-          securityList.push(...Object.keys(sec));
-        }
-      }
+      const effectiveSecurity = Array.isArray(operation.security)
+        ? (operation.security as Array<Record<string, string[]>>)
+        : globalSecurity;
+      const securityList = Array.from(
+        new Set(effectiveSecurity.flatMap((sec) => Object.keys(sec ?? {}))),
+      );
 
       const tags = Array.isArray(operation.tags) && operation.tags.length > 0 ? operation.tags : ['General'];
 
@@ -261,6 +400,7 @@ export function inspectOpenApi(source: string, defaultServerUrl?: string): OpenA
         requestBody,
         responses,
         security: securityList,
+        securityRequirements: effectiveSecurity,
         curl: '',
       };
 
@@ -272,11 +412,15 @@ export function inspectOpenApi(source: string, defaultServerUrl?: string): OpenA
   return {
     title,
     version,
+    specVersion,
     description,
     servers,
     tags: definedTags,
+    securitySchemes,
+    globalSecurity,
     endpoints,
     schemas,
+    warnings,
   };
 }
 
@@ -354,16 +498,53 @@ export function generateCurlCommand(
 }
 
 /**
- * Generate a realistic sample JavaScript object from a SchemaObject.
+ * Generate a realistic sample JavaScript value from a SchemaObject,
+ * safely handling $ref, allOf/oneOf/anyOf, and circular references.
  */
-export function generateSampleFromSchema(schema: SchemaObject, depth = 0): unknown {
-  if (depth > 5 || !schema) return {};
+export function generateSampleFromSchema(
+  schema: SchemaObject,
+  depth = 0,
+  seenRefs: Set<string> = new Set(),
+  rootDoc?: unknown,
+): unknown {
+  if (depth > 5 || !schema || typeof schema !== 'object') return {};
+
+  const rec = schema as unknown as Record<string, unknown>;
+  if (typeof rec['$ref'] === 'string') {
+    const ref = rec['$ref'] as string;
+    if (seenRefs.has(ref)) return {};
+    if (ref.startsWith('#/') && rootDoc) {
+      const target = resolvePointer(rootDoc, ref.slice(2));
+      if (target && typeof target === 'object') {
+        const nextSeen = new Set(seenRefs);
+        nextSeen.add(ref);
+        return generateSampleFromSchema(target as SchemaObject, depth, nextSeen, rootDoc);
+      }
+    }
+    return {};
+  }
 
   if (schema.example !== undefined) return schema.example;
   if (schema.default !== undefined) return schema.default;
 
   if (schema.enum && schema.enum.length > 0) {
     return schema.enum[0];
+  }
+
+  if (Array.isArray(schema.allOf) && schema.allOf.length > 0) {
+    const merged: Record<string, unknown> = {};
+    for (const part of schema.allOf) {
+      const val = generateSampleFromSchema(part as SchemaObject, depth + 1, seenRefs, rootDoc);
+      if (val && typeof val === 'object' && !Array.isArray(val)) {
+        Object.assign(merged, val);
+      }
+    }
+    return merged;
+  }
+
+  const variants = schema.oneOf ?? schema.anyOf;
+  if (Array.isArray(variants) && variants.length > 0) {
+    return generateSampleFromSchema(variants[0] as SchemaObject, depth, seenRefs, rootDoc);
   }
 
   const rawType = schema.type || (schema.properties ? 'object' : schema.items ? 'array' : 'string');
@@ -393,7 +574,7 @@ export function generateSampleFromSchema(schema: SchemaObject, depth = 0): unkno
 
     case 'array':
       if (schema.items) {
-        return [generateSampleFromSchema(schema.items as SchemaObject, depth + 1)];
+        return [generateSampleFromSchema(schema.items as SchemaObject, depth + 1, seenRefs, rootDoc)];
       }
       return [];
 
@@ -401,7 +582,7 @@ export function generateSampleFromSchema(schema: SchemaObject, depth = 0): unkno
       const obj: Record<string, unknown> = {};
       if (schema.properties) {
         for (const [key, propSchema] of Object.entries(schema.properties)) {
-          obj[key] = generateSampleFromSchema(propSchema as SchemaObject, depth + 1);
+          obj[key] = generateSampleFromSchema(propSchema as SchemaObject, depth + 1, seenRefs, rootDoc);
         }
       }
       return obj;
@@ -413,36 +594,299 @@ export function generateSampleFromSchema(schema: SchemaObject, depth = 0): unkno
 }
 
 // ---------------------------------------------------------------------------
-// Inline $ref resolver — only resolves #/... local references safely
-// External http:// or file:// $refs are left unresolved (blocked by design).
+// Cycle-safe local #/... $ref helpers (no global cloning, no infinite recursion)
+// External http:// or file:// $refs are left unresolved by design.
 // ---------------------------------------------------------------------------
 
-function resolveInlineRefs(doc: unknown, root?: unknown): unknown {
-  const rootDoc = root ?? doc;
-  if (Array.isArray(doc)) {
-    return doc.map(item => resolveInlineRefs(item, rootDoc));
-  }
-  if (doc !== null && typeof doc === 'object') {
-    const obj = doc as Record<string, unknown>;
-    if (typeof obj['$ref'] === 'string') {
-      const ref = obj['$ref'] as string;
-      if (ref.startsWith('#/')) {
-        return resolveInlineRefs(resolvePointer(rootDoc, ref.slice(2)), rootDoc);
-      }
-      return doc;
-    }
-    return Object.fromEntries(
-      Object.entries(obj).map(([k, v]) => [k, resolveInlineRefs(v, rootDoc)])
-    );
-  }
-  return doc;
-}
+export type ResolvedSchemaObject = SchemaObject & {
+  $circularRef?: string;
+  $unresolvedRef?: string;
+};
 
-function resolvePointer(root: unknown, pointer: string): unknown {
+export function resolvePointer(root: unknown, pointer: string): unknown {
+  if (!pointer) return root;
   return pointer.split('/').reduce((node: unknown, segment) => {
     if (node === null || typeof node !== 'object') return undefined;
-    return (node as Record<string, unknown>)[segment.replace(/~1/g, '/').replace(/~0/g, '~')];
+    const key = decodeURIComponent(segment.replace(/~1/g, '/').replace(/~0/g, '~'));
+    return (node as Record<string, unknown>)[key];
   }, root);
+}
+
+function refLabel(ref: string): string {
+  const parts = ref.split('/');
+  return parts[parts.length - 1] || ref;
+}
+
+function resolveRefShallow<T = Record<string, unknown>>(
+  node: unknown,
+  rootDoc: unknown,
+  seenRefs: Set<string>,
+  addWarning?: (msg: string) => void,
+): T {
+  if (!node || typeof node !== 'object') return {} as T;
+  const obj = node as Record<string, unknown>;
+  if (typeof obj['$ref'] !== 'string') return obj as T;
+
+  const ref = obj['$ref'] as string;
+  if (!ref.startsWith('#/')) {
+    addWarning?.(`External $ref "${ref}" was not fetched (local resolution only).`);
+    return obj as T;
+  }
+  if (seenRefs.has(ref)) {
+    return { ...obj, $circularRef: ref } as T;
+  }
+
+  const target = resolvePointer(rootDoc, ref.slice(2));
+  if (!target || typeof target !== 'object') {
+    addWarning?.(`Unresolved $ref "${ref}".`);
+    return { ...obj, $unresolvedRef: ref } as T;
+  }
+
+  const nextSeen = new Set(seenRefs);
+  nextSeen.add(ref);
+  const resolvedTarget = resolveRefShallow<Record<string, unknown>>(target, rootDoc, nextSeen, addWarning);
+
+  // Merge sibling properties (OpenAPI 3.1 / JSON Schema 2020-12) without mutating rootDoc
+  const siblings: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (k !== '$ref') siblings[k] = v;
+  }
+  return { ...resolvedTarget, ...siblings } as T;
+}
+
+export function resolveEffectiveSchema(
+  rawSchema: unknown,
+  rootDoc: unknown,
+  seenRefs: Set<string> = new Set(),
+  addWarning?: (msg: string) => void,
+): ResolvedSchemaObject {
+  if (!rawSchema || typeof rawSchema !== 'object') return {};
+  const obj = rawSchema as Record<string, unknown>;
+
+  let current = obj;
+  const localSeen = new Set(seenRefs);
+
+  if (typeof current['$ref'] === 'string') {
+    const ref = current['$ref'] as string;
+    if (!ref.startsWith('#/')) {
+      addWarning?.(`External $ref "${ref}" was not fetched (local resolution only).`);
+      return current as ResolvedSchemaObject;
+    }
+    if (localSeen.has(ref)) {
+      return {
+        type: 'object',
+        description: `Circular reference to ${refLabel(ref)} (${ref})`,
+        $circularRef: ref,
+      } as ResolvedSchemaObject;
+    }
+    const target = resolvePointer(rootDoc, ref.slice(2));
+    if (!target || typeof target !== 'object') {
+      addWarning?.(`Unresolved $ref "${ref}".`);
+      return {
+        ...current,
+        $unresolvedRef: ref,
+      } as ResolvedSchemaObject;
+    }
+    localSeen.add(ref);
+    const resolvedTarget = resolveEffectiveSchema(target, rootDoc, localSeen, addWarning);
+    const siblings: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(current)) {
+      if (k !== '$ref') siblings[k] = v;
+    }
+    current = { ...resolvedTarget, ...siblings };
+  }
+
+  // Merge allOf into a unified properties + required view
+  if (Array.isArray(current['allOf']) && current['allOf'].length > 0) {
+    const mergedProps: Record<string, unknown> = {
+      ...((current['properties'] as Record<string, unknown>) ?? {}),
+    };
+    const mergedRequired = new Set<string>(
+      Array.isArray(current['required']) ? (current['required'] as string[]) : [],
+    );
+    let mergedType = current['type'];
+    for (const part of current['allOf']) {
+      const resolvedPart = resolveEffectiveSchema(part, rootDoc, localSeen, addWarning);
+      if (resolvedPart.properties) {
+        Object.assign(mergedProps, resolvedPart.properties);
+      }
+      if (Array.isArray(resolvedPart.required)) {
+        for (const req of resolvedPart.required) mergedRequired.add(req);
+      }
+      if (!mergedType && resolvedPart.type) {
+        mergedType = resolvedPart.type;
+      }
+    }
+    return {
+      ...(current as SchemaObject),
+      type: (mergedType as SchemaObject['type']) ?? (Object.keys(mergedProps).length > 0 ? 'object' : undefined),
+      properties: Object.keys(mergedProps).length > 0 ? (mergedProps as SchemaObject['properties']) : (current['properties'] as SchemaObject['properties']),
+      required: mergedRequired.size > 0 ? Array.from(mergedRequired) : (current['required'] as string[] | undefined),
+    };
+  }
+
+  return current as ResolvedSchemaObject;
+}
+
+function resolveSchemaTreeSafe(
+  rawSchema: unknown,
+  rootDoc: unknown,
+  seenRefs: Set<string>,
+  addWarning: (msg: string) => void,
+  depth: number,
+): unknown {
+  if (depth > 8 || !rawSchema || typeof rawSchema !== 'object') return rawSchema;
+  if (Array.isArray(rawSchema)) {
+    return rawSchema.map((item) => resolveSchemaTreeSafe(item, rootDoc, seenRefs, addWarning, depth + 1));
+  }
+  const obj = rawSchema as Record<string, unknown>;
+  if (typeof obj['$ref'] === 'string') {
+    const ref = obj['$ref'] as string;
+    if (!ref.startsWith('#/')) return obj;
+    if (seenRefs.has(ref)) {
+      return { $circularRef: ref, type: refLabel(ref) };
+    }
+    const target = resolvePointer(rootDoc, ref.slice(2));
+    if (!target || typeof target !== 'object') {
+      addWarning(`Unresolved $ref "${ref}".`);
+      return { $unresolvedRef: ref };
+    }
+    const nextSeen = new Set(seenRefs);
+    nextSeen.add(ref);
+    const resolved = resolveSchemaTreeSafe(target, rootDoc, nextSeen, addWarning, depth + 1);
+    if (resolved && typeof resolved === 'object' && !Array.isArray(resolved)) {
+      const siblings: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(obj)) {
+        if (k !== '$ref') siblings[k] = v;
+      }
+      return { ...(resolved as Record<string, unknown>), ...siblings };
+    }
+    return resolved;
+  }
+
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (k === 'properties' && v && typeof v === 'object' && !Array.isArray(v)) {
+      const propsOut: Record<string, unknown> = {};
+      for (const [pk, pv] of Object.entries(v as Record<string, unknown>)) {
+        propsOut[pk] = resolveSchemaTreeSafe(pv, rootDoc, seenRefs, addWarning, depth + 1);
+      }
+      out[k] = propsOut;
+    } else if (k === 'items' || k === 'additionalProperties') {
+      out[k] = resolveSchemaTreeSafe(v, rootDoc, seenRefs, addWarning, depth + 1);
+    } else if ((k === 'allOf' || k === 'oneOf' || k === 'anyOf') && Array.isArray(v)) {
+      out[k] = v.map((sub) => resolveSchemaTreeSafe(sub, rootDoc, seenRefs, addWarning, depth + 1));
+    } else {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+function formatSchemaTypeLabel(
+  rawSchema: unknown,
+  rootDoc: unknown,
+  seenRefs: Set<string>,
+): string {
+  if (!rawSchema || typeof rawSchema !== 'object') return 'object';
+  const obj = rawSchema as Record<string, unknown>;
+  if (typeof obj['$ref'] === 'string') {
+    const ref = obj['$ref'] as string;
+    const name = refLabel(ref);
+    if (seenRefs.has(ref)) return `${name} (circular)`;
+    const target = ref.startsWith('#/') ? resolvePointer(rootDoc, ref.slice(2)) : undefined;
+    if (target && typeof target === 'object') {
+      const tObj = target as Record<string, unknown>;
+      if (tObj['type'] === 'array' && tObj['items']) {
+        const nextSeen = new Set(seenRefs);
+        nextSeen.add(ref);
+        return `${name} (${formatSchemaTypeLabel(target, rootDoc, nextSeen)})`;
+      }
+    }
+    return name;
+  }
+
+  if (Array.isArray(obj['oneOf']) && obj['oneOf'].length > 0) {
+    return (obj['oneOf'] as unknown[]).map((s) => formatSchemaTypeLabel(s, rootDoc, seenRefs)).join(' | ');
+  }
+  if (Array.isArray(obj['anyOf']) && obj['anyOf'].length > 0) {
+    return (obj['anyOf'] as unknown[]).map((s) => formatSchemaTypeLabel(s, rootDoc, seenRefs)).join(' | ');
+  }
+  if (Array.isArray(obj['allOf']) && obj['allOf'].length > 0) {
+    return (obj['allOf'] as unknown[]).map((s) => formatSchemaTypeLabel(s, rootDoc, seenRefs)).join(' & ');
+  }
+
+  const schemaType = obj['type'];
+  if (Array.isArray(schemaType)) return schemaType.join(' | ');
+  if (schemaType === 'array') {
+    const itemLabel = obj['items'] ? formatSchemaTypeLabel(obj['items'], rootDoc, seenRefs) : 'any';
+    return `array<${itemLabel}>`;
+  }
+  if (typeof schemaType === 'string') {
+    return (obj['nullable'] === true) ? `${schemaType} | null` : schemaType;
+  }
+  if (obj['properties']) return 'object';
+  if (obj['items']) return `array<${formatSchemaTypeLabel(obj['items'], rootDoc, seenRefs)}>`;
+  return 'object';
+}
+
+function extractSchemaProperties(
+  schema: ResolvedSchemaObject,
+  rootDoc: unknown,
+  seenRefs: Set<string>,
+  addWarning: (msg: string) => void,
+  circularTracker: { detected: boolean },
+  depth: number,
+): OpenApiSchemaProperty[] {
+  if (!schema?.properties || depth > 4) return [];
+  const requiredList = Array.isArray(schema.required) ? schema.required : [];
+
+  return Object.entries(schema.properties).map(([propName, rawProp]) => {
+    const rawRec = (rawProp && typeof rawProp === 'object' ? rawProp : {}) as Record<string, unknown>;
+    const rawRef = typeof rawRec['$ref'] === 'string' ? (rawRec['$ref'] as string) : undefined;
+    const nextSeen = new Set(seenRefs);
+    const isCircularDirect = Boolean(rawRef && nextSeen.has(rawRef));
+    if (isCircularDirect) {
+      circularTracker.detected = true;
+    }
+
+    const resolvedProp = resolveEffectiveSchema(rawProp, rootDoc, nextSeen, addWarning);
+    if (resolvedProp.$circularRef) {
+      circularTracker.detected = true;
+    }
+
+    if (rawRef && !isCircularDirect) {
+      nextSeen.add(rawRef);
+    }
+
+    const typeLabel = formatSchemaTypeLabel(rawProp, rootDoc, seenRefs);
+    let children: OpenApiSchemaProperty[] | undefined;
+    if (!isCircularDirect && !resolvedProp.$circularRef && depth < 3) {
+      if (resolvedProp.properties) {
+        children = extractSchemaProperties(resolvedProp, rootDoc, nextSeen, addWarning, circularTracker, depth + 1);
+      } else if (resolvedProp.items) {
+        const itemsSchema = resolveEffectiveSchema(resolvedProp.items, rootDoc, nextSeen, addWarning);
+        if (itemsSchema.$circularRef) {
+          circularTracker.detected = true;
+        } else if (itemsSchema.properties) {
+          children = extractSchemaProperties(itemsSchema, rootDoc, nextSeen, addWarning, circularTracker, depth + 1);
+        }
+      }
+    }
+
+    return {
+      name: propName,
+      type: typeLabel,
+      format: resolvedProp.format,
+      description: resolvedProp.description,
+      required: requiredList.includes(propName),
+      nullable: Boolean((resolvedProp as unknown as Record<string, unknown>)['nullable']),
+      enum: resolvedProp.enum,
+      example: resolvedProp.example ?? (resolvedProp as unknown as Record<string, unknown>)['default'],
+      circularRef: resolvedProp.$circularRef ?? (isCircularDirect ? rawRef : undefined),
+      children: children && children.length > 0 ? children : undefined,
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------

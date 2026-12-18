@@ -33,6 +33,10 @@ export class ToolInstanceService {
   private _instances = signal<ToolInstance[]>([]);
   private _activeId = signal<string | null>(null);
   private hydrated = signal(false);
+  private hydrating = false;
+  private hydrationFailed = false;
+  private lastPersistedInstances: ToolInstance[] | undefined;
+  private lastPersistedActiveId: string | null | undefined;
   readonly ready: Promise<void>;
 
   searchQuery = signal('');
@@ -64,30 +68,41 @@ export class ToolInstanceService {
     this._instances.set([]);
     try {
       effect(() => {
-        if (!this.hydrated()) return;
-        const instances = this._instances();
-        if (instances.length === 0) {
-          this.storage.remove(STORAGE_KEY, 'workspaces');
-        } else {
-          this.storage.set(STORAGE_KEY, instances, 'workspaces');
-        }
+        if (!this.hydrated() || this.hydrationFailed) return;
+        this.syncInstancesToStorage(this._instances());
       });
       effect(() => {
-        if (!this.hydrated()) return;
-        const activeId = this._activeId();
-        if (activeId === null) {
-          this.storage.remove(ACTIVE_STORAGE_KEY, 'workspaces');
-        } else {
-          this.storage.set(ACTIVE_STORAGE_KEY, activeId, 'workspaces');
-        }
+        if (!this.hydrated() || this.hydrationFailed) return;
+        this.syncActiveIdToStorage(this._activeId());
       });
     } catch {
       // Handled when constructed outside of Angular injection context in unit tests
     }
-    this.ready = this.hydrateFromIndexedDb();
+    this.ready = this.hydrateFromIndexedDb(false);
   }
 
-  private async hydrateFromIndexedDb(): Promise<void> {
+  private syncInstancesToStorage(instances: ToolInstance[]): void {
+    if (this.lastPersistedInstances === instances) return;
+    this.lastPersistedInstances = instances;
+    if (instances.length === 0) {
+      this.storage.remove(STORAGE_KEY, 'workspaces');
+    } else {
+      this.storage.set(STORAGE_KEY, instances, 'workspaces');
+    }
+  }
+
+  private syncActiveIdToStorage(activeId: string | null): void {
+    if (this.lastPersistedActiveId === activeId) return;
+    this.lastPersistedActiveId = activeId;
+    if (activeId === null) {
+      this.storage.remove(ACTIVE_STORAGE_KEY, 'workspaces');
+    } else {
+      this.storage.set(ACTIVE_STORAGE_KEY, activeId, 'workspaces');
+    }
+  }
+
+  private async hydrateFromIndexedDb(replace: boolean): Promise<void> {
+    this.hydrating = true;
     try {
       const [instances, activeId] = await Promise.all([
         this.storage.getAsync<ToolInstance[]>(STORAGE_KEY, [], 'workspaces'),
@@ -129,23 +144,79 @@ export class ToolInstanceService {
         seenSingleTabTypes.add(instance.toolType);
         return instance;
       });
-      this._instances.set(normalizedInstances);
-      if (
-        activeId &&
-        normalizedInstances.some((instance) => instance.id === activeId && !instance.closedAt)
-      ) {
-        this._activeId.set(activeId);
-      } else {
-        this._activeId.set(null);
+
+      const preHydrationInstances = replace ? [] : this._instances();
+      const preHydrationActiveId = replace ? null : this._activeId();
+      const mergedById = new Map<string, ToolInstance>();
+      for (const inst of normalizedInstances) {
+        mergedById.set(inst.id, inst);
       }
-    } finally {
+      for (const pre of preHydrationInstances) {
+        if (!supportsMultipleTabs(pre.toolType)) {
+          for (const [existingId, existing] of mergedById.entries()) {
+            if (existing.toolType === pre.toolType && !existing.closedAt && existingId !== pre.id) {
+              mergedById.set(existingId, { ...existing, closedAt: archivedAt });
+            }
+          }
+        }
+        mergedById.set(pre.id, pre);
+      }
+      const mergedInstances = Array.from(mergedById.values());
+      const targetActiveId = preHydrationActiveId ?? activeId;
+      const resolvedActiveId =
+        targetActiveId &&
+        mergedInstances.some((instance) => instance.id === targetActiveId && !instance.closedAt)
+          ? targetActiveId
+          : null;
+
+      this.hydrationFailed = false;
+      if (replace) {
+        this.lastPersistedInstances = mergedInstances;
+        this.lastPersistedActiveId = resolvedActiveId;
+      } else {
+        this.lastPersistedInstances = undefined;
+        this.lastPersistedActiveId = undefined;
+      }
+      this._instances.set(mergedInstances);
+      this._activeId.set(resolvedActiveId);
       this.hydrated.set(true);
+    } catch (error) {
+      if (replace) {
+        throw error;
+      }
+      this.hydrationFailed = true;
+    } finally {
+      this.hydrating = false;
     }
   }
 
-  async rehydrate(): Promise<void> {
+  async rehydrate(options?: { replace?: boolean }): Promise<void> {
+    const replace = options?.replace ?? true;
+    const wasHydrated = this.hydrated();
     this.hydrated.set(false);
-    await this.hydrateFromIndexedDb();
+    try {
+      await this.hydrateFromIndexedDb(replace);
+    } catch (error) {
+      if (wasHydrated && !this.hydrationFailed) {
+        this.hydrated.set(true);
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Synchronizes any pending reactive state into WorkspaceStorage and awaits
+   * completion of all in-flight IndexedDB writes.
+   */
+  async flushAsync(): Promise<void> {
+    if (!this.hydrating && !this.hydrated() && !this.hydrationFailed) {
+      await this.ready;
+    }
+    if (this.hydrated() && !this.hydrationFailed) {
+      this.syncInstancesToStorage(this._instances());
+      this.syncActiveIdToStorage(this._activeId());
+    }
+    await this.storage.flushAsync();
   }
 
   open(toolType: string, groupId?: string): ToolInstance {

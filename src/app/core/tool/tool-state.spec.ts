@@ -14,17 +14,19 @@ describe('ToolState', () => {
       'json-to-csharp',
       'json-to-yaml',
       'json-to-csv',
+      'json-to-sql',
       'sql-formatter',
       'csharp-to-typescript',
       'csharp-to-json',
       'csharp-formatter',
       'feature-generator',
       'sql-to-csharp',
+      'sql-to-json',
       'sql-generator',
       'sql-search',
       'sql-query-builder',
-      'ef-configuration',
       'ef-migrations',
+      'ef-cheatsheet',
     ];
 
     for (const toolType of toolTypes) {

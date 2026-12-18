@@ -116,4 +116,46 @@ describe('script-engine (Web Worker sandbox)', () => {
     await expect(promise).rejects.toThrow('Error: Boom');
     expect(worker.terminated).toBe(true);
   });
+
+  it('cleans up worker and rejects on messageerror', async () => {
+    const promise = runScript('return { a: 1 };', {});
+    const worker = MockWorker.instances[0];
+
+    (worker.listeners['messageerror'] ?? []).forEach((fn) => fn({}));
+
+    await expect(promise).rejects.toThrow('Worker returned an unserializable response.');
+    expect(worker.terminated).toBe(true);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-worker');
+  });
+
+  it('revokes worker blob URL if Worker constructor throws', async () => {
+    (globalThis as any).Worker = function ThrowingWorker() {
+      throw new Error('CSP blocked blob worker');
+    };
+
+    await expect(runScript('return 1;', {})).rejects.toThrow('Failed to initialize script worker: CSP blocked blob worker');
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-worker');
+  });
+
+  it('generates valid JavaScript worker source that locks down sensitive globals', () => {
+    let capturedSource = '';
+    const origBlob = globalThis.Blob;
+    (globalThis as any).Blob = class MockBlob {
+      constructor(parts: BlobPart[]) {
+        capturedSource = parts.join('');
+      }
+    };
+    try {
+      const promise = runScript('return 1;', {});
+      const worker = MockWorker.instances[0];
+      worker.emitMessage({ type: 'workbench-worker-result', id: worker.postedMessages[0].id, value: 1, logs: [] });
+      expect(() => new Function(capturedSource)).not.toThrow();
+      expect(capturedSource).toContain("lockGlobal('indexedDB', undefined)");
+      expect(capturedSource).toContain("lockGlobal('postMessage'");
+      expect(capturedSource).toContain("credentials: 'omit'");
+      return promise;
+    } finally {
+      (globalThis as any).Blob = origBlob;
+    }
+  });
 });

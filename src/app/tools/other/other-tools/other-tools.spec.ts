@@ -1,12 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { OtherTools } from './other-tools';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 describe('OtherTools', () => {
   let component: OtherTools;
   let fixture: ComponentFixture<OtherTools>;
 
   beforeEach(async () => {
+    localStorage.removeItem('workbench_fav_external_tools');
     await TestBed.configureTestingModule({
       imports: [OtherTools],
     }).compileComponents();
@@ -67,13 +68,55 @@ describe('OtherTools', () => {
 
   it('updates copiedUrl state when copyUrl is called', async () => {
     const testUrl = 'https://mockaroo.com/';
-    await component.copyUrl(testUrl);
-    expect(component.copiedUrl()).toBe(testUrl);
+    const originalClipboard = navigator.clipboard;
+    Object.assign(navigator, {
+      clipboard: {
+        ...originalClipboard,
+        writeText: vi.fn().mockResolvedValue(undefined),
+      },
+    });
+
+    try {
+      await component.copyUrl(testUrl);
+      expect(component.copiedUrl()).toBe(testUrl);
+    } finally {
+      Object.assign(navigator, { clipboard: originalClipboard });
+    }
   });
 
   it('computes correct category counts and domain names', () => {
     expect(component.getCategoryCount('generators')).toBe(8);
     expect(component.getCategoryCount('speed-test')).toBe(2);
     expect(component.getDomain('https://www.diffchecker.com')).toBe('diffchecker.com');
+  });
+
+  it('migrates changed resource links and ignores malformed or unknown favorites', () => {
+    localStorage.setItem(
+      'workbench_fav_external_tools',
+      JSON.stringify(['http://www.lipsum.com', 42, 'https://retired.example/']),
+    );
+    fixture.destroy();
+    fixture = TestBed.createComponent(OtherTools);
+    component = fixture.componentInstance;
+    component.instanceId = 'test-instance';
+    fixture.detectChanges();
+
+    expect(component.favoriteUrls()).toEqual(['https://www.lipsum.com/']);
+  });
+
+  it('uses current external links and explains third-party data handling', () => {
+    expect(component.tools.find((tool) => tool.name === 'Text Content Generator')?.url).toBe(
+      'https://www.lipsum.com/',
+    );
+    expect(component.tools.find((tool) => tool.name === 'Public API Resources')?.url).toBe(
+      'https://github.com/public-apis/public-apis',
+    );
+    expect(component.tools.some((tool) => tool.url === 'https://source.unsplash.com/')).toBe(false);
+    expect(fixture.nativeElement.querySelector('.external-resource-note')?.textContent).toContain(
+      'privacy terms',
+    );
+    expect(
+      fixture.nativeElement.querySelector('.category-pill[aria-pressed="true"]')?.textContent,
+    ).toContain('All Tools');
   });
 });

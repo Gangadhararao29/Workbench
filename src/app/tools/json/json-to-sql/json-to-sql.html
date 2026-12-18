@@ -1,0 +1,402 @@
+<div class="sql-gen-container">
+  <div class="gen-workspace">
+    <!-- LEFT PANE: JSON INPUT, TABLE CONFIG, COLUMN MATRIX & OPTIONS -->
+    <div class="workspace-left">
+      <!-- JSON INPUT PANEL -->
+      <div class="panel-section">
+        <div class="section-header">
+          <span class="section-title">JSON Input (Object or Array)</span>
+          <div class="section-actions">
+            @if (records().length > 0 && !parseError()) {
+              <span class="parse-status-badge">
+                <mat-icon class="status-ok-icon" aria-hidden="true">check_circle</mat-icon>
+                {{ records().length }} {{ records().length === 1 ? 'record' : 'records' }} &middot;
+                {{ columns().length }} {{ columns().length === 1 ? 'column' : 'columns' }}
+              </span>
+            }
+            <button
+              type="button"
+              class="mini-btn"
+              (click)="loadExample()"
+              matTooltip="Load sample JSON array"
+            >
+              <mat-icon aria-hidden="true">auto_stories</mat-icon> Example
+            </button>
+            <button
+              type="button"
+              class="mini-btn"
+              (click)="beautifyJson()"
+              [disabled]="!jsonInput().trim()"
+              matTooltip="Format JSON input"
+            >
+              <mat-icon aria-hidden="true">auto_fix_high</mat-icon> Beautify
+            </button>
+            <button
+              type="button"
+              class="mini-btn"
+              (click)="clearInput()"
+              [disabled]="!jsonInput()"
+              matTooltip="Clear JSON input"
+            >
+              <mat-icon aria-hidden="true">clear</mat-icon> Clear
+            </button>
+            <button
+              type="button"
+              class="mini-btn mini-btn--primary"
+              (click)="parseJsonNow()"
+              matTooltip="Parse JSON and refresh columns"
+            >
+              <mat-icon aria-hidden="true">sync</mat-icon> Parse
+            </button>
+          </div>
+        </div>
+
+        <div class="editor-wrap">
+          <app-code-editor
+            [value]="jsonInput()"
+            (valueChange)="onJsonInputChange($event)"
+            language="json"
+            ariaLabel="JSON Input"
+            style="height: 180px;"
+          ></app-code-editor>
+        </div>
+
+        @if (parseError()) {
+          <div class="parse-error-hint" role="alert">
+            <mat-icon aria-hidden="true">warning_amber</mat-icon>
+            <span>{{ parseError() }}</span>
+          </div>
+        }
+      </div>
+
+      <!-- TABLE NAME & INFO STRIP -->
+      <div class="table-info-strip">
+        <div class="table-name-controls">
+          <label class="schema-tag" for="json-sql-table-name">Table Name</label>
+          <input
+            id="json-sql-table-name"
+            name="tableName"
+            type="text"
+            class="table-name-input"
+            [ngModel]="tableName()"
+            (ngModelChange)="tableName.set($event)"
+            placeholder="dbo.Users"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+          />
+          <span class="table-name-tag">{{ formattedTableName() }}</span>
+        </div>
+        <button
+          type="button"
+          class="mini-btn"
+          (click)="resetColumnDefaults()"
+          [disabled]="columns().length === 0"
+          matTooltip="Reset default INSERT, SET, and WHERE column selections"
+        >
+          <mat-icon aria-hidden="true">restart_alt</mat-icon> Reset Defaults
+        </button>
+      </div>
+
+      <!-- INTERACTIVE COLUMN MATRIX -->
+      <div class="panel-section column-matrix-section">
+        <div class="section-header">
+          <span class="section-title">Column Selection &amp; Clause Matrix</span>
+          <span class="section-hint">Choose INSERT, UPDATE SET, and WHERE match columns independently</span>
+        </div>
+
+        <div
+          class="matrix-table-container"
+          tabindex="0"
+          role="region"
+          aria-label="Column selection matrix"
+        >
+          <table class="matrix-table">
+            <thead>
+              <tr>
+                <th class="th-col-name">Column &amp; Sample</th>
+                <th class="th-check" matTooltip="Include column in INSERT statements">
+                  <div class="th-check-wrap">
+                    <label for="json-sql-all-insert">INSERT</label>
+                    <input
+                      id="json-sql-all-insert"
+                      type="checkbox"
+                      [checked]="allSelectedInInsert()"
+                      [disabled]="columns().length === 0"
+                      (change)="toggleAllInsert($any($event.target).checked)"
+                      aria-label="Select all INSERT columns"
+                    />
+                  </div>
+                </th>
+                <th class="th-check" matTooltip="Include column in UPDATE SET and UPSERT UPDATE clauses">
+                  <div class="th-check-wrap">
+                    <label for="json-sql-all-set">SET</label>
+                    <input
+                      id="json-sql-all-set"
+                      type="checkbox"
+                      [checked]="allSelectedInSet()"
+                      [disabled]="columns().length === 0"
+                      (change)="toggleAllSet($any($event.target).checked)"
+                      aria-label="Select all UPDATE SET columns"
+                    />
+                  </div>
+                </th>
+                <th class="th-check" matTooltip="Include column in WHERE / UPSERT match conditions (supports composite keys)">
+                  <div class="th-check-wrap">
+                    <label for="json-sql-all-where">WHERE</label>
+                    <input
+                      id="json-sql-all-where"
+                      type="checkbox"
+                      [checked]="allSelectedInWhere()"
+                      [disabled]="columns().length === 0"
+                      (change)="toggleAllWhere($any($event.target).checked)"
+                      aria-label="Select all WHERE columns"
+                    />
+                  </div>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (col of columns(); track col.name; let i = $index) {
+                <tr [class.highlight-pk]="col.selectedInWhere">
+                  <td class="td-col-meta">
+                    <div class="col-name-row">
+                      <span class="col-name">{{ col.name }}</span>
+                      @if (col.selectedInWhere) {
+                        <span class="badge badge-pk" matTooltip="Included in WHERE / Match key">KEY</span>
+                      }
+                    </div>
+                    <div class="col-type-row">
+                      <span class="col-type">{{ col.inferredType }}</span>
+                      @if (col.samplePreview) {
+                        <span class="col-sample-preview" [title]="col.samplePreview">{{
+                          col.samplePreview
+                        }}</span>
+                      }
+                    </div>
+                  </td>
+
+                  <td class="td-check">
+                    <input
+                      type="checkbox"
+                      [checked]="col.selectedInInsert"
+                      (change)="updateColumnFlag(i, 'selectedInInsert', $any($event.target).checked)"
+                      [attr.aria-label]="'Include ' + col.name + ' in INSERT'"
+                    />
+                  </td>
+
+                  <td class="td-check">
+                    <input
+                      type="checkbox"
+                      [checked]="col.selectedInSet"
+                      (change)="updateColumnFlag(i, 'selectedInSet', $any($event.target).checked)"
+                      [attr.aria-label]="'Include ' + col.name + ' in UPDATE SET'"
+                    />
+                  </td>
+
+                  <td class="td-check">
+                    <input
+                      type="checkbox"
+                      [checked]="col.selectedInWhere"
+                      (change)="updateColumnFlag(i, 'selectedInWhere', $any($event.target).checked)"
+                      [attr.aria-label]="'Include ' + col.name + ' in WHERE'"
+                    />
+                  </td>
+                </tr>
+              }
+              @if (columns().length === 0) {
+                <tr>
+                  <td colspan="4" class="empty-state-cell">
+                    Paste a valid JSON object or array of objects above to configure columns.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- GENERATION OPTIONS -->
+      <div class="panel-section options-section">
+        <div class="section-header">
+          <span class="section-title">Query &amp; Script Options</span>
+        </div>
+
+        <div class="options-grid">
+          <div
+            class="option-card"
+            [class.active]="quoteIdentifiers()"
+            (click)="quoteIdentifiers.set(!quoteIdentifiers())"
+          >
+            <div class="option-check">
+              <input
+                id="json-sql-quote-idents"
+                type="checkbox"
+                [checked]="quoteIdentifiers()"
+                (click)="$event.stopPropagation()"
+                (change)="quoteIdentifiers.set($any($event.target).checked)"
+              />
+            </div>
+            <div class="option-info">
+              <label class="option-title" for="json-sql-quote-idents" (click)="$event.stopPropagation()">
+                Quote Identifiers ([ ] / " " / `)
+              </label>
+              <span class="option-desc">Wraps table and column names using the active dialect</span>
+            </div>
+          </div>
+
+          <div class="option-group-card">
+            <label class="ctrl-label" for="json-sql-insert-guard">INSERT Duplicate Guard</label>
+            <select
+              id="json-sql-insert-guard"
+              [ngModel]="insertGuard()"
+              (ngModelChange)="insertGuard.set($event)"
+            >
+              <option value="none">None (Standard INSERT)</option>
+              <option value="if_not_exists">Skip Existing (IF NOT EXISTS / ON CONFLICT DO NOTHING / IGNORE)</option>
+            </select>
+          </div>
+
+          @if (dialect() === 'tsql') {
+            <div class="option-group-card">
+              <label class="ctrl-label" for="json-sql-upsert-strategy">T-SQL UPSERT Strategy</label>
+              <select
+                id="json-sql-upsert-strategy"
+                [ngModel]="upsertStrategy()"
+                (ngModelChange)="upsertStrategy.set($event)"
+              >
+                <option value="if_exists">IF EXISTS ... UPDATE ... ELSE ... INSERT</option>
+                <option value="merge">MERGE INTO ... USING (VALUES ...)</option>
+              </select>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANE: OUTPUT TABS, TOOLBAR & SQL EDITOR -->
+    <div class="workspace-right">
+      <div class="output-nav-bar">
+        <div class="output-tabs" role="tablist" aria-label="SQL statement tabs">
+          <button
+            #outputTabBtn
+            type="button"
+            id="json-sql-tab-insert"
+            class="out-tab"
+            role="tab"
+            [class.active]="activeOutputTab() === 'insert'"
+            [attr.aria-selected]="activeOutputTab() === 'insert'"
+            [attr.tabindex]="activeOutputTab() === 'insert' ? 0 : -1"
+            (click)="setOutputTab('insert')"
+            (keydown)="onOutputTabKeydown($event, 'insert')"
+          >
+            <mat-icon aria-hidden="true">add_circle_outline</mat-icon>
+            <span>INSERT</span>
+          </button>
+          <button
+            #outputTabBtn
+            type="button"
+            id="json-sql-tab-update"
+            class="out-tab"
+            role="tab"
+            [class.active]="activeOutputTab() === 'update'"
+            [attr.aria-selected]="activeOutputTab() === 'update'"
+            [attr.tabindex]="activeOutputTab() === 'update' ? 0 : -1"
+            (click)="setOutputTab('update')"
+            (keydown)="onOutputTabKeydown($event, 'update')"
+          >
+            <mat-icon aria-hidden="true">edit_note</mat-icon>
+            <span>UPDATE</span>
+          </button>
+          <button
+            #outputTabBtn
+            type="button"
+            id="json-sql-tab-upsert"
+            class="out-tab"
+            role="tab"
+            [class.active]="activeOutputTab() === 'upsert'"
+            [attr.aria-selected]="activeOutputTab() === 'upsert'"
+            [attr.tabindex]="activeOutputTab() === 'upsert' ? 0 : -1"
+            (click)="setOutputTab('upsert')"
+            (keydown)="onOutputTabKeydown($event, 'upsert')"
+          >
+            <mat-icon aria-hidden="true">merge_type</mat-icon>
+            <span>UPSERT</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="out-toolbar">
+        <div class="format-pill-group" role="group" aria-label="SQL formatting style">
+          <button
+            type="button"
+            class="format-pill"
+            [class.active]="outputFormat() === 'formatted'"
+            [attr.aria-pressed]="outputFormat() === 'formatted'"
+            (click)="setOutputFormat('formatted')"
+          >
+            Formatted
+          </button>
+          <button
+            type="button"
+            class="format-pill"
+            [class.active]="outputFormat() === 'compact'"
+            [attr.aria-pressed]="outputFormat() === 'compact'"
+            (click)="setOutputFormat('compact')"
+          >
+            Compact
+          </button>
+          <button
+            type="button"
+            class="format-pill"
+            [class.active]="outputFormat() === 'minified'"
+            [attr.aria-pressed]="outputFormat() === 'minified'"
+            (click)="setOutputFormat('minified')"
+          >
+            Minified
+          </button>
+        </div>
+
+        <div class="toolbar-dialect-inline">
+          <select
+            [ngModel]="dialect()"
+            (ngModelChange)="setDialect($event)"
+            aria-label="SQL dialect"
+          >
+            <option value="tsql">T-SQL</option>
+            <option value="postgres">PostgreSQL</option>
+            <option value="mysql">MySQL</option>
+            <option value="sqlite">SQLite</option>
+          </select>
+        </div>
+
+        <div class="out-toolbar-right">
+          <button
+            type="button"
+            matButton="outlined"
+            class="btn-copy btn-copy--sm"
+            [class.copied]="copied()"
+            (click)="copySql()"
+            [disabled]="!generatedSql()"
+          >
+            <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+            <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div
+        class="output-editor-container"
+        role="tabpanel"
+        [attr.aria-labelledby]="'json-sql-tab-' + activeOutputTab()"
+      >
+        <app-code-editor
+          [value]="generatedSql()"
+          language="sql"
+          ariaLabel="Generated SQL output"
+          [readOnly]="true"
+        ></app-code-editor>
+      </div>
+    </div>
+  </div>
+</div>

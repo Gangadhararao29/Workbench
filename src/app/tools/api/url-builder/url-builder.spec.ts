@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { UrlBuilder } from './url-builder';
 import { InstanceService } from '../../../core/tool/tool-instance';
 
@@ -55,19 +56,30 @@ describe('UrlBuilder', () => {
     expect(component.builtUrl()).toBe('https://api.test/users/?a=first%20item&z=last');
   });
 
-  it('places the copy icon button inside the built URL field and toggles copied state', () => {
+  it('places the copy icon button inside the built URL field and toggles copied state', async () => {
     const fieldEl: HTMLElement | null = fixture.nativeElement.querySelector('.built-url-field');
     const copyBtn: HTMLButtonElement | null = fieldEl?.querySelector('.built-url-copy-btn') ?? null;
+    const originalClipboard = navigator.clipboard;
+    Object.assign(navigator, {
+      clipboard: {
+        ...originalClipboard,
+        writeText: vi.fn().mockResolvedValue(undefined),
+      },
+    });
 
-    expect(fieldEl).not.toBeNull();
-    expect(copyBtn).not.toBeNull();
-    expect(copyBtn?.getAttribute('aria-label')).toBe('Copy Built URL');
-    expect(fixture.nativeElement.querySelector('.output-card .card-head button')).toBeNull();
+    try {
+      expect(fieldEl).not.toBeNull();
+      expect(copyBtn).not.toBeNull();
+      expect(copyBtn?.getAttribute('aria-label')).toBe('Copy Built URL');
+      expect(fixture.nativeElement.querySelector('.output-card .card-head button')).toBeNull();
 
-    copyBtn?.click();
-    fixture.detectChanges();
+      copyBtn?.click();
+      await vi.waitFor(() => expect(component.copied()).toBe(true));
+      fixture.detectChanges();
 
-    expect(component.copied()).toBe(true);
-    expect(copyBtn?.classList.contains('copied')).toBe(true);
+      expect(copyBtn?.classList.contains('copied')).toBe(true);
+    } finally {
+      Object.assign(navigator, { clipboard: originalClipboard });
+    }
   });
 });

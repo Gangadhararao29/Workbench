@@ -73,5 +73,77 @@ describe('JSON to TypeScript & C# Engines with QuickType', () => {
       expect(output).toContain('public partial class Simple');
       expect(output).toContain('public string Title { get; set; }');
     });
+
+    it('generates C# List<T> data initializer when outputMode is data', async () => {
+      const usersJson = JSON.stringify([
+        { id: 1, name: 'John' },
+        { id: 2, name: 'David' },
+      ]);
+      const output = await convertJsonToCsharp(
+        { rootName: 'User', arrayType: 'list', outputMode: 'data' },
+        usersJson,
+      );
+      expect(output).toBe(
+        [
+          'var users = new List<User>',
+          '{',
+          '    new User',
+          '    {',
+          '        Id = 1,',
+          '        Name = "John"',
+          '    },',
+          '    new User',
+          '    {',
+          '        Id = 2,',
+          '        Name = "David"',
+          '    }',
+          '};',
+        ].join('\n'),
+      );
+    });
+
+    it('supports arrayType array, custom variableName, and useVar=false in data mode', async () => {
+      const usersJson = JSON.stringify([{ id: 1, name: 'John' }]);
+      const output = await convertJsonToCsharp(
+        {
+          rootName: 'User',
+          arrayType: 'array',
+          outputMode: 'data',
+          variableName: 'seedUsers',
+          useVar: false,
+        },
+        usersJson,
+      );
+      expect(output).toContain('User[] seedUsers = new User[]');
+      expect(output).toContain('Id = 1');
+      expect(output).toContain('Name = "John"');
+    });
+
+    it('generates nested objects, lists, and special types in data mode', async () => {
+      const output = await convertJsonToCsharp(
+        { rootName: 'User', arrayType: 'list', outputMode: 'data' },
+        sampleJson,
+      );
+      expect(output).toContain('var user = new User');
+      expect(output).toContain('Id = 101');
+      expect(output).toContain('Name = "Ada Lovelace"');
+      expect(output).toContain('Active = true');
+      expect(output).toContain('Roles = new List<string> { "admin", "researcher" }');
+      expect(output).toContain('Profile = new Profile');
+      expect(output).toContain('Bio = "Mathematician"');
+    });
+
+    it('generates both data and model classes when outputMode is both', async () => {
+      const usersJson = JSON.stringify([{ id: 1, name: 'John' }]);
+      const output = await convertJsonToCsharp(
+        { rootName: 'User', namespace: 'App.Models', outputMode: 'both' },
+        usersJson,
+      );
+      expect(output).toContain('// Data');
+      expect(output).toContain('var users = new List<User>');
+      expect(output).toContain('// Models');
+      expect(output).toContain('namespace App.Models');
+      expect(output).toContain('public partial class User');
+    });
   });
 });

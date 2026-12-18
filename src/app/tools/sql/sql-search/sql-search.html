@@ -113,10 +113,10 @@
 
 			<div class="code-box-wrapper">
 				<pre class="sql-code">{{ pattern.sql }}</pre>
-				<button type="button" class="btn-copy-sql" [class.copied]="copiedTitle() === pattern.title"
+				<button type="button" class="btn-copy btn-copy--sm btn-copy--overlay" [class.copied]="copiedTitle() === pattern.title"
 					(click)="copySql(pattern, $event)" matTooltip="Copy SQL to clipboard">
-					<mat-icon>{{ copiedTitle() === pattern.title ? 'check' : 'content_copy' }}</mat-icon>
-					<span>{{ copiedTitle() === pattern.title ? 'Copied!' : 'Copy' }}</span>
+					<mat-icon aria-hidden="true">{{ copiedTitle() === pattern.title ? 'check' : 'content_copy' }}</mat-icon>
+					<span>{{ copiedTitle() === pattern.title ? 'Copied' : 'Copy' }}</span>
 				</button>
 			</div>
 		</article>

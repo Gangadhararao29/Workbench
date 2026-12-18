@@ -224,7 +224,7 @@
             </button>
             <button
               type="button"
-              class="guid-copy-btn"
+              class="btn-copy"
               [attr.data-copied]="copiedKey() === 'main-result' ? '' : null"
               [attr.data-failed]="copyFailedKey() === 'main-result' ? '' : null"
               (click)="copyText(result(), 'main-result')"
@@ -358,9 +358,10 @@
                     <td class="col-action">
                       <button
                         type="button"
-                        class="btn-copy-row"
+                        class="btn-copy-icon btn-copy-icon--bordered"
                         [attr.data-copied]="copiedKey() === 'row-' + row.key ? '' : null"
                         [attr.data-failed]="copyFailedKey() === 'row-' + row.key ? '' : null"
+                        [matTooltip]="copiedKey() === 'row-' + row.key ? 'Copied!' : 'Copy ' + row.label"
                         [attr.aria-label]="'Copy ' + row.label"
                         (click)="copyText(row.value, 'row-' + row.key)"
                       >
@@ -402,7 +403,7 @@
               </button>
               <button
                 type="button"
-                class="guid-copy-btn"
+                class="btn-copy"
                 [attr.data-copied]="copiedKey() === 'batch-result' ? '' : null"
                 [attr.data-failed]="copyFailedKey() === 'batch-result' ? '' : null"
                 (click)="copyText(batchConvertedOutput(), 'batch-result')"

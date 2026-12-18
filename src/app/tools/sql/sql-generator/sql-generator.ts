@@ -1,4 +1,4 @@
-import { Component, Injector, Input, OnInit, signal, computed } from '@angular/core';
+import { Component, Injector, Input, OnDestroy, OnInit, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -28,7 +28,7 @@ export interface SqlColumn {
 
 export type SqlDialect = 'tsql' | 'postgres' | 'mysql' | 'sqlite';
 export type GuardCondition = 'none' | 'if_not_exists' | 'if_exists_else' | 'merge';
-export type OutputTab = 'select' | 'insert' | 'update' | 'delete' | 'upsert' | 'ssms_batch';
+export type OutputTab = 'select' | 'insert' | 'update' | 'delete' | 'upsert';
 export type OutputFormat = 'formatted' | 'compact' | 'minified';
 
 @Component({
@@ -44,7 +44,7 @@ export type OutputFormat = 'formatted' | 'compact' | 'minified';
   templateUrl: './sql-generator.html',
   styleUrls: ['./sql-generator.css'],
 })
-export class SqlGenerator implements OnInit {
+export class SqlGenerator implements OnInit, OnDestroy {
   @Input({ required: true }) instanceId!: string;
   private toolState: ToolState | null = null;
 
@@ -62,7 +62,7 @@ export class SqlGenerator implements OnInit {
   // Generation Options
   dialect = signal<SqlDialect>('tsql');
   declareVarsAtTop = signal<boolean>(true);
-  guardCondition = signal<GuardCondition>('if_not_exists');
+  guardCondition = signal<GuardCondition>('none');
   includeNolock = signal<boolean>(false);
   includePagination = signal<boolean>(false);
   pageSize = signal<number>(20);
@@ -109,6 +109,13 @@ export class SqlGenerator implements OnInit {
       } else if (this.ddlInput().trim()) {
         this.parseDdl();
       }
+    }
+  }
+
+  ngOnDestroy(): void {
+    if (this._parseTimer) {
+      clearTimeout(this._parseTimer);
+      this._parseTimer = null;
     }
   }
 
@@ -159,7 +166,12 @@ export class SqlGenerator implements OnInit {
     this.useSquareBrackets.set(state.options['useSquareBrackets']);
     this.softDeleteColumn.set(state.options['softDeleteColumn']);
     this.enableSoftDelete.set(state.options['enableSoftDelete']);
-    this.activeOutputTab.set(state.options['activeOutputTab']);
+    const savedTab = state.options['activeOutputTab'] as string;
+    this.activeOutputTab.set(
+      savedTab === 'select' || savedTab === 'insert' || savedTab === 'update' || savedTab === 'delete' || savedTab === 'upsert'
+        ? savedTab
+        : 'insert',
+    );
     this.outputFormat.set(state.options['outputFormat']);
   }
 
@@ -450,7 +462,7 @@ export class SqlGenerator implements OnInit {
       lowerType === 'smallint' ||
       lowerType === 'tinyint'
     ) {
-      return isNaN(Number(trimmed)) ? '0' : trimmed;
+      return /^-?\d+$/.test(trimmed) ? trimmed : '0';
     }
     if (
       lowerType.includes('decimal') ||
@@ -458,7 +470,7 @@ export class SqlGenerator implements OnInit {
       lowerType.includes('float') ||
       lowerType.includes('money')
     ) {
-      return isNaN(Number(trimmed)) ? '0.00' : trimmed;
+      return /^-?\d+(\.\d+)?$/.test(trimmed) ? trimmed : '0.00';
     }
     if (lowerType === 'bit' || lowerType === 'bool' || lowerType === 'boolean') {
       if (trimmed.toLowerCase() === 'true' || trimmed === '1')
@@ -480,15 +492,112 @@ export class SqlGenerator implements OnInit {
    * - SSMS paste mode → the real literal value from the pasted grid row
    * Falls back to `@ColumnName` if SSMS mode is active but no rows were parsed yet.
    */
-  private valueExpr(c: SqlColumn): string {
+  private valueExpr(c: SqlColumn, paramIndex?: number): string {
     if (this.activeInputTab() === 'ssms' && this.parsedSsmsData().rows.length > 0) {
       return this.formatSqlLiteral(c.sampleValue, c.type);
     }
     if (this.dialect() === 'postgres') {
-      const index = this.columns().findIndex((column) => column.name === c.name);
-      return `$${Math.max(index + 1, 1)}`;
+      const idx = paramIndex ?? Math.max(this.columns().findIndex((column) => column.name === c.name) + 1, 1);
+      return `$${idx}`;
     }
     return this.dialect() === 'mysql' || this.dialect() === 'sqlite' ? '?' : `@${c.name}`;
+  }
+
+  private createParamCounter(): (c: SqlColumn) => string {
+    let seq = 0;
+    return (c: SqlColumn) => {
+      seq++;
+      return this.valueExpr(c, seq);
+    };
+  }
+
+  private isSsmsRowsActive(): boolean {
+    return this.activeInputTab() === 'ssms' && this.parsedSsmsData().rows.length > 0;
+  }
+
+  private getSsmsRowContext(): { rows: string[][]; colIndexByName: Map<string, number> } {
+    const { headers, rows } = this.parsedSsmsData();
+    const colIndexByName = new Map<string, number>();
+    headers.forEach((h, idx) => colIndexByName.set(h.toLowerCase(), idx));
+    return { rows, colIndexByName };
+  }
+
+  private getSsmsCellLiteral(
+    col: SqlColumn,
+    row: string[],
+    rowIndex: number,
+    totalRows: number,
+    colIndexByName: Map<string, number>,
+  ): string {
+    // Preserve Column Matrix inline edits when only one SSMS row is loaded.
+    if (totalRows === 1 && rowIndex === 0) {
+      return this.formatSqlLiteral(col.sampleValue, col.type);
+    }
+    const idx = colIndexByName.get(col.name.toLowerCase());
+    const raw = idx !== undefined ? row[idx] : '';
+    return this.formatSqlLiteral(raw, col.type);
+  }
+
+  private formatWhereEquality(col: SqlColumn, expr: string, isLiteral: boolean): string {
+    if (isLiteral && expr === 'NULL') {
+      return `${this.formatIdentifier(col.name)} IS NULL`;
+    }
+    return `${this.formatIdentifier(col.name)} = ${expr}`;
+  }
+
+  private buildMultiRowWhereClause(
+    whereCols: SqlColumn[],
+    rows: string[][],
+    colIndexByName: Map<string, number>,
+  ): string {
+    if (whereCols.length === 0) return '';
+
+    if (whereCols.length === 1) {
+      const col = whereCols[0];
+      const literals = Array.from(
+        new Set(
+          rows.map((row, idx) =>
+            this.getSsmsCellLiteral(col, row, idx, rows.length, colIndexByName),
+          ),
+        ),
+      );
+      const nonNulls = literals.filter((lit) => lit !== 'NULL');
+      const hasNull = literals.includes('NULL');
+      const colIdent = this.formatIdentifier(col.name);
+
+      if (nonNulls.length === 0) {
+        return `\nWHERE ${colIdent} IS NULL`;
+      }
+      if (nonNulls.length === 1 && !hasNull) {
+        return `\nWHERE ${colIdent} = ${nonNulls[0]}`;
+      }
+      const inPart = `${colIdent} IN (${nonNulls.join(', ')})`;
+      return hasNull ? `\nWHERE (${inPart} OR ${colIdent} IS NULL)` : `\nWHERE ${inPart}`;
+    }
+
+    const rowGroups = Array.from(
+      new Set(
+        rows.map((row, idx) => {
+          const preds = whereCols.map((col) =>
+            this.formatWhereEquality(
+              col,
+              this.getSsmsCellLiteral(col, row, idx, rows.length, colIndexByName),
+              true,
+            ),
+          );
+          return `(${preds.join(' AND ')})`;
+        }),
+      ),
+    );
+    return `\nWHERE ${rowGroups.join('\n   OR ')}`;
+  }
+
+  private chunkArray<T>(items: T[], chunkSize: number): T[][] {
+    const chunks: T[][] = [];
+    for (let i = 0; i < items.length; i += chunkSize) {
+      chunks.push(items.slice(i, i + chunkSize));
+    }
+    return chunks;
   }
 
   private variableDeclarations(cols: SqlColumn[]): string {
@@ -543,7 +652,7 @@ export class SqlGenerator implements OnInit {
   // ==========================================
 
   /** Called when SSMS textarea content changes.
-   *  Auto-switches to ssms_batch output and updates the column matrix from headers. */
+   *  Updates the column matrix from headers and first data row. */
   onSsmsInputChange(value: string) {
     this.ssmsInput.set(value);
     const firstLine = value.trim().split(/\r?\n/)[0] || '';
@@ -551,8 +660,7 @@ export class SqlGenerator implements OnInit {
     const isCommaSep = this.parseDelimitedRow(firstLine, ',').length > 1;
     if (!isTabSep && !isCommaSep) return;
 
-    this.activeOutputTab.set('ssms_batch');
-
+    this.activeInputTab.set('ssms');
     const separator = isTabSep ? '\t' : ',';
     const headers = this.parseDelimitedRow(firstLine, separator)
       .map((h) =>
@@ -678,6 +786,7 @@ export class SqlGenerator implements OnInit {
     const table = this.fullTableName;
     const varDecls = this.variableDeclarations([...selCols, ...whereCols]);
     const nolock = this.includeNolock() && this.dialect() === 'tsql' ? ' WITH (NOLOCK)' : '';
+    const isSsms = this.isSsmsRowsActive();
 
     const colList =
       selCols.length > 0
@@ -686,11 +795,17 @@ export class SqlGenerator implements OnInit {
 
     let whereClause = '';
     if (whereCols.length > 0) {
-      whereClause =
-        '\nWHERE ' +
-        whereCols
-          .map((c) => `${this.formatIdentifier(c.name)} = ${this.valueExpr(c)}`)
-          .join('\n  AND ');
+      if (isSsms) {
+        const { rows, colIndexByName } = this.getSsmsRowContext();
+        whereClause = this.buildMultiRowWhereClause(whereCols, rows, colIndexByName);
+      } else {
+        const nextExpr = this.createParamCounter();
+        whereClause =
+          '\nWHERE ' +
+          whereCols
+            .map((c) => this.formatWhereEquality(c, nextExpr(c), false))
+            .join('\n  AND ');
+      }
     }
 
     let orderClause = '';
@@ -716,7 +831,7 @@ export class SqlGenerator implements OnInit {
     return varDecls + `SELECT\n${colList}\nFROM ${table}${nolock}${whereClause}${orderClause}${pagingClause};`;
   });
 
-  // 2. INSERT QUERY — simple parameterized @param style (no DECLARE, no SSMS data rows)
+  // 2. INSERT QUERY
   insertSql = computed(() => {
     const cols = this.columns();
     const insCols = cols.filter((c) => c.selectedInInsert);
@@ -731,12 +846,77 @@ export class SqlGenerator implements OnInit {
       return `-- No columns selected for INSERT.\nINSERT INTO ${table} DEFAULT VALUES;`;
     }
 
-    const varDecls = this.variableDeclarations([...insCols, ...whereCols]);
-    const colNames = insCols.map((c) => `    ${this.formatIdentifier(c.name)}`).join(',\n');
-    const colValues = insCols.map((c) => `    ${this.valueExpr(c)}`).join(',\n');
     const columnNames = insCols.map((c) => this.formatIdentifier(c.name)).join(', ');
-    const values = insCols.map((c) => this.valueExpr(c)).join(', ');
-    let body = `INSERT INTO ${table} (\n${colNames}\n)\nVALUES (\n${colValues}\n);`;
+    const colNamesMultiline = insCols.map((c) => `    ${this.formatIdentifier(c.name)}`).join(',\n');
+
+    if (this.isSsmsRowsActive()) {
+      const { rows, colIndexByName } = this.getSsmsRowContext();
+      const checkCols = whereCols.length > 0 ? whereCols : insCols.slice(0, 1);
+
+      if (guard === 'if_not_exists' && this.dialect() === 'tsql') {
+        return rows
+          .map((row, rowIdx) => {
+            const rowVals = insCols.map((c) =>
+              this.getSsmsCellLiteral(c, row, rowIdx, rows.length, colIndexByName),
+            );
+            const checkCondition = checkCols
+              .map((c) =>
+                this.formatWhereEquality(
+                  c,
+                  this.getSsmsCellLiteral(c, row, rowIdx, rows.length, colIndexByName),
+                  true,
+                ),
+              )
+              .join(' AND ');
+            return (
+              `IF NOT EXISTS (\n    SELECT 1 FROM ${table} WHERE ${checkCondition}\n)\n` +
+              `BEGIN\n    INSERT INTO ${table} (\n    ${columnNames}\n    )\n    VALUES (\n    ${rowVals.join(', ')}\n    );\nEND`
+            );
+          })
+          .join('\n\n');
+      }
+
+      const rowTuples = rows.map((row, rowIdx) => {
+        const vals = insCols.map((c) =>
+          this.getSsmsCellLiteral(c, row, rowIdx, rows.length, colIndexByName),
+        );
+        return `    (${vals.join(', ')})`;
+      });
+      const chunks = this.dialect() === 'tsql' ? this.chunkArray(rowTuples, 1000) : [rowTuples];
+
+      return chunks
+        .map((chunk) => {
+          const valuesBlock = chunk.join(',\n');
+          if (guard === 'if_not_exists') {
+            if (this.dialect() === 'mysql') {
+              return `INSERT IGNORE INTO ${table} (${columnNames})\nVALUES\n${valuesBlock};`;
+            }
+            if (this.dialect() === 'sqlite') {
+              return `INSERT OR IGNORE INTO ${table} (${columnNames})\nVALUES\n${valuesBlock};`;
+            }
+            if (this.dialect() === 'postgres') {
+              const conflictCols = checkCols.map((col) => this.formatIdentifier(col.name)).join(', ');
+              return `INSERT INTO ${table} (${columnNames})\nVALUES\n${valuesBlock}\nON CONFLICT (${conflictCols}) DO NOTHING;`;
+            }
+          }
+          if (rows.length === 1) {
+            const singleVals = insCols
+              .map((c) => this.getSsmsCellLiteral(c, rows[0], 0, 1, colIndexByName))
+              .map((v) => `    ${v}`)
+              .join(',\n');
+            return `INSERT INTO ${table} (\n${colNamesMultiline}\n)\nVALUES (\n${singleVals}\n);`;
+          }
+          return `INSERT INTO ${table} (\n${colNamesMultiline}\n)\nVALUES\n${valuesBlock};`;
+        })
+        .join('\n\n');
+    }
+
+    const varDecls = this.variableDeclarations([...insCols, ...whereCols]);
+    const nextExpr = this.createParamCounter();
+    const exprs = insCols.map((c) => nextExpr(c));
+    const colValues = exprs.map((e) => `    ${e}`).join(',\n');
+    const values = exprs.join(', ');
+    let body = `INSERT INTO ${table} (\n${colNamesMultiline}\n)\nVALUES (\n${colValues}\n);`;
 
     if (guard === 'if_not_exists') {
       if (this.dialect() === 'mysql') {
@@ -776,22 +956,49 @@ export class SqlGenerator implements OnInit {
       return `-- BLOCKED: Select at least one WHERE key before generating an UPDATE.`;
     }
 
+    if (this.isSsmsRowsActive()) {
+      const { rows, colIndexByName } = this.getSsmsRowContext();
+      return rows
+        .map((row, rowIdx) => {
+          const setClauses = updCols
+            .map(
+              (c) =>
+                `    ${this.formatIdentifier(c.name)} = ${this.getSsmsCellLiteral(c, row, rowIdx, rows.length, colIndexByName)}`,
+            )
+            .join(',\n');
+          const wherePreds = whereCols.map((c) =>
+            this.formatWhereEquality(
+              c,
+              this.getSsmsCellLiteral(c, row, rowIdx, rows.length, colIndexByName),
+              true,
+            ),
+          );
+          const whereClause = `\nWHERE ${wherePreds.join('\n  AND ')}`;
+
+          if (guard === 'if_not_exists' && this.dialect() === 'tsql') {
+            const checkCondition = wherePreds.join(' AND ');
+            return `IF EXISTS (\n    SELECT 1 FROM ${table} WHERE ${checkCondition}\n)\nBEGIN\n    UPDATE ${table}\n    SET\n${setClauses}${whereClause};\nEND`;
+          }
+          return `UPDATE ${table}\nSET\n${setClauses}${whereClause};`;
+        })
+        .join('\n\n');
+    }
+
     const varDecls = this.variableDeclarations([...updCols, ...whereCols]);
+    const nextExpr = this.createParamCounter();
 
     const setClauses = updCols
-      .map((c) => `    ${this.formatIdentifier(c.name)} = ${this.valueExpr(c)}`)
+      .map((c) => `    ${this.formatIdentifier(c.name)} = ${nextExpr(c)}`)
       .join(',\n');
     const whereClause =
-      whereCols.length > 0
-        ? '\nWHERE ' +
-          whereCols
-            .map((c) => `${this.formatIdentifier(c.name)} = ${this.valueExpr(c)}`)
-            .join('\n  AND ')
-        : '\n-- WARNING: NO WHERE CLAUSE SPECIFIED';
+      '\nWHERE ' +
+      whereCols
+        .map((c) => this.formatWhereEquality(c, nextExpr(c), false))
+        .join('\n  AND ');
 
     let body = `UPDATE ${table}\nSET\n${setClauses}${whereClause};`;
 
-    if (guard === 'if_not_exists' && whereCols.length > 0 && this.dialect() === 'tsql') {
+    if (guard === 'if_not_exists' && this.dialect() === 'tsql') {
       const checkCondition = whereCols
         .map((c) => `${this.formatIdentifier(c.name)} = ${this.valueExpr(c)}`)
         .join(' AND ');
@@ -812,24 +1019,44 @@ export class SqlGenerator implements OnInit {
     if (whereCols.length === 0) {
       return `-- BLOCKED: Select at least one WHERE key before generating a DELETE.`;
     }
-    const varDecls = this.variableDeclarations(whereCols);
 
-    const whereClause =
-      whereCols.length > 0
-        ? '\nWHERE ' +
-          whereCols
-            .map((c) => `${this.formatIdentifier(c.name)} = ${this.valueExpr(c)}`)
-            .join('\n  AND ')
-        : '\n-- WARNING: NO WHERE CLAUSE SPECIFIED';
+    const buildStatement = (whereClause: string) =>
+      isSoft
+        ? `UPDATE ${table}\nSET ${this.formatIdentifier(softDelCol)} = 0${whereClause};`
+        : `DELETE FROM ${table}${whereClause};`;
 
-    let body = '';
-    if (isSoft) {
-      body = `UPDATE ${table}\nSET ${this.formatIdentifier(softDelCol)} = 0${whereClause};`;
-    } else {
-      body = `DELETE FROM ${table}${whereClause};`;
+    if (this.isSsmsRowsActive()) {
+      const { rows, colIndexByName } = this.getSsmsRowContext();
+      if (whereCols.length === 1 || rows.length === 1) {
+        return buildStatement(this.buildMultiRowWhereClause(whereCols, rows, colIndexByName));
+      }
+      return rows
+        .map((row, rowIdx) => {
+          const whereClause =
+            '\nWHERE ' +
+            whereCols
+              .map((c) =>
+                this.formatWhereEquality(
+                  c,
+                  this.getSsmsCellLiteral(c, row, rowIdx, rows.length, colIndexByName),
+                  true,
+                ),
+              )
+              .join('\n  AND ');
+          return buildStatement(whereClause);
+        })
+        .join('\n\n');
     }
 
-    return varDecls + body;
+    const varDecls = this.variableDeclarations(whereCols);
+    const nextExpr = this.createParamCounter();
+    const whereClause =
+      '\nWHERE ' +
+      whereCols
+        .map((c) => this.formatWhereEquality(c, nextExpr(c), false))
+        .join('\n  AND ');
+
+    return varDecls + buildStatement(whereClause);
   });
 
   // 5. UPSERT / MERGE QUERY
@@ -840,19 +1067,155 @@ export class SqlGenerator implements OnInit {
     const whereCols = cols.filter((c) => c.isWhereKey);
     const table = this.fullTableName;
     const guard = this.guardCondition();
-    const varDecls = this.variableDeclarations([...insCols, ...updCols, ...whereCols]);
 
     if (cols.length === 0 || insCols.length === 0) {
       return `-- No insertable columns selected for UPSERT.`;
     }
 
+    if (this.isSsmsRowsActive()) {
+      const { rows, colIndexByName } = this.getSsmsRowContext();
+      const keyCols = whereCols.length > 0 ? whereCols : [cols[0]];
+
+      if (this.dialect() !== 'tsql') {
+        const upsertInsCols = Array.from(
+          new Map([...keyCols, ...insCols].map((c) => [c.name, c])).values(),
+        );
+        const colList = upsertInsCols.map((col) => this.formatIdentifier(col.name)).join(', ');
+        const valuesBlock = rows
+          .map((row, rowIdx) => {
+            const vals = upsertInsCols.map((col) =>
+              this.getSsmsCellLiteral(col, row, rowIdx, rows.length, colIndexByName),
+            );
+            return `    (${vals.join(', ')})`;
+          })
+          .join(',\n');
+
+        if (this.dialect() === 'mysql') {
+          const assignments = updCols.map(
+            (col) => `${this.formatIdentifier(col.name)} = VALUES(${this.formatIdentifier(col.name)})`,
+          );
+          return `INSERT INTO ${table} (${colList})\nVALUES\n${valuesBlock}${assignments.length ? `\nON DUPLICATE KEY UPDATE ${assignments.join(', ')}` : ''};`;
+        }
+
+        const conflictCols = keyCols.map((col) => this.formatIdentifier(col.name)).join(', ');
+        const assignments = updCols.map(
+          (col) => `${this.formatIdentifier(col.name)} = EXCLUDED.${this.formatIdentifier(col.name)}`,
+        );
+        const conflictAction = assignments.length
+          ? `DO UPDATE SET ${assignments.join(', ')}`
+          : 'DO NOTHING';
+        return `INSERT INTO ${table} (${colList})\nVALUES\n${valuesBlock}\nON CONFLICT (${conflictCols}) ${conflictAction};`;
+      }
+
+      if (guard === 'merge') {
+        const onCondition = keyCols
+          .map(
+            (k) =>
+              `Target.${this.formatIdentifier(k.name)} = Source.${this.formatIdentifier(k.name)}`,
+          )
+          .join(' AND ');
+        const setClauses = updCols
+          .map(
+            (c) =>
+              `    Target.${this.formatIdentifier(c.name)} = Source.${this.formatIdentifier(c.name)}`,
+          )
+          .join(',\n');
+        const insNames = insCols.map((c) => this.formatIdentifier(c.name)).join(', ');
+        const insValues = insCols.map((c) => `Source.${this.formatIdentifier(c.name)}`).join(', ');
+        const matchedClause = setClauses
+          ? `WHEN MATCHED THEN\n    UPDATE SET\n${setClauses}\n`
+          : '';
+        const sourceCols = Array.from(new Set([...keyCols, ...insCols, ...updCols]));
+        const sourceColNames = sourceCols.map((c) => this.formatIdentifier(c.name)).join(', ');
+
+        if (rows.length === 1) {
+          const sourceSelect = sourceCols
+            .map(
+              (c) =>
+                `${this.getSsmsCellLiteral(c, rows[0], 0, 1, colIndexByName)} AS ${this.formatIdentifier(c.name)}`,
+            )
+            .join(', ');
+          return (
+            `MERGE INTO ${table} AS Target\n` +
+            `USING (SELECT ${sourceSelect}) AS Source\n` +
+            `ON (${onCondition})\n` +
+            matchedClause +
+            `WHEN NOT MATCHED THEN\n` +
+            `    INSERT (${insNames})\n` +
+            `    VALUES (${insValues});`
+          );
+        }
+
+        const rowTuples = rows.map((row, rowIdx) => {
+          const vals = sourceCols.map((c) =>
+            this.getSsmsCellLiteral(c, row, rowIdx, rows.length, colIndexByName),
+          );
+          return `    (${vals.join(', ')})`;
+        });
+        return this.chunkArray(rowTuples, 1000)
+          .map(
+            (chunk) =>
+              `MERGE INTO ${table} AS Target\n` +
+              `USING (\n    VALUES\n${chunk.join(',\n')}\n) AS Source (${sourceColNames})\n` +
+              `ON (${onCondition})\n` +
+              matchedClause +
+              `WHEN NOT MATCHED THEN\n` +
+              `    INSERT (${insNames})\n` +
+              `    VALUES (${insValues});`,
+          )
+          .join('\n\n');
+      }
+
+      // T-SQL IF EXISTS ... UPDATE ... ELSE ... INSERT ... per row
+      const insNames = insCols.map((c) => this.formatIdentifier(c.name)).join(', ');
+      return rows
+        .map((row, rowIdx) => {
+          const checkPreds = keyCols.map((c) =>
+            this.formatWhereEquality(
+              c,
+              this.getSsmsCellLiteral(c, row, rowIdx, rows.length, colIndexByName),
+              true,
+            ),
+          );
+          const checkCondition = checkPreds.join(' AND ');
+          const setClauses = updCols
+            .map(
+              (c) =>
+                `        ${this.formatIdentifier(c.name)} = ${this.getSsmsCellLiteral(c, row, rowIdx, rows.length, colIndexByName)}`,
+            )
+            .join(',\n');
+          const insValues = insCols
+            .map((c) => this.getSsmsCellLiteral(c, row, rowIdx, rows.length, colIndexByName))
+            .join(', ');
+          const updateBranch = setClauses
+            ? `    UPDATE ${table}\n    SET\n${setClauses}\n    WHERE ${checkCondition};\n`
+            : `    -- No update columns selected.\n`;
+          return (
+            `IF EXISTS (\n    SELECT 1 FROM ${table} WHERE ${checkCondition}\n)\n` +
+            `BEGIN\n` +
+            updateBranch +
+            `END\n` +
+            `ELSE\n` +
+            `BEGIN\n` +
+            `    INSERT INTO ${table} (${insNames})\n` +
+            `    VALUES (${insValues});\n` +
+            `END`
+          );
+        })
+        .join('\n\n');
+    }
+
+    const varDecls = this.variableDeclarations([...insCols, ...updCols, ...whereCols]);
+
     if (this.dialect() !== 'tsql') {
       const keyCols = whereCols.length > 0 ? whereCols : [cols[0]];
+      const upsertInsCols = Array.from(new Map([...keyCols, ...insCols].map((c) => [c.name, c])).values());
+      const nextExpr = this.createParamCounter();
       if (this.dialect() === 'mysql') {
         const assignments = updCols.map((col) =>
           `${this.formatIdentifier(col.name)} = VALUES(${this.formatIdentifier(col.name)})`,
         );
-        return `INSERT INTO ${table} (${insCols.map((col) => this.formatIdentifier(col.name)).join(', ')}) VALUES (${insCols.map((col) => this.valueExpr(col)).join(', ')})${assignments.length ? ` ON DUPLICATE KEY UPDATE ${assignments.join(', ')}` : ''};`;
+        return `INSERT INTO ${table} (${upsertInsCols.map((col) => this.formatIdentifier(col.name)).join(', ')}) VALUES (${upsertInsCols.map((col) => nextExpr(col)).join(', ')})${assignments.length ? ` ON DUPLICATE KEY UPDATE ${assignments.join(', ')}` : ''};`;
       }
       const conflictCols = keyCols.map((col) => this.formatIdentifier(col.name)).join(', ');
       const assignments = updCols.map((col) =>
@@ -861,7 +1224,7 @@ export class SqlGenerator implements OnInit {
       const conflictAction = assignments.length
         ? `DO UPDATE SET ${assignments.join(', ')}`
         : 'DO NOTHING';
-      return `INSERT INTO ${table} (${insCols.map((col) => this.formatIdentifier(col.name)).join(', ')}) VALUES (${insCols.map((col) => this.valueExpr(col)).join(', ')}) ON CONFLICT (${conflictCols}) ${conflictAction};`;
+      return `INSERT INTO ${table} (${upsertInsCols.map((col) => this.formatIdentifier(col.name)).join(', ')}) VALUES (${upsertInsCols.map((col) => nextExpr(col)).join(', ')}) ON CONFLICT (${conflictCols}) ${conflictAction};`;
     }
 
     if (guard === 'merge') {
@@ -937,79 +1300,6 @@ export class SqlGenerator implements OnInit {
     return varDecls + ifExistsBody;
   });
 
-  // 6. SSMS BATCH DATA QUERY (INSERT / UPDATE FROM PASTED GRID)
-  ssmsBatchSql = computed(() => {
-    const data = this.parsedSsmsData();
-    const cols = this.columns();
-    const table = this.fullTableName;
-
-    if (data.headers.length === 0 || data.rows.length === 0) {
-      return `-- No SSMS tabular data detected.\n-- Paste rows copied with headers from SSMS grid (Tab-separated) into the SSMS Data Input box.`;
-    }
-
-    // Map headers to table columns
-    const matchedHeaders = data.headers.map((h, colIdx) => {
-      const cleanH = h.toLowerCase();
-      const colDef = cols.find((c) => c.name.toLowerCase() === cleanH) || {
-        name: h,
-        type: 'VARCHAR',
-        fullType: 'VARCHAR(255)',
-        nullable: true,
-        isPrimaryKey: false,
-        isIdentity: false,
-        selectedInInsert: true,
-        selectedInUpdate: true,
-        isWhereKey: colIdx === 0,
-      };
-      return { headerName: h, colIdx, colDef };
-    });
-
-    const insertCols = matchedHeaders.filter((h) => h.colDef.selectedInInsert);
-    const colNamesSql = insertCols.map((h) => this.formatIdentifier(h.colDef.name)).join(', ');
-
-    // Generate batch INSERT VALUES (...)
-    const valueRows: string[] = [];
-    for (const row of data.rows) {
-      const rowVals = insertCols.map((h) => {
-        const rawVal = row[h.colIdx] !== undefined ? row[h.colIdx] : '';
-        return this.formatSqlLiteral(rawVal, h.colDef.type);
-      });
-      valueRows.push(`    (${rowVals.join(', ')})`);
-    }
-
-    const batchInsert =
-      `-- =============================================\n` +
-      `-- Batch INSERT (${data.rows.length} rows from SSMS grid)\n` +
-      `-- =============================================\n` +
-      `INSERT INTO ${table} (\n    ${colNamesSql}\n)\nVALUES\n${valueRows.join(',\n')};`;
-
-    // Also generate Batch UPDATE statements if where key is available
-    const keyHeader = matchedHeaders.find((h) => h.colDef.isWhereKey) || matchedHeaders[0];
-    const updateCols = matchedHeaders.filter((h) => h !== keyHeader && h.colDef.selectedInUpdate);
-
-    let batchUpdate = '';
-    if (keyHeader && updateCols.length > 0) {
-      const updateStatements = data.rows.map((row) => {
-        const keyVal = this.formatSqlLiteral(row[keyHeader.colIdx], keyHeader.colDef.type);
-        const setParts = updateCols
-          .map((h) => {
-            const val = this.formatSqlLiteral(row[h.colIdx], h.colDef.type);
-            return `${this.formatIdentifier(h.colDef.name)} = ${val}`;
-          })
-          .join(', ');
-        return `UPDATE ${table} SET ${setParts} WHERE ${this.formatIdentifier(keyHeader.colDef.name)} = ${keyVal};`;
-      });
-
-      batchUpdate =
-        `\n\n-- =============================================\n` +
-        `-- Individual Batch UPDATEs (${data.rows.length} statements)\n` +
-        `-- =============================================\n` +
-        updateStatements.join('\n');
-    }
-
-    return batchInsert + batchUpdate;
-  });
-
   // Raw Active SQL based on active output tab
   activeRawSql = computed(() => {
     const tab = this.activeOutputTab();
@@ -1024,8 +1314,6 @@ export class SqlGenerator implements OnInit {
         return this.deleteSql();
       case 'upsert':
         return this.upsertSql();
-      case 'ssms_batch':
-        return this.ssmsBatchSql();
       default:
         return this.selectSql();
     }

@@ -61,7 +61,7 @@
       </div>
       <div class="form-row">
         <label>Connection String</label>
-        <input [(ngModel)]="connectionString" (ngModelChange)="syncOptions()" placeholder="Server=...;Database=..." />
+        <input [(ngModel)]="connectionString" (ngModelChange)="generate()" placeholder="Server=...;Database=..." />
       </div>
       }
 
@@ -97,12 +97,17 @@
       @if (activeAction() === 'scaffold') {
       <div class="form-row">
         <label>Connection String</label>
-        <input [(ngModel)]="connectionString" (ngModelChange)="syncOptions()" placeholder="Server=...;Database=..." />
+        <input [(ngModel)]="connectionString" (ngModelChange)="generate()" placeholder="Server=...;Database=..." />
       </div>
       <div class="form-row">
         <label>Provider</label>
-        <input [(ngModel)]="provider" (ngModelChange)="syncOptions()"
+        <input [(ngModel)]="provider" (ngModelChange)="syncOptions()" list="ef-provider-list"
           placeholder="Microsoft.EntityFrameworkCore.SqlServer" />
+        <datalist id="ef-provider-list">
+          @for (p of knownProviders; track p) {
+            <option [value]="p"></option>
+          }
+        </datalist>
       </div>
       <div class="form-row">
         <label>Output Directory</label>
@@ -165,10 +170,17 @@
           <label>Generated EF Command</label>
           <span class="pane-subtitle">Run in a terminal at the repository root</span>
         </div>
-        <button class="btn-copy-result" [class.copied]="copied()" (click)="copyResult()"
-          [matTooltip]="copied() ? 'Copied!' : 'Copy result'" aria-label="Copy result">
-          <mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-        </button>
+        <div class="output-actions">
+          <button type="button" matButton="outlined" class="btn-copy btn-copy--sm" [class.copied]="copiedExecutable()"
+            (click)="copyExecutable()" matTooltip="Copy executable command(s) without comments">
+            <mat-icon aria-hidden="true">{{ copiedExecutable() ? 'check' : 'terminal' }}</mat-icon>
+            <span>{{ copiedExecutable() ? 'Copied' : 'Copy Command' }}</span>
+          </button>
+          <button type="button" class="btn-copy-icon" [class.copied]="copied()" (click)="copyResult()"
+            [matTooltip]="copied() ? 'Copied!' : 'Copy full output'" aria-label="Copy result">
+            <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+          </button>
+        </div>
       </div>
       <pre class="command-output" aria-label="Generated migration command" tabindex="0">@for (line of commandOutputLines(); track $index) {<span class="command-line" [class.command-comment]="isCommentLine(line)" [class.command-executable]="line.trim().length > 0 && !isCommentLine(line)">{{ line }}</span>}</pre>
     </div>

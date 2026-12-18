@@ -1,7 +1,8 @@
 import { YAML_PRESETS } from '../engines/yaml-engine';
 import { CSV_PRESETS } from '../engines/csv-engine';
-import { PRESET_CUSTOMER_ORDERS } from '../engines/ef-configuration-engine';
 import { SAMPLE_OPENAPI_SPEC } from '../engines/openapi-engine';
+import { SAMPLE_JSON_TO_SQL } from '../engines/json-to-sql-engine';
+import { SAMPLE_SQL_TO_JSON_INPUT } from '../engines/sql-to-json-engine';
 import type { ToolStateSnapshot } from './tool-state';
 
 const jsonPathSample = JSON.stringify(
@@ -64,12 +65,13 @@ const defaults: Record<string, ToolStateSnapshot> = {
     options: {
       mode: 'code',
       renderSideBySide: true,
+      ignoreTrimWhitespace: true,
       codeLanguage: 'typescript',
       jsonViewMode: 'visual',
       openApiFilter: 'all',
       openApiView: 'changes',
       sqlDialect: 'tsql',
-      sqlIncludeDrops: true,
+      sqlIncludeDrops: false,
       sqlWrapTx: true,
       sqlView: 'summary',
     },
@@ -80,7 +82,7 @@ const defaults: Record<string, ToolStateSnapshot> = {
       right: '[\n  { "id": 2, "name": "Bob", "role": "manager" },\n  { "id": 1, "name": "Ada", "role": "admin" },\n  { "id": 3, "name": "Charlie", "role": "guest" }\n]',
     },
     output: { comparedLeft: '', comparedRight: '', result: '', changeCount: null, isIdentical: false, errorMsg: null },
-    options: { viewMode: 'visual', renderSideBySide: true },
+    options: { viewMode: 'visual', renderSideBySide: true, ignoreTrimWhitespace: false },
   },
   'json-path': {
     input: { document: jsonPathSample, path: '$.users[0].name' },
@@ -95,7 +97,14 @@ const defaults: Record<string, ToolStateSnapshot> = {
   'json-to-csharp': {
     input: { document: '{"id":1,"name":"Ada","active":true}' },
     output: { document: '' },
-    options: { rootName: 'Root', namespace: 'Workbench.Models', arrayType: 'list' },
+    options: {
+      rootName: 'Root',
+      namespace: 'Workbench.Models',
+      arrayType: 'list',
+      outputMode: 'schema',
+      variableName: '',
+      useVar: true,
+    },
   },
   'json-to-yaml': {
     input: { document: yamlPreset.json, activePreset: yamlPreset.name },
@@ -120,11 +129,28 @@ const defaults: Record<string, ToolStateSnapshot> = {
       flattenNested: true,
       escapeFormula: false,
       hasHeader: true,
+      unflattenNested: true,
       inferTypes: true,
       trimFields: false,
       indent: '2 spaces',
       sortKeys: false,
       compactJson: false,
+    },
+  },
+  'json-to-sql': {
+    input: {
+      document: SAMPLE_JSON_TO_SQL,
+      tableName: 'dbo.Users',
+      columns: null,
+    },
+    output: { document: '' },
+    options: {
+      dialect: 'tsql',
+      activeOutputTab: 'insert',
+      outputFormat: 'formatted',
+      quoteIdentifiers: true,
+      insertGuard: 'none',
+      upsertStrategy: 'if_exists',
     },
   },
   'xml-formatter': {
@@ -207,6 +233,16 @@ const defaults: Record<string, ToolStateSnapshot> = {
     output: { document: '', errorMessage: '' },
     options: { outputType: 'class', className: 'QueryResult', nullableRefTypes: true },
   },
+  'sql-to-json': {
+    input: {
+      document: SAMPLE_SQL_TO_JSON_INPUT,
+    },
+    output: { document: '', errorMessage: '' },
+    options: {
+      firstRowAsHeaders: true,
+      outputFormat: 'pretty',
+    },
+  },
   'sql-generator': {
     input: {
       activeInputTab: 'ddl',
@@ -220,7 +256,7 @@ const defaults: Record<string, ToolStateSnapshot> = {
     options: {
       dialect: 'tsql',
       declareVarsAtTop: true,
-      guardCondition: 'if_not_exists',
+      guardCondition: 'none',
       includeNolock: false,
       includePagination: false,
       pageSize: 20,
@@ -260,20 +296,6 @@ const defaults: Record<string, ToolStateSnapshot> = {
     output: { document: '' },
     options: { queryType: 'select', dialect: 'standard', outputFormat: 'formatted' },
   },
-  'ef-configuration': {
-    input: { document: PRESET_CUSTOMER_ORDERS },
-    output: { document: '' },
-    options: {
-      activeTab: 'fluent',
-      tableNaming: 'plural',
-      schema: '',
-      defaultStringLength: 200,
-      deleteBehavior: 'Restrict',
-      enableSoftDelete: true,
-      enablePrecision: true,
-      enableEnumConversion: true,
-    },
-  },
   'ef-migrations': {
     input: {
       migrationName: 'AddCustomerAddressAndIndexes',
@@ -301,27 +323,10 @@ const defaults: Record<string, ToolStateSnapshot> = {
       useDataAnnotations: false,
     },
   },
-  'ef-dbcontext-generator': {
-    input: { source: PRESET_CUSTOMER_ORDERS },
+  'ef-cheatsheet': {
+    input: { query: '' },
     output: {},
-    options: {
-      inputMode: 'csharp',
-      contextName: 'AppDbContext',
-      namespace: 'MyApp.Infrastructure.Persistence',
-      provider: 'sqlserver',
-      applyFromAssembly: true,
-      includeAuditing: true,
-      includeSoftDelete: false,
-      activeOutputTab: 'dbcontext',
-    },
-  },
-  'linq-assistant': {
-    input: {
-      sqlInput: "SELECT o.Id, o.OrderNumber AS Number, o.TotalAmount\nFROM Orders o\nWHERE o.Status IN ('Paid', 'Shipped') AND o.DeletedAt IS NULL\nORDER BY o.CreatedAt DESC\nLIMIT 20;",
-      contextVar: 'dbContext',
-    },
-    output: {},
-    options: { activeTab: 'translate' },
+    options: { category: 'All' },
   },
   'openapi-inspector': {
     input: { document: SAMPLE_OPENAPI_SPEC },
@@ -353,6 +358,7 @@ const defaults: Record<string, ToolStateSnapshot> = {
       authApiKeyName: 'X-API-Key',
       authApiKeyValue: '',
       bodyContent: '{\n  "title": "foo",\n  "body": "bar",\n  "userId": 1\n}',
+      formFields: [{ key: '', value: '', enabled: true }],
       curlImportInput: '',
     },
     output: {
@@ -374,6 +380,8 @@ const defaults: Record<string, ToolStateSnapshot> = {
       authType: 'none',
       authApiKeyLocation: 'header',
       bodyType: 'json',
+      formEncodeMode: 'urlencoded',
+      timeoutMs: 15000,
     },
   },
   'jwt-inspector': {
@@ -514,13 +522,12 @@ const defaults: Record<string, ToolStateSnapshot> = {
       framework: 'angular',
       pattern: 'signals-resource',
       mode: 'crud',
-      baseUrlStrategy: 'relative',
       includeErrorHandling: true,
       includeCancellation: true,
       includeAuth: true,
       includePagination: true,
       includeTsDoc: true,
-      activeTab: 'client',
+      selectedFilePath: '',
     },
   },
   'url-encoder': {

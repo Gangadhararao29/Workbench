@@ -205,6 +205,13 @@
 }
 
 /* Segmented View Switch in Result Header */
+.result-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .view-switch {
   display: inline-flex;
   align-items: center;

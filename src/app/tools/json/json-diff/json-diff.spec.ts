@@ -63,6 +63,30 @@ describe('JsonDiff', () => {
     component.setViewMode('semantic');
     fixture.detectChanges();
     expect(headerLayoutButtons()).toEqual([]);
+    expect(el.querySelector('.diff-result-header .inline-check')).toBeNull();
+  });
+
+  it('toggles whitespace diff only in visual mode and optimizes formatAndSort', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    const wsCheckbox = el.querySelector(
+      '.diff-result-header .inline-check input[type="checkbox"]',
+    ) as HTMLInputElement | null;
+    expect(wsCheckbox).toBeTruthy();
+    expect(wsCheckbox!.checked).toBe(true);
+
+    wsCheckbox!.click();
+    fixture.detectChanges();
+    expect(component.ignoreTrimWhitespace()).toBe(true);
+
+    component.onLeftChange('{"b":1,"a":2}');
+    component.onRightChange('{"a":2,"b":1}');
+    component.formatAndSort();
+    fixture.detectChanges();
+
+    expect(component.left()).toBe('{\n  "a": 2,\n  "b": 1\n}');
+    expect(component.right()).toBe('{\n  "a": 2,\n  "b": 1\n}');
+    expect(component.isIdentical()).toBe(true);
+    expect(component.changeCount()).toBe(0);
   });
 
   it('updates compared outputs when compare is triggered', () => {

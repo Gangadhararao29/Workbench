@@ -1,11 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FeatureGenerator } from './feature-generator';
 import { InstanceService } from '../../../core/tool/tool-instance';
+import { ToolState } from '../../../core/tool/tool-state';
 
 describe('FeatureGenerator', () => {
   let component: FeatureGenerator;
   let fixture: ComponentFixture<FeatureGenerator>;
   let instanceService: InstanceService;
+  let instanceId: string;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -15,6 +17,7 @@ describe('FeatureGenerator', () => {
     instanceService = TestBed.inject(InstanceService);
     await instanceService.ready;
     const instance = instanceService.open('feature-generator');
+    instanceId = instance.id;
     fixture = TestBed.createComponent(FeatureGenerator);
     fixture.componentRef.setInput('instanceId', instance.id);
     component = fixture.componentInstance;
@@ -54,6 +57,33 @@ describe('FeatureGenerator', () => {
     component.expandAllFolders();
     fixture.detectChanges();
     expect(component.treeRows().some((r) => r.type === 'file' && r.name === 'Product.cs')).toBe(true);
+  });
+
+  it('regenerates files reactively when ToolState options change from the options panel', async () => {
+    const panelToolState = new ToolState(instanceService, instanceId);
+
+    panelToolState.updateOptions({ architectureStyle: 'minimal-api', includeTests: false });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.architectureStyle()).toBe('minimal-api');
+    expect(component.includeTests()).toBe(false);
+    expect(component.files().some((f) => f.fileName === 'ProductEndpoints.cs')).toBe(true);
+    expect(component.files().some((f) => f.fileName.includes('Tests'))).toBe(false);
+
+    panelToolState.updateOptions({ includeFrontend: true, frontendFramework: 'react' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.files().some((f) => f.fileName.endsWith('.ts') || f.fileName.endsWith('.tsx'))).toBe(true);
+
+    // Changing local input/selection should not clobber sidebar options
+    component.feature.set('Order');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.architectureStyle()).toBe('minimal-api');
+    expect(component.files().some((f) => f.fileName === 'OrderEndpoints.cs')).toBe(true);
   });
 });
 

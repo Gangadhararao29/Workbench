@@ -1,6 +1,7 @@
 import { Component, Injector, Input, OnInit, computed, effect, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
 import { copyWithSignal } from '../../../shared/browser-utils';
@@ -10,7 +11,7 @@ import { ToolState } from '../../../core/tool/tool-state';
 @Component({
   selector: 'app-sql-to-csharp',
   standalone: true,
-  imports: [MatIconModule, MatButtonModule, CodeEditor],
+  imports: [MatIconModule, MatButtonModule, MatTooltipModule, CodeEditor],
   templateUrl: './sql-to-csharp.html',
   styleUrls: ['./sql-to-csharp.css'],
 })

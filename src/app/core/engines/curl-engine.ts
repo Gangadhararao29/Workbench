@@ -148,7 +148,7 @@ export const CURL_PRESETS: CurlPreset[] = [
   },
 ];
 
-export function splitArguments(cmd: string): string[] {
+export function splitArguments(cmd: string, options?: { throwOnUnclosed?: boolean }): string[] {
   const args: string[] = [];
   let current = '';
   let inDoubleQuotes = false;
@@ -209,6 +209,10 @@ export function splitArguments(cmd: string): string[] {
     }
   }
 
+  if (options?.throwOnUnclosed && (inDoubleQuotes || inSingleQuotes)) {
+    throw new Error(`Unclosed ${inDoubleQuotes ? 'double' : 'single'} quote in cURL command.`);
+  }
+
   if (current) {
     args.push(current);
   }
@@ -227,7 +231,7 @@ export function parseCurlCommand(rawCommand: string): ParsedCurlRequest {
     .filter((line) => !line.trim().startsWith('#'))
     .join('\n');
 
-  const args = splitArguments(cleaned);
+  const args = splitArguments(cleaned, { throwOnUnclosed: true });
   if (!args.length) {
     throw new Error('Please enter a valid cURL command.');
   }
@@ -243,6 +247,7 @@ export function parseCurlCommand(rawCommand: string): ParsedCurlRequest {
     '--data-binary',
     '--data-urlencode',
     '--data-ascii',
+    '--json',
     '-u',
     '--user',
     '-A',
@@ -353,8 +358,19 @@ export function parseCurlCommand(rawCommand: string): ParsedCurlRequest {
       bodyParts.push(arg.substring(11));
     } else if (arg.startsWith('--data-binary=')) {
       bodyParts.push(arg.substring(14));
+    } else if (arg.startsWith('--data-ascii=')) {
+      bodyParts.push(arg.substring(13));
     } else if (arg.startsWith('--data-urlencode=')) {
       bodyParts.push(arg.substring(17));
+    } else if (arg === '--json' || arg.startsWith('--json=')) {
+      const jsonVal = arg === '--json' ? (args[++i] || '') : arg.substring(7);
+      bodyParts.push(jsonVal);
+      if (!headers.some((h) => h.name.toLowerCase() === 'content-type')) {
+        headers.push({ name: 'Content-Type', value: 'application/json' });
+      }
+      if (!headers.some((h) => h.name.toLowerCase() === 'accept')) {
+        headers.push({ name: 'Accept', value: 'application/json' });
+      }
     } else if (arg === '-F' || arg === '--form') {
       const val = args[++i];
       if (val) parseFormField(val);
@@ -506,7 +522,7 @@ export function parseCurlCommand(rawCommand: string): ParsedCurlRequest {
       queryParams.push({ key, value });
     });
   } catch {
-    host = url;
+    throw new Error(`Invalid target URL "${url}" in cURL command.`);
   }
 
   return {
@@ -527,27 +543,54 @@ export function parseCurlCommand(rawCommand: string): ParsedCurlRequest {
   };
 }
 
+function escapeShellDouble(value: string): string {
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\$/g, '\\$').replace(/`/g, '\\`');
+}
+
+function escapeShellSingle(value: string): string {
+  return value.replace(/'/g, `'\\''`);
+}
+
+function escapeJsSingle(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n');
+}
+
+function quoteDouble(value: string): string {
+  return JSON.stringify(value);
+}
+
+function extractFormFileName(rawValue: string): string {
+  const withoutMediaType = rawValue.replace(/;type=[^;]+/gi, '').trim();
+  const baseName = withoutMediaType.split(/[\\/]/).filter(Boolean).pop();
+  return baseName || 'file';
+}
+
 export function formatCurlCommand(req: ParsedCurlRequest): string {
-  const lines: string[] = [`curl -X ${req.method} "${req.url}"`];
+  const lines: string[] = [`curl -X ${req.method} "${escapeShellDouble(req.url)}"`];
 
   for (const header of req.headers) {
-    lines.push(`  -H "${header.name}: ${header.value}"`);
+    lines.push(`  -H "${escapeShellDouble(`${header.name}: ${header.value}`)}"`);
   }
 
   if (req.formData.length > 0) {
     for (const f of req.formData) {
-      lines.push(`  -F "${f.key}=${f.value}"`);
+      const prefix = f.isFile ? '@' : '';
+      lines.push(`  -F "${escapeShellDouble(`${f.key}=${prefix}${f.value}`)}"`);
     }
   } else if (req.body) {
     if (req.bodyType === 'json') {
       try {
         const pretty = JSON.stringify(JSON.parse(req.body), null, 2);
-        lines.push(`  -d '${pretty}'`);
+        lines.push(`  -d '${escapeShellSingle(pretty)}'`);
       } catch {
-        lines.push(`  -d '${req.body}'`);
+        lines.push(`  -d '${escapeShellSingle(req.body)}'`);
       }
     } else {
-      lines.push(`  -d '${req.body}'`);
+      lines.push(`  -d '${escapeShellSingle(req.body)}'`);
     }
   }
 
@@ -561,15 +604,7 @@ export function formatCurlCommand(req: ParsedCurlRequest): string {
 // ---------------------------------------------------------------------------
 // Target Code Generators
 // ---------------------------------------------------------------------------
-// Note: typeId only affects output for technologies with more than one
-// entry in TECHNOLOGIES (currently just Vanilla JS: 'fetch' vs 'axios').
-// For every other tech there's a single library option, so typeId is
-// effectively ignored — but the param is kept so the UI doesn't need to
-// special-case which techs support multiple libraries.
-
-export function convertCurl(rawCommand: string, tech: TechnologyId, typeId?: string): string {
-  const req = parseCurlCommand(rawCommand);
-
+export function convertParsedCurl(req: ParsedCurlRequest, tech: TechnologyId, typeId?: string): string {
   switch (tech) {
     case 'csharp':
       return generateCsharp(req);
@@ -588,6 +623,11 @@ export function convertCurl(rawCommand: string, tech: TechnologyId, typeId?: str
     default:
       return generateCsharp(req);
   }
+}
+
+export function convertCurl(rawCommand: string, tech: TechnologyId, typeId?: string): string {
+  const req = parseCurlCommand(rawCommand);
+  return convertParsedCurl(req, tech, typeId);
 }
 
 function headersToMap(headers: ParsedHeader[]): Record<string, string> {
@@ -609,31 +649,43 @@ function formatJsonBody(body: string): { isJson: boolean; formatted: string } {
 
 // C# HttpClient
 export function generateCsharp(req: ParsedCurlRequest): string {
-  const methodPascal = req.method[0].toUpperCase() + req.method.slice(1).toLowerCase();
+  const standardMethods: Record<string, string> = {
+    GET: 'HttpMethod.Get',
+    POST: 'HttpMethod.Post',
+    PUT: 'HttpMethod.Put',
+    DELETE: 'HttpMethod.Delete',
+    PATCH: 'HttpMethod.Patch',
+    HEAD: 'HttpMethod.Head',
+    OPTIONS: 'HttpMethod.Options',
+    TRACE: 'HttpMethod.Trace',
+  };
+  const httpMethodExpr =
+    standardMethods[req.method.toUpperCase()] ?? `new HttpMethod(${quoteDouble(req.method.toUpperCase())})`;
   const lines: string[] = [
     `using System.Net.Http;`,
     `using System.Text;`,
     `using System.Text.Json;`,
     ``,
     `using var httpClient = new HttpClient();`,
-    `using var request = new HttpRequestMessage(HttpMethod.${methodPascal}, "${req.url}");`,
+    `using var request = new HttpRequestMessage(${httpMethodExpr}, ${quoteDouble(req.url)});`,
     ``,
   ];
 
   for (const h of req.headers) {
     if (h.name.toLowerCase() === 'content-type') continue;
-    lines.push(`request.Headers.TryAddWithoutValidation("${h.name}", "${h.value}");`);
+    lines.push(`request.Headers.TryAddWithoutValidation(${quoteDouble(h.name)}, ${quoteDouble(h.value)});`);
   }
 
   if (req.formData.length > 0) {
     lines.push(``, `var content = new MultipartFormDataContent();`);
     for (const f of req.formData) {
       if (f.isFile) {
+        const fileName = extractFormFileName(f.value);
         lines.push(
-          `content.Add(new ByteArrayContent(await File.ReadAllBytesAsync("path/to/file")), "${f.key}", "filename");`,
+          `content.Add(new ByteArrayContent(await File.ReadAllBytesAsync("path/to/file")), ${quoteDouble(f.key)}, ${quoteDouble(fileName)});`,
         );
       } else {
-        lines.push(`content.Add(new StringContent("${f.value}"), "${f.key}");`);
+        lines.push(`content.Add(new StringContent(${quoteDouble(f.value)}), ${quoteDouble(f.key)});`);
       }
     }
     lines.push(`request.Content = content;`);
@@ -641,17 +693,17 @@ export function generateCsharp(req: ParsedCurlRequest): string {
     const contentTypeHeader =
       req.headers.find((h) => h.name.toLowerCase() === 'content-type')?.value || 'application/json';
     const jsonCheck = formatJsonBody(req.body);
-    if (jsonCheck.isJson) {
+    if (jsonCheck.isJson && !jsonCheck.formatted.includes('"""')) {
       lines.push(``, `var jsonBody = """`);
       lines.push(jsonCheck.formatted);
       lines.push(`""";`);
       lines.push(
-        `request.Content = new StringContent(jsonBody, Encoding.UTF8, "${contentTypeHeader}");`,
+        `request.Content = new StringContent(jsonBody, Encoding.UTF8, ${quoteDouble(contentTypeHeader)});`,
       );
     } else {
       lines.push(
         ``,
-        `request.Content = new StringContent(${JSON.stringify(req.body)}, Encoding.UTF8, "${contentTypeHeader}");`,
+        `request.Content = new StringContent(${quoteDouble(req.body)}, Encoding.UTF8, ${quoteDouble(contentTypeHeader)});`,
       );
     }
   }
@@ -666,7 +718,8 @@ export function generateCsharp(req: ParsedCurlRequest): string {
 
 // JavaScript Fetch (used directly for Vanilla JS)
 export function generateFetch(req: ParsedCurlRequest): string {
-  const optionsObj: string[] = [`method: '${req.method}'`];
+  const optionsObj: string[] = [`method: '${escapeJsSingle(req.method)}'`];
+  const safeUrl = escapeJsSingle(req.url);
 
   if (req.headers.length > 0) {
     const headerObj = headersToMap(req.headers);
@@ -678,11 +731,11 @@ export function generateFetch(req: ParsedCurlRequest): string {
       `const formData = new FormData();`,
       ...req.formData.map((f) =>
         f.isFile
-          ? `// formData.append('${f.key}', fileBlob, 'filename');`
-          : `formData.append('${f.key}', '${f.value}');`,
+          ? `// formData.append('${escapeJsSingle(f.key)}', fileBlob, '${escapeJsSingle(extractFormFileName(f.value))}');`
+          : `formData.append('${escapeJsSingle(f.key)}', '${escapeJsSingle(f.value)}');`,
       ),
     ];
-    return `${formLines.join('\n')}\n\nconst response = await fetch('${req.url}', {\n  ${optionsObj.join(',\n  ')},\n  body: formData\n});\n\nif (!response.ok) {\n  throw new Error(\`HTTP error! status: \${response.status}\`);\n}\nconst data = await response.json();\nconsole.log(data);`;
+    return `${formLines.join('\n')}\n\nconst response = await fetch('${safeUrl}', {\n  ${optionsObj.join(',\n  ')},\n  body: formData\n});\n\nif (!response.ok) {\n  throw new Error(\`HTTP error! status: \${response.status}\`);\n}\nconst data = await response.json();\nconsole.log(data);`;
   }
 
   if (req.body) {
@@ -694,7 +747,7 @@ export function generateFetch(req: ParsedCurlRequest): string {
     }
   }
 
-  return `const response = await fetch('${req.url}', {\n  ${optionsObj.join(',\n  ')}\n});\n\nif (!response.ok) {\n  throw new Error(\`HTTP error! status: \${response.status}\`);\n}\nconst data = await response.json();\nconsole.log(data);`;
+  return `const response = await fetch('${safeUrl}', {\n  ${optionsObj.join(',\n  ')}\n});\n\nif (!response.ok) {\n  throw new Error(\`HTTP error! status: \${response.status}\`);\n}\nconst data = await response.json();\nconsole.log(data);`;
 }
 
 // Axios (directly selectable for Vanilla JS, and reused internally by the
@@ -708,38 +761,40 @@ export function generateAxios(req: ParsedCurlRequest): string {
   const configStr =
     Object.keys(configObj).length > 0 ? `, ${JSON.stringify(configObj, null, 2)}` : '';
   const methodLower = req.method.toLowerCase();
+  const safeUrl = escapeJsSingle(req.url);
 
   if (req.formData.length > 0) {
     return `import axios from 'axios';\n\nconst formData = new FormData();\n${req.formData
       .map((f) =>
         f.isFile
-          ? `// formData.append('${f.key}', fileBlob);`
-          : `formData.append('${f.key}', '${f.value}');`,
+          ? `// formData.append('${escapeJsSingle(f.key)}', fileBlob, '${escapeJsSingle(extractFormFileName(f.value))}');`
+          : `formData.append('${escapeJsSingle(f.key)}', '${escapeJsSingle(f.value)}');`,
       )
       .join(
         '\n',
-      )}\n\nconst response = await axios.post('${req.url}', formData${configStr});\nconsole.log(response.data);`;
+      )}\n\nconst response = await axios.post('${safeUrl}', formData${configStr});\nconsole.log(response.data);`;
   }
 
   if (req.body) {
     const jsonCheck = formatJsonBody(req.body);
     const bodyStr = jsonCheck.isJson ? jsonCheck.formatted : JSON.stringify(req.body);
     if (['post', 'put', 'patch'].includes(methodLower)) {
-      return `import axios from 'axios';\n\nconst response = await axios.${methodLower}('${req.url}', ${bodyStr}${configStr});\nconsole.log(response.data);`;
+      return `import axios from 'axios';\n\nconst response = await axios.${methodLower}('${safeUrl}', ${bodyStr}${configStr});\nconsole.log(response.data);`;
     }
-    return `import axios from 'axios';\n\nconst response = await axios({\n  method: '${methodLower}',\n  url: '${req.url}',\n  data: ${bodyStr}${configStr ? `,\n  ...${JSON.stringify(configObj)}` : ''}\n});\nconsole.log(response.data);`;
+    return `import axios from 'axios';\n\nconst response = await axios({\n  method: '${escapeJsSingle(methodLower)}',\n  url: '${safeUrl}',\n  data: ${bodyStr}${configStr ? `,\n  ...${JSON.stringify(configObj)}` : ''}\n});\nconsole.log(response.data);`;
   }
 
   if (['get', 'delete', 'head', 'options'].includes(methodLower)) {
-    return `import axios from 'axios';\n\nconst response = await axios.${methodLower}('${req.url}'${configStr});\nconsole.log(response.data);`;
+    return `import axios from 'axios';\n\nconst response = await axios.${methodLower}('${safeUrl}'${configStr});\nconsole.log(response.data);`;
   }
 
-  return `import axios from 'axios';\n\nconst response = await axios({\n  method: '${methodLower}',\n  url: '${req.url}'${configStr ? `,\n  ...${JSON.stringify(configObj)}` : ''}\n});\nconsole.log(response.data);`;
+  return `import axios from 'axios';\n\nconst response = await axios({\n  method: '${escapeJsSingle(methodLower)}',\n  url: '${safeUrl}'${configStr ? `,\n  ...${JSON.stringify(configObj)}` : ''}\n});\nconsole.log(response.data);`;
 }
 
 // Angular HttpClient
 export function generateAngular(req: ParsedCurlRequest): string {
   const methodLower = req.method.toLowerCase();
+  const safeUrl = escapeJsSingle(req.url);
   const headerMap = headersToMap(req.headers);
   const hasHeaders = req.headers.length > 0;
   const headerCode = hasHeaders
@@ -748,13 +803,28 @@ export function generateAngular(req: ParsedCurlRequest): string {
 
   const optionsStr = hasHeaders ? `, { headers }` : '';
 
+  if (req.formData.length > 0) {
+    const formLines = req.formData
+      .map((f) =>
+        f.isFile
+          ? `// formData.append('${escapeJsSingle(f.key)}', fileBlob, '${escapeJsSingle(extractFormFileName(f.value))}');`
+          : `formData.append('${escapeJsSingle(f.key)}', '${escapeJsSingle(f.value)}');`,
+      )
+      .join('\n');
+    return `import { HttpClient, HttpHeaders } from '@angular/common/http';\nimport { inject } from '@angular/core';\n\nconst http = inject(HttpClient);\n${headerCode}const formData = new FormData();\n${formLines}\n\nhttp.${methodLower === 'get' ? 'post' : methodLower}<any>('${safeUrl}', formData${optionsStr})\n  .subscribe({\n    next: (data) => console.log('Response:', data),\n    error: (err) => console.error('Error:', err)\n  });`;
+  }
+
   if (req.body) {
     const jsonCheck = formatJsonBody(req.body);
     const bodyVal = jsonCheck.isJson ? jsonCheck.formatted : JSON.stringify(req.body);
-    return `import { HttpClient, HttpHeaders } from '@angular/common/http';\nimport { inject } from '@angular/core';\n\nconst http = inject(HttpClient);\n${headerCode}\nhttp.${methodLower}<any>('${req.url}', ${bodyVal}${optionsStr})\n  .subscribe({\n    next: (data) => console.log('Response:', data),\n    error: (err) => console.error('Error:', err)\n  });`;
+    if (['post', 'put', 'patch'].includes(methodLower)) {
+      return `import { HttpClient, HttpHeaders } from '@angular/common/http';\nimport { inject } from '@angular/core';\n\nconst http = inject(HttpClient);\n${headerCode}\nhttp.${methodLower}<any>('${safeUrl}', ${bodyVal}${optionsStr})\n  .subscribe({\n    next: (data) => console.log('Response:', data),\n    error: (err) => console.error('Error:', err)\n  });`;
+    }
+    const reqOpts = hasHeaders ? `{ body: ${bodyVal}, headers }` : `{ body: ${bodyVal} }`;
+    return `import { HttpClient, HttpHeaders } from '@angular/common/http';\nimport { inject } from '@angular/core';\n\nconst http = inject(HttpClient);\n${headerCode}\nhttp.request<any>('${escapeJsSingle(req.method)}', '${safeUrl}', ${reqOpts})\n  .subscribe({\n    next: (data) => console.log('Response:', data),\n    error: (err) => console.error('Error:', err)\n  });`;
   }
 
-  return `import { HttpClient, HttpHeaders } from '@angular/common/http';\nimport { inject } from '@angular/core';\n\nconst http = inject(HttpClient);\n${headerCode}\nhttp.${methodLower}<any>('${req.url}'${optionsStr})\n  .subscribe({\n    next: (data) => console.log('Response:', data),\n    error: (err) => console.error('Error:', err)\n  });`;
+  return `import { HttpClient, HttpHeaders } from '@angular/common/http';\nimport { inject } from '@angular/core';\n\nconst http = inject(HttpClient);\n${headerCode}\nhttp.${methodLower}<any>('${safeUrl}'${optionsStr})\n  .subscribe({\n    next: (data) => console.log('Response:', data),\n    error: (err) => console.error('Error:', err)\n  });`;
 }
 
 // React Axios
@@ -771,6 +841,7 @@ export function generateReactTanstackQuery(req: ParsedCurlRequest): string {
   const resourcePascal = cleanName ? capitalize(cleanName) : 'Resource';
   const queryKeyName = cleanName ? cleanName.toLowerCase() : 'resource';
   const methodUpper = req.method.toUpperCase();
+  const safeUrl = escapeJsSingle(req.url);
 
   const configObj: { headers?: Record<string, string> } = {};
   if (req.headers.length > 0) {
@@ -780,18 +851,18 @@ export function generateReactTanstackQuery(req: ParsedCurlRequest): string {
   const methodLower = methodUpper.toLowerCase();
 
   if (methodUpper === 'GET') {
-    return `import { useQuery } from '@tanstack/react-query';\nimport axios from 'axios';\n\nexport const useGet${resourcePascal} = () =>\n  useQuery({\n    queryKey: ['${queryKeyName}'],\n    queryFn: () => axios.get('${req.url}'${configStr}).then(res => res.data),\n  });\n`;
+    return `import { useQuery } from '@tanstack/react-query';\nimport axios from 'axios';\n\nexport const useGet${resourcePascal} = () =>\n  useQuery({\n    queryKey: ['${queryKeyName}'],\n    queryFn: () => axios.get('${safeUrl}'${configStr}).then(res => res.data),\n  });\n`;
   }
 
   const isBodyMethod = ['POST', 'PUT', 'PATCH'].includes(methodUpper);
-  let axiosCall = `axios.${methodLower}('${req.url}'${configStr})`;
+  let axiosCall = `axios.${methodLower}('${safeUrl}'${configStr})`;
   if (isBodyMethod) {
     if (req.body) {
       const jsonCheck = formatJsonBody(req.body);
       const bodyVal = jsonCheck.isJson ? jsonCheck.formatted : JSON.stringify(req.body);
-      axiosCall = `axios.${methodLower}('${req.url}', variables ?? ${bodyVal}${configStr})`;
+      axiosCall = `axios.${methodLower}('${safeUrl}', variables ?? ${bodyVal}${configStr})`;
     } else {
-      axiosCall = `axios.${methodLower}('${req.url}', variables${configStr})`;
+      axiosCall = `axios.${methodLower}('${safeUrl}', variables${configStr})`;
     }
   }
 
@@ -813,6 +884,7 @@ export function generateVuePinia(req: ParsedCurlRequest): string {
   const storeId = cleanName ? cleanName.toLowerCase() : 'item';
   const methodUpper = req.method.toUpperCase();
   const methodLower = methodUpper.toLowerCase();
+  const safeUrl = escapeJsSingle(req.url);
 
   const configObj: { headers?: Record<string, string> } = {};
   if (req.headers.length > 0) {
@@ -820,14 +892,14 @@ export function generateVuePinia(req: ParsedCurlRequest): string {
   }
   const configStr = Object.keys(configObj).length > 0 ? `, ${JSON.stringify(configObj, null, 2)}` : '';
 
-  let axiosCall = `await axios.${methodLower}('${req.url}'${configStr})`;
+  let axiosCall = `await axios.${methodLower}('${safeUrl}'${configStr})`;
   if (['POST', 'PUT', 'PATCH'].includes(methodUpper)) {
     if (req.body) {
       const jsonCheck = formatJsonBody(req.body);
       const bodyVal = jsonCheck.isJson ? jsonCheck.formatted : JSON.stringify(req.body);
-      axiosCall = `await axios.${methodLower}('${req.url}', payload ?? ${bodyVal}${configStr})`;
+      axiosCall = `await axios.${methodLower}('${safeUrl}', payload ?? ${bodyVal}${configStr})`;
     } else {
-      axiosCall = `await axios.${methodLower}('${req.url}', payload${configStr})`;
+      axiosCall = `await axios.${methodLower}('${safeUrl}', payload${configStr})`;
     }
   }
 
@@ -846,12 +918,12 @@ export function generatePythonRequests(req: ParsedCurlRequest): string {
   if (req.headers.length > 0) {
     headerLines.push(`headers = {`);
     for (const h of req.headers) {
-      headerLines.push(`    "${h.name}": "${h.value}",`);
+      headerLines.push(`    ${quoteDouble(h.name)}: ${quoteDouble(h.value)},`);
     }
     headerLines.push(`}`);
   }
 
-  const callArgs: string[] = [`"${req.url}"`];
+  const callArgs: string[] = [quoteDouble(req.url)];
   if (req.headers.length > 0) {
     callArgs.push(`headers=headers`);
   }
@@ -860,9 +932,9 @@ export function generatePythonRequests(req: ParsedCurlRequest): string {
     lines.push(`files = {`);
     for (const f of req.formData) {
       if (f.isFile) {
-        lines.push(`    "${f.key}": open("path/to/file", "rb"),`);
+        lines.push(`    ${quoteDouble(f.key)}: open("path/to/file", "rb"),`);
       } else {
-        lines.push(`    "${f.key}": (None, "${f.value}"),`);
+        lines.push(`    ${quoteDouble(f.key)}: (None, ${quoteDouble(f.value)}),`);
       }
     }
     lines.push(`}`);
@@ -873,7 +945,7 @@ export function generatePythonRequests(req: ParsedCurlRequest): string {
       lines.push(`payload = ${jsonCheck.formatted}`);
       callArgs.push(`json=payload`);
     } else {
-      lines.push(`payload = """${req.body}"""`);
+      lines.push(`payload = ${quoteDouble(req.body)}`);
       callArgs.push(`data=payload`);
     }
   }
@@ -901,19 +973,19 @@ export function generateJava(req: ParsedCurlRequest): string {
     `    public static void main(String[] args) throws Exception {`,
     `        HttpClient client = HttpClient.newHttpClient();`,
     `        HttpRequest.Builder builder = HttpRequest.newBuilder()`,
-    `            .uri(URI.create("${req.url}"));`,
+    `            .uri(URI.create(${quoteDouble(req.url)}));`,
   ];
 
   for (const h of req.headers) {
-    lines.push(`        builder.header("${h.name}", "${h.value}");`);
+    lines.push(`        builder.header(${quoteDouble(h.name)}, ${quoteDouble(h.value)});`);
   }
 
   if (req.body) {
     lines.push(
-      `        builder.method("${req.method}", HttpRequest.BodyPublishers.ofString(${JSON.stringify(req.body)}));`,
+      `        builder.method(${quoteDouble(req.method)}, HttpRequest.BodyPublishers.ofString(${JSON.stringify(req.body)}));`,
     );
   } else {
-    lines.push(`        builder.method("${req.method}", HttpRequest.BodyPublishers.noBody());`);
+    lines.push(`        builder.method(${quoteDouble(req.method)}, HttpRequest.BodyPublishers.noBody());`);
   }
 
   lines.push(

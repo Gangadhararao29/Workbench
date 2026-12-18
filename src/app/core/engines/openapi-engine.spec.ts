@@ -72,4 +72,132 @@ describe('OpenAPI Engine', () => {
     expect(result.endpoints.length).toBe(1);
     expect(result.endpoints[0].path).toBe('/status');
   });
+
+  it('handles self-referential and mutually recursive $ref schemas without stack overflow', () => {
+    const recursiveSpec = JSON.stringify({
+      openapi: '3.0.3',
+      info: { title: 'Tree API', version: '1.0.0' },
+      paths: {
+        '/nodes': {
+          get: {
+            responses: {
+              '200': {
+                description: 'Tree',
+                content: { 'application/json': { schema: { $ref: '#/components/schemas/TreeNode' } } },
+              },
+            },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          TreeNode: {
+            type: 'object',
+            required: ['id'],
+            properties: {
+              id: { type: 'string', format: 'uuid' },
+              parent: { $ref: '#/components/schemas/TreeNode' },
+              children: { type: 'array', items: { $ref: '#/components/schemas/TreeNode' } },
+            },
+          },
+          Author: {
+            type: 'object',
+            properties: {
+              books: { type: 'array', items: { $ref: '#/components/schemas/Book' } },
+            },
+          },
+          Book: {
+            type: 'object',
+            properties: {
+              author: { $ref: '#/components/schemas/Author' },
+            },
+          },
+        },
+      },
+    });
+
+    const result = inspectOpenApi(recursiveSpec);
+    expect(result.schemas).toHaveLength(3);
+    const treeNode = result.schemas.find((s) => s.name === 'TreeNode');
+    expect(treeNode?.hasCircularRef).toBe(true);
+    expect(result.warnings.some((w) => w.includes('Circular schema reference'))).toBe(true);
+    expect(() => JSON.parse(treeNode!.sampleJson)).not.toThrow();
+  });
+
+  it('resolves allOf composition and reports clear errors for invalid specs', () => {
+    const allOfSpec = `
+openapi: 3.0.3
+info:
+  title: Composed API
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    BaseEntity:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+    User:
+      allOf:
+        - $ref: '#/components/schemas/BaseEntity'
+        - type: object
+          required: [email]
+          properties:
+            email:
+              type: string
+              format: email
+`;
+    const res = inspectOpenApi(allOfSpec);
+    const user = res.schemas.find((s) => s.name === 'User');
+    expect(user?.properties.map((p) => p.name)).toEqual(['id', 'email']);
+    expect(user?.required).toEqual(['id', 'email']);
+
+    expect(() => inspectOpenApi('{"foo": "bar"}')).toThrow('Missing "openapi" (3.x) or "swagger" (2.0)');
+    expect(() => inspectOpenApi('')).toThrow('empty');
+  });
+
+  it('inspects large OpenAPI documents with many shared $refs smoothly', () => {
+    const paths: Record<string, unknown> = {};
+    for (let i = 0; i < 200; i++) {
+      paths[`/items/${i}`] = {
+        get: {
+          tags: [`group-${i % 10}`],
+          responses: {
+            '200': {
+              description: 'OK',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/SharedItem' } } },
+            },
+          },
+        },
+      };
+    }
+    const largeSpec = JSON.stringify({
+      openapi: '3.0.3',
+      info: { title: 'Large API', version: '1.0.0' },
+      paths,
+      components: {
+        schemas: {
+          SharedItem: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              nested: { $ref: '#/components/schemas/NestedMeta' },
+            },
+          },
+          NestedMeta: {
+            type: 'object',
+            properties: { createdAt: { type: 'string', format: 'date-time' } },
+          },
+        },
+      },
+    });
+
+    const start = performance.now();
+    const res = inspectOpenApi(largeSpec);
+    const elapsed = performance.now() - start;
+    expect(res.endpoints).toHaveLength(200);
+    expect(elapsed).toBeLessThan(1000);
+  });
 });

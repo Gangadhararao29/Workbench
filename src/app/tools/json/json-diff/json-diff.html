@@ -113,19 +113,33 @@
         </div>
 
         @if (viewMode() === 'visual') {
-          <div class="view-switch" role="group" aria-label="Visual diff layout">
-            <button type="button" class="seg-btn" [class.active-mode]="!renderSideBySide()"
-              [attr.aria-pressed]="!renderSideBySide()"
-              (click)="setSideBySide(false)" title="Inline unified diff">
-              <mat-icon class="seg-icon" aria-hidden="true">view_stream</mat-icon>
-              <span>Inline</span>
-            </button>
-            <button type="button" class="seg-btn" [class.active-mode]="renderSideBySide()"
-              [attr.aria-pressed]="renderSideBySide()"
-              (click)="setSideBySide(true)" title="Side-by-side split diff">
-              <mat-icon class="seg-icon" aria-hidden="true">vertical_split</mat-icon>
-              <span>Side-by-Side</span>
-            </button>
+          <div class="diff-header-actions">
+            <label
+              class="inline-check"
+              title="Show or hide leading/trailing whitespace differences"
+            >
+              <input
+                type="checkbox"
+                [checked]="!ignoreTrimWhitespace()"
+                (change)="setIgnoreTrimWhitespace(!$any($event.target).checked)"
+              />
+              <span>Whitespace Diff</span>
+            </label>
+
+            <div class="view-switch" role="group" aria-label="Visual diff layout">
+              <button type="button" class="seg-btn" [class.active-mode]="!renderSideBySide()"
+                [attr.aria-pressed]="!renderSideBySide()"
+                (click)="setSideBySide(false)" title="Inline unified diff">
+                <mat-icon class="seg-icon" aria-hidden="true">view_stream</mat-icon>
+                <span>Inline</span>
+              </button>
+              <button type="button" class="seg-btn" [class.active-mode]="renderSideBySide()"
+                [attr.aria-pressed]="renderSideBySide()"
+                (click)="setSideBySide(true)" title="Side-by-side split diff">
+                <mat-icon class="seg-icon" aria-hidden="true">vertical_split</mat-icon>
+                <span>Side-by-Side</span>
+              </button>
+            </div>
           </div>
         }
       </div>
@@ -139,6 +153,7 @@
             modifiedTitle="JSON B (Modified)"
             language="json"
             [renderSideBySide]="renderSideBySide()"
+            [ignoreTrimWhitespace]="ignoreTrimWhitespace()"
             [readOnly]="true"
             [originalReadOnly]="true"
             ariaLabel="Monaco JSON Diff Editor"

@@ -1,13 +1,36 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import {
+  AUTO_DARK_PRESETS,
+  AUTO_LIGHT_PRESETS,
+  BACKGROUND_PRESETS,
+  type ComputedTheme,
+  DEFAULT_DARK_BACKGROUND,
+  DEFAULT_LIGHT_BACKGROUND,
+  PRIMARY_PRESETS,
+  SYSTEM_CSS_VAR_KEYS,
+  type ThemeMode,
+  type ThemePreference,
+  computeTheme,
+  createDefaultThemePreference,
+  findAutoDarkPreset,
+  findAutoLightPreset,
+  findBackgroundPresetById,
+  findPrimaryPresetById,
+  normalizeHexColor,
+  parseThemePreference,
+  serializeThemePreference,
+} from './engines/theme-engine';
 import { ToolInstanceService, type ToolInstance } from './tool/tool-instance';
 import { resolveToolMigration } from './tool/tool-migration';
 import { findToolDefinition, toolLabelFor } from './tool/tool-registry';
 import { defaultToolStateFor } from './tool/tool-state-defaults';
+import { ActiveOperationsService } from './active-operations.service';
 import { type IndexedDbSnapshot, WorkspaceStorage } from './workspace-storage';
 
 export const THEME_STORAGE_KEY = 'workbench.theme';
+export const THEME_VARS_STORAGE_KEY = 'workbench.theme.vars';
 export const FAVORITE_TOOLS_KEY = 'workbench.favorite-tools';
 export const EXTERNAL_FAVORITES_STORAGE_KEY = 'workbench_fav_external_tools';
 export const LOCAL_FEEDBACK_STORAGE_KEY = 'workbench_local_feedback';
@@ -39,6 +62,21 @@ export interface ParsedBackup {
   sourceFormat: 'indexeddb-v1' | 'legacy-workspace';
 }
 
+export interface AppStorageUsage {
+  appSizeBytes: number;
+  userDataBytes: number;
+  totalSizeBytes: number;
+  indexedDbBytes: number;
+  localStorageBytes: number;
+}
+
+const textEncoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+
+function utf8ByteLength(value: string): number {
+  if (!value) return 0;
+  return textEncoder ? textEncoder.encode(value).byteLength : value.length * 2;
+}
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -62,17 +100,38 @@ function sanitizeRecord(value: Record<string, unknown>): Record<string, unknown>
   return sanitizeJsonValue(value) as Record<string, unknown>;
 }
 
+function deepValuesEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== typeof b || a === null || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+    return a.every((item, idx) => deepValuesEqual(item, b[idx]));
+  }
+  if (typeof a === 'object' && typeof b === 'object') {
+    const aObj = a as Record<string, unknown>;
+    const bObj = b as Record<string, unknown>;
+    const aKeys = Object.keys(aObj);
+    const bKeys = Object.keys(bObj);
+    if (aKeys.length !== bKeys.length) return false;
+    return aKeys.every(
+      (key) => Object.prototype.hasOwnProperty.call(bObj, key) && deepValuesEqual(aObj[key], bObj[key]),
+    );
+  }
+  return false;
+}
+
 function normalizeInstances(rawInstances: unknown): ToolInstance[] {
   if (!Array.isArray(rawInstances)) {
     throw new Error('Backup contains an invalid instances list.');
   }
 
+  const seenIds = new Set<string>();
   const normalized: ToolInstance[] = [];
   for (const item of rawInstances) {
     if (!isPlainObject(item)) continue;
     const id = typeof item['id'] === 'string' ? item['id'].trim() : '';
     const rawToolType = typeof item['toolType'] === 'string' ? item['toolType'].trim() : '';
-    if (!id || !rawToolType) continue;
+    if (!id || !rawToolType || seenIds.has(id)) continue;
 
     const rawState = isPlainObject(item['state']) ? item['state'] : {};
     const defaultsBefore = defaultToolStateFor(rawToolType) ?? { input: {}, output: {}, options: {} };
@@ -111,6 +170,7 @@ function normalizeInstances(rawInstances: unknown): ToolInstance[] {
       instance.closedAt = item['closedAt'];
     }
 
+    seenIds.add(id);
     normalized.push(instance);
   }
 
@@ -137,14 +197,26 @@ function normalizeFavoriteTools(rawFavorites: unknown): string[] {
 @Injectable({ providedIn: 'root' })
 export class AppDataService {
   private readonly document = inject(DOCUMENT);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly storage = inject(WorkspaceStorage);
   private readonly instanceService = inject(ToolInstanceService);
   private readonly router = inject(Router, { optional: true });
+  private readonly activeOps = inject(ActiveOperationsService, { optional: true });
 
   private favoritesDirtyBeforeHydration = false;
   readonly ready: Promise<void>;
+  readonly storageWarning = this.storage.storageWarning;
 
-  readonly isDark = signal<boolean>(this.loadTheme());
+  readonly autoLightPresets = AUTO_LIGHT_PRESETS;
+  readonly autoDarkPresets = AUTO_DARK_PRESETS;
+  readonly backgroundPresets = BACKGROUND_PRESETS;
+  readonly primaryPresets = PRIMARY_PRESETS;
+  readonly systemPrefersDark = signal<boolean>(this.getSystemPrefersDark());
+  readonly themePreference = signal<ThemePreference>(this.loadThemePreference());
+  readonly computedTheme = computed<ComputedTheme>(() =>
+    computeTheme(this.themePreference(), this.systemPrefersDark()),
+  );
+  readonly isDark = computed<boolean>(() => this.computedTheme().isDark);
   readonly favoriteTools = signal<string[]>(this.storage.get<string[]>(FAVORITE_TOOLS_KEY, []));
   readonly favoriteToolsSet = computed(() => new Set(this.favoriteTools()));
 
@@ -155,11 +227,10 @@ export class AppDataService {
 
   constructor() {
     effect(() => {
-      const dark = this.isDark();
-      this.document?.documentElement?.classList?.toggle('dark-theme', dark);
-      this.document?.body?.classList?.toggle('dark-theme', dark);
+      this.applyThemeToDocument(this.computedTheme());
     });
 
+    this.registerSystemThemeListeners();
     this.ready = this.hydrateFavoritesAsync();
   }
 
@@ -170,48 +241,269 @@ export class AppDataService {
     return window.matchMedia('(prefers-color-scheme: dark)').matches ?? false;
   }
 
-  private loadTheme(): boolean {
+  private registerSystemThemeListeners(): void {
+    if (typeof window === 'undefined') return;
+
+    if (typeof window.matchMedia === 'function') {
+      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      const onMediaChange = (event: MediaQueryListEvent) => {
+        this.systemPrefersDark.set(event.matches);
+      };
+      mediaQuery.addEventListener?.('change', onMediaChange);
+      this.destroyRef.onDestroy(() => {
+        mediaQuery.removeEventListener?.('change', onMediaChange);
+      });
+    }
+
+    const onStorageChange = (event: StorageEvent) => {
+      if (event.key === THEME_STORAGE_KEY || event.key === null) {
+        this.themePreference.set(this.loadThemePreference());
+      }
+    };
+    window.addEventListener?.('storage', onStorageChange);
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener?.('storage', onStorageChange);
+    });
+  }
+
+  private loadThemePreference(): ThemePreference {
     try {
       if (typeof localStorage !== 'undefined') {
-        const saved = localStorage.getItem(THEME_STORAGE_KEY);
-        if (saved === 'dark') return true;
-        if (saved === 'light') return false;
+        return parseThemePreference(
+          localStorage.getItem(THEME_STORAGE_KEY),
+          this.systemPrefersDark(),
+        );
       }
     } catch {
       // Ignore storage access failures.
     }
-    return this.getSystemPrefersDark();
+    return createDefaultThemePreference(this.systemPrefersDark());
+  }
+
+  private applyThemeToDocument(theme: ComputedTheme): void {
+    const root = this.document?.documentElement;
+    const body = this.document?.body;
+
+    root?.classList?.toggle('dark-theme', theme.isDark);
+    body?.classList?.toggle('dark-theme', theme.isDark);
+
+    const rootStyle = root?.style;
+    if (rootStyle) {
+      if (theme.useBuiltinMaterialTokens) {
+        for (const key of SYSTEM_CSS_VAR_KEYS) {
+          rootStyle.removeProperty(key);
+        }
+      } else {
+        for (const key of SYSTEM_CSS_VAR_KEYS) {
+          const val = theme.cssVars[key];
+          if (val) {
+            rootStyle.setProperty(key, val);
+          } else {
+            rootStyle.removeProperty(key);
+          }
+        }
+      }
+    }
+
+    const schemeMeta = this.document?.querySelector?.('meta[name="color-scheme"]');
+    if (schemeMeta) {
+      schemeMeta.setAttribute(
+        'content',
+        theme.mode === 'auto' && theme.autoOverrideScheme === null
+          ? 'light dark'
+          : theme.colorScheme,
+      );
+    }
+
+    const themeMeta = this.document?.querySelector?.('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', theme.metaThemeColor);
+    }
+
+    try {
+      if (typeof localStorage !== 'undefined') {
+        if (theme.useBuiltinMaterialTokens) {
+          localStorage.removeItem(THEME_VARS_STORAGE_KEY);
+        } else {
+          localStorage.setItem(
+            THEME_VARS_STORAGE_KEY,
+            JSON.stringify({ isDark: theme.isDark, vars: theme.cssVars }),
+          );
+        }
+      }
+    } catch {
+      // Ignore storage access failures.
+    }
+  }
+
+  private persistThemePreference(pref: ThemePreference): void {
+    this.themePreference.set(pref);
+    const serialized = serializeThemePreference(pref);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        if (serialized === null) {
+          localStorage.removeItem(THEME_STORAGE_KEY);
+          localStorage.removeItem(THEME_VARS_STORAGE_KEY);
+        } else {
+          localStorage.setItem(THEME_STORAGE_KEY, serialized);
+        }
+      }
+    } catch {
+      // Ignore storage access failures.
+    }
   }
 
   private async hydrateFavoritesAsync(): Promise<void> {
-    const saved = await this.storage.getAsync<string[]>(FAVORITE_TOOLS_KEY, [], 'settings');
-    if (this.favoritesDirtyBeforeHydration) return;
-    if (Array.isArray(saved)) {
-      this.favoriteTools.set(normalizeFavoriteTools(saved));
+    try {
+      const saved = await this.storage.getAsync<string[]>(FAVORITE_TOOLS_KEY, [], 'settings');
+      if (this.favoritesDirtyBeforeHydration) return;
+      if (Array.isArray(saved)) {
+        this.favoriteTools.set(normalizeFavoriteTools(saved));
+      }
+    } catch {
+      // Keep default favorites if initial read fails; WorkspaceStorage records warning.
     }
   }
 
   toggleTheme(): void {
-    const next = !this.isDark();
-    this.isDark.set(next);
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(THEME_STORAGE_KEY, next ? 'dark' : 'light');
-      }
-    } catch {
-      // Ignore storage access failures.
+    const current = this.computedTheme();
+    const targetIsDark = !current.isDark;
+
+    if (current.mode === 'auto') {
+      const nextOverride: 'light' | 'dark' | null =
+        targetIsDark === this.systemPrefersDark() ? null : targetIsDark ? 'dark' : 'light';
+      this.persistThemePreference({
+        ...this.themePreference(),
+        mode: 'auto',
+        autoOverrideScheme: nextOverride,
+      });
+      return;
     }
+
+    this.persistThemePreference({
+      ...this.themePreference(),
+      mode: 'custom',
+      background: targetIsDark ? DEFAULT_DARK_BACKGROUND : DEFAULT_LIGHT_BACKGROUND,
+      primary: current.primary,
+    });
+  }
+
+  setThemeMode(mode: ThemeMode): void {
+    const current = this.themePreference();
+    const computed = this.computedTheme();
+    if (mode === current.mode) return;
+    if (mode === 'auto') {
+      this.persistThemePreference({
+        ...current,
+        mode: 'auto',
+      });
+      return;
+    }
+    this.persistThemePreference({
+      ...current,
+      mode: 'custom',
+      background: computed.background,
+      primary: computed.primary,
+    });
+  }
+
+  setSystemTheme(): void {
+    this.persistThemePreference(createDefaultThemePreference(this.systemPrefersDark()));
+  }
+
+  syncAutoWithSystem(): void {
+    const current = this.themePreference();
+    this.persistThemePreference({
+      ...current,
+      mode: 'auto',
+      autoOverrideScheme: null,
+    });
+  }
+
+  selectAutoLightPreset(presetId: string): void {
+    const preset = findAutoLightPreset(presetId);
+    if (!preset) return;
+    const current = this.themePreference();
+    this.persistThemePreference({
+      ...current,
+      mode: 'auto',
+      autoLightPresetId: preset.id,
+      autoOverrideScheme: this.systemPrefersDark() ? 'light' : null,
+    });
+  }
+
+  selectAutoDarkPreset(presetId: string): void {
+    const preset = findAutoDarkPreset(presetId);
+    if (!preset) return;
+    const current = this.themePreference();
+    this.persistThemePreference({
+      ...current,
+      mode: 'auto',
+      autoDarkPresetId: preset.id,
+      autoOverrideScheme: this.systemPrefersDark() ? null : 'dark',
+    });
+  }
+
+  selectBackgroundPreset(presetId: string): void {
+    const preset = findBackgroundPresetById(presetId);
+    if (!preset) return;
+    const current = this.computedTheme();
+    this.persistThemePreference({
+      ...this.themePreference(),
+      mode: 'custom',
+      background: preset.color,
+      primary: current.primary,
+    });
+  }
+
+  selectPrimaryPreset(presetId: string): void {
+    const preset = findPrimaryPresetById(presetId);
+    if (!preset) return;
+    const current = this.computedTheme();
+    this.persistThemePreference({
+      ...this.themePreference(),
+      mode: 'custom',
+      background: current.background,
+      primary: preset.color,
+    });
+  }
+
+  setBackgroundColor(background: string): void {
+    const current = this.computedTheme();
+    const bg = normalizeHexColor(background) ?? current.background;
+    this.persistThemePreference({
+      ...this.themePreference(),
+      mode: 'custom',
+      background: bg,
+      primary: current.primary,
+    });
+  }
+
+  setPrimaryColor(primary: string): void {
+    const current = this.computedTheme();
+    const pri = normalizeHexColor(primary) ?? current.primary;
+    this.persistThemePreference({
+      ...this.themePreference(),
+      mode: 'custom',
+      background: current.background,
+      primary: pri,
+    });
+  }
+
+  setCustomTheme(background: string, primary: string): void {
+    const current = this.computedTheme();
+    const bg = normalizeHexColor(background) ?? current.background;
+    const pri = normalizeHexColor(primary) ?? current.primary;
+    this.persistThemePreference({
+      ...this.themePreference(),
+      mode: 'custom',
+      background: bg,
+      primary: pri,
+    });
   }
 
   resetThemePreference(): void {
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.removeItem(THEME_STORAGE_KEY);
-      }
-    } catch {
-      // Ignore storage access failures.
-    }
-    this.isDark.set(this.getSystemPrefersDark());
+    this.setSystemTheme();
   }
 
   isFavoriteTool(toolType: string): boolean {
@@ -231,71 +523,147 @@ export class AppDataService {
     this.storage.set(FAVORITE_TOOLS_KEY, next, 'settings');
   }
 
+  private trackOperation<T>(label: string, work: () => Promise<T>): Promise<T> {
+    return this.activeOps ? this.activeOps.track(label, work) : work();
+  }
+
+  private verifySnapshotMatches(actual: IndexedDbSnapshot, expected: IndexedDbSnapshot): void {
+    const verifyTable = (table: 'settings' | 'workspaces') => {
+      const actualRec = actual[table];
+      const expectedRec = expected[table];
+      const expectedKeys = Object.keys(expectedRec).filter(
+        (key) => !FORBIDDEN_KEYS.has(key) && expectedRec[key] !== undefined,
+      );
+      const actualKeys = Object.keys(actualRec).filter((key) => !FORBIDDEN_KEYS.has(key));
+      if (actualKeys.length !== expectedKeys.length) {
+        throw new Error(
+          `Restored workspace verification failed for "${table}": expected ${expectedKeys.length} keys, found ${actualKeys.length}.`,
+        );
+      }
+      for (const key of expectedKeys) {
+        if (!Object.prototype.hasOwnProperty.call(actualRec, key)) {
+          throw new Error(
+            `Restored workspace verification failed for "${table}": missing key "${key}".`,
+          );
+        }
+        if (!deepValuesEqual(actualRec[key], expectedRec[key])) {
+          throw new Error(
+            `Restored workspace verification failed for "${table}": value mismatch for "${key}".`,
+          );
+        }
+      }
+    };
+
+    verifyTable('settings');
+    verifyTable('workspaces');
+  }
+
+  private verifyRestoredRuntime(
+    expectedSnapshot: IndexedDbSnapshot,
+    expectedFavorites: string[],
+    actualFavorites: string[],
+  ): void {
+    const expectedInstances = Array.isArray(expectedSnapshot.workspaces[INSTANCES_KEY])
+      ? (expectedSnapshot.workspaces[INSTANCES_KEY] as ToolInstance[])
+      : [];
+    const expectedIds = new Set(expectedInstances.map((inst) => inst.id));
+    const actualInstances = [
+      ...this.instanceService.instances(),
+      ...this.instanceService.archived(),
+    ];
+    const actualIds = new Set(actualInstances.map((inst) => inst.id));
+
+    if (actualIds.size !== expectedIds.size) {
+      throw new Error(
+        `Restored workspace verification failed: expected ${expectedIds.size} tool tabs, found ${actualIds.size}.`,
+      );
+    }
+    for (const id of expectedIds) {
+      if (!actualIds.has(id)) {
+        throw new Error(
+          `Restored workspace verification failed: missing restored tab "${id}".`,
+        );
+      }
+    }
+
+    if (!deepValuesEqual(actualFavorites, expectedFavorites)) {
+      throw new Error(
+        'Restored workspace verification failed: favorite tools do not match backup.',
+      );
+    }
+  }
+
   async createBackupAsync(): Promise<{
     backup: WorkbenchBackup;
     json: string;
     filename: string;
     stats: BackupStats;
   }> {
-    const snapshot = await this.storage.exportAllAsync();
-    const exportedAt = new Date().toISOString();
-    const backup: WorkbenchBackup = {
-      app: 'workbench',
-      version: 1,
-      exportedAt,
-      data: snapshot,
-    };
+    return this.trackOperation('backup', async () => {
+      await Promise.allSettled([this.ready, this.instanceService.ready]);
+      await this.instanceService.flushAsync();
+      const snapshot = await this.storage.exportAllAsync();
+      const exportedAt = new Date().toISOString();
+      const backup: WorkbenchBackup = {
+        app: 'workbench',
+        version: 1,
+        exportedAt,
+        data: snapshot,
+      };
 
-    const instances = Array.isArray(snapshot.workspaces[INSTANCES_KEY])
-      ? (snapshot.workspaces[INSTANCES_KEY] as ToolInstance[])
-      : [];
-    const favorites = Array.isArray(snapshot.settings[FAVORITE_TOOLS_KEY])
-      ? (snapshot.settings[FAVORITE_TOOLS_KEY] as string[])
-      : [];
+      const instances = Array.isArray(snapshot.workspaces[INSTANCES_KEY])
+        ? (snapshot.workspaces[INSTANCES_KEY] as ToolInstance[])
+        : [];
+      const favorites = Array.isArray(snapshot.settings[FAVORITE_TOOLS_KEY])
+        ? (snapshot.settings[FAVORITE_TOOLS_KEY] as string[])
+        : [];
 
-    const stats: BackupStats = {
-      openTabs: instances.filter((i) => !i?.closedAt).length,
-      closedTabs: instances.filter((i) => Boolean(i?.closedAt)).length,
-      favoriteTools: favorites.length,
-      settingsKeys: Object.keys(snapshot.settings).length,
-      workspaceKeys: Object.keys(snapshot.workspaces).length,
-      exportedAt,
-    };
+      const stats: BackupStats = {
+        openTabs: instances.filter((i) => !i?.closedAt).length,
+        closedTabs: instances.filter((i) => Boolean(i?.closedAt)).length,
+        favoriteTools: favorites.length,
+        settingsKeys: Object.keys(snapshot.settings).length,
+        workspaceKeys: Object.keys(snapshot.workspaces).length,
+        exportedAt,
+      };
 
-    const stamp = exportedAt.slice(0, 19).replace(/[:T]/g, '-');
-    return {
-      backup,
-      json: JSON.stringify(backup, null, 2),
-      filename: `workbench-backup-${stamp}.json`,
-      stats,
-    };
+      const stamp = exportedAt.slice(0, 19).replace(/[:T]/g, '-');
+      return {
+        backup,
+        json: JSON.stringify(backup, null, 2),
+        filename: `workbench-backup-${stamp}.json`,
+        stats,
+      };
+    });
   }
 
   async downloadBackupAsync(): Promise<BackupStats> {
-    const { json, filename, stats } = await this.createBackupAsync();
-    if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      try {
-        const anchor = this.document.createElement('a');
-        anchor.href = url;
-        anchor.download = filename;
-        anchor.style.display = 'none';
-        this.document.body?.appendChild(anchor);
-        anchor.click();
-        anchor.remove();
-      } finally {
-        URL.revokeObjectURL(url);
+    return this.trackOperation('backup', async () => {
+      const { json, filename, stats } = await this.createBackupAsync();
+      if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        try {
+          const anchor = this.document.createElement('a');
+          anchor.href = url;
+          anchor.download = filename;
+          anchor.style.display = 'none';
+          this.document.body?.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+        } finally {
+          setTimeout(() => URL.revokeObjectURL(url), 0);
+        }
       }
-    }
-    return stats;
+      return stats;
+    });
   }
 
   parseBackup(raw: string): ParsedBackup {
     if (typeof raw !== 'string' || !raw.trim()) {
       throw new Error('Backup file is empty.');
     }
-    if (raw.length > MAX_BACKUP_BYTES) {
+    if (utf8ByteLength(raw) > MAX_BACKUP_BYTES) {
       throw new Error('Backup file exceeds the 25 MB size limit.');
     }
 
@@ -413,21 +781,48 @@ export class AppDataService {
   }
 
   async restoreBackupAsync(parsed: ParsedBackup): Promise<BackupStats> {
-    await this.storage.replaceAllAsync(parsed.backup.data);
-    await this.instanceService.rehydrate();
+    return this.trackOperation('restore', async () => {
+      await Promise.allSettled([this.ready, this.instanceService.ready]);
+      await this.instanceService.flushAsync();
+      await this.storage.replaceAllAsync(parsed.backup.data);
 
-    const currentUrl = (this.router?.url || '').split('?')[0].split('#')[0];
-    if (!currentUrl || currentUrl === '/') {
-      this.instanceService.clearSelection();
-    }
+      const persisted = await this.storage.exportAllAsync();
+      this.verifySnapshotMatches(persisted, parsed.backup.data);
 
-    const restoredFavorites = parsed.backup.data.settings[FAVORITE_TOOLS_KEY];
-    this.favoritesDirtyBeforeHydration = true;
-    this.favoriteTools.set(
-      Array.isArray(restoredFavorites) ? normalizeFavoriteTools(restoredFavorites) : [],
-    );
+      await this.instanceService.rehydrate({ replace: true });
 
-    return parsed.stats;
+      const storedFavoritesRaw = await this.storage.getAsync<unknown>(
+        FAVORITE_TOOLS_KEY,
+        [],
+        'settings',
+      );
+      const actualFavorites = Array.isArray(storedFavoritesRaw)
+        ? normalizeFavoriteTools(storedFavoritesRaw)
+        : [];
+      const expectedFavoritesRaw = parsed.backup.data.settings[FAVORITE_TOOLS_KEY];
+      const expectedFavorites = Array.isArray(expectedFavoritesRaw)
+        ? normalizeFavoriteTools(expectedFavoritesRaw)
+        : [];
+
+      this.verifyRestoredRuntime(parsed.backup.data, expectedFavorites, actualFavorites);
+
+      const currentUrl = (this.router?.url || '').split('?')[0].split('#')[0];
+      if (!currentUrl || currentUrl === '/') {
+        this.instanceService.clearSelection();
+      }
+
+      this.favoritesDirtyBeforeHydration = true;
+      this.favoriteTools.set(actualFavorites);
+
+      return {
+        openTabs: this.instanceService.instances().length,
+        closedTabs: this.instanceService.archived().length,
+        favoriteTools: actualFavorites.length,
+        settingsKeys: Object.keys(persisted.settings).length,
+        workspaceKeys: Object.keys(persisted.workspaces).length,
+        exportedAt: parsed.stats.exportedAt,
+      };
+    });
   }
 
   reopenClosedTab(id: string): ToolInstance | null {
@@ -447,35 +842,134 @@ export class AppDataService {
   }
 
   async resetLocalPreferencesAsync(): Promise<void> {
-    this.resetThemePreference();
-    this.favoritesDirtyBeforeHydration = true;
-    this.favoriteTools.set([]);
-    await this.storage.deleteAsync(FAVORITE_TOOLS_KEY, 'settings');
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.removeItem(EXTERNAL_FAVORITES_STORAGE_KEY);
-        localStorage.removeItem(DISMISSED_BANNERS_STORAGE_KEY);
+    await this.trackOperation('reset-preferences', async () => {
+      await Promise.allSettled([this.ready]);
+      await this.storage.deleteAsync(FAVORITE_TOOLS_KEY, 'settings');
+      this.resetThemePreference();
+      this.favoritesDirtyBeforeHydration = true;
+      this.favoriteTools.set([]);
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem(EXTERNAL_FAVORITES_STORAGE_KEY);
+          localStorage.removeItem(DISMISSED_BANNERS_STORAGE_KEY);
+        }
+      } catch {
+        // Ignore storage access failures.
       }
-    } catch {
-      // Ignore storage access failures.
-    }
+    });
   }
 
   async resetAppDataAsync(): Promise<void> {
-    await this.storage.clearAllAsync();
-    this.instanceService.resetAll();
-    this.favoritesDirtyBeforeHydration = true;
-    this.favoriteTools.set([]);
+    await this.trackOperation('reset-app-data', async () => {
+      await Promise.allSettled([this.ready, this.instanceService.ready]);
+      await this.instanceService.flushAsync();
+      await this.storage.clearAllAsync();
+      this.instanceService.resetAll();
+      this.favoritesDirtyBeforeHydration = true;
+      this.favoriteTools.set([]);
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.removeItem(THEME_STORAGE_KEY);
+          localStorage.removeItem(THEME_VARS_STORAGE_KEY);
+          localStorage.removeItem(EXTERNAL_FAVORITES_STORAGE_KEY);
+          localStorage.removeItem(LOCAL_FEEDBACK_STORAGE_KEY);
+          localStorage.removeItem(DISMISSED_BANNERS_STORAGE_KEY);
+        }
+      } catch {
+        // Ignore storage access failures.
+      }
+      this.themePreference.set(createDefaultThemePreference(this.systemPrefersDark()));
+    });
+  }
+
+  /**
+   * Computes current browser storage usage split into cached app assets (Cache Storage)
+   * and user data (IndexedDB + localStorage).
+   */
+  async getStorageUsageAsync(): Promise<AppStorageUsage> {
+    await Promise.allSettled([this.ready, this.instanceService.ready]);
+    const [indexedDb, appSizeBytes] = await Promise.all([
+      this.storage.getUsageBytesAsync(),
+      this.measureCacheStorageBytesAsync(),
+    ]);
+    const localStorageBytes = this.measureLocalStorageBytes();
+    const userDataBytes = indexedDb.totalBytes + localStorageBytes;
+    return {
+      appSizeBytes,
+      userDataBytes,
+      totalSizeBytes: appSizeBytes + userDataBytes,
+      indexedDbBytes: indexedDb.totalBytes,
+      localStorageBytes,
+    };
+  }
+
+  private measureLocalStorageBytes(): number {
     try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.removeItem(THEME_STORAGE_KEY);
-        localStorage.removeItem(EXTERNAL_FAVORITES_STORAGE_KEY);
-        localStorage.removeItem(LOCAL_FEEDBACK_STORAGE_KEY);
-        localStorage.removeItem(DISMISSED_BANNERS_STORAGE_KEY);
+      if (typeof localStorage === 'undefined') return 0;
+      let bytes = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key === null) continue;
+        const value = localStorage.getItem(key) ?? '';
+        bytes += utf8ByteLength(key) + utf8ByteLength(value);
+      }
+      return bytes;
+    } catch {
+      return 0;
+    }
+  }
+
+  private async measureCacheStorageBytesAsync(): Promise<number> {
+    try {
+      if (typeof caches === 'undefined' || typeof caches.keys !== 'function') {
+        return 0;
+      }
+      const cacheNames = await caches.keys();
+      const cacheSizes = await Promise.all(
+        cacheNames.map(async (name) => {
+          try {
+            const cache = await caches.open(name);
+            const responses =
+              typeof cache.matchAll === 'function'
+                ? await cache.matchAll()
+                : await Promise.all((await cache.keys()).map((req) => cache.match(req)));
+            const entrySizes = await Promise.all(
+              responses
+                .filter((res): res is Response => Boolean(res))
+                .map((res) => this.getResponseByteLengthAsync(res)),
+            );
+            return entrySizes.reduce((sum, size) => sum + size, 0);
+          } catch {
+            return 0;
+          }
+        }),
+      );
+      return cacheSizes.reduce((sum, size) => sum + size, 0);
+    } catch {
+      return 0;
+    }
+  }
+
+  private async getResponseByteLengthAsync(response: Response): Promise<number> {
+    try {
+      if (response.type === 'opaque') return 0;
+      const target = typeof response.clone === 'function' ? response.clone() : response;
+      if (typeof target.blob === 'function') {
+        const blob = await target.blob();
+        if (blob && typeof blob.size === 'number' && Number.isFinite(blob.size)) {
+          return blob.size;
+        }
+      }
+      const contentLength = response.headers?.get?.('content-length');
+      if (contentLength) {
+        const parsed = Number(contentLength);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          return parsed;
+        }
       }
     } catch {
-      // Ignore storage access failures.
+      // Skip unreadable cache entries.
     }
-    this.isDark.set(this.getSystemPrefersDark());
+    return 0;
   }
 }

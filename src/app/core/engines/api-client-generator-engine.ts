@@ -1,4 +1,14 @@
-import { camelCase, capitalize, pluralize } from './code-naming';
+import { camelCase, capitalize, kebabCase, pluralize } from './code-naming';
+import { generateSampleFromSchema, inspectOpenApi, parseOpenApiDocument } from './openapi-engine';
+
+export interface OpenApiOperationSummary {
+  id: string;
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  path: string;
+  resourceName: string;
+  summary: string;
+  sampleJson: string;
+}
 
 export type SupportedFramework = 'angular' | 'react' | 'vue' | 'axios' | 'fetch';
 
@@ -11,7 +21,6 @@ export type FetchPattern = 'modern-fetch';
 export type AnyPattern = AngularPattern | ReactPattern | VuePattern | AxiosPattern | FetchPattern;
 
 export type GenerationMode = 'single' | 'crud';
-export type BaseUrlStrategy = 'relative' | 'env' | 'parameterized';
 
 export interface ApiGeneratorConfig {
   framework: SupportedFramework;
@@ -22,7 +31,6 @@ export interface ApiGeneratorConfig {
   responseType?: string;
   requestBodyType?: string;
   resourceName?: string;
-  baseUrlStrategy?: BaseUrlStrategy;
   includeErrorHandling?: boolean;
   includeCancellation?: boolean;
   includeAuth?: boolean;
@@ -31,12 +39,21 @@ export interface ApiGeneratorConfig {
   sampleJson?: string;
 }
 
+export interface ApiGeneratedFile {
+  fileName: string;
+  folder: string;
+  path: string;
+  language: 'typescript' | 'html' | 'plaintext';
+  content: string;
+}
+
 export interface GenerationResult {
   clientCode: string;
   dtosCode: string;
   testCode: string;
   usageCode: string;
   language: 'typescript' | 'javascript';
+  files: ApiGeneratedFile[];
 }
 
 export interface FrameworkOption {
@@ -172,6 +189,7 @@ export function generateApiClient(config: ApiGeneratorConfig): GenerationResult 
     : generateTypeScriptDtos(norm);
   const testCode = generateUnitTestSpec(norm);
   const usageCode = generateComponentUsage(norm);
+  const files = buildApiGeneratedFiles(norm, { clientCode, dtosCode, testCode, usageCode });
 
   return {
     clientCode,
@@ -179,6 +197,7 @@ export function generateApiClient(config: ApiGeneratorConfig): GenerationResult 
     testCode,
     usageCode,
     language: 'typescript',
+    files,
   };
 }
 
@@ -190,6 +209,7 @@ export function normalizeConfig(config: ApiGeneratorConfig): ApiGeneratorConfig 
   baseItemType: string;
   isListResponse: boolean;
   cleanEndpoint: string;
+  paramSuffix: string;
   baseEndpointUrl: string;
   pathParams: string[];
 } {
@@ -233,15 +253,15 @@ export function normalizeConfig(config: ApiGeneratorConfig): ApiGeneratorConfig 
     config.requestBodyType?.trim() ||
     (config.method === 'POST' ? `Create${resourcePascal}Dto` : `Update${resourcePascal}Dto`);
 
-  let baseEndpointUrl = endpoint
-    .split('?')[0]
-    .replace(/\/\{[^}]+\}/g, '')
-    .replace(/\/:[^/]+/g, '');
-  if (!baseEndpointUrl.startsWith('/')) baseEndpointUrl = '/' + baseEndpointUrl;
+  const firstParamIndex = cleanParts.findIndex((p) => p.startsWith('${'));
+  const prefixParts = firstParamIndex >= 0 ? cleanParts.slice(0, firstParamIndex) : cleanParts;
+  const suffixParts = firstParamIndex >= 0 ? cleanParts.slice(firstParamIndex) : [];
+
+  const baseEndpointUrl = prefixParts.length > 0 ? '/' + prefixParts.join('/') : '/';
+  const paramSuffix = suffixParts.length > 0 ? '/' + suffixParts.join('/') : '';
 
   return {
     ...config,
-    baseUrlStrategy: config.baseUrlStrategy || 'relative',
     includeErrorHandling: config.includeErrorHandling ?? true,
     includeCancellation: config.includeCancellation ?? true,
     includeAuth: config.includeAuth ?? true,
@@ -257,6 +277,7 @@ export function normalizeConfig(config: ApiGeneratorConfig): ApiGeneratorConfig 
     baseItemType,
     isListResponse,
     cleanEndpoint: '/' + cleanParts.join('/'),
+    paramSuffix,
     baseEndpointUrl,
     pathParams,
   };
@@ -273,6 +294,7 @@ function generateAngularClient(cfg: ReturnType<typeof normalizeConfig>): string 
     resourcePluralPascal,
     baseItemType,
     cleanEndpoint,
+    paramSuffix,
     baseEndpointUrl,
     pathParams,
   } = cfg;
@@ -368,7 +390,7 @@ ${doc(`Execute ${cfg.method} ${cfg.endpoint}${cfg.includeCancellation ? '. Calli
     try {
       const res = await firstValueFrom(
         this.http.${cfg.method.toLowerCase()}<${cfg.responseType}>(
-          ${pathParams.length ? `\`\${this.baseUrl}${cleanEndpoint}\`` : 'this.baseUrl'}${isMutation ? ', payload' : ''}${httpCallOptions.length ? `, ${httpCallOptions.join(', ')}` : ''}
+          ${pathParams.length ? `\`\${this.baseUrl}${paramSuffix}\`` : 'this.baseUrl'}${isMutation ? ', payload' : ''}${httpCallOptions.length ? `, ${httpCallOptions.join(', ')}` : ''}
         )${cfg.includeCancellation ? '.pipe(takeUntil(this.cancel$))' : ''}
       );
       this.result.set(res);
@@ -593,7 +615,7 @@ ${
   const optionsArg = optionsEntries.length ? `{ ${optionsEntries.join(', ')} }` : '';
 
   const httpCallArgs = [
-    pathParams.length ? `\`\${this.baseUrl}${cleanEndpoint}\`` : `this.baseUrl`,
+    pathParams.length ? `\`\${this.baseUrl}${paramSuffix}\`` : `this.baseUrl`,
     ...(isMutation ? ['payload'] : []),
     optionsArg,
   ]
@@ -672,6 +694,7 @@ function generateReactClient(cfg: ReturnType<typeof normalizeConfig>): string {
     resourcePluralPascal,
     baseItemType,
     cleanEndpoint,
+    paramSuffix,
     baseEndpointUrl,
     pathParams,
   } = cfg;
@@ -695,7 +718,7 @@ import { ${baseItemType}${hasBody ? `, ${cfg.requestBodyType}` : ''} } from './$
 const BASE_URL = '${baseEndpointUrl}';
 
 async function execute${resourcePascal}(params: ${mutationParamType}): Promise<${cfg.responseType}> {
-  ${pathParams.length ? `const url = \`\${BASE_URL}${cleanEndpoint.replace(/\${([^}]+)}/g, 'params.$1')}\`;` : `const url = BASE_URL;`}
+  ${pathParams.length ? `const url = \`\${BASE_URL}${paramSuffix.replace(/\${([^}]+)}/g, '${params.$1}')}\`;` : `const url = BASE_URL;`}
   const res = await fetch(url, {
     method: '${cfg.method}',
     headers: {
@@ -740,7 +763,7 @@ export const ${resourceCamel}Keys = {
 };
 
 async function fetch${resourcePascal}(${[...pathParams.map((p) => `${p}: string | number`), ...(cfg.includePagination ? [`params?: ${resourcePascal}QueryParams`] : []), ...(cfg.includeCancellation ? ['signal?: AbortSignal'] : [])].join(', ')}): Promise<${cfg.responseType}> {
-  ${pathParams.length ? `const url = new URL(\`\${BASE_URL}${cleanEndpoint}\`, window.location.origin);` : `const url = new URL(BASE_URL, window.location.origin);`}
+  ${pathParams.length ? `const url = new URL(\`\${BASE_URL}${paramSuffix}\`, window.location.origin);` : `const url = new URL(BASE_URL, window.location.origin);`}
   ${
     cfg.includePagination
       ? `if (params) {
@@ -914,7 +937,7 @@ import { ${baseItemType}${hasBody ? `, ${cfg.requestBodyType}` : ''} } from './$
 const BASE_URL = '${baseEndpointUrl}';
 
 async function send${resourcePascal}Request(url: string, { arg }: { arg: ${mutationArgType} }): Promise<${cfg.responseType}> {
-  ${pathParams.length ? `const targetUrl = \`\${BASE_URL}${cleanEndpoint.replace(/\${([^}]+)}/g, 'arg.$1')}\`;` : `const targetUrl = url;`}
+  ${pathParams.length ? `const targetUrl = \`\${BASE_URL}${paramSuffix.replace(/\${([^}]+)}/g, '${arg.$1}')}\`;` : `const targetUrl = url;`}
   const res = await fetch(targetUrl, {
     method: '${cfg.method}',
     headers: {
@@ -959,7 +982,7 @@ const fetcher = async (url: string): Promise<${cfg.responseType}> => {
 };
 
 ${doc(`Hook to fetch ${resourcePascal} using SWR`)}export function use${resourcePascal}(${pathParams.map((p) => `${p}?: string | number`).join(', ')}) {
-  const endpoint = ${pathParams.length ? `${pathParams.map((p) => `Boolean(${p})`).join(' && ')} ? \`\${BASE_URL}${cleanEndpoint.replace(/\${([^}]+)}/g, '${$1}')}\` : null` : `BASE_URL`};
+  const endpoint = ${pathParams.length ? `${pathParams.map((p) => `Boolean(${p})`).join(' && ')} ? \`\${BASE_URL}${paramSuffix.replace(/\${([^}]+)}/g, '${$1}')}\` : null` : `BASE_URL`};
   const { data, error, isLoading, isValidating, mutate } = useSWR<${cfg.responseType}>(endpoint, fetcher);
 
   return {
@@ -1061,10 +1084,12 @@ ${doc(`Mutation hook to delete ${resourcePascal}`)}export function useDelete${re
       return `import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { ${baseItemType}${['POST', 'PUT', 'PATCH'].includes(cfg.method) ? `, ${cfg.requestBodyType}` : ''}${!isMutation && cfg.includePagination ? `, ${resourcePascal}QueryParams` : ''} } from './${resourceCamel}.models';
 
+const BASE_URL = '${baseEndpointUrl}';
+
 export const ${resourceCamel}Api = createApi({
   reducerPath: '${resourceCamel}Api',
   baseQuery: fetchBaseQuery({
-    baseUrl: '${baseEndpointUrl}',
+    baseUrl: BASE_URL,
     prepareHeaders: (headers) => {
       ${
         cfg.includeAuth
@@ -1081,22 +1106,22 @@ export const ${resourceCamel}Api = createApi({
   endpoints: (builder) => ({
     ${
       isMutation
-        ? `${resourceCamel}Action: builder.mutation<${cfg.responseType}, ${['POST', 'PUT', 'PATCH'].includes(cfg.method) ? cfg.requestBodyType : 'void'}>({
-      query: (body) => ({
-        url: '${cleanEndpoint.replace(baseEndpointUrl, '') || ''}',
+        ? `${resourceCamel}Action: builder.mutation<${cfg.responseType}, ${pathParams.length ? `{ ${pathParams.map((p) => `${p}: string | number`).join('; ')}${['POST', 'PUT', 'PATCH'].includes(cfg.method) ? `; payload: ${cfg.requestBodyType}` : ''} }` : ['POST', 'PUT', 'PATCH'].includes(cfg.method) ? cfg.requestBodyType : 'void'}>({
+      query: (${pathParams.length || ['POST', 'PUT', 'PATCH'].includes(cfg.method) ? 'arg' : ''}) => ({
+        url: \`${pathParams.length ? paramSuffix.replace(/\${([^}]+)}/g, '${arg.$1}') : ''}\`,
         method: '${cfg.method}',
-        ${['POST', 'PUT', 'PATCH'].includes(cfg.method) ? 'body,' : ''}
+        ${['POST', 'PUT', 'PATCH'].includes(cfg.method) ? `body: ${pathParams.length ? 'arg.payload' : 'arg'},` : ''}
       }),
       invalidatesTags: ['${resourcePascal}'],
     })`
         : `${
             cfg.includePagination
-              ? `get${resourcePascal}: builder.query<${cfg.responseType}, ${resourcePascal}QueryParams | void>({
-      query: (params) => ({ url: '${cleanEndpoint.replace(baseEndpointUrl, '') || ''}', params: params ?? undefined }),
+              ? `get${resourcePascal}: builder.query<${cfg.responseType}, ${pathParams.length ? `{ ${pathParams.map((p) => `${p}: string | number`).join('; ')}; params?: ${resourcePascal}QueryParams }` : `${resourcePascal}QueryParams | void`}>({
+      query: (arg) => ({ url: \`${pathParams.length ? paramSuffix.replace(/\${([^}]+)}/g, '${arg.$1}') : ''}\`, params: ${pathParams.length ? 'arg?.params' : 'arg ?? undefined'} }),
       providesTags: ['${resourcePascal}'],
     })`
-              : `get${resourcePascal}: builder.query<${cfg.responseType}, void>({
-      query: () => '${cleanEndpoint.replace(baseEndpointUrl, '') || ''}',
+              : `get${resourcePascal}: builder.query<${cfg.responseType}, ${pathParams.length ? `{ ${pathParams.map((p) => `${p}: string | number`).join('; ')} }` : 'void'}>({
+      query: (${pathParams.length ? 'arg' : ''}) => \`${pathParams.length ? paramSuffix.replace(/\${([^}]+)}/g, '${arg.$1}') : ''}\`,
       providesTags: ['${resourcePascal}'],
     })`
           }`
@@ -1112,10 +1137,12 @@ export const {
     return `import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { ${baseItemType}, Create${resourcePascal}Dto, Update${resourcePascal}Dto${cfg.includePagination ? `, ${resourcePascal}QueryParams` : ''} } from './${resourceCamel}.models';
 
+const BASE_URL = '${baseEndpointUrl}';
+
 export const ${resourceCamel}Api = createApi({
   reducerPath: '${resourceCamel}Api',
   baseQuery: fetchBaseQuery({
-    baseUrl: '${baseEndpointUrl}',
+    baseUrl: BASE_URL,
     prepareHeaders: (headers) => {
       ${
         cfg.includeAuth
@@ -1182,6 +1209,8 @@ export const {
     return `import { useState, useCallback } from 'react';
 import { ${baseItemType}${hasBody ? `, ${cfg.requestBodyType}` : ''} } from './${resourceCamel}.models';
 
+const BASE_URL = '${baseEndpointUrl}';
+
 export interface Use${resourcePascal}MutationResult {
   data: ${cfg.responseType} | null;
   loading: boolean;
@@ -1199,7 +1228,8 @@ export function use${resourcePascal}Mutation(): Use${resourcePascal}MutationResu
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch('${cfg.endpoint}', {
+      const targetUrl = \`\${BASE_URL}${paramSuffix}\`;
+      const response = await fetch(targetUrl, {
         method: '${cfg.method}',
         headers: {
           'Content-Type': 'application/json',
@@ -1246,6 +1276,8 @@ export function use${resourcePascal}Mutation(): Use${resourcePascal}MutationResu
   return `import { useState, useEffect, useCallback${cfg.includeCancellation ? ', useRef' : ''} } from 'react';
 import { ${baseItemType} } from './${resourceCamel}.models';
 
+const BASE_URL = '${baseEndpointUrl}';
+
 export interface Use${resourcePascal}Result {
   data: ${cfg.responseType} | null;
   loading: boolean;
@@ -1270,7 +1302,8 @@ export function use${resourcePascal}(): Use${resourcePascal}Result {
     setError(null);
 
     try {
-      const response = await fetch('${cfg.endpoint}', {
+      const targetUrl = \`\${BASE_URL}${paramSuffix}\`;
+      const response = await fetch(targetUrl, {
         ${cfg.includeCancellation ? 'signal: controller.signal,' : ''}
         ${cfg.includeAuth ? `headers: { 'Authorization': \`Bearer \${localStorage.getItem('token') || ''}\` }` : ''}
       });
@@ -1310,6 +1343,7 @@ function generateVueClient(cfg: ReturnType<typeof normalizeConfig>): string {
     resourcePluralPascal,
     baseItemType,
     cleanEndpoint,
+    paramSuffix,
     baseEndpointUrl,
     pathParams,
   } = cfg;
@@ -1487,6 +1521,8 @@ ${doc(`Mutation hook for deleting ${resourceCamel}`)}export function useDelete${
 import { ref } from 'vue';
 import { ${baseItemType}${hasBody ? `, ${cfg.requestBodyType}` : ''} } from './${resourceCamel}.models';
 
+const BASE_URL = '${baseEndpointUrl}';
+
 ${doc(`Pinia store for ${resourcePascal}`)}export const use${resourcePascal}Store = defineStore('${resourceCamel}', () => {
   const data = ref<${cfg.responseType} | null>(null);
   const loading = ref(false);
@@ -1496,7 +1532,8 @@ ${doc(`Pinia store for ${resourcePascal}`)}export const use${resourcePascal}Stor
     loading.value = true;
     error.value = null;
     try {
-      const res = await fetch('${cfg.endpoint}', {
+      const targetUrl = \`\${BASE_URL}${paramSuffix}\`;
+      const res = await fetch(targetUrl, {
         method: '${cfg.method}',
         headers: {
           'Content-Type': 'application/json',
@@ -1535,6 +1572,8 @@ ${doc(`Pinia store for ${resourcePascal}`)}export const use${resourcePascal}Stor
 import { ref, computed } from 'vue';
 import { ${baseItemType}, Create${resourcePascal}Dto, Update${resourcePascal}Dto${cfg.includePagination ? `, ${resourcePascal}QueryParams` : ''} } from './${resourceCamel}.models';
 
+const BASE_URL = '${baseEndpointUrl}';
+
 ${doc(`Pinia store for ${resourcePascal} management`)}export const use${resourcePascal}Store = defineStore('${resourceCamel}', () => {
   const items = ref<${baseItemType}[]>([]);
   const currentItem = ref<${baseItemType} | null>(null);
@@ -1554,7 +1593,7 @@ ${doc(`Fetch all ${resourcePluralCamel}${cfg.includeCancellation ? '. Cancels an
     loading.value = true;
     error.value = null;
     try {
-      const url = new URL('${baseEndpointUrl}', window.location.origin);
+      const url = new URL(BASE_URL, window.location.origin);
       ${
         cfg.includePagination
           ? `if (params) {
@@ -1588,7 +1627,7 @@ ${doc(`Fetch all ${resourcePluralCamel}${cfg.includeCancellation ? '. Cancels an
     loading.value = true;
     error.value = null;
     try {
-      const res = await fetch(\`${baseEndpointUrl}/\${id}\`);
+      const res = await fetch(\`\${BASE_URL}/\${id}\`);
       ${cfg.includeErrorHandling ? `if (!res.ok) throw new Error('Failed to fetch ${resourceCamel}');` : ''}
       currentItem.value = await res.json();
       return currentItem.value;
@@ -1603,7 +1642,7 @@ ${doc(`Fetch all ${resourcePluralCamel}${cfg.includeCancellation ? '. Cancels an
   async function createItem(dto: Create${resourcePascal}Dto) {
     loading.value = true;
     try {
-      const res = await fetch('${baseEndpointUrl}', {
+      const res = await fetch(BASE_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json'${cfg.includeAuth ? `, 'Authorization': \`Bearer \${localStorage.getItem('token') || ''}\`` : ''} },
         body: JSON.stringify(dto)
@@ -1623,7 +1662,7 @@ ${doc(`Fetch all ${resourcePluralCamel}${cfg.includeCancellation ? '. Cancels an
   async function updateItem(id: string | number, dto: Update${resourcePascal}Dto) {
     loading.value = true;
     try {
-      const res = await fetch(\`${baseEndpointUrl}/\${id}\`, {
+      const res = await fetch(\`\${BASE_URL}/\${id}\`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json'${cfg.includeAuth ? `, 'Authorization': \`Bearer \${localStorage.getItem('token') || ''}\`` : ''} },
         body: JSON.stringify(dto)
@@ -1644,7 +1683,7 @@ ${doc(`Fetch all ${resourcePluralCamel}${cfg.includeCancellation ? '. Cancels an
   async function deleteItem(id: string | number) {
     loading.value = true;
     try {
-      const res = await fetch(\`${baseEndpointUrl}/\${id}\`, { method: 'DELETE' });
+      const res = await fetch(\`\${BASE_URL}/\${id}\`, { method: 'DELETE' });
       ${cfg.includeErrorHandling ? `if (!res.ok) throw new Error('Failed to delete item');` : ''}
       items.value = items.value.filter(i => (i as any).id !== id);
     } catch (err: any) {
@@ -1685,17 +1724,20 @@ ${doc(`Fetch all ${resourcePluralCamel}${cfg.includeCancellation ? '. Cancels an
       return `import { ref, readonly } from 'vue';
 import { ${baseItemType}${hasBody ? `, ${cfg.requestBodyType}` : ''} } from './${resourceCamel}.models';
 
+const BASE_URL = '${baseEndpointUrl}';
+
 export function use${resourcePascal}Mutation() {
   const data = ref<${cfg.responseType} | null>(null);
   const loading = ref(false);
   const error = ref<Error | null>(null);
 
-  const execute = async (${hasBody ? `payload: ${cfg.requestBodyType}` : ''}): Promise<${cfg.responseType}> => {
+  const execute = async (${[...pathParams.map((p) => `${p}: string | number`), ...(hasBody ? [`payload: ${cfg.requestBodyType}`] : [])].join(', ')}): Promise<${cfg.responseType}> => {
     loading.value = true;
     error.value = null;
 
     try {
-      const res = await fetch('${cfg.endpoint}', {
+      const targetUrl = \`\${BASE_URL}${paramSuffix}\`;
+      const res = await fetch(targetUrl, {
         method: '${cfg.method}',
         headers: {
           'Content-Type': 'application/json',
@@ -1968,7 +2010,7 @@ function generateAxiosClient(cfg: ReturnType<typeof normalizeConfig>): string {
     resourcePascal,
     resourceCamel,
     baseItemType,
-    cleanEndpoint,
+    paramSuffix,
     baseEndpointUrl,
     pathParams,
   } = cfg;
@@ -2020,7 +2062,7 @@ export class ${resourcePascal}ApiClient {
   }
 
   ${cfg.includeCancellation ? `/**\n   * Pass \`{ signal }\` from an AbortController via \`config\` to cancel this request, e.g.\n   * const controller = new AbortController();\n   * client.execute(${[...pathParams, ...(hasBody ? ['payload'] : [])].join(', ')}${pathParams.length || hasBody ? ', ' : ''}{ signal: controller.signal });\n   */\n  ` : ''}async execute(${[...pathParams.map((p) => `${p}: string | number`), ...(hasBody ? [`payload: ${cfg.requestBodyType}`] : []), 'config?: AxiosRequestConfig'].join(', ')}): Promise<${cfg.responseType}> {
-    ${pathParams.length ? `const url = \`${cleanEndpoint.replace(baseEndpointUrl, '')}\`;` : `const url = '';`}
+    ${pathParams.length ? `const url = \`${paramSuffix}\`;` : `const url = '';`}
     const res: AxiosResponse<${cfg.responseType}> = await this.client.${methodLower}(url${hasBody ? ', payload' : ''}, config);
     return res.data;
   }
@@ -2108,7 +2150,7 @@ function generateFetchClient(cfg: ReturnType<typeof normalizeConfig>): string {
     resourcePascal,
     resourceCamel,
     baseItemType,
-    cleanEndpoint,
+    paramSuffix,
     baseEndpointUrl,
     pathParams,
   } = cfg;
@@ -2128,7 +2170,7 @@ export class ${resourcePascal}FetchClient {
 
   ${cfg.includeCancellation ? `/**\n   * \`options\` extends RequestInit, so pass \`{ signal }\` from an AbortController to cancel, e.g.\n   * const controller = new AbortController();\n   * client.execute(${[...pathParams, ...(hasBody ? ['payload'] : [])].join(', ')}${pathParams.length || hasBody ? ', ' : ''}{ signal: controller.signal });\n   */\n  ` : ''}async execute(${[...pathParams.map((p) => `${p}: string | number`), ...(hasBody ? [`payload: ${cfg.requestBodyType}`] : []), 'options: RequestOptions = {}'].join(', ')}): Promise<${cfg.responseType}> {
     const { params, headers, ...customConfig } = options;
-    const url = new URL(${pathParams.length ? `\`\${this.baseUrl}${cleanEndpoint}\`` : 'this.baseUrl'}, typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
+    const url = new URL(${pathParams.length ? `\`\${this.baseUrl}${paramSuffix}\`` : 'this.baseUrl'}, typeof window !== 'undefined' ? window.location.origin : 'http://localhost');
 
     if (params) {
       Object.entries(params).forEach(([key, value]) => {
@@ -2898,6 +2940,18 @@ export function inferDtoInterfacesFromJson(rawJson: string, resourceName = 'Reso
     return null;
   }
 
+  // If the user pasted an OpenAPI JSON Schema object directly, materialize a sample first
+  if (
+    parsed &&
+    typeof parsed === 'object' &&
+    !Array.isArray(parsed) &&
+    ((parsed as Record<string, unknown>)['properties'] ||
+      ((parsed as Record<string, unknown>)['type'] === 'array' &&
+        (parsed as Record<string, unknown>)['items']))
+  ) {
+    parsed = generateSampleFromSchema(parsed as any);
+  }
+
   const sample = Array.isArray(parsed) ? parsed[0] : parsed;
   if (!sample || typeof sample !== 'object' || Array.isArray(sample)) {
     return null;
@@ -2946,4 +3000,349 @@ export function inferDtoInterfacesFromJson(rawJson: string, resourceName = 'Reso
   const updateDef = `export type Update${rootName}Request = Partial<Create${rootName}Request>;`;
 
   return `${interfaces.reverse().join('\n\n')}\n\n${createDef}\n${updateDef}`;
+}
+
+/**
+ * Extracts operations from an OpenAPI 3.x / Swagger 2.0 specification (JSON or YAML)
+ * so the API Client Generator can configure endpoints, methods, and sample DTO JSON.
+ */
+export function extractOpenApiOperations(rawSpec: string): {
+  operations: OpenApiOperationSummary[];
+  error?: string;
+} {
+  const trimmed = rawSpec.trim();
+  if (!trimmed) {
+    return { operations: [] };
+  }
+
+  try {
+    const doc = parseOpenApiDocument(trimmed);
+    const inspection = inspectOpenApi(trimmed);
+    const supportedMethods = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
+    const operations: OpenApiOperationSummary[] = [];
+
+    for (const ep of inspection.endpoints) {
+      const upper = ep.method.toUpperCase();
+      if (!supportedMethods.has(upper)) continue;
+
+      let sampleJson = '';
+      const response2xx =
+        ep.responses.find((r) => r.statusCode.startsWith('2') && r.schema) ??
+        ep.responses.find((r) => r.schema);
+      if (response2xx?.schema && typeof response2xx.schema === 'object') {
+        const sample = generateSampleFromSchema(response2xx.schema as any, 0, new Set(), doc);
+        sampleJson = JSON.stringify(sample, null, 2);
+      } else if (ep.requestBody?.sampleJson) {
+        sampleJson = ep.requestBody.sampleJson;
+      }
+
+      const staticPart =
+        ep.path
+          .split('/')
+          .filter((p) => p && !p.startsWith('{') && !p.startsWith(':'))
+          .pop() || 'Resource';
+      const rawName = (ep.tags?.[0] || staticPart).replace(/[^a-zA-Z0-9_]/g, '');
+      const resourceName = rawName ? capitalize(camelCase(rawName)) : 'Resource';
+
+      operations.push({
+        id: ep.id,
+        method: upper as OpenApiOperationSummary['method'],
+        path: ep.path,
+        resourceName,
+        summary: ep.summary || `${upper} ${ep.path}`,
+        sampleJson,
+      });
+    }
+
+    return { operations };
+  } catch (err) {
+    return { operations: [], error: (err as Error).message || 'Invalid OpenAPI specification.' };
+  }
+}
+
+function injectEndpointConstant(
+  code: string,
+  cfg: ReturnType<typeof normalizeConfig>,
+  constName: string,
+  kebab: string,
+  isSnippet = false,
+): string {
+  const base = cfg.baseEndpointUrl;
+  let updated = code
+    .replace(`private readonly baseUrl = '${base}';`, `private readonly baseUrl = ${constName};`)
+    .replace(`const BASE_URL = '${base}';`, `const BASE_URL = ${constName};`)
+    .replace(`const baseUrl = '${base}';`, `const baseUrl = ${constName};`)
+    .replace(`baseURL: string = '${base}'`, `baseURL: string = ${constName}`)
+    .replace(
+      `private readonly baseUrl: string = '${base}'`,
+      `private readonly baseUrl: string = ${constName}`,
+    );
+
+  // Handle single-endpoint methods/composables that embed cleanEndpoint / endpoint directly
+  if (cfg.mode === 'single') {
+    const endpointReplacement = cfg.pathParams.length
+      ? `\`\${${constName}}${cfg.paramSuffix}\``
+      : constName;
+    updated = updated
+      .replace(`\`${cfg.cleanEndpoint}\``, endpointReplacement)
+      .replace(`'${cfg.endpoint}'`, constName);
+  }
+
+  const importLine = `import { ${constName} } from '../constants/${kebab}.constants';`;
+  if (isSnippet) {
+    return `// ${importLine}\n${updated}`;
+  }
+  const lines = updated.split('\n');
+  let lastImportIdx = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].startsWith('import ')) {
+      lastImportIdx = i;
+    }
+  }
+  lines.splice(lastImportIdx + 1, 0, importLine);
+  return lines.join('\n');
+}
+
+function buildAngularInterceptorsFile(cfg: ReturnType<typeof normalizeConfig>): string {
+  const parts: string[] = [
+    `import { HttpInterceptorFn${cfg.includeErrorHandling ? ', HttpErrorResponse' : ''} } from '@angular/common/http';`,
+    ...(cfg.includeErrorHandling
+      ? [`import { catchError, throwError } from 'rxjs';`]
+      : []),
+    '',
+    `// Register in app.config.ts: provideHttpClient(withInterceptors([${[
+      cfg.includeAuth ? 'authInterceptor' : '',
+      cfg.includeErrorHandling ? 'errorInterceptor' : '',
+    ]
+      .filter(Boolean)
+      .join(', ')}]))`,
+  ];
+
+  if (cfg.includeAuth) {
+    parts.push(
+      '',
+      `export const authInterceptor: HttpInterceptorFn = (req, next) => {`,
+      `  const token = typeof localStorage !== 'undefined' ? localStorage.getItem('access_token') : null;`,
+      `  if (!token) return next(req);`,
+      `  return next(req.clone({ setHeaders: { Authorization: \`Bearer \${token}\` } }));`,
+      `};`,
+    );
+  }
+
+  if (cfg.includeErrorHandling) {
+    parts.push(
+      '',
+      `export const errorInterceptor: HttpInterceptorFn = (req, next) => {`,
+      `  return next(req).pipe(`,
+      `    catchError((error: HttpErrorResponse) => {`,
+      `      const message =`,
+      `        error.error instanceof ErrorEvent`,
+      `          ? \`Client error: \${error.error.message}\``,
+      `          : \`Server returned code \${error.status}: \${error.message}\`;`,
+      `      return throwError(() => new Error(message));`,
+      `    }),`,
+      `  );`,
+      `};`,
+    );
+  }
+
+  return parts.join('\n') + '\n';
+}
+
+function buildAxiosInterceptorsFile(resourcePascal: string, includeAuth: boolean, includeErrorHandling: boolean): string {
+  const fnName = `apply${resourcePascal}Interceptors`;
+  const blocks: string[] = [
+    `import type { AxiosInstance } from 'axios';`,
+    '',
+    `export function ${fnName}(client: AxiosInstance): void {`,
+  ];
+
+  if (includeAuth) {
+    blocks.push(
+      `  client.interceptors.request.use((config) => {`,
+      `    const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;`,
+      `    if (token && config.headers) {`,
+      `      config.headers.Authorization = \`Bearer \${token}\`;`,
+      `    }`,
+      `    return config;`,
+      `  });`,
+    );
+  }
+
+  if (includeErrorHandling) {
+    blocks.push(
+      `  client.interceptors.response.use(`,
+      `    (response) => response,`,
+      `    (error) => {`,
+      `      const customError = new Error(`,
+      `        error.response?.data?.message || error.message || 'API request failed',`,
+      `      );`,
+      `      return Promise.reject(customError);`,
+      `    },`,
+      `  );`,
+    );
+  }
+
+  blocks.push(`}`, '');
+  return blocks.join('\n');
+}
+
+function buildApiGeneratedFiles(
+  cfg: ReturnType<typeof normalizeConfig>,
+  outputs: { clientCode: string; dtosCode: string; testCode: string; usageCode: string },
+): ApiGeneratedFile[] {
+  const kebab = kebabCase(cfg.resourcePascal) || cfg.resourceCamel;
+  const rc = cfg.resourceCamel;
+  const rp = cfg.resourcePascal;
+  const constName = `${kebab.toUpperCase().replace(/-/g, '_')}_API_URL`;
+  const files: ApiGeneratedFile[] = [];
+
+  const push = (
+    folder: string,
+    fileName: string,
+    content: string,
+    language: ApiGeneratedFile['language'] = 'typescript',
+  ) => {
+    const cleanFolder = folder.replace(/^\/+|\/+$/g, '');
+    files.push({
+      fileName,
+      folder: cleanFolder,
+      path: cleanFolder ? `${cleanFolder}/${fileName}` : fileName,
+      language,
+      content,
+    });
+  };
+
+  const modelsImport = `./${rc}.models`;
+  const constantsContent = `export const ${constName} = '${cfg.baseEndpointUrl}';\n`;
+
+  if (cfg.framework === 'angular') {
+    const hasInterceptors = Boolean(cfg.includeAuth || cfg.includeErrorHandling);
+    const clientContent = injectEndpointConstant(
+      outputs.clientCode.replaceAll(modelsImport, `../models/${kebab}.models`),
+      cfg,
+      constName,
+      kebab,
+      cfg.pattern === 'service-method',
+    );
+    const testContent = outputs.testCode
+      .replaceAll(`./${rc}.service`, `./${kebab}.service`)
+      .replaceAll(modelsImport, `../models/${kebab}.models`);
+    const usageContent = outputs.usageCode
+      .replaceAll(`./${rc}.service`, `../services/${kebab}.service`)
+      .replaceAll(modelsImport, `../models/${kebab}.models`);
+
+    push('services', `${kebab}.service.ts`, clientContent);
+    push('constants', `${kebab}.constants.ts`, constantsContent);
+    push('models', `${kebab}.models.ts`, outputs.dtosCode);
+    if (hasInterceptors) {
+      push('interceptors', `${kebab}.interceptors.ts`, buildAngularInterceptorsFile(cfg));
+    }
+    push('services', `${kebab}.service.spec.ts`, testContent);
+    push('components', `${kebab}.component.ts`, usageContent);
+    return files;
+  }
+
+  if (cfg.framework === 'react') {
+    const isRtk = cfg.pattern === 'rtk-query';
+    const clientFolder = isRtk ? 'store' : 'hooks';
+    const clientFile = isRtk ? `${kebab}.api.ts` : `${kebab}.hooks.ts`;
+    const clientModuleNoExt = isRtk ? `${kebab}.api` : `${kebab}.hooks`;
+
+    const clientContent = injectEndpointConstant(
+      outputs.clientCode.replaceAll(modelsImport, `../types/${kebab}.models`),
+      cfg,
+      constName,
+      kebab,
+    );
+    const usageContent = outputs.usageCode.replaceAll(
+      `./${rc}.hooks`,
+      `../${clientFolder}/${clientModuleNoExt}`,
+    );
+    const testContent = outputs.testCode
+      .replaceAll(`./${rc}.client`, `../${clientFolder}/${clientModuleNoExt}`)
+      .replaceAll(modelsImport, `../types/${kebab}.models`);
+
+    push(clientFolder, clientFile, clientContent);
+    push('constants', `${kebab}.constants.ts`, constantsContent);
+    push('types', `${kebab}.models.ts`, outputs.dtosCode);
+    push('components', `${rp}View.tsx`, usageContent);
+    push('tests', `${kebab}.test.ts`, testContent);
+    return files;
+  }
+
+  if (cfg.framework === 'vue') {
+    const isPinia = cfg.pattern === 'pinia-store';
+    const clientFolder = isPinia ? 'stores' : 'composables';
+    const clientFile = isPinia ? `use${rp}Store.ts` : `use${rp}.ts`;
+    const clientModuleNoExt = isPinia ? `use${rp}Store` : `use${rp}`;
+
+    const clientContent = injectEndpointConstant(
+      outputs.clientCode.replaceAll(modelsImport, `../types/${kebab}.models`),
+      cfg,
+      constName,
+      kebab,
+    );
+    const usageContent = outputs.usageCode.replaceAll(
+      `./use${rp}`,
+      `../${clientFolder}/${clientModuleNoExt}`,
+    );
+    const testContent = outputs.testCode
+      .replaceAll(`./${rc}.client`, `../${clientFolder}/${clientModuleNoExt}`)
+      .replaceAll(modelsImport, `../types/${kebab}.models`);
+
+    push(clientFolder, clientFile, clientContent);
+    push('constants', `${kebab}.constants.ts`, constantsContent);
+    push('types', `${kebab}.models.ts`, outputs.dtosCode);
+    push('components', `${rp}View.vue`, usageContent, 'html');
+    push('tests', `${kebab}.spec.ts`, testContent);
+    return files;
+  }
+
+  // Axios & Vanilla Fetch
+  let clientContent = injectEndpointConstant(
+    outputs.clientCode.replaceAll(modelsImport, `../types/${kebab}.models`),
+    cfg,
+    constName,
+    kebab,
+  );
+  const hasAxiosInterceptors =
+    cfg.framework === 'axios' && Boolean(cfg.includeAuth || cfg.includeErrorHandling);
+
+  if (hasAxiosInterceptors) {
+    const fnName = `apply${rp}Interceptors`;
+    clientContent = clientContent
+      .replace(
+        `import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';`,
+        `import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';\nimport { ${fnName} } from '../interceptors/${kebab}.interceptors';`,
+      )
+      .replace(
+        /\n\s*(?:\/\/ Attach authorization interceptor\s*\n\s*)?this\.client\.interceptors\.request\.use\([\s\S]*?\}\);\s*(?:\n\s*(?:\/\/ Global response error handling\s*\n\s*)?this\.client\.interceptors\.response\.use\([\s\S]*?\}\);\s*)?/m,
+        `\n    ${fnName}(this.client);\n  `,
+      )
+      .replace(
+        /\n\s*(?:\/\/ Global response error handling\s*\n\s*)?this\.client\.interceptors\.response\.use\([\s\S]*?\}\);\s*/m,
+        `\n    ${fnName}(this.client);\n  `,
+      );
+  }
+
+  const usageContent = outputs.usageCode.replaceAll(`./${rc}.client`, `../api/${kebab}.client`);
+  const testContent = outputs.testCode
+    .replaceAll(`./${rc}.client`, `../api/${kebab}.client`)
+    .replaceAll(modelsImport, `../types/${kebab}.models`);
+
+  push('api', `${kebab}.client.ts`, clientContent);
+  push('constants', `${kebab}.constants.ts`, constantsContent);
+  push('types', `${kebab}.models.ts`, outputs.dtosCode);
+  if (hasAxiosInterceptors) {
+    push(
+      'interceptors',
+      `${kebab}.interceptors.ts`,
+      buildAxiosInterceptorsFile(rp, Boolean(cfg.includeAuth), Boolean(cfg.includeErrorHandling)),
+    );
+  }
+  push('examples', `${kebab}.usage.ts`, usageContent);
+  push('tests', `${kebab}.client.spec.ts`, testContent);
+
+  return files;
 }

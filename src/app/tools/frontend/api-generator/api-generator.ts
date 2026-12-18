@@ -5,21 +5,25 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import {
+  GeneratedFilesExplorer,
+  formatFilesBundle,
+} from '../../../shared/generated-files-explorer/generated-files-explorer';
 import { copyWithSignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 import {
   generateApiClient,
+  extractOpenApiOperations,
   FRAMEWORK_OPTIONS,
   ApiGeneratorConfig,
-  BaseUrlStrategy,
+  ApiGeneratedFile,
+  OpenApiOperationSummary,
   SupportedFramework,
   AnyPattern,
   GenerationMode,
   GenerationResult,
 } from '../../../core/engines/api-client-generator-engine';
-
-type OutputTab = 'client' | 'dtos' | 'tests' | 'usage';
 
 @Component({
   selector: 'app-api-generator',
@@ -31,13 +35,14 @@ type OutputTab = 'client' | 'dtos' | 'tests' | 'usage';
     MatIconModule,
     MatTooltipModule,
     CodeEditor,
+    GeneratedFilesExplorer,
   ],
   templateUrl: './api-generator.html',
   styleUrls: ['./api-generator.css'],
 })
 export class ApiGenerator implements OnInit {
   @Input({ required: true }) instanceId!: string;
-  private toolState: ToolState | null = null;
+  private readonly toolState = signal<ToolState | null>(null);
 
   frameworks = FRAMEWORK_OPTIONS;
 
@@ -50,29 +55,36 @@ export class ApiGenerator implements OnInit {
   resourceName = signal('Product');
   endpoint = signal('/api/products');
   method = signal<'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'>('GET');
-  baseUrlStrategy = signal<BaseUrlStrategy>('relative');
   sampleJson = signal('');
   showSampleJson = signal(false);
+  openApiSpec = signal('');
+  showOpenApiImport = signal(false);
+  selectedOpenApiOpId = signal('');
+  openApiParseResult = computed(() => extractOpenApiOperations(this.openApiSpec()));
 
-  // Streamlined Options
-  includeErrorHandling = signal(true);
-  includeCancellation = signal(true);
-  includeAuth = signal(true);
-  includePagination = signal(true);
-  includeTsDoc = signal(true);
+  // Options (managed from the right Options sidebar via ToolState)
+  readonly includeErrorHandling = computed<boolean>(
+    () => this.toolState()?.state().options['includeErrorHandling'] ?? true,
+  );
+  readonly includeCancellation = computed<boolean>(
+    () => this.toolState()?.state().options['includeCancellation'] ?? true,
+  );
+  readonly includeAuth = computed<boolean>(
+    () => this.toolState()?.state().options['includeAuth'] ?? true,
+  );
+  readonly includePagination = computed<boolean>(
+    () => this.toolState()?.state().options['includePagination'] ?? true,
+  );
+  readonly includeTsDoc = computed<boolean>(
+    () => this.toolState()?.state().options['includeTsDoc'] ?? true,
+  );
 
-  // Active Output Tab
-  activeTab = signal<OutputTab>('client');
-
-  readonly outputTabs: { id: OutputTab; label: string; icon: string }[] = [
-    { id: 'client', label: 'Client Code', icon: 'code' },
-    { id: 'dtos', label: 'TypeScript DTOs', icon: 'data_object' },
-    { id: 'tests', label: 'Unit Test Spec', icon: 'fact_check' },
-    { id: 'usage', label: 'Component Usage', icon: 'preview' },
-  ];
+  // IDE Explorer State
+  selectedFilePath = signal('');
+  collapsedFolders = signal<Set<string>>(new Set());
 
   // Copy feedback state
-  copied = signal(false);
+  copiedAll = signal(false);
 
   constructor(private instanceService: InstanceService, private injector: Injector) {}
 
@@ -91,7 +103,6 @@ export class ApiGenerator implements OnInit {
       method: this.method(),
       endpoint: this.endpoint(),
       resourceName: this.resourceName(),
-      baseUrlStrategy: this.baseUrlStrategy(),
       sampleJson: this.sampleJson(),
       includeErrorHandling: this.includeErrorHandling(),
       includeCancellation: this.includeCancellation(),
@@ -103,33 +114,23 @@ export class ApiGenerator implements OnInit {
     return generateApiClient(config);
   });
 
-  // Editor content for active tab
-  activeCode = computed(() => {
-    const res = this.generation();
-    switch (this.activeTab()) {
-      case 'dtos':
-        return res.dtosCode;
-      case 'tests':
-        return res.testCode;
-      case 'usage':
-        return res.usageCode;
-      case 'client':
-      default:
-        return res.clientCode;
-    }
+  files = computed<ApiGeneratedFile[]>(() => this.generation().files);
+
+  activeFile = computed<ApiGeneratedFile | null>(() => {
+    const all = this.files();
+    if (all.length === 0) return null;
+    const selected = this.selectedFilePath();
+    return all.find((f) => f.path === selected) ?? all[0];
   });
 
-  // Language for Monaco editor
-  editorLanguage = computed(() => {
-    if (this.activeTab() === 'usage' && this.framework() === 'vue') {
-      return 'html';
-    }
-    return 'typescript';
-  });
+  activeCode = computed(() => this.activeFile()?.content ?? '');
+
+  bundleCode = computed(() => formatFilesBundle(this.files()));
 
   ngOnInit(): void {
-    this.toolState = new ToolState(this.instanceService, this.instanceId, 'api-generator');
-    this.toolState.connect(
+    const toolState = new ToolState(this.instanceService, this.instanceId, 'api-generator');
+    this.toolState.set(toolState);
+    toolState.connect(
       () => this.readToolState(),
       (state) => this.restoreToolState(state),
       this.injector,
@@ -149,13 +150,7 @@ export class ApiGenerator implements OnInit {
         framework: this.framework(),
         pattern: this.pattern(),
         mode: this.mode(),
-        baseUrlStrategy: this.baseUrlStrategy(),
-        includeErrorHandling: this.includeErrorHandling(),
-        includeCancellation: this.includeCancellation(),
-        includeAuth: this.includeAuth(),
-        includePagination: this.includePagination(),
-        includeTsDoc: this.includeTsDoc(),
-        activeTab: this.activeTab(),
+        selectedFilePath: this.selectedFilePath(),
       },
     };
   }
@@ -168,13 +163,29 @@ export class ApiGenerator implements OnInit {
     this.endpoint.set(state.input['endpoint']);
     this.method.set(state.input['method']);
     this.sampleJson.set(state.input['sampleJson'] ?? '');
-    this.baseUrlStrategy.set((state.options['baseUrlStrategy'] as BaseUrlStrategy) ?? 'relative');
-    this.includeErrorHandling.set(state.options['includeErrorHandling']);
-    this.includeCancellation.set(state.options['includeCancellation']);
-    this.includeAuth.set(state.options['includeAuth']);
-    this.includePagination.set(state.options['includePagination']);
-    this.includeTsDoc.set(state.options['includeTsDoc']);
-    this.activeTab.set(state.options['activeTab']);
+
+    const savedPath = state.options['selectedFilePath'] as string | undefined;
+    if (savedPath) {
+      this.selectedFilePath.set(savedPath);
+    } else {
+      // Support legacy saved instances that used activeTab instead of selectedFilePath
+      const legacyTab = state.options['activeTab'] as string | undefined;
+      const all = this.files();
+      if (legacyTab === 'dtos') {
+        const match = all.find((f) => f.folder === 'models' || f.folder === 'types');
+        this.selectedFilePath.set(match?.path ?? '');
+      } else if (legacyTab === 'usage') {
+        const match = all.find((f) => f.folder === 'components' || f.folder === 'examples');
+        this.selectedFilePath.set(match?.path ?? '');
+      } else if (legacyTab === 'tests') {
+        const match = all.find(
+          (f) => f.fileName.includes('.spec.') || f.fileName.includes('.test.'),
+        );
+        this.selectedFilePath.set(match?.path ?? '');
+      } else {
+        this.selectedFilePath.set('');
+      }
+    }
   }
 
   onFrameworkChange(newFramework: SupportedFramework): void {
@@ -183,6 +194,7 @@ export class ApiGenerator implements OnInit {
     if (patterns.length > 0) {
       this.pattern.set(patterns[0].id);
     }
+    this.selectedFilePath.set('');
   }
 
   setMode(newMode: GenerationMode): void {
@@ -192,7 +204,27 @@ export class ApiGenerator implements OnInit {
     }
   }
 
-  copyCode(): void {
-    copyWithSignal(this.activeCode(), this.copied);
+  selectFile(file: ApiGeneratedFile): void {
+    this.selectedFilePath.set(file.path);
+  }
+
+  applyOpenApiOperation(opId: string): void {
+    this.selectedOpenApiOpId.set(opId);
+    const op: OpenApiOperationSummary | undefined = this.openApiParseResult().operations.find(
+      (item) => item.id === opId,
+    );
+    if (!op) return;
+    this.resourceName.set(op.resourceName);
+    this.endpoint.set(op.path);
+    this.method.set(op.method);
+    this.mode.set('single');
+    if (op.sampleJson) {
+      this.sampleJson.set(op.sampleJson);
+      this.showSampleJson.set(true);
+    }
+  }
+
+  copyBundle(): void {
+    copyWithSignal(this.bundleCode(), this.copiedAll, 1500);
   }
 }

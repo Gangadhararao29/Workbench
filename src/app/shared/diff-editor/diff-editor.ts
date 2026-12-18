@@ -9,8 +9,12 @@ import {
   Output,
   SimpleChanges,
   ViewChild,
+  effect,
+  inject,
 } from '@angular/core';
 import * as monaco from 'monaco-editor';
+import { AppDataService } from '../../core/app-data.service';
+import { applyMonacoTheme } from '../monaco-theme';
 import { configureMonacoWorkers } from '../monaco-workers';
 
 @Component({
@@ -47,6 +51,7 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
   @Input() readOnly = false;
   @Input() originalReadOnly = false;
   @Input() renderSideBySide = true;
+  @Input() ignoreTrimWhitespace = false;
   @Input() lineNumbers: 'on' | 'off' = 'on';
 
   @Output() originalChange = new EventEmitter<string>();
@@ -64,10 +69,19 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
   private layoutRafId: number | null = null;
   private layoutTimerIds: ReturnType<typeof setTimeout>[] = [];
 
+  private readonly appData = inject(AppDataService, { optional: true });
+
   private lastPushedOriginal: string | undefined;
   private lastPushedModified: string | undefined;
 
-  constructor() {}
+  constructor() {
+    effect(() => {
+      const theme = this.appData?.computedTheme();
+      if (theme && this.diffEditor) {
+        applyMonacoTheme(theme);
+      }
+    });
+  }
 
   private scheduleLayout() {
     if (this.layoutRafId !== null) {
@@ -81,6 +95,10 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
 
   ngAfterViewInit() {
     configureMonacoWorkers();
+    const initialTheme = this.appData?.computedTheme();
+    if (initialTheme) {
+      applyMonacoTheme(initialTheme);
+    }
 
     this.originalModel = monaco.editor.createModel(this.original, this.language);
     this.modifiedModel = monaco.editor.createModel(this.modified, this.language);
@@ -89,6 +107,8 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
       readOnly: this.readOnly,
       originalEditable: !this.originalReadOnly,
       renderSideBySide: this.renderSideBySide,
+      ignoreTrimWhitespace: this.ignoreTrimWhitespace,
+      maxComputationTime: 2500,
       lineNumbers: this.lineNumbers,
       automaticLayout: true,
       minimap: { enabled: false },
@@ -96,7 +116,11 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
       fontSize: 14,
       padding: { top: 10, bottom: 10 },
       scrollBeyondLastLine: false,
-      theme: document.body.classList.contains('dark-theme') ? 'vs-dark' : 'vs',
+      theme: initialTheme
+        ? initialTheme.monacoThemeName
+        : document.body.classList.contains('dark-theme')
+          ? 'vs-dark'
+          : 'vs',
       ariaLabel: this.ariaLabel,
     });
 
@@ -130,12 +154,14 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
       setTimeout(() => this.scheduleLayout(), 150)
     );
 
-    // Sync theme with body dark-theme class
-    this.themeObserver = new MutationObserver(() => {
-      const isDark = document.body.classList.contains('dark-theme');
-      monaco.editor.setTheme(isDark ? 'vs-dark' : 'vs');
-    });
-    this.themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    if (!this.appData) {
+      // Fallback for isolated component tests without AppDataService
+      this.themeObserver = new MutationObserver(() => {
+        const isDark = document.body.classList.contains('dark-theme');
+        monaco.editor.setTheme(isDark ? 'vs-dark' : 'vs');
+      });
+      this.themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -168,9 +194,10 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
       }
     }
 
-    if (changes['renderSideBySide']) {
+    if (changes['renderSideBySide'] || changes['ignoreTrimWhitespace']) {
       this.diffEditor.updateOptions({
         renderSideBySide: this.renderSideBySide,
+        ignoreTrimWhitespace: this.ignoreTrimWhitespace,
       });
       this.scheduleLayout();
     }

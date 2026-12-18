@@ -123,8 +123,8 @@ describe('ToolInstanceService', () => {
       },
       {
         id: 'legacy-ef',
-        toolType: 'ef-configuration',
-        label: 'Entity configuration',
+        toolType: 'ef-migrations',
+        label: 'EF Migrations',
         groupId: 'ef',
         config: {},
         state: { input: {}, output: {}, options: {} },
@@ -208,6 +208,57 @@ describe('ToolInstanceService', () => {
     expect(migrated?.state.options['delimiter']).toBe(';');
     expect(migrated?.state.options['inferTypes']).toBe(false);
     expect(migrated?.state.options['trimFields']).toBe(true);
+  });
+
+  it('hydrates json-to-sql and sql-to-json instances and merges missing defaults', async () => {
+    const storage = new WorkspaceStorage();
+    const savedInstances = [
+      {
+        id: 'saved-j2s',
+        toolType: 'json-to-sql',
+        label: 'JSON → SQL',
+        groupId: 'json',
+        config: {},
+        state: {
+          input: { document: '{"id":9,"name":"Linus"}', tableName: 'Users' },
+          output: {},
+          options: { dialect: 'postgres' },
+        },
+      },
+      {
+        id: 'saved-s2j',
+        toolType: 'sql-to-json',
+        label: 'SQL → JSON',
+        groupId: 'sql',
+        config: {},
+        state: {
+          input: { document: 'Id\tName\n9\tLinus' },
+          output: {},
+          options: { outputFormat: 'minified' },
+        },
+      },
+    ];
+    vi.spyOn(storage, 'getAsync').mockImplementation(async <T>(key: string, fallback: T): Promise<T> => {
+      return (key === 'workbench.instances' ? savedInstances : fallback) as T;
+    });
+
+    const restoredService = new ToolInstanceService(storage);
+    await restoredService.ready;
+
+    const j2s = restoredService.instances().find((i) => i.id === 'saved-j2s');
+    const s2j = restoredService.instances().find((i) => i.id === 'saved-s2j');
+    expect(j2s?.toolType).toBe('json-to-sql');
+    expect(j2s?.groupId).toBe('json');
+    expect(s2j?.toolType).toBe('sql-to-json');
+    expect(s2j?.groupId).toBe('sql');
+
+    const j2sState = new ToolState(restoredService, 'saved-j2s').state();
+    expect(j2sState.options['dialect']).toBe('postgres');
+    expect(j2sState.options['activeOutputTab']).toBe('insert');
+
+    const s2jState = new ToolState(restoredService, 'saved-s2j').state();
+    expect(s2jState.options['outputFormat']).toBe('minified');
+    expect(s2jState.options['firstRowAsHeaders']).toBe(true);
   });
 
   it('opens and selects a tool instance with default configuration and sidebar state', () => {
@@ -401,5 +452,81 @@ describe('ToolInstanceService', () => {
     expect(restoredService.instances().map((i) => i.id)).toEqual(['http-2']);
     expect(restoredService.archived().map((i) => i.id)).toEqual(['http-1']);
     expect(restoredService.activeInstance()?.id).toBe('http-2');
+  });
+
+  it('preserves instances opened before IndexedDB hydration completes', async () => {
+    const storage = new WorkspaceStorage();
+    let releaseHydration!: (value: unknown) => void;
+    const savedPromise = new Promise((resolve) => {
+      releaseHydration = resolve;
+    });
+    vi.spyOn(storage, 'getAsync').mockImplementation(async <T>(key: string, fallback: T): Promise<T> => {
+      if (key === 'workbench.instances') {
+        return (await savedPromise) as T;
+      }
+      return fallback;
+    });
+
+    const raceService = new ToolInstanceService(storage);
+    const created = raceService.open('json-formatter', 'json');
+    releaseHydration([]);
+    await raceService.ready;
+
+    expect(raceService.instances().some((i) => i.id === created.id)).toBe(true);
+    expect(raceService.activeInstance()?.id).toBe(created.id);
+  });
+
+  it('replaces existing instances instead of merging when rehydrate() is called', async () => {
+    const storage = new WorkspaceStorage();
+    const svc = new ToolInstanceService(storage);
+    await svc.ready;
+
+    const oldTab = svc.open('json-formatter', 'json');
+    expect(svc.instances().map((i) => i.id)).toEqual([oldTab.id]);
+
+    const restoredTab = {
+      id: 'restored-1',
+      toolType: 'sql-formatter',
+      label: 'Restored SQL',
+      groupId: 'sql',
+      config: {},
+      state: { input: { document: 'SELECT 1;' }, output: {}, options: {} },
+    };
+    await storage.replaceAllAsync({
+      settings: {},
+      workspaces: { 'workbench.instances': [restoredTab] },
+    });
+
+    await svc.rehydrate();
+    expect(svc.instances().map((i) => i.id)).toEqual(['restored-1']);
+    expect(svc.activeInstance()).toBeNull();
+  });
+
+  it('flushes pending instances to storage via flushAsync()', async () => {
+    const storage = new WorkspaceStorage();
+    const svc = new ToolInstanceService(storage);
+    await svc.ready;
+
+    const created = svc.open('json-formatter', 'json');
+    await svc.flushAsync();
+
+    const snapshot = await storage.exportAllAsync();
+    const saved = snapshot.workspaces['workbench.instances'] as Array<{ id: string }>;
+    expect(saved.map((i) => i.id)).toEqual([created.id]);
+    expect(snapshot.workspaces['workbench.active-instance']).toBe(created.id);
+  });
+
+  it('does not wipe IndexedDB when initial hydration fails with a transaction error', async () => {
+    const storage = new WorkspaceStorage();
+    const removeSpy = vi.spyOn(storage, 'remove');
+    vi.spyOn(storage, 'getAsync').mockRejectedValue(
+      Object.assign(new Error('IndexedDB read aborted'), { name: 'AbortError' }),
+    );
+
+    const failedService = new ToolInstanceService(storage);
+    await failedService.ready;
+
+    expect(failedService.instances()).toEqual([]);
+    expect(removeSpy).not.toHaveBeenCalled();
   });
 });
