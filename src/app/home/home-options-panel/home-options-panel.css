@@ -95,7 +95,7 @@
 .options-section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--mat-sys-outline-variant);
 }
@@ -137,6 +137,107 @@
   font-size: 12px;
   line-height: 1.4;
   color: var(--mat-sys-on-surface-variant);
+}
+
+.snowfall-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.snowfall-setting-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mat-sys-on-surface);
+}
+
+.density-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+
+.density-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mat-sys-on-surface);
+}
+
+.density-status {
+  font-size: 10.5px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.snowfall-toggle {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  padding: 2px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 999px;
+  background: var(--mat-sys-surface-container-highest);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.snowfall-toggle-thumb {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--mat-sys-on-surface-variant);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.snowfall-toggle.active {
+  border-color: var(--mat-sys-primary);
+  background: color-mix(in srgb, var(--mat-sys-primary) 28%, var(--mat-sys-surface-container-high));
+}
+
+.snowfall-toggle.active .snowfall-toggle-thumb {
+  transform: translateX(16px);
+  background: var(--mat-sys-primary);
+}
+
+.intensity-switch {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container-low);
+}
+
+.intensity-switch button {
+  min-height: 30px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.intensity-switch button.active {
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-primary);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--mat-sys-shadow) 12%, transparent);
+}
+
+.intensity-switch button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.snowfall-toggle:focus-visible,
+.intensity-switch button:focus-visible {
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 2px;
 }
 
 .storage-summary {

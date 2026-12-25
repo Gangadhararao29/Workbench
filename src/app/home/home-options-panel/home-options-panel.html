@@ -140,7 +140,7 @@
         <mat-icon class="action-card-icon" aria-hidden="true">tune</mat-icon>
         <span class="action-card-copy">
           <span class="action-card-title">Reset local preferences</span>
-          <span class="action-card-desc">Theme, favorites and bookmarks</span>
+          <span class="action-card-desc">Theme, seasonal theme, favorites and bookmarks</span>
         </span>
       </button>
 
@@ -228,6 +228,56 @@
         </dd>
       </div>
     </dl>
+  </section>
+
+  <!-- Seasonal overlays -->
+  <section class="options-section" aria-labelledby="section-snowfall-heading">
+    <div class="section-header">
+      <h2 id="section-snowfall-heading" class="section-title">
+        {{ appData.activeSeasonalTheme.label }}
+      </h2>
+      <span class="section-badge">{{ appData.activeSeasonalTheme.badge }}</span>
+    </div>
+    <p class="section-hint">{{ appData.activeSeasonalTheme.description }}</p>
+    <div class="snowfall-setting-row">
+      <span id="snowfall-toggle-label" class="snowfall-setting-label">
+        {{ appData.activeSeasonalTheme.toggleLabel }}
+      </span>
+      <button
+        type="button"
+        class="snowfall-toggle"
+        [class.active]="appData.snowfallEnabled()"
+        aria-labelledby="snowfall-toggle-label"
+        [attr.aria-pressed]="appData.snowfallEnabled()"
+        (click)="appData.setSnowfallEnabled(!appData.snowfallEnabled())"
+      >
+        <span class="snowfall-toggle-thumb" aria-hidden="true"></span>
+      </button>
+    </div>
+    <div class="density-label-row">
+      <span class="density-label">Effect density</span>
+      <span class="density-status">
+        {{ appData.snowfallIntensity() | titlecase }}
+      </span>
+    </div>
+    <div
+      class="intensity-switch"
+      role="group"
+      [attr.aria-label]="appData.activeSeasonalTheme.intensityLabel"
+      [attr.aria-disabled]="!appData.snowfallEnabled()"
+    >
+      @for (intensity of ['light', 'normal', 'heavy']; track intensity) {
+        <button
+          type="button"
+          [disabled]="!appData.snowfallEnabled()"
+          [class.active]="appData.snowfallIntensity() === intensity"
+          [attr.aria-pressed]="appData.snowfallIntensity() === intensity"
+          (click)="appData.setSnowfallIntensity($any(intensity))"
+        >
+          {{ intensity | titlecase }}
+        </button>
+      }
+    </div>
   </section>
 </div>
 

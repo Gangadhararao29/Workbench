@@ -27,6 +27,7 @@ import { resolveToolMigration } from './tool/tool-migration';
 import { findToolDefinition, toolLabelFor } from './tool/tool-registry';
 import { defaultToolStateFor } from './tool/tool-state-defaults';
 import { ActiveOperationsService } from './active-operations.service';
+import { getActiveSeasonalTheme } from './seasonal-theme';
 import { type IndexedDbSnapshot, WorkspaceStorage } from './workspace-storage';
 
 export const THEME_STORAGE_KEY = 'workbench.theme';
@@ -35,6 +36,8 @@ export const FAVORITE_TOOLS_KEY = 'workbench.favorite-tools';
 export const EXTERNAL_FAVORITES_STORAGE_KEY = 'workbench_fav_external_tools';
 export const LOCAL_FEEDBACK_STORAGE_KEY = 'workbench_local_feedback';
 export const DISMISSED_BANNERS_STORAGE_KEY = 'workbench.dismissed-banners';
+export const SNOWFALL_ENABLED_STORAGE_KEY = 'workbench.snowfall.enabled';
+export const SNOWFALL_INTENSITY_STORAGE_KEY = 'workbench.snowfall.intensity';
 const INSTANCES_KEY = 'workbench.instances';
 const ACTIVE_INSTANCE_KEY = 'workbench.active-instance';
 const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
@@ -69,6 +72,8 @@ export interface AppStorageUsage {
   indexedDbBytes: number;
   localStorageBytes: number;
 }
+
+export type SnowfallIntensity = 'light' | 'normal' | 'heavy';
 
 const textEncoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 
@@ -204,6 +209,7 @@ export class AppDataService {
   private readonly activeOps = inject(ActiveOperationsService, { optional: true });
 
   private favoritesDirtyBeforeHydration = false;
+  private snowfallDirtyBeforeHydration = false;
   readonly ready: Promise<void>;
   readonly storageWarning = this.storage.storageWarning;
 
@@ -219,6 +225,15 @@ export class AppDataService {
   readonly isDark = computed<boolean>(() => this.computedTheme().isDark);
   readonly favoriteTools = signal<string[]>(this.storage.get<string[]>(FAVORITE_TOOLS_KEY, []));
   readonly favoriteToolsSet = computed(() => new Set(this.favoriteTools()));
+  readonly activeSeasonalTheme = getActiveSeasonalTheme();
+  readonly snowfallEnabled = signal<boolean>(
+    this.storage.get<boolean>(SNOWFALL_ENABLED_STORAGE_KEY, true),
+  );
+  readonly snowfallIntensity = signal<SnowfallIntensity>(
+    this.normalizeSnowfallIntensity(
+      this.storage.get<unknown>(SNOWFALL_INTENSITY_STORAGE_KEY, 'normal'),
+    ),
+  );
 
   readonly openTabsCount = computed(() => this.instanceService.instances().length);
   readonly closedTabsCount = computed(() => this.instanceService.archived().length);
@@ -232,6 +247,7 @@ export class AppDataService {
 
     this.registerSystemThemeListeners();
     this.ready = this.hydrateFavoritesAsync();
+    void this.hydrateSnowfallAsync();
   }
 
   private getSystemPrefersDark(): boolean {
@@ -363,6 +379,40 @@ export class AppDataService {
     } catch {
       // Keep default favorites if initial read fails; WorkspaceStorage records warning.
     }
+  }
+
+  private normalizeSnowfallIntensity(value: unknown): SnowfallIntensity {
+    return value === 'light' || value === 'heavy' ? value : 'normal';
+  }
+
+  private async hydrateSnowfallAsync(): Promise<void> {
+    try {
+      const [enabled, intensity] = await Promise.all([
+        this.storage.getAsync<boolean>(SNOWFALL_ENABLED_STORAGE_KEY, true, 'settings'),
+        this.storage.getAsync<unknown>(SNOWFALL_INTENSITY_STORAGE_KEY, 'normal', 'settings'),
+      ]);
+      if (this.snowfallDirtyBeforeHydration) {
+        return;
+      }
+      if (typeof enabled === 'boolean') {
+        this.snowfallEnabled.set(enabled);
+      }
+      this.snowfallIntensity.set(this.normalizeSnowfallIntensity(intensity));
+    } catch {
+      // Defaults remain enabled/normal if initial read fails.
+    }
+  }
+
+  setSnowfallEnabled(enabled: boolean): void {
+    this.snowfallDirtyBeforeHydration = true;
+    this.snowfallEnabled.set(enabled);
+    this.storage.set(SNOWFALL_ENABLED_STORAGE_KEY, enabled, 'settings');
+  }
+
+  setSnowfallIntensity(intensity: SnowfallIntensity): void {
+    this.snowfallDirtyBeforeHydration = true;
+    this.snowfallIntensity.set(intensity);
+    this.storage.set(SNOWFALL_INTENSITY_STORAGE_KEY, intensity, 'settings');
   }
 
   toggleTheme(): void {
@@ -845,7 +895,12 @@ export class AppDataService {
     await this.trackOperation('reset-preferences', async () => {
       await Promise.allSettled([this.ready]);
       await this.storage.deleteAsync(FAVORITE_TOOLS_KEY, 'settings');
+      await this.storage.deleteAsync(SNOWFALL_ENABLED_STORAGE_KEY, 'settings');
+      await this.storage.deleteAsync(SNOWFALL_INTENSITY_STORAGE_KEY, 'settings');
       this.resetThemePreference();
+      this.snowfallDirtyBeforeHydration = true;
+      this.snowfallEnabled.set(true);
+      this.snowfallIntensity.set('normal');
       this.favoritesDirtyBeforeHydration = true;
       this.favoriteTools.set([]);
       try {

@@ -38,13 +38,45 @@
   color: var(--mat-sys-on-surface);
   box-shadow: 0 1px 4px color-mix(in srgb, var(--mat-sys-shadow) 10%, transparent);
   box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
 }
+
 
 .toolbar-brand-wrap {
   grid-area: brand;
   display: flex;
   align-items: center;
   min-width: 0;
+  position: relative;
+  z-index: 31;
+}
+
+.brand-gift {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 19px;
+  height: 19px;
+  margin-left: 4px;
+  align-self: center;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1.5px rgba(38, 22, 26, 0.28));
+}
+
+.brand-gift svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gift-bow-loop {
+  fill: none;
+  stroke: #f6c945;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
 }
 
 .toolbar-brand {
@@ -87,6 +119,7 @@
   line-height: 1.2;
   letter-spacing: -0.01em;
   transition: color 0.15s ease;
+  position: relative;
 }
 
 .brand-subtitle {
@@ -106,6 +139,36 @@
   text-align: center;
   min-width: 0;
   padding: 0 8px;
+  position: relative;
+  z-index: 31;
+}
+
+.app-shell:not(.snowfall-disabled) .toolbar-tool-header {
+  justify-self: center;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  min-width: 180px;
+  padding: 5px 12px;
+  border: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 38%, transparent);
+  border-radius: 8px;
+  background: color-mix(
+    in srgb,
+    var(--mat-sys-surface-container) 28%,
+    transparent
+  );
+  box-shadow:
+    0 2px 8px color-mix(in srgb, var(--mat-sys-shadow) 8%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 8%, transparent);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.app-shell:not(.snowfall-disabled) .tool-header-title {
+  text-shadow: 0 1px 3px var(--mat-sys-surface);
+}
+
+.app-shell:not(.snowfall-disabled) .tool-header-subtitle {
+  text-shadow: 0 1px 2px var(--mat-sys-surface);
 }
 
 .tool-header-title {
@@ -136,12 +199,16 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  position: relative;
+  z-index: 31;
 }
 
 .toolbar-theme {
   grid-area: theme;
   display: flex;
   align-items: center;
+  position: relative;
+  z-index: 31;
 }
 
 .toolbar-btn {
@@ -267,6 +334,12 @@
     border-top: 1px solid var(--mat-sys-outline-variant);
   }
 
+  .app-shell:not(.snowfall-disabled) .toolbar-tool-header {
+    min-width: 160px;
+    padding: 5px 10px;
+    border-top: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 72%, transparent);
+  }
+
   .left-panel {
     width: min(85dvw, 290px);
   }
@@ -318,3 +391,4 @@
     min-height: 40px;
   }
 }
+

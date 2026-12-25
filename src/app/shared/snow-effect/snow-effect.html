@@ -1,0 +1,20 @@
+@if (appData.snowfallEnabled()) {
+  <div
+    class="snowfall"
+    [class.paused]="!documentVisible()"
+    [class.snow-light]="appData.snowfallIntensity() === 'light'"
+    [class.snow-heavy]="appData.snowfallIntensity() === 'heavy'"
+    aria-hidden="true"
+  >
+    @for (flake of visibleFlakes(); track flake.id) {
+      <span
+        class="snowflake"
+        [class.flake-far]="flake.layer === 'far'"
+        [class.flake-mid]="flake.layer === 'mid'"
+        [class.flake-near]="flake.layer === 'near'"
+        [class.flake-crystal]="flake.crystal"
+        [style]="flakeStyle(flake)"
+      ></span>
+    }
+  </div>
+}

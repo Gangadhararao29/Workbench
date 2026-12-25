@@ -32,6 +32,7 @@ describe('App', () => {
     instanceService = TestBed.inject(InstanceService);
     fixture = TestBed.createComponent(App);
     component = fixture.componentInstance;
+    component.isCompact.set(false);
     fixture.detectChanges();
     await fixture.whenStable();
   });
@@ -90,6 +91,8 @@ describe('App', () => {
     expect(compiled.querySelector('.tool-header-subtitle')?.textContent?.trim()).toBe(
       'Format, validate, and inspect JSON.',
     );
+    expect(compiled.querySelector('.app-shell.snowfall-disabled')).toBeNull();
+    expect(compiled.querySelector('.toolbar-tool-header')).toBeTruthy();
 
     (compiled.querySelector('.toolbar-brand') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -115,8 +118,13 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const toolbarText = compiled.querySelector('.app-toolbar')?.textContent ?? '';
 
-    expect(toolbarText).toContain('Hide tools');
-    expect(toolbarText).toContain('Show options');
+    if (component.isCompact()) {
+      expect(toolbarText).toContain('Tools');
+      expect(toolbarText).toContain('Options');
+    } else {
+      expect(toolbarText).toMatch(/Hide tools|Show tools/);
+      expect(toolbarText).toMatch(/Hide options|Show options/);
+    }
     expect(toolbarText).toMatch(/Light|Dark/);
   });
 
@@ -130,6 +138,34 @@ describe('App', () => {
 
     brandBtn.click();
     expect(router.navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('does not render any title snow accent', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.brand-snow')).toBeNull();
+  });
+
+  it('renders a static gift near the brand and hides it with the theme', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.brand-gift')).toBeTruthy();
+
+    component.appData.setSnowfallEnabled(false);
+    fixture.detectChanges();
+    expect(compiled.querySelector('.brand-gift')).toBeNull();
+  });
+
+  it('renders the Christmas scene along the toolbar bottom row and hides it when disabled', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.toolbar-winter-row')).toBeTruthy();
+    expect(compiled.querySelectorAll('.header-reindeer').length).toBe(2);
+    expect(compiled.querySelector('.rudolph-nose')).toBeTruthy();
+    expect(compiled.querySelector('.header-reins')).toBeTruthy();
+    expect(compiled.querySelector('.header-santa')).toBeTruthy();
+    expect(compiled.querySelectorAll('.header-tree').length).toBe(3);
+
+    component.appData.setSnowfallEnabled(false);
+    fixture.detectChanges();
+    expect(compiled.querySelector('.toolbar-winter-row')).toBeNull();
   });
 
   it('adapts toolbar labels and drawer behavior in a compact viewport', () => {
@@ -172,6 +208,7 @@ describe('App navigation with RouteReuseStrategy', () => {
     await instanceService.ready;
     fixture = TestBed.createComponent(App);
     component = fixture.componentInstance;
+    component.isCompact.set(false);
     fixture.detectChanges();
     await fixture.whenStable();
   });
