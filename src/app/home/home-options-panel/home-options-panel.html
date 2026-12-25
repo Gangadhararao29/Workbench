@@ -234,14 +234,14 @@
   <section class="options-section" aria-labelledby="section-snowfall-heading">
     <div class="section-header">
       <h2 id="section-snowfall-heading" class="section-title">
-        {{ appData.activeSeasonalTheme.label }}
+        {{ appData.activeSeasonalTheme().label }}
       </h2>
-      <span class="section-badge">{{ appData.activeSeasonalTheme.badge }}</span>
+      <span class="section-badge">{{ appData.activeSeasonalTheme().badge }}</span>
     </div>
-    <p class="section-hint">{{ appData.activeSeasonalTheme.description }}</p>
+    <p class="section-hint">{{ appData.activeSeasonalTheme().description }}</p>
     <div class="snowfall-setting-row">
       <span id="snowfall-toggle-label" class="snowfall-setting-label">
-        {{ appData.activeSeasonalTheme.toggleLabel }}
+        {{ appData.activeSeasonalTheme().toggleLabel }}
       </span>
       <button
         type="button"
@@ -263,7 +263,7 @@
     <div
       class="intensity-switch"
       role="group"
-      [attr.aria-label]="appData.activeSeasonalTheme.intensityLabel"
+      [attr.aria-label]="appData.activeSeasonalTheme().intensityLabel"
       [attr.aria-disabled]="!appData.seasonalEffectsEnabled()"
     >
       @for (intensity of ['light', 'normal', 'heavy']; track intensity) {

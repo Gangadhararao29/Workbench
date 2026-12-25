@@ -188,7 +188,7 @@ export class HomeOptionsPanel implements OnInit {
       message: 'This will restore default local preferences while keeping your open and closed tabs.',
       details: [
         'Theme reverts to system preference',
-        this.appData.activeSeasonalTheme.resetDetail,
+        this.appData.activeSeasonalTheme().resetDetail,
         'Sidebar favorite tools cleared',
         'External tool bookmarks cleared',
       ],

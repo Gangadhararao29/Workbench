@@ -6,7 +6,7 @@ import { AppDataService } from '../../core/app-data.service';
   standalone: true,
   template: `
     @if (appData.seasonalEffectsEnabled()) {
-      @switch (appData.activeSeasonalTheme.id) {
+      @switch (appData.activeSeasonalTheme().id) {
         @case ('new-year') {
           <span class="brand-accent brand-new-year" aria-hidden="true">
             <svg viewBox="0 0 24 24" focusable="false">

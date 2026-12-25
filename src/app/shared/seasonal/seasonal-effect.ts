@@ -10,7 +10,7 @@ import { SnowEffect } from '../snow-effect/snow-effect';
   imports: [KiteEffect, NewYearEffect, SnowEffect],
   template: `
     @if (appData.seasonalEffectsEnabled()) {
-      @switch (appData.activeSeasonalTheme.id) {
+      @switch (appData.activeSeasonalTheme().id) {
         @case ('new-year') {
           <app-new-year-effect />
         }

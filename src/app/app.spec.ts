@@ -159,7 +159,7 @@ describe('App', () => {
 
   it('renders the New Year 2027 celebration scene along the toolbar bottom row and hides it when disabled', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(component.appData.activeSeasonalTheme.id).toBe('new-year');
+    expect(component.appData.activeSeasonalTheme().id).toBe('new-year');
     expect(compiled.querySelector('.toolbar-new-year-row')).toBeTruthy();
     expect(compiled.querySelector('.toolbar-skyline')).toBeTruthy();
     expect(compiled.querySelector('[data-landmark="eiffel-tower"]')).toBeTruthy();

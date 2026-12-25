@@ -28,10 +28,8 @@ import { findToolDefinition, toolLabelFor } from './tool/tool-registry';
 import { defaultToolStateFor } from './tool/tool-state-defaults';
 import { ActiveOperationsService } from './active-operations.service';
 import {
-  getActiveSeasonalTheme,
   isSeasonalThemePreference,
   resolveSeasonalTheme,
-  type SeasonalThemeConfig,
   type SeasonalThemePreference,
 } from './seasonal-theme';
 import { type IndexedDbSnapshot, WorkspaceStorage } from './workspace-storage';
@@ -244,7 +242,9 @@ export class AppDataService {
   readonly seasonalThemePreference = signal<SeasonalThemePreference>(
     this.readInitialSeasonalThemePreference(),
   );
-  activeSeasonalTheme: SeasonalThemeConfig = getActiveSeasonalTheme();
+  readonly activeSeasonalTheme = signal(
+    resolveSeasonalTheme(this.readInitialSeasonalThemePreference(), new Date()),
+  );
   readonly seasonalEffectsEnabled = signal<boolean>(
     this.readInitialSeasonalEnabled(),
   );
@@ -500,9 +500,8 @@ export class AppDataService {
 
   refreshActiveSeasonalTheme(): void {
     const now = new Date();
-    this.activeSeasonalTheme = resolveSeasonalTheme(
-      this.seasonalThemePreference(),
-      now,
+    this.activeSeasonalTheme.set(
+      resolveSeasonalTheme(this.seasonalThemePreference(), now),
     );
     this.scheduleNextSeasonalDateCheck(now);
   }

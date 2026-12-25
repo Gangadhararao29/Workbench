@@ -159,11 +159,11 @@ describe('AppDataService', () => {
   it('manual seasonal theme preference takes precedence and Automatic can be restored', () => {
     service.setSeasonalThemePreference('christmas');
     expect(service.seasonalThemePreference()).toBe('christmas');
-    expect(service.activeSeasonalTheme.id).toBe('christmas');
+    expect(service.activeSeasonalTheme().id).toBe('christmas');
 
     service.setSeasonalThemePreference('none');
     expect(service.seasonalThemePreference()).toBe('none');
-    expect(service.activeSeasonalTheme.id).toBe('none');
+    expect(service.activeSeasonalTheme().id).toBe('none');
 
     service.setSeasonalThemePreference('automatic');
     expect(service.seasonalThemePreference()).toBe('automatic');
@@ -195,7 +195,7 @@ describe('AppDataService', () => {
     expect(service.seasonalEffectsEnabled()).toBe(false);
     expect(service.seasonalEffectIntensity()).toBe('heavy');
     expect(service.seasonalThemePreference()).toBe('christmas');
-    expect(service.activeSeasonalTheme.id).toBe('christmas');
+    expect(service.activeSeasonalTheme().id).toBe('christmas');
 
     // Legacy snowfall keys inside a backup also sync immediately
     const legacyBackup = service.parseBackup(
