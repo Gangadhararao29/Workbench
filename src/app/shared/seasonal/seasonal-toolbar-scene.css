@@ -201,10 +201,98 @@
   height: 22px;
 }
 
+/* ── Festive string lights & jingle bells ──────────────────────────────── */
+
+.christmas-string-lights {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  width: 100%;
+  height: 16px;
+  display: block;
+  opacity: 0.78;
+}
+
+.christmas-wire {
+  fill: none;
+  stroke: rgba(34, 84, 61, 0.5);
+  stroke-width: 1;
+}
+
+:host-context(.dark-theme) .christmas-wire {
+  stroke: rgba(148, 163, 184, 0.42);
+}
+
+.xmas-bulb {
+  filter: drop-shadow(0 0 2.5px currentColor);
+}
+
+.bulb-red { fill: #ef4444; color: #ef4444; }
+.bulb-gold { fill: #facc15; color: #facc15; }
+.bulb-green { fill: #22c55e; color: #22c55e; }
+.bulb-cyan { fill: #38bdf8; color: #38bdf8; }
+
+.christmas-bells {
+  position: absolute;
+  top: 0;
+  display: block;
+  width: 30px;
+  height: 23px;
+  filter: drop-shadow(0 1px 1.5px rgba(28, 35, 45, 0.28));
+}
+
+.christmas-bells svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bells-left {
+  left: 29%;
+}
+
+.bells-right {
+  left: 60%;
+}
+
+.holly-leaf { fill: #15803d; stroke: #14532d; stroke-width: 0.5; }
+.bell-ribbon { fill: #dc2626; }
+.holly-berry { fill: #ef4444; }
+.jingle-bell { fill: #f59e0b; stroke: #b45309; stroke-width: 0.6; }
+.jingle-bell-rim { fill: #fde047; stroke: #b45309; stroke-width: 0.4; }
+.jingle-clapper { fill: #92400e; }
+
+.toolbar-winter-row.intensity-light .christmas-bells {
+  opacity: 0.7;
+}
+
+.toolbar-winter-row.intensity-light .christmas-string-lights {
+  opacity: 0.45;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .toolbar-spark {
     animation: toolbar-sparkle 3.8s ease-in-out infinite;
     animation-delay: calc(var(--spark) * -0.31s);
+  }
+
+  .xmas-bulb {
+    animation: xmas-bulb-twinkle 2.6s ease-in-out infinite alternate;
+  }
+
+  .bulb-gold { animation-delay: -0.6s; }
+  .bulb-green { animation-delay: -1.2s; }
+  .bulb-cyan { animation-delay: -1.8s; }
+
+  .christmas-bells {
+    transform-origin: 50% 0%;
+    animation: bell-gentle-sway 3.8s ease-in-out infinite alternate;
+  }
+
+  .bells-right {
+    animation-delay: -1.9s;
   }
 
   .header-sleigh {
@@ -271,6 +359,16 @@
   50% { opacity: 0.95; transform: scale(1.2); }
 }
 
+@keyframes xmas-bulb-twinkle {
+  0% { opacity: 0.45; }
+  100% { opacity: 1; }
+}
+
+@keyframes bell-gentle-sway {
+  0% { transform: rotate(-4deg); }
+  100% { transform: rotate(4deg); }
+}
+
 @media (max-width: 900px) {
   .tree-two {
     display: none;
@@ -282,6 +380,10 @@
 }
 
 @media (max-width: 640px) {
+  .christmas-bells {
+    display: none;
+  }
+
   .tree-one {
     left: 6%;
     width: 18px;
@@ -305,7 +407,9 @@
   .header-sleigh,
   .header-reindeer,
   .rudolph-glow,
-  .toolbar-spark {
+  .toolbar-spark,
+  .xmas-bulb,
+  .christmas-bells {
     animation: none;
   }
 

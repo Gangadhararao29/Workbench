@@ -542,6 +542,64 @@
   height: 24px;
 }
 
+/* ── Village houses & farming scene ────────────────────────────────────── */
+
+.village-houses {
+  position: absolute;
+  left: 20%;
+  bottom: 2px;
+  width: 64px;
+  height: 32px;
+  display: block;
+  opacity: 0.92;
+}
+
+.farming-scene {
+  position: absolute;
+  right: 17%;
+  bottom: 2px;
+  width: 40px;
+  height: 28px;
+  display: block;
+  opacity: 0.92;
+}
+
+.village-houses svg,
+.farming-scene svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.palm-trunk { fill: none; stroke: #78350f; stroke-width: 1.8; stroke-linecap: round; }
+.palm-frond { fill: none; stroke: #15803d; stroke-width: 1.25; stroke-linecap: round; }
+.hut-wall { fill: #fef3c7; stroke: #b45309; stroke-width: 0.5; }
+.house-wall { fill: #fde68a; stroke: #92400e; stroke-width: 0.5; }
+.hut-thatch { fill: #d97706; stroke: #92400e; stroke-width: 0.5; }
+.hut-thatch-rib { fill: none; stroke: #b45309; stroke-width: 0.45; opacity: 0.7; }
+.house-tile-roof { fill: #b91c1c; stroke: #7f1d1d; stroke-width: 0.5; }
+.hut-door { fill: #78350f; }
+.hut-window { fill: #fef08a; stroke: #92400e; stroke-width: 0.4; }
+
+.rice-stalk { fill: none; stroke: #ca8a04; stroke-width: 1; stroke-linecap: round; }
+.rice-grain { fill: #facc15; }
+.farmer-dhoti { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 0.4; }
+.farmer-shirt { fill: #e2e8f0; }
+.farmer-skin { fill: #92400e; }
+.farmer-turban { fill: #fef3c7; stroke: #d97706; stroke-width: 0.4; }
+.farmer-arm { fill: none; stroke: #92400e; stroke-width: 1.2; stroke-linecap: round; }
+.farmer-sickle { fill: none; stroke: #94a3b8; stroke-width: 1; stroke-linecap: round; }
+
+:host-context(.dark-theme) .hut-wall { fill: #d6c39c; }
+:host-context(.dark-theme) .house-wall { fill: #cbb279; }
+:host-context(.dark-theme) .farmer-dhoti { fill: #e2e8f0; }
+
+.toolbar-sankranti-row.intensity-light .village-houses,
+.toolbar-sankranti-row.intensity-light .farming-scene {
+  opacity: 0.65;
+}
+
 /* ── Animations ────────────────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: no-preference) {
@@ -760,7 +818,9 @@
 @media (max-width: 640px) {
   .sugarcane-bundle,
   .roosters-pair,
-  .toolbar-kite {
+  .toolbar-kite,
+  .village-houses,
+  .farming-scene {
     display: none;
   }
 

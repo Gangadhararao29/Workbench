@@ -664,7 +664,13 @@ export class AppDataService {
   setLightBackgroundColor(background: string): void {
     const current = this.themePreference();
     const normalized = normalizeHexColor(background);
-    if (!normalized || normalized === current.lightBackground) return;
+    if (
+      !normalized ||
+      normalized === current.lightBackground ||
+      !this.lightBackgroundPresets.some((p) => p.color.toLowerCase() === normalized)
+    ) {
+      return;
+    }
     this.persistThemePreference({
       ...current,
       lightBackground: normalized,
@@ -674,7 +680,13 @@ export class AppDataService {
   setDarkBackgroundColor(background: string): void {
     const current = this.themePreference();
     const normalized = normalizeHexColor(background);
-    if (!normalized || normalized === current.darkBackground) return;
+    if (
+      !normalized ||
+      normalized === current.darkBackground ||
+      !this.darkBackgroundPresets.some((p) => p.color.toLowerCase() === normalized)
+    ) {
+      return;
+    }
     this.persistThemePreference({
       ...current,
       darkBackground: normalized,
@@ -686,12 +698,18 @@ export class AppDataService {
     const bg = normalizeHexColor(background) ?? this.computedTheme().background;
     const pri = normalizeHexColor(primary) ?? this.computedTheme().primary;
     const darkBg = isDarkBackground(bg);
+    const validLightBg = this.lightBackgroundPresets.some((p) => p.color.toLowerCase() === bg)
+      ? bg
+      : current.lightBackground;
+    const validDarkBg = this.darkBackgroundPresets.some((p) => p.color.toLowerCase() === bg)
+      ? bg
+      : current.darkBackground;
     this.persistThemePreference({
       mode: darkBg ? 'dark' : 'light',
       lightPrimary: darkBg ? current.lightPrimary : pri,
       darkPrimary: darkBg ? pri : current.darkPrimary,
-      lightBackground: darkBg ? current.lightBackground : bg,
-      darkBackground: darkBg ? bg : current.darkBackground,
+      lightBackground: darkBg ? current.lightBackground : validLightBg,
+      darkBackground: darkBg ? validDarkBg : current.darkBackground,
     });
   }
 

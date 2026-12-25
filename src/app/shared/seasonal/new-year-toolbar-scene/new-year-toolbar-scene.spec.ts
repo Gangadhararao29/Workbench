@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { AppDataService, type SeasonalEffectIntensity } from '../../../core/app-data.service';
+import { getNewYearCelebrationYear } from '../../../core/seasonal-theme';
 import { NewYearToolbarScene } from './new-year-toolbar-scene';
 
 describe('NewYearToolbarScene', () => {
@@ -25,7 +26,7 @@ describe('NewYearToolbarScene', () => {
     fixture.detectChanges();
   });
 
-  it('renders the global skyline landmarks, harbour reflections, fireworks bursts, stars, and 2027 accent', () => {
+  it('renders the global skyline landmarks, harbour reflections, fireworks bursts, stars, and dynamic year accent', () => {
     const element = fixture.nativeElement as HTMLElement;
     const row = element.querySelector('.toolbar-new-year-row');
     expect(row).toBeTruthy();
@@ -43,7 +44,11 @@ describe('NewYearToolbarScene', () => {
     expect(element.querySelectorAll('.water-reflection')).toHaveLength(4);
     expect(element.querySelectorAll('.ny-toolbar-firework')).toHaveLength(3);
     expect(element.querySelectorAll('.ny-toolbar-star')).toHaveLength(10);
-    expect(element.querySelector('.ny-year-accent')?.textContent?.trim()).toBe('2027');
+    expect(element.querySelector('.ny-festoon-lights')).toBeTruthy();
+    expect(element.querySelectorAll('.ny-lamp-post')).toHaveLength(3);
+    expect(element.querySelector('.ny-year-accent')?.textContent?.trim()).toBe(
+      String(getNewYearCelebrationYear()),
+    );
   });
 
   it('applies light and heavy intensity classes', () => {

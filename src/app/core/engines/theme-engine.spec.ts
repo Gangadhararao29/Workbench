@@ -116,7 +116,7 @@ describe('theme-engine', () => {
         mode: 'auto',
         primary: '#14b8a6',
         lightBackground: '#fdf6e3',
-        darkBackground: '#1a1b26',
+        darkBackground: '#16243a',
       }),
       false,
     );
@@ -125,7 +125,7 @@ describe('theme-engine', () => {
       lightPrimary: '#14b8a6',
       darkPrimary: '#14b8a6',
       lightBackground: '#fdf6e3',
-      darkBackground: '#1a1b26',
+      darkBackground: '#16243a',
     });
 
     const legacyAuto = parseThemePreference(
@@ -142,7 +142,7 @@ describe('theme-engine', () => {
       lightPrimary: '#268bd2',
       darkPrimary: '#7aa2f7',
       lightBackground: '#fdf6e3',
-      darkBackground: '#1a1b26',
+      darkBackground: '#16243a',
     });
 
     const legacyCustomDark = parseThemePreference(
@@ -161,8 +161,58 @@ describe('theme-engine', () => {
       lightPrimary: '#14b8a6',
       darkPrimary: '#38bdf8',
       lightBackground: '#eef2f6',
-      darkBackground: '#1e293b',
+      darkBackground: DEFAULT_DARK_BACKGROUND,
     });
+  });
+
+  it('migrates unsupported custom background colors safely to curated defaults', () => {
+    const parsed = parseThemePreference(
+      JSON.stringify({
+        mode: 'auto',
+        lightPrimary: '#0369a1',
+        darkPrimary: '#7aa2f7',
+        lightBackground: '#f0f0f0',
+        darkBackground: '#123456',
+      }),
+      false,
+    );
+    expect(parsed).toEqual({
+      mode: 'auto',
+      lightPrimary: '#0369a1',
+      darkPrimary: '#7aa2f7',
+      lightBackground: DEFAULT_LIGHT_BACKGROUND,
+      darkBackground: DEFAULT_DARK_BACKGROUND,
+    });
+  });
+
+  it('never lets background luminance silently override an explicit light or dark mode', () => {
+    const forcedLight = computeTheme(
+      {
+        mode: 'light',
+        lightPrimary: DEFAULT_LIGHT_PRIMARY,
+        darkPrimary: DEFAULT_DARK_PRIMARY,
+        lightBackground: DEFAULT_DARK_BACKGROUND,
+        darkBackground: DEFAULT_DARK_BACKGROUND,
+      },
+      true,
+    );
+    expect(forcedLight.resolvedMode).toBe('light');
+    expect(forcedLight.isDark).toBe(false);
+    expect(forcedLight.background).toBe(DEFAULT_LIGHT_BACKGROUND);
+
+    const forcedDark = computeTheme(
+      {
+        mode: 'dark',
+        lightPrimary: DEFAULT_LIGHT_PRIMARY,
+        darkPrimary: DEFAULT_DARK_PRIMARY,
+        lightBackground: DEFAULT_LIGHT_BACKGROUND,
+        darkBackground: DEFAULT_LIGHT_BACKGROUND,
+      },
+      false,
+    );
+    expect(forcedDark.resolvedMode).toBe('dark');
+    expect(forcedDark.isDark).toBe(true);
+    expect(forcedDark.background).toBe(DEFAULT_DARK_BACKGROUND);
   });
 
   it('round-trips separate light and dark primaries and backgrounds cleanly', () => {
@@ -171,7 +221,7 @@ describe('theme-engine', () => {
       lightPrimary: '#ff6c37',
       darkPrimary: '#bd93f9',
       lightBackground: '#fdf6e3',
-      darkBackground: '#1a1b26',
+      darkBackground: '#16243a',
     });
     expect(raw).toBeTruthy();
     const parsed = parseThemePreference(raw, true);
@@ -180,12 +230,12 @@ describe('theme-engine', () => {
       lightPrimary: '#ff6c37',
       darkPrimary: '#bd93f9',
       lightBackground: '#fdf6e3',
-      darkBackground: '#1a1b26',
+      darkBackground: '#16243a',
     });
     expect(computeTheme(parsed, false).primary).toBe('#ff6c37');
     expect(computeTheme(parsed, false).background).toBe('#fdf6e3');
     expect(computeTheme(parsed, true).primary).toBe('#bd93f9');
-    expect(computeTheme(parsed, true).background).toBe('#1a1b26');
+    expect(computeTheme(parsed, true).background).toBe('#16243a');
   });
 
   it('enforces readable contrast even for extreme foreground/background combinations', () => {
@@ -196,11 +246,11 @@ describe('theme-engine', () => {
     expect(contrastRatio(onDark, '#111318')).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('provides 8 high-contrast primary presets and 5 background presets for light and dark separately', () => {
+  it('provides 8 high-contrast primary presets and 6 background presets for light and dark separately', () => {
     expect(LIGHT_PRIMARY_PRESETS).toHaveLength(8);
     expect(DARK_PRIMARY_PRESETS).toHaveLength(8);
-    expect(LIGHT_BACKGROUND_PRESETS).toHaveLength(5);
-    expect(DARK_BACKGROUND_PRESETS).toHaveLength(5);
+    expect(LIGHT_BACKGROUND_PRESETS).toHaveLength(6);
+    expect(DARK_BACKGROUND_PRESETS).toHaveLength(6);
 
     for (const bg of LIGHT_BACKGROUND_PRESETS) {
       for (const pri of LIGHT_PRIMARY_PRESETS) {

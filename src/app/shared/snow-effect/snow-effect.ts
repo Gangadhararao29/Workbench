@@ -48,7 +48,7 @@ export class SnowEffect {
       const left = Math.min(99, Math.max(1, baseLeft + jitter));
 
       const layer = this.layerForIndex(id);
-      const isCrystal = layer !== 'far' && id % 6 === 0;
+      const isCrystal = layer !== 'far' && id % 5 === 0;
       const size = this.sizeForLayer(layer, isCrystal);
       const duration = this.durationForLayer(layer);
       const drift = this.random(-70, 70);
@@ -78,10 +78,10 @@ export class SnowEffect {
   }
 
   private sizeForLayer(layer: SnowflakeLayer, crystal: boolean): number {
-    if (crystal) return layer === 'near' ? this.random(10, 14) : this.random(8, 11);
-    if (layer === 'far') return this.random(2.2, 4);
-    if (layer === 'mid') return this.random(3.5, 6);
-    return this.random(5, 8);
+    if (crystal) return layer === 'near' ? this.random(11, 16) : this.random(8.5, 12);
+    if (layer === 'far') return this.random(2.4, 4.4);
+    if (layer === 'mid') return this.random(3.8, 6.4);
+    return this.random(5.4, 8.6);
   }
 
   private durationForLayer(layer: SnowflakeLayer): number {

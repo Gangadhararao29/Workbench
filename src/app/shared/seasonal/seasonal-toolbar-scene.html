@@ -34,6 +34,80 @@
           <span class="toolbar-spark" [style.--spark]="spark"></span>
         }
 
+        <!-- Draped festive string lights along the lower toolbar ridge -->
+        <svg
+          class="christmas-string-lights"
+          viewBox="0 0 1200 18"
+          preserveAspectRatio="none"
+          focusable="false"
+        >
+          <path
+            class="christmas-wire"
+            d="M0 4 Q150 15 300 4 T600 4 T900 4 T1200 4"
+          />
+          <circle cx="75" cy="9" r="2.2" class="xmas-bulb bulb-red" />
+          <circle cx="150" cy="12" r="2.2" class="xmas-bulb bulb-gold" />
+          <circle cx="225" cy="9" r="2.2" class="xmas-bulb bulb-green" />
+          <circle cx="375" cy="9" r="2.2" class="xmas-bulb bulb-cyan" />
+          <circle cx="450" cy="12" r="2.2" class="xmas-bulb bulb-red" />
+          <circle cx="525" cy="9" r="2.2" class="xmas-bulb bulb-gold" />
+          <circle cx="675" cy="9" r="2.2" class="xmas-bulb bulb-green" />
+          <circle cx="750" cy="12" r="2.2" class="xmas-bulb bulb-cyan" />
+          <circle cx="825" cy="9" r="2.2" class="xmas-bulb bulb-red" />
+          <circle cx="975" cy="9" r="2.2" class="xmas-bulb bulb-gold" />
+          <circle cx="1050" cy="12" r="2.2" class="xmas-bulb bulb-green" />
+          <circle cx="1125" cy="9" r="2.2" class="xmas-bulb bulb-cyan" />
+        </svg>
+
+        <!-- Gleaming jingle bells with red ribbon bow and holly leaves -->
+        <span class="christmas-bells bells-left" data-decoration="jingle-bells">
+          <svg viewBox="0 0 36 28" focusable="false">
+            <!-- Holly leaves -->
+            <path d="M18 6 C12 2, 7 5, 8 10 C12 10, 15 8, 18 6 Z" class="holly-leaf" />
+            <path d="M18 6 C24 2, 29 5, 28 10 C24 10, 21 8, 18 6 Z" class="holly-leaf" />
+            <!-- Left golden bell -->
+            <g class="bell-swing bell-swing-left">
+              <path d="M13 8 C8 10, 6 17, 5 21 L18 19 C17 15, 16 10, 13 8 Z" class="jingle-bell" />
+              <ellipse cx="11.5" cy="20" rx="6.5" ry="1.8" class="jingle-bell-rim" />
+              <circle cx="11.8" cy="22.2" r="1.6" class="jingle-clapper" />
+            </g>
+            <!-- Right golden bell -->
+            <g class="bell-swing bell-swing-right">
+              <path d="M23 8 C28 10, 30 17, 31 21 L18 19 C19 15, 20 10, 23 8 Z" class="jingle-bell" />
+              <ellipse cx="24.5" cy="20" rx="6.5" ry="1.8" class="jingle-bell-rim" />
+              <circle cx="24.2" cy="22.2" r="1.6" class="jingle-clapper" />
+            </g>
+            <!-- Red bow & berries -->
+            <path d="M18 7 C14 2, 10 5, 14 8 Z" class="bell-ribbon" />
+            <path d="M18 7 C22 2, 26 5, 22 8 Z" class="bell-ribbon" />
+            <circle cx="18" cy="7.2" r="2" class="holly-berry" />
+            <circle cx="15.8" cy="8.4" r="1.3" class="holly-berry" />
+            <circle cx="20.2" cy="8.4" r="1.3" class="holly-berry" />
+          </svg>
+        </span>
+
+        <span class="christmas-bells bells-right" data-decoration="jingle-bells">
+          <svg viewBox="0 0 36 28" focusable="false">
+            <path d="M18 6 C12 2, 7 5, 8 10 C12 10, 15 8, 18 6 Z" class="holly-leaf" />
+            <path d="M18 6 C24 2, 29 5, 28 10 C24 10, 21 8, 18 6 Z" class="holly-leaf" />
+            <g class="bell-swing bell-swing-left">
+              <path d="M13 8 C8 10, 6 17, 5 21 L18 19 C17 15, 16 10, 13 8 Z" class="jingle-bell" />
+              <ellipse cx="11.5" cy="20" rx="6.5" ry="1.8" class="jingle-bell-rim" />
+              <circle cx="11.8" cy="22.2" r="1.6" class="jingle-clapper" />
+            </g>
+            <g class="bell-swing bell-swing-right">
+              <path d="M23 8 C28 10, 30 17, 31 21 L18 19 C19 15, 20 10, 23 8 Z" class="jingle-bell" />
+              <ellipse cx="24.5" cy="20" rx="6.5" ry="1.8" class="jingle-bell-rim" />
+              <circle cx="24.2" cy="22.2" r="1.6" class="jingle-clapper" />
+            </g>
+            <path d="M18 7 C14 2, 10 5, 14 8 Z" class="bell-ribbon" />
+            <path d="M18 7 C22 2, 26 5, 22 8 Z" class="bell-ribbon" />
+            <circle cx="18" cy="7.2" r="2" class="holly-berry" />
+            <circle cx="15.8" cy="8.4" r="1.3" class="holly-berry" />
+            <circle cx="20.2" cy="8.4" r="1.3" class="holly-berry" />
+          </svg>
+        </span>
+
         <span class="header-tree tree-one">
           <svg viewBox="0 0 28 36" focusable="false">
             <rect x="12" y="29" width="4" height="6" rx="1" class="tree-trunk" />

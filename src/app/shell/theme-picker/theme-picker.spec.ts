@@ -114,7 +114,7 @@ describe('ThemePicker', () => {
         (btn) => btn.textContent?.includes(name),
       )!;
 
-    findChip(lightPrimarySection, 'Rust').click();
+    findChip(lightPrimarySection, 'Amber').click();
     findChip(lightSection, 'Parchment').click();
     findChip(darkPrimarySection, 'Lavender').click();
     findChip(darkSection, 'Midnight').click();
@@ -124,31 +124,33 @@ describe('ThemePicker', () => {
     expect(darkPrimarySection.querySelectorAll('.swatch-chip')).toHaveLength(9);
     expect(lightSection.querySelectorAll('.swatch-chip')).toHaveLength(6);
     expect(darkSection.querySelectorAll('.swatch-chip')).toHaveLength(6);
+    expect(lightSection.querySelector('.swatch-chip-custom')).toBeNull();
+    expect(darkSection.querySelector('.swatch-chip-custom')).toBeNull();
 
     expect(appData.themePreference()).toEqual({
       mode: 'auto',
-      lightPrimary: '#c2410c',
+      lightPrimary: '#a14d07',
       darkPrimary: '#c4b5fd',
       lightBackground: '#fdf6e3',
-      darkBackground: '#1a1b26',
+      darkBackground: '#16243a',
     });
 
     // Switch to Light -> applies light primary & background, retains dark
     modeButton('Light').click();
     fixture.detectChanges();
     expect(appData.isDark()).toBe(false);
-    expect(appData.computedTheme().primary).toBe('#c2410c');
+    expect(appData.computedTheme().primary).toBe('#a14d07');
     expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#fdf6e3');
     expect(appData.themePreference().darkPrimary).toBe('#c4b5fd');
-    expect(appData.themePreference().darkBackground).toBe('#1a1b26');
+    expect(appData.themePreference().darkBackground).toBe('#16243a');
 
     // Switch to Dark -> applies dark primary & background, retains light
     modeButton('Dark').click();
     fixture.detectChanges();
     expect(appData.isDark()).toBe(true);
     expect(appData.computedTheme().primary).toBe('#c4b5fd');
-    expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#1a1b26');
-    expect(appData.themePreference().lightPrimary).toBe('#c2410c');
+    expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#16243a');
+    expect(appData.themePreference().lightPrimary).toBe('#a14d07');
     expect(appData.themePreference().lightBackground).toBe('#fdf6e3');
 
     // Switch back to Auto -> all four remain intact
@@ -156,23 +158,22 @@ describe('ThemePicker', () => {
     fixture.detectChanges();
     expect(appData.themePreference()).toEqual({
       mode: 'auto',
-      lightPrimary: '#c2410c',
+      lightPrimary: '#a14d07',
       darkPrimary: '#c4b5fd',
       lightBackground: '#fdf6e3',
-      darkBackground: '#1a1b26',
+      darkBackground: '#16243a',
     });
   });
 
-  it('supports custom color picker input and clears overrides on reset', () => {
+  it('supports custom primary color picker input, curated backgrounds only, and clears overrides on reset', () => {
     modeButton('Light').click();
     fixture.detectChanges();
 
     const customBtns = Array.from(
       fixture.nativeElement.querySelectorAll('.swatch-chip-custom') as NodeListOf<HTMLButtonElement>,
     );
-    expect(customBtns).toHaveLength(2);
-    customBtns[0].click(); // Primary custom
-    customBtns[1].click(); // Light background custom
+    expect(customBtns).toHaveLength(1);
+    customBtns[0].click(); // Primary custom only
     fixture.detectChanges();
 
     const primaryHex = fixture.nativeElement.querySelector(
@@ -180,19 +181,27 @@ describe('ThemePicker', () => {
     ) as HTMLInputElement;
     const lightHex = fixture.nativeElement.querySelector(
       'input[aria-label="Light background hex value"]',
-    ) as HTMLInputElement;
+    );
     expect(primaryHex).toBeTruthy();
-    expect(lightHex).toBeTruthy();
+    expect(lightHex).toBeNull();
 
     primaryHex.value = '#38bdf8';
     primaryHex.dispatchEvent(new Event('input'));
-    lightHex.value = '#fffbeb';
-    lightHex.dispatchEvent(new Event('input'));
     fixture.detectChanges();
 
+    const lightBgSection = fixture.nativeElement.querySelector(
+      '[aria-labelledby="theme-light-bg-heading"]',
+    ) as HTMLElement;
+    const sageBtn = Array.from(
+      lightBgSection.querySelectorAll('.swatch-chip') as NodeListOf<HTMLButtonElement>,
+    ).find((btn) => btn.textContent?.includes('Sage'))!;
+    sageBtn.click();
+    fixture.detectChanges();
+
+    expect(appData.themePreference().mode).toBe('light');
     expect(appData.themePreference().lightPrimary).toBe('#38bdf8');
-    expect(appData.themePreference().lightBackground).toBe('#fffbeb');
-    expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#fffbeb');
+    expect(appData.themePreference().lightBackground).toBe('#eff5f2');
+    expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#eff5f2');
 
     appData.resetThemePreference();
     fixture.detectChanges();

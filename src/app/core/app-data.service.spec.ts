@@ -391,7 +391,7 @@ describe('AppDataService', () => {
     service.setLightPrimaryColor('#14b8a6');
     service.setDarkPrimaryColor('#bd93f9');
     service.setLightBackgroundColor('#fdf6e3');
-    service.setDarkBackgroundColor('#212121');
+    service.setDarkBackgroundColor('#262626');
     TestBed.flushEffects();
 
     expect(service.computedTheme().mode).toBe('auto');
@@ -401,7 +401,7 @@ describe('AppDataService', () => {
       lightPrimary: '#14b8a6',
       darkPrimary: '#bd93f9',
       lightBackground: '#fdf6e3',
-      darkBackground: '#212121',
+      darkBackground: '#262626',
     });
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeTruthy();
 
@@ -411,7 +411,7 @@ describe('AppDataService', () => {
     expect(service.isDark()).toBe(true);
     expect(service.computedTheme().primary).toBe('#bd93f9');
     expect(document.documentElement.classList.contains('dark-theme')).toBe(true);
-    expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#212121');
+    expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#262626');
     expect(localStorage.getItem(THEME_VARS_STORAGE_KEY)).toBeTruthy();
 
     service.systemPrefersDark.set(false);
@@ -426,7 +426,7 @@ describe('AppDataService', () => {
     TestBed.flushEffects();
     expect(service.isDark()).toBe(true);
     expect(service.computedTheme().primary).toBe('#bd93f9');
-    expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#212121');
+    expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#262626');
     expect(service.themePreference().lightBackground).toBe('#fdf6e3');
 
     // Switching to Light ignores OS dark preference and preserves colors
@@ -436,7 +436,7 @@ describe('AppDataService', () => {
     expect(service.isDark()).toBe(false);
     expect(service.computedTheme().primary).toBe('#14b8a6');
     expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#fdf6e3');
-    expect(service.themePreference().darkBackground).toBe('#212121');
+    expect(service.themePreference().darkBackground).toBe('#262626');
 
     // Switching back to Auto follows OS again
     service.setThemeMode('auto');
@@ -453,7 +453,13 @@ describe('AppDataService', () => {
 
     // Updating only light background leaves dark background unchanged
     service.setLightBackgroundColor('#eef2f6');
-    expect(service.themePreference().darkBackground).toBe('#212121');
+    expect(service.themePreference().darkBackground).toBe('#262626');
+
+    // Non-curated arbitrary background colors are ignored
+    service.setLightBackgroundColor('#123456');
+    service.setDarkBackgroundColor('#ffffff');
+    expect(service.themePreference().lightBackground).toBe('#eef2f6');
+    expect(service.themePreference().darkBackground).toBe('#262626');
 
     await service.resetLocalPreferencesAsync();
     TestBed.flushEffects();

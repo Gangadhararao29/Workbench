@@ -71,6 +71,7 @@
     let-headingId="headingId"
     let-presets="presets"
     let-hint="hint"
+    let-allowCustom="allowCustom"
   >
     <section class="palette-section" [attr.aria-labelledby]="headingId">
       <div class="section-row">
@@ -98,19 +99,21 @@
           </button>
         }
 
-        <button
-          type="button"
-          class="swatch-chip swatch-chip-custom"
-          [class.active]="isCustomActive(field)"
-          [attr.aria-pressed]="isCustomActive(field)"
-          (click)="openCustomPicker(field)"
-        >
-          <mat-icon class="chip-custom-icon" aria-hidden="true">colorize</mat-icon>
-          <span class="chip-name">Custom</span>
-        </button>
+        @if (allowCustom) {
+          <button
+            type="button"
+            class="swatch-chip swatch-chip-custom"
+            [class.active]="isCustomActive(field)"
+            [attr.aria-pressed]="isCustomActive(field)"
+            (click)="openCustomPicker(field)"
+          >
+            <mat-icon class="chip-custom-icon" aria-hidden="true">colorize</mat-icon>
+            <span class="chip-name">Custom</span>
+          </button>
+        }
       </div>
 
-      @if (isCustomActive(field)) {
+      @if (allowCustom && isCustomActive(field)) {
         <div class="custom-picker-row">
           <label class="color-control">
             <input
@@ -146,7 +149,8 @@
           heading: computedTheme().mode === 'auto' ? 'Light primary color' : 'Primary color',
           headingId: 'theme-light-primary-heading',
           presets: lightPrimaryPresets,
-          hint: computedTheme().mode === 'auto' && computedTheme().resolvedMode === 'light' ? 'Active' : ''
+          hint: computedTheme().mode === 'auto' && computedTheme().resolvedMode === 'light' ? 'Active' : '',
+          allowCustom: true
         }
       "
     />
@@ -158,7 +162,8 @@
           heading: 'Light background',
           headingId: 'theme-light-bg-heading',
           presets: lightBackgroundPresets,
-          hint: ''
+          hint: '',
+          allowCustom: false
         }
       "
     />
@@ -176,7 +181,8 @@
           heading: computedTheme().mode === 'auto' ? 'Dark primary color' : 'Primary color',
           headingId: 'theme-dark-primary-heading',
           presets: darkPrimaryPresets,
-          hint: computedTheme().mode === 'auto' && computedTheme().resolvedMode === 'dark' ? 'Active' : ''
+          hint: computedTheme().mode === 'auto' && computedTheme().resolvedMode === 'dark' ? 'Active' : '',
+          allowCustom: true
         }
       "
     />
@@ -188,7 +194,8 @@
           heading: 'Dark background',
           headingId: 'theme-dark-bg-heading',
           presets: darkBackgroundPresets,
-          hint: ''
+          hint: '',
+          allowCustom: false
         }
       "
     />

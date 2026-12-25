@@ -3,6 +3,8 @@ import {
   SEASONAL_THEME_SCHEDULE,
   SEASONAL_THEMES,
   getActiveSeasonalTheme,
+  getNewYearCelebrationYear,
+  resolveSeasonalTheme,
   resolveSeasonalThemeId,
 } from './seasonal-theme';
 
@@ -58,5 +60,24 @@ describe('seasonal-theme configuration', () => {
     expect(christmas.id).toBe('christmas');
     expect(christmas.badge).toBe('Christmas');
     expect(christmas.toggleLabel).toContain('Christmas');
+  });
+
+  it('derives the New Year celebration year dynamically across annual transitions', () => {
+    expect(getNewYearCelebrationYear(new Date(2026, 11, 30))).toBe(2027);
+    expect(getNewYearCelebrationYear(new Date(2026, 11, 31))).toBe(2027);
+    expect(getNewYearCelebrationYear(new Date(2027, 0, 1))).toBe(2027);
+    expect(getNewYearCelebrationYear(new Date(2027, 0, 9))).toBe(2027);
+    expect(getNewYearCelebrationYear(new Date(2027, 11, 30))).toBe(2028);
+    expect(getNewYearCelebrationYear(new Date(2028, 0, 5))).toBe(2028);
+
+    const ny2027 = resolveSeasonalTheme('automatic', new Date(2026, 11, 30));
+    expect(ny2027.badge).toBe('New Year 2027');
+    expect(ny2027.description).toContain('2027');
+    expect(ny2027.toggleLabel).toContain('2027');
+
+    const ny2028 = resolveSeasonalTheme('automatic', new Date(2028, 0, 2));
+    expect(ny2028.badge).toBe('New Year 2028');
+    expect(ny2028.description).toContain('2028');
+    expect(ny2028.toggleLabel).toContain('2028');
   });
 });

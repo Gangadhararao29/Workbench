@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActiveOperationsService } from '../../core/active-operations.service';
 import { AppDataService, type AppStorageUsage, type ParsedBackup } from '../../core/app-data.service';
+import type { SeasonalThemePreference } from '../../core/seasonal-theme';
 import { findToolDefinition } from '../../core/tool/tool-registry';
 import { isQuotaExceededError } from '../../core/workspace-storage';
 import { formatBytes } from '../../shared/browser-utils';
@@ -51,6 +52,19 @@ export class HomeOptionsPanel implements OnInit {
   readonly pendingDialog = signal<PendingConfirmDialog | null>(null);
   readonly storageUsage = signal<AppStorageUsage | null>(null);
   readonly storageLoading = signal(false);
+
+  /** Set to false to hide the manual seasonal theme switcher before deploying. */
+  readonly showSeasonalThemeSwitcher = false;
+  readonly seasonalThemeOptions: ReadonlyArray<{
+    readonly value: SeasonalThemePreference;
+    readonly label: string;
+  }> = [
+    { value: 'automatic', label: 'Auto' },
+    { value: 'christmas', label: 'Christmas' },
+    { value: 'new-year', label: 'New Year' },
+    { value: 'sankranti', label: 'Sankranti' },
+    { value: 'none', label: 'None' },
+  ];
 
   constructor() {
     this.destroyRef.onDestroy(() => {

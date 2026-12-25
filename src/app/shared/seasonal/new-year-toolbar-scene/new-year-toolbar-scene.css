@@ -447,7 +447,7 @@
 .tb-fw-core-gold { fill: #f5d076; }
 .tb-fw-core-silver { fill: #f8fafc; }
 
-/* ── Tasteful glowing 2027 accent ──────────────────────────────────────── */
+/* ── Tasteful glowing year accent ──────────────────────────────────────── */
 
 .ny-year-accent {
   position: absolute;
@@ -478,7 +478,78 @@
 
 /* ── Animations ────────────────────────────────────────────────────────── */
 
+/* ── Festoon lights & streetlamp poles ─────────────────────────────────── */
+
+.ny-festoon-lights {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  width: 100%;
+  height: 15px;
+  display: block;
+  opacity: calc(0.75 * var(--tb-ny-opacity));
+}
+
+.ny-festoon-wire {
+  fill: none;
+  stroke: var(--lm-stroke);
+  stroke-width: 0.7;
+  opacity: 0.55;
+}
+
+.ny-bulb-gold { fill: var(--lm-gold); }
+.ny-bulb-teal { fill: var(--lm-teal); }
+.ny-bulb-coral { fill: var(--lm-coral); }
+
+.ny-lamp-post {
+  position: absolute;
+  bottom: 1px;
+  width: 12px;
+  height: 26px;
+  display: block;
+  opacity: calc(0.88 * var(--tb-ny-opacity));
+}
+
+.ny-lamp-post svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ny-lamp-left { left: 10.5%; }
+.ny-lamp-center { left: 57%; }
+.ny-lamp-right { left: 93%; }
+
+.lamp-pole,
+.lamp-base {
+  stroke: var(--lm-stroke);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.lamp-halo {
+  fill: rgba(245, 208, 118, 0.28);
+}
+
+.lamp-globe {
+  fill: #fef3c7;
+  stroke: var(--lm-gold);
+  stroke-width: 0.6;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .ny-bulb {
+    animation: ny-bulb-twinkle 2.4s ease-in-out infinite alternate;
+  }
+
+  .ny-bulb-teal { animation-delay: -0.8s; }
+  .ny-bulb-coral { animation-delay: -1.6s; }
+
+  .lamp-halo {
+    animation: ny-lamp-glow 3.2s ease-in-out infinite alternate;
+  }
   .ny-toolbar-star {
     animation: ny-tb-star-twinkle 4.2s ease-in-out infinite;
     animation-delay: calc(var(--star) * -0.45s);
@@ -644,6 +715,10 @@
 }
 
 @media (max-width: 640px) {
+  .ny-lamp-post,
+  .ny-festoon-lights {
+    display: none;
+  }
   .fw-two,
   .fw-three,
   .ny-year-accent,
@@ -679,6 +754,16 @@
   .ny-toolbar-star:nth-of-type(n + 6) {
     display: none;
   }
+}
+
+@keyframes ny-bulb-twinkle {
+  0% { opacity: 0.45; }
+  100% { opacity: 1; }
+}
+
+@keyframes ny-lamp-glow {
+  0% { opacity: 0.55; transform: scale(0.92); transform-origin: center; transform-box: fill-box; }
+  100% { opacity: 1; transform: scale(1.12); transform-origin: center; transform-box: fill-box; }
 }
 
 @media (prefers-reduced-motion: reduce) {

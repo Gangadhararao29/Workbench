@@ -52,8 +52,6 @@ export class ThemePicker {
 
   readonly customLightPrimaryExpanded = signal(false);
   readonly customDarkPrimaryExpanded = signal(false);
-  readonly customLightBgExpanded = signal(false);
-  readonly customDarkBgExpanded = signal(false);
 
   readonly showLightPrimaryPicker = computed(
     () =>
@@ -64,16 +62,6 @@ export class ThemePicker {
     () =>
       this.customDarkPrimaryExpanded() ||
       this.computedTheme().darkPrimaryPresetId === null,
-  );
-  readonly showLightBgPicker = computed(
-    () =>
-      this.customLightBgExpanded() ||
-      this.computedTheme().lightBackgroundPresetId === null,
-  );
-  readonly showDarkBgPicker = computed(
-    () =>
-      this.customDarkBgExpanded() ||
-      this.computedTheme().darkBackgroundPresetId === null,
   );
 
   readonly showLightControls = computed(
@@ -162,10 +150,8 @@ export class ThemePicker {
       this.customDarkPrimaryExpanded.set(false);
       this.appData.selectDarkPrimaryPreset(presetId);
     } else if (field === 'lightBackground') {
-      this.customLightBgExpanded.set(false);
       this.appData.selectLightBackgroundPreset(presetId);
     } else {
-      this.customDarkBgExpanded.set(false);
       this.appData.selectDarkBackgroundPreset(presetId);
     }
   }
@@ -175,10 +161,6 @@ export class ThemePicker {
       this.customLightPrimaryExpanded.set(true);
     } else if (field === 'darkPrimary') {
       this.customDarkPrimaryExpanded.set(true);
-    } else if (field === 'lightBackground') {
-      this.customLightBgExpanded.set(true);
-    } else {
-      this.customDarkBgExpanded.set(true);
     }
   }
 
@@ -191,16 +173,15 @@ export class ThemePicker {
       return !this.customDarkPrimaryExpanded() && theme.darkPrimaryPresetId === presetId;
     }
     if (field === 'lightBackground') {
-      return !this.customLightBgExpanded() && theme.lightBackgroundPresetId === presetId;
+      return theme.lightBackgroundPresetId === presetId;
     }
-    return !this.customDarkBgExpanded() && theme.darkBackgroundPresetId === presetId;
+    return theme.darkBackgroundPresetId === presetId;
   }
 
   isCustomActive(field: ThemeColorField): boolean {
     if (field === 'lightPrimary') return this.showLightPrimaryPicker();
     if (field === 'darkPrimary') return this.showDarkPrimaryPicker();
-    if (field === 'lightBackground') return this.showLightBgPicker();
-    return this.showDarkBgPicker();
+    return false;
   }
 
   currentColor(field: ThemeColorField): string {

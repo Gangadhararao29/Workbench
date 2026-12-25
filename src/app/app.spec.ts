@@ -5,6 +5,7 @@ import { InstanceService } from './core/tool/tool-instance';
 import { flushPendingToolLoads } from './core/tool/tool-registry';
 import { routes } from './app.routes';
 import { WorkbenchRouteReuseStrategy } from './core/route-reuse.strategy';
+import { getNewYearCelebrationYear } from './core/seasonal-theme';
 
 describe('App', () => {
   let component: App;
@@ -158,7 +159,7 @@ describe('App', () => {
     expect(compiled.querySelector('.brand-new-year')).toBeNull();
   });
 
-  it('renders the New Year 2027 celebration scene along the toolbar bottom row and hides it when disabled', () => {
+  it('renders the New Year celebration scene along the toolbar bottom row and hides it when disabled', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(component.appData.activeSeasonalTheme().id).toBe('new-year');
     expect(compiled.querySelector('.toolbar-new-year-row')).toBeTruthy();
@@ -170,7 +171,9 @@ describe('App', () => {
     expect(compiled.querySelector('[data-landmark="sydney-opera"]')).toBeTruthy();
     expect(compiled.querySelector('[data-landmark="celebration-ship"]')).toBeTruthy();
     expect(compiled.querySelectorAll('.ny-toolbar-firework').length).toBe(3);
-    expect(compiled.querySelector('.ny-year-accent')?.textContent?.trim()).toBe('2027');
+    expect(compiled.querySelector('.ny-year-accent')?.textContent?.trim()).toBe(
+      String(getNewYearCelebrationYear()),
+    );
 
     component.appData.setSeasonalEffectsEnabled(false);
     fixture.detectChanges();

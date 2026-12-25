@@ -308,4 +308,49 @@ describe('HomeOptionsPanel', () => {
     expect(component.status()?.tone).toBe('error');
     expect(component.status()?.message).toContain('Restored workspace verification failed');
   });
+
+  it('switches seasonal theme preview preference from the options panel switcher', () => {
+    const switcher = fixture.nativeElement.querySelector(
+      '.seasonal-theme-switch',
+    ) as HTMLElement;
+    expect(switcher).toBeTruthy();
+
+    const buttons = Array.from(
+      switcher.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    );
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual([
+      'Auto',
+      'Christmas',
+      'New Year',
+      'Sankranti',
+      'None',
+    ]);
+
+    const findBtn = (label: string) =>
+      buttons.find((b) => b.textContent?.trim() === label)!;
+
+    findBtn('Christmas').click();
+    fixture.detectChanges();
+    expect(appData.seasonalThemePreference()).toBe('christmas');
+    expect(appData.activeSeasonalTheme().id).toBe('christmas');
+
+    findBtn('Sankranti').click();
+    fixture.detectChanges();
+    expect(appData.seasonalThemePreference()).toBe('sankranti');
+    expect(appData.activeSeasonalTheme().id).toBe('sankranti');
+
+    findBtn('New Year').click();
+    fixture.detectChanges();
+    expect(appData.seasonalThemePreference()).toBe('new-year');
+    expect(appData.activeSeasonalTheme().id).toBe('new-year');
+
+    findBtn('None').click();
+    fixture.detectChanges();
+    expect(appData.seasonalThemePreference()).toBe('none');
+    expect(appData.activeSeasonalTheme().id).toBe('none');
+
+    findBtn('Auto').click();
+    fixture.detectChanges();
+    expect(appData.seasonalThemePreference()).toBe('automatic');
+  });
 });

@@ -45,14 +45,18 @@ export const SEASONAL_THEME_SCHEDULE: readonly SeasonalThemeRange[] = [
   { id: 'sankranti', start: { month: 1, day: 10 }, end: { month: 1, day: 16 } },
 ];
 
+export function getNewYearCelebrationYear(date: Date = new Date()): number {
+  return date.getMonth() === 11 ? date.getFullYear() + 1 : date.getFullYear();
+}
+
 export const SEASONAL_THEMES: Record<SeasonalThemeId, SeasonalThemeConfig> = {
   'new-year': {
     id: 'new-year',
     label: 'Seasonal theming',
-    badge: 'New Year 2027',
-    description: 'Midnight fireworks, glowing stars, gentle confetti and a 2027 skyline.',
-    toggleLabel: 'Enable New Year 2027 theme',
-    intensityLabel: 'New Year 2027 effect density',
+    badge: 'New Year',
+    description: 'Midnight fireworks, glowing stars, gentle confetti and a celebration skyline.',
+    toggleLabel: 'Enable New Year theme',
+    intensityLabel: 'New Year effect density',
     resetDetail: 'Seasonal theme reverts to enabled at normal intensity',
   },
   sankranti: {
@@ -111,12 +115,19 @@ export function resolveSeasonalTheme(
   preference: SeasonalThemePreference,
   date: Date = new Date(),
 ): SeasonalThemeConfig {
-  if (preference === 'automatic') {
-    const id = resolveSeasonalThemeId(date);
-    return id === 'none' ? NONE_SEASONAL_THEME : SEASONAL_THEMES[id];
+  const id = preference === 'automatic' ? resolveSeasonalThemeId(date) : preference;
+  if (id === 'none') return NONE_SEASONAL_THEME;
+  if (id === 'new-year') {
+    const year = getNewYearCelebrationYear(date);
+    return {
+      ...SEASONAL_THEMES['new-year'],
+      badge: `New Year ${year}`,
+      description: `Midnight fireworks, glowing stars, gentle confetti and a ${year} skyline.`,
+      toggleLabel: `Enable New Year ${year} theme`,
+      intensityLabel: `New Year ${year} effect density`,
+    };
   }
-  if (preference === 'none') return NONE_SEASONAL_THEME;
-  return SEASONAL_THEMES[preference];
+  return SEASONAL_THEMES[id];
 }
 
 export function isSeasonalThemePreference(value: unknown): value is SeasonalThemePreference {
