@@ -1,0 +1,354 @@
+:host {
+  display: contents;
+}
+
+.toolbar-festival-row {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 36px;
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+  --fest-opacity: 0.9;
+}
+
+.toolbar-festival-row.intensity-light {
+  --fest-opacity: 0.6;
+}
+
+.toolbar-festival-row.intensity-heavy {
+  --fest-opacity: 1;
+}
+
+.toolbar-festival-row.paused * {
+  animation-play-state: paused !important;
+}
+
+.fest-wash {
+  position: absolute;
+  inset: 0;
+  opacity: var(--fest-opacity);
+}
+
+.wash-ugadi {
+  background: linear-gradient(to top, rgba(245, 158, 11, 0.14), rgba(22, 163, 74, 0.08) 55%, transparent);
+}
+
+.wash-holi {
+  background: linear-gradient(90deg, rgba(236, 72, 153, 0.16), rgba(245, 158, 11, 0.14) 33%, rgba(6, 182, 212, 0.16) 66%, rgba(139, 92, 246, 0.16));
+}
+
+.wash-ganesh {
+  background: linear-gradient(to top, rgba(249, 115, 22, 0.16), rgba(250, 204, 21, 0.06) 60%, transparent);
+}
+
+.wash-navratri {
+  background: linear-gradient(to top, rgba(139, 92, 246, 0.16), rgba(225, 29, 72, 0.08) 60%, transparent);
+}
+
+.wash-diwali {
+  background: linear-gradient(to top, rgba(245, 158, 11, 0.22), rgba(15, 23, 42, 0.18) 65%, transparent);
+}
+
+:host-context(.dark-theme) .wash-diwali {
+  background: linear-gradient(to top, rgba(245, 158, 11, 0.26), rgba(11, 18, 42, 0.48) 70%, transparent);
+}
+
+.toranam-band,
+.garland-band,
+.bunting-band,
+.holi-clouds {
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: 100%;
+  display: block;
+  opacity: var(--fest-opacity);
+}
+
+.toranam-band,
+.bunting-band {
+  top: 0;
+  height: 18px;
+}
+
+.garland-band {
+  bottom: 0;
+  height: 16px;
+}
+
+.holi-clouds {
+  bottom: 0;
+  height: 24px;
+}
+
+.toranam-string {
+  fill: none;
+  stroke: #92400e;
+  stroke-width: 1;
+}
+
+.mango-leaf {
+  fill: #15803d;
+  stroke: #14532d;
+  stroke-width: 0.5;
+}
+
+.marigold-flower {
+  fill: #f97316;
+  stroke: #facc15;
+  stroke-width: 0.8;
+}
+
+.fest-prop,
+.fest-actor {
+  position: absolute;
+  bottom: 1px;
+  display: block;
+  opacity: var(--fest-opacity);
+}
+
+.fest-prop svg,
+.fest-actor svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dhoti-white { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 0.4; }
+.skin-tone { fill: #c68642; }
+
+/* Props */
+.prop-kalash-left { left: 17%; width: 26px; height: 30px; }
+.prop-pachadi-right { right: 27%; width: 28px; height: 26px; }
+.prop-gulal-left { left: 14%; width: 46px; height: 22px; }
+.prop-gulal-right { right: 27%; width: 46px; height: 22px; }
+.prop-modak-left { left: 16%; width: 38px; height: 22px; }
+.prop-diya-right { right: 27%; width: 26px; height: 26px; }
+.prop-dandiya-left { left: 17%; width: 26px; height: 26px; }
+.prop-lantern-right { top: 0; bottom: auto; right: 27%; width: 22px; height: 28px; }
+.prop-diwali-diya { width: 22px; height: 20px; transform: translateX(-50%); }
+.prop-kandil-left { top: 0; bottom: auto; left: 18%; width: 22px; height: 28px; }
+.prop-kandil-right { top: 0; bottom: auto; right: 27%; width: 22px; height: 28px; }
+
+/* Animated Actors */
+.ugadi-parrot { top: 3px; bottom: auto; left: 0; width: 28px; height: 20px; transform: translate3d(28vw, 0, 0); }
+.ugadi-walker { left: 0; width: 28px; height: 32px; transform: translate3d(52vw, 0, 0); }
+.holi-duo { left: 50%; width: 112px; height: 32px; transform: translateX(-50%); }
+.ganesh-procession { left: 0; width: 44px; height: 32px; transform: translate3d(44vw, 0, 0); }
+.navratri-dancers { left: 50%; width: 82px; height: 32px; transform: translateX(-50%); }
+.diwali-sparkler-kid { left: 48%; width: 34px; height: 32px; transform: translateX(-50%); }
+
+/* Holi Color Splashes & Streams */
+.holi-splash {
+  position: absolute;
+  top: -2px;
+  width: 34px;
+  height: 34px;
+  display: block;
+  opacity: 0;
+  transform: scale(0.35);
+}
+
+.splash-magenta { left: 32%; }
+.splash-cyan { left: 58%; }
+.splash-gold { left: 45%; }
+
+.pichkari-stream {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 4 3;
+}
+
+.stream-cyan { stroke: #06b6d4; }
+.stream-magenta { stroke: #ec4899; }
+
+/* Diwali Fireworks */
+.diwali-burst {
+  position: absolute;
+  top: 0;
+  width: 30px;
+  height: 30px;
+  display: block;
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+.burst-one { left: 31%; }
+.burst-two { right: 34%; }
+
+.sparkler-halo { fill: rgba(254, 240, 138, 0.52); }
+
+.kalash-leaf { fill: none; stroke: #15803d; stroke-width: 1.5; stroke-linecap: round; }
+.kalash-coconut { fill: #78350f; }
+.kalash-pot { fill: #d97706; stroke: #92400e; stroke-width: 0.6; }
+.kalash-rim { fill: #facc15; stroke: #b45309; stroke-width: 0.5; }
+.kalash-stripe { fill: none; stroke: #dc2626; stroke-width: 1.2; }
+.clay-pot { fill: #b45309; stroke: #78350f; stroke-width: 0.6; }
+.neem-blossom { fill: #fef9c3; }
+.mango-chunk { fill: #4ade80; }
+.brass-bowl { fill: #eab308; stroke: #92400e; stroke-width: 0.5; }
+.modak-sweet { fill: #fef3c7; stroke: #d97706; stroke-width: 0.6; }
+.clay-diya { fill: #b45309; stroke: #78350f; stroke-width: 0.5; }
+.lamp-flame { fill: #facc15; }
+.flame-halo { fill: rgba(250, 204, 21, 0.34); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lamp-flame,
+  .flame-halo,
+  .sparkler-halo {
+    animation: fest-flame-flicker 1.2s ease-in-out infinite alternate;
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+
+  .prop-kandil-left,
+  .prop-kandil-right,
+  .prop-lantern-right {
+    transform-origin: 50% 0%;
+    animation: fest-lantern-sway 3.6s ease-in-out infinite alternate;
+  }
+
+  .prop-kandil-right {
+    animation-delay: -1.8s;
+  }
+
+  .ugadi-parrot {
+    animation: fest-glide-across 24s linear infinite;
+  }
+
+  .parrot-wing {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: parrot-flap 0.55s ease-in-out infinite alternate;
+  }
+
+  .ugadi-walker {
+    animation: fest-stroll-across 36s linear infinite;
+  }
+
+  .ganesh-procession {
+    animation: fest-stroll-across 42s linear infinite;
+  }
+
+  .holi-splash {
+    animation: holi-splash-bloom 4.2s ease-out infinite;
+  }
+
+  .splash-cyan { animation-delay: -1.4s; }
+  .splash-gold { animation-delay: -2.8s; }
+
+  .pichkari-stream {
+    animation: stream-dash 0.7s linear infinite;
+  }
+
+  .player-left {
+    animation: holi-bounce 1.4s ease-in-out infinite alternate;
+  }
+
+  .player-right {
+    animation: holi-bounce 1.4s ease-in-out -0.7s infinite alternate;
+  }
+
+  .dancer-left {
+    transform-origin: 22px 30px;
+    animation: dandiya-sway-left 1.3s ease-in-out infinite alternate;
+  }
+
+  .dancer-right {
+    transform-origin: 62px 30px;
+    animation: dandiya-sway-right 1.3s ease-in-out infinite alternate;
+  }
+
+  .diwali-burst {
+    animation: diwali-firework-pop 3.8s ease-out infinite;
+  }
+
+  .burst-two {
+    animation-delay: -1.9s;
+  }
+}
+
+@keyframes fest-flame-flicker {
+  0% { transform: scale(0.9); opacity: 0.76; }
+  100% { transform: scale(1.14); opacity: 1; }
+}
+
+@keyframes fest-lantern-sway {
+  0% { transform: rotate(-4deg); }
+  100% { transform: rotate(4deg); }
+}
+
+@keyframes fest-glide-across {
+  0% { transform: translate3d(-40px, 1px, 0); }
+  25% { transform: translate3d(26vw, -2px, 0); }
+  50% { transform: translate3d(52vw, 2px, 0); }
+  75% { transform: translate3d(78vw, -2px, 0); }
+  100% { transform: translate3d(calc(100vw + 40px), 1px, 0); }
+}
+
+@keyframes fest-stroll-across {
+  0% { transform: translate3d(-56px, 0, 0); }
+  25% { transform: translate3d(26vw, -1.5px, 0); }
+  50% { transform: translate3d(52vw, 0, 0); }
+  75% { transform: translate3d(78vw, -1.5px, 0); }
+  100% { transform: translate3d(calc(100vw + 56px), 0, 0); }
+}
+
+@keyframes parrot-flap {
+  0% { transform: scaleY(0.65); }
+  100% { transform: scaleY(1.2); }
+}
+
+@keyframes holi-splash-bloom {
+  0% { opacity: 0; transform: scale(0.25); }
+  18% { opacity: 0.85; transform: scale(1); }
+  55% { opacity: 0.45; transform: scale(1.28); }
+  100% { opacity: 0; transform: scale(1.45); }
+}
+
+@keyframes stream-dash {
+  from { stroke-dashoffset: 14; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes holi-bounce {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-2px); }
+}
+
+@keyframes dandiya-sway-left {
+  0% { transform: rotate(-6deg); }
+  100% { transform: rotate(5deg); }
+}
+
+@keyframes dandiya-sway-right {
+  0% { transform: rotate(6deg); }
+  100% { transform: rotate(-5deg); }
+}
+
+@keyframes diwali-firework-pop {
+  0% { opacity: 0; transform: scale(0.2); }
+  16% { opacity: 0.95; transform: scale(0.95); }
+  62% { opacity: 0.35; transform: scale(1.25); }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+
+@media (max-width: 640px) {
+  .prop-diwali-diya:nth-of-type(even),
+  .prop-gulal-right,
+  .prop-kandil-right,
+  .holi-splash,
+  .diwali-burst {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar-festival-row * {
+    animation: none !important;
+  }
+}

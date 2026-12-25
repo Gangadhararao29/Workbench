@@ -1,0 +1,99 @@
+@if (appData.seasonalEffectsEnabled()) {
+  <div
+    class="new-year-sky"
+    [class.paused]="!documentVisible()"
+    [class.ny-light]="appData.seasonalEffectIntensity() === 'light'"
+    [class.ny-heavy]="appData.seasonalEffectIntensity() === 'heavy'"
+    aria-hidden="true"
+  >
+    <div class="midnight-atmosphere"></div>
+
+    <div class="stars-layer">
+      @for (star of visibleStars(); track star.id) {
+        <span class="midnight-star" [style]="starStyle(star)"></span>
+      }
+    </div>
+
+    <div class="fireworks-layer">
+      @for (burst of visibleFireworks(); track burst.id) {
+        <span class="firework-burst" [style]="fireworkStyle(burst)">
+          <svg viewBox="0 0 120 120" focusable="false">
+            <g class="fw-halo">
+              <circle cx="60" cy="60" r="24" />
+            </g>
+            <g class="fw-rays-outer">
+              <line x1="60" y1="60" x2="60" y2="10" />
+              <line x1="60" y1="60" x2="95" y2="25" />
+              <line x1="60" y1="60" x2="110" y2="60" />
+              <line x1="60" y1="60" x2="95" y2="95" />
+              <line x1="60" y1="60" x2="60" y2="110" />
+              <line x1="60" y1="60" x2="25" y2="95" />
+              <line x1="60" y1="60" x2="10" y2="60" />
+              <line x1="60" y1="60" x2="25" y2="25" />
+            </g>
+            <g class="fw-rays-inner">
+              <line x1="60" y1="60" x2="77" y2="21" />
+              <line x1="60" y1="60" x2="99" y2="43" />
+              <line x1="60" y1="60" x2="99" y2="77" />
+              <line x1="60" y1="60" x2="77" y2="99" />
+              <line x1="60" y1="60" x2="43" y2="99" />
+              <line x1="60" y1="60" x2="21" y2="77" />
+              <line x1="60" y1="60" x2="21" y2="43" />
+              <line x1="60" y1="60" x2="43" y2="21" />
+            </g>
+            <g class="fw-sparks">
+              <circle cx="60" cy="8" r="2.2" />
+              <circle cx="97" cy="23" r="1.9" />
+              <circle cx="112" cy="60" r="2.1" />
+              <circle cx="97" cy="97" r="1.9" />
+              <circle cx="60" cy="112" r="2.1" />
+              <circle cx="23" cy="97" r="1.9" />
+              <circle cx="8" cy="60" r="2.2" />
+              <circle cx="23" cy="23" r="1.9" />
+            </g>
+            <circle class="fw-core" cx="60" cy="60" r="3" />
+          </svg>
+        </span>
+      }
+    </div>
+
+    <div class="confetti-layer">
+      @for (piece of visibleConfetti(); track piece.id) {
+        <span
+          class="confetti-piece"
+          [class.confetti-diamond]="piece.shape === 'diamond'"
+          [style]="confettiStyle(piece)"
+        ></span>
+      }
+    </div>
+
+    <div class="ny-horizon-landmarks">
+      <!-- Left silhouette: Eiffel Tower & Big Ben framing the lower edge -->
+      <svg class="horizon-landmark horizon-left" viewBox="0 0 180 64" focusable="false">
+        <path
+          d="M22 64 V30 H20 V26 H23 L29 12 L35 26 H38 V30 H36 V64 Z"
+          class="hl-silhouette"
+        />
+        <circle cx="29" cy="31" r="4.2" class="hl-clock" />
+        <line x1="29" y1="31" x2="29" y2="28" class="hl-clock-hand" />
+        <path
+          d="M72 4 L73.5 18 L76.5 34 L81.5 48 L88 64 H80 C79 56, 75.5 52, 72 52 C68.5 52, 65 56, 64 64 H56 L62.5 48 L67.5 34 L70.5 18 Z"
+          class="hl-silhouette"
+        />
+        <circle cx="72" cy="5.5" r="1.8" class="hl-sparkle" />
+      </svg>
+
+      <!-- Right silhouette: Sydney Harbour Bridge & Opera House -->
+      <svg class="horizon-landmark horizon-right" viewBox="0 0 210 64" focusable="false">
+        <rect x="18" y="28" width="9" height="36" class="hl-silhouette" />
+        <rect x="108" y="28" width="9" height="36" class="hl-silhouette" />
+        <path d="M27 46 C46 16, 89 16, 108 46" class="hl-arch" />
+        <line x1="10" y1="48" x2="124" y2="48" class="hl-deck" />
+        <path d="M126 60 C130 42, 140 30, 150 22 C148 36, 146 48, 148 60 Z" class="hl-sail" />
+        <path d="M144 60 C149 40, 162 28, 174 20 C170 36, 168 48, 170 60 Z" class="hl-sail-bright" />
+        <path d="M166 60 C170 46, 180 38, 190 34 C187 44, 186 52, 187 60 Z" class="hl-sail" />
+        <rect x="118" y="60" width="84" height="4" class="hl-silhouette" />
+      </svg>
+    </div>
+  </div>
+}

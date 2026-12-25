@@ -1,0 +1,295 @@
+:host {
+  display: contents;
+}
+
+.toolbar-ganesh-row {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 36px;
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+  --ganesh-opacity: 0.94;
+  --ganesh-glow: rgba(250, 204, 21, 0.28);
+}
+
+:host-context(.dark-theme) .toolbar-ganesh-row {
+  --ganesh-glow: rgba(250, 204, 21, 0.36);
+}
+
+.toolbar-ganesh-row.intensity-light {
+  --ganesh-opacity: 0.72;
+}
+
+.toolbar-ganesh-row.intensity-heavy {
+  --ganesh-opacity: 1;
+  --ganesh-glow: rgba(250, 204, 21, 0.44);
+}
+
+.toolbar-ganesh-row.paused * {
+  animation-play-state: paused !important;
+}
+
+.ganesh-warm-wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(249, 115, 22, 0.14) 0%,
+    rgba(250, 204, 21, 0.08) 55%,
+    transparent 100%
+  );
+  opacity: var(--ganesh-opacity);
+}
+
+.ganesh-garland {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 14px;
+  display: block;
+  opacity: calc(0.78 * var(--ganesh-opacity));
+}
+
+.garland-cord {
+  fill: none;
+  stroke: #92400e;
+  stroke-width: 0.9;
+}
+
+/* ── Stationary trees with leaves & fruits ─────────────────────────────── */
+
+.ganesh-tree {
+  position: absolute;
+  bottom: 1px;
+  width: 32px;
+  height: 32px;
+  display: block;
+  opacity: calc(0.92 * var(--ganesh-opacity));
+}
+
+.tree-left { left: 16%; }
+.tree-right { right: 26.5%; }
+
+.tree-trunk { fill: #78350f; }
+.tree-leaf-dark { fill: #166534; }
+.tree-leaf-mid { fill: #15803d; }
+.tree-leaf-bright { fill: #22c55e; }
+.fruit-mango { fill: #f59e0b; stroke: #b45309; stroke-width: 0.35; }
+.fruit-red { fill: #dc2626; }
+
+/* ── Stationary flanking elephants facing towards each other ───────────── */
+
+.stationary-elephant {
+  position: absolute;
+  bottom: 1px;
+  width: 44px;
+  height: 31px;
+  display: block;
+  opacity: var(--ganesh-opacity);
+  filter: drop-shadow(0 1px 2px rgba(28, 22, 18, 0.28));
+}
+
+.elephant-left {
+  left: 20.5%;
+}
+
+.elephant-right {
+  right: 31%;
+  transform: scaleX(-1);
+}
+
+/* ── Moving open Ganesh Radham pulled by Mooshika ──────────────────────── */
+
+.ganesh-radham-procession {
+  position: absolute;
+  left: 0;
+  bottom: 1px;
+  width: 132px;
+  height: 36px;
+  transform: translate3d(34vw, 0, 0);
+  will-change: transform;
+  opacity: var(--ganesh-opacity);
+}
+
+.radham-aura {
+  position: absolute;
+  inset: -4px 52px 0 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ganesh-glow) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.radham-svg,
+.stationary-elephant svg,
+.ganesh-tree svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Open Radham & diverse flower colors */
+.radham-base { fill: #92400e; stroke: #facc15; stroke-width: 0.6; }
+.radham-tier { fill: #b45309; stroke: #facc15; stroke-width: 0.5; }
+.radham-pillar { fill: #d97706; stroke: #92400e; stroke-width: 0.45; }
+.gold-trim { fill: none; stroke: #facc15; stroke-width: 0.95; stroke-linecap: round; }
+.gold-accent { fill: #facc15; stroke: #b45309; stroke-width: 0.4; }
+.wheel-rim { fill: none; stroke: #78350f; stroke-width: 1.7; }
+.wheel-spoke { stroke: #92400e; stroke-width: 0.85; }
+.mango-leaf { fill: #15803d; stroke: #14532d; stroke-width: 0.4; }
+.flower-marigold { fill: #f97316; }
+.flower-lotus { fill: #f472b6; }
+.flower-jasmine { fill: #fef9c3; }
+.flower-hibiscus { fill: #dc2626; }
+.pull-rein { fill: none; stroke: #facc15; stroke-width: 1.1; stroke-linecap: round; }
+
+/* Dignified seated idol colors */
+.idol-halo { fill: rgba(254, 240, 138, 0.42); stroke: #f59e0b; stroke-width: 0.6; }
+.lotus-base { fill: #f43f5e; stroke: #facc15; stroke-width: 0.5; }
+.idol-dhoti { fill: #ea580c; stroke: #b45309; stroke-width: 0.4; }
+.idol-skin { fill: #fdba74; stroke: #c2410c; stroke-width: 0.35; }
+.idol-ear { fill: #fb923c; stroke: #c2410c; stroke-width: 0.35; }
+.idol-trunk { fill: none; stroke: #fb923c; stroke-width: 1.85; stroke-linecap: round; }
+.gold-chain { fill: none; stroke: #facc15; stroke-width: 0.65; }
+
+/* Mooshika (mouse/rat) */
+.mouse-coat { fill: #64748b; stroke: #334155; stroke-width: 0.4; }
+.mouse-ear { fill: #fda4af; stroke: #475569; stroke-width: 0.5; }
+.mouse-tail { fill: none; stroke: #94a3b8; stroke-width: 0.9; stroke-linecap: round; }
+.mouse-leg { fill: none; stroke: #475569; stroke-width: 1.3; stroke-linecap: round; }
+.mouse-nose { fill: #f43f5e; }
+.mouse-eye { fill: #0f172a; }
+.mouse-whisker { stroke: #cbd5e1; stroke-width: 0.45; }
+
+/* Flanking elephants */
+.elephant-skin { fill: #64748b; stroke: #475569; stroke-width: 0.45; }
+.elephant-skin-stroke { fill: none; stroke: #475569; stroke-width: 1; stroke-linecap: round; }
+.elephant-leg { fill: none; stroke: #475569; stroke-width: 2.8; stroke-linecap: round; }
+.elephant-ear { fill: #475569; stroke: #334155; stroke-width: 0.45; }
+.elephant-trunk { fill: none; stroke: #64748b; stroke-width: 2.6; stroke-linecap: round; }
+.elephant-tusk { fill: none; stroke: #fef9c3; stroke-width: 1.1; stroke-linecap: round; }
+.festive-cloth-crimson { fill: #dc2626; stroke: #facc15; stroke-width: 0.5; }
+.festive-cloth-purple { fill: #7c3aed; stroke: #facc15; stroke-width: 0.5; }
+
+/* ── Occasional rotating flower petals ─────────────────────────────────── */
+
+.ganesh-petal {
+  position: absolute;
+  top: -8px;
+  width: 5px;
+  height: 4px;
+  border-radius: 70% 20% 70% 20%;
+  opacity: 0;
+}
+
+.petal-orange { background: #f97316; }
+.petal-yellow { background: #facc15; }
+.petal-red { background: #ef4444; }
+.petal-pink { background: #f472b6; }
+
+.toolbar-ganesh-row.intensity-light .ganesh-petal {
+  display: none;
+}
+
+.toolbar-ganesh-row:not(.intensity-heavy) .petal-extra {
+  display: none;
+}
+
+/* ── Animations ────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  .toolbar-ganesh-row:not(.intensity-light) .ganesh-radham-procession {
+    animation: ganesh-radham-glide 32s linear infinite;
+  }
+
+  .toolbar-ganesh-row:not(.intensity-light) .wheel-left {
+    transform-origin: 22px 28.8px;
+    animation: wheel-spin 2.2s linear infinite;
+  }
+
+  .toolbar-ganesh-row:not(.intensity-light) .wheel-right {
+    transform-origin: 58px 28.8px;
+    animation: wheel-spin 2.2s linear infinite;
+  }
+
+  .toolbar-ganesh-row:not(.intensity-light) .mooshika-puller {
+    animation: mooshika-trot 0.7s ease-in-out infinite alternate;
+  }
+
+  .toolbar-ganesh-row:not(.intensity-light) .elephant-ear {
+    transform-origin: 30px 11px;
+    animation: ear-flap 2.4s ease-in-out infinite alternate;
+  }
+
+  .toolbar-ganesh-row:not(.intensity-light) .ganesh-petal {
+    animation: ganesh-petal-fall var(--petal-duration, 8s) linear infinite;
+    animation-delay: var(--petal-delay, 0s);
+  }
+}
+
+@keyframes ganesh-radham-glide {
+  0% {
+    transform: translate3d(-150px, 0, 0);
+  }
+  82% {
+    transform: translate3d(calc(100vw + 50px), 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(100vw + 50px), 0, 0);
+  }
+}
+
+@keyframes wheel-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes mooshika-trot {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-1.2px); }
+}
+
+@keyframes ear-flap {
+  0% { transform: scaleX(0.88); }
+  100% { transform: scaleX(1.08); }
+}
+
+@keyframes ganesh-petal-fall {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
+  15% { opacity: 0.82; }
+  50% { transform: translate3d(10px, 20px, 0) rotate(120deg); }
+  85% { opacity: 0.72; }
+  100% { opacity: 0; transform: translate3d(-6px, 40px, 0) rotate(240deg); }
+}
+
+@media (max-width: 900px) {
+  .ganesh-tree { display: none; }
+  .elephant-left { left: 14%; }
+  .elephant-right { right: 28%; }
+}
+
+@media (max-width: 640px) {
+  .stationary-elephant,
+  .ganesh-petal {
+    display: none;
+  }
+
+  .ganesh-radham-procession {
+    transform: translate3d(20vw, 0, 0) scale(0.88);
+    transform-origin: left bottom;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar-ganesh-row * {
+    animation: none !important;
+  }
+
+  .ganesh-radham-procession {
+    transform: translate3d(34vw, 0, 0);
+  }
+}

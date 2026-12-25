@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActiveOperationsService } from '../../core/active-operations.service';
 import { AppDataService, type AppStorageUsage, type ParsedBackup } from '../../core/app-data.service';
+import type { SeasonalThemePreference } from '../../core/seasonal-theme';
 import { findToolDefinition } from '../../core/tool/tool-registry';
 import { isQuotaExceededError } from '../../core/workspace-storage';
 import { formatBytes } from '../../shared/browser-utils';
@@ -51,6 +52,24 @@ export class HomeOptionsPanel implements OnInit {
   readonly pendingDialog = signal<PendingConfirmDialog | null>(null);
   readonly storageUsage = signal<AppStorageUsage | null>(null);
   readonly storageLoading = signal(false);
+
+  /** Set to false to hide the manual seasonal theme switcher before deploying. */
+  readonly showSeasonalThemeSwitcher = true;
+  readonly seasonalThemeOptions: ReadonlyArray<{
+    readonly value: SeasonalThemePreference;
+    readonly label: string;
+  }> = [
+    { value: 'automatic', label: 'Auto' },
+    { value: 'christmas', label: 'Christmas' },
+    { value: 'new-year', label: 'New Year' },
+    { value: 'sankranti', label: 'Sankranti' },
+    { value: 'ugadi', label: 'Ugadi' },
+    { value: 'holi', label: 'Holi' },
+    { value: 'ganesh-chaturthi', label: 'Ganesh Chaturthi' },
+    { value: 'navratri', label: 'Navratri' },
+    { value: 'diwali', label: 'Diwali' },
+    { value: 'none', label: 'None' },
+  ];
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -188,6 +207,7 @@ export class HomeOptionsPanel implements OnInit {
       message: 'This will restore default local preferences while keeping your open and closed tabs.',
       details: [
         'Theme reverts to system preference',
+        this.appData.activeSeasonalTheme().resetDetail,
         'Sidebar favorite tools cleared',
         'External tool bookmarks cleared',
       ],

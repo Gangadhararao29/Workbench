@@ -308,4 +308,61 @@ describe('HomeOptionsPanel', () => {
     expect(component.status()?.tone).toBe('error');
     expect(component.status()?.message).toContain('Restored workspace verification failed');
   });
+
+  it('hides the seasonal theme preview switcher by default and switches all themes when enabled', () => {
+    expect(
+      fixture.nativeElement.querySelector('.seasonal-theme-switch'),
+    ).toBeNull();
+
+    const enabledFixture = TestBed.createComponent(HomeOptionsPanel);
+    (
+      enabledFixture.componentInstance as { showSeasonalThemeSwitcher: boolean }
+    ).showSeasonalThemeSwitcher = true;
+    enabledFixture.detectChanges();
+
+    const switcher = enabledFixture.nativeElement.querySelector(
+      '.seasonal-theme-switch',
+    ) as HTMLElement;
+    expect(switcher).toBeTruthy();
+
+    const buttons = Array.from(
+      switcher.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    );
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual([
+      'Auto',
+      'Christmas',
+      'New Year',
+      'Sankranti',
+      'Ugadi',
+      'Holi',
+      'Ganesh Chaturthi',
+      'Navratri',
+      'Diwali',
+      'None',
+    ]);
+
+    const findBtn = (label: string) =>
+      buttons.find((b) => b.textContent?.trim() === label)!;
+
+    for (const [label, id] of [
+      ['Christmas', 'christmas'],
+      ['Sankranti', 'sankranti'],
+      ['New Year', 'new-year'],
+      ['Ugadi', 'ugadi'],
+      ['Holi', 'holi'],
+      ['Ganesh Chaturthi', 'ganesh-chaturthi'],
+      ['Navratri', 'navratri'],
+      ['Diwali', 'diwali'],
+      ['None', 'none'],
+    ] as const) {
+      findBtn(label).click();
+      enabledFixture.detectChanges();
+      expect(appData.seasonalThemePreference()).toBe(id);
+      expect(appData.activeSeasonalTheme().id).toBe(id);
+    }
+
+    findBtn('Auto').click();
+    enabledFixture.detectChanges();
+    expect(appData.seasonalThemePreference()).toBe('automatic');
+  });
 });

@@ -1,0 +1,283 @@
+:host {
+  display: contents;
+}
+
+.toolbar-navratri-row {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 36px;
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+  --navratri-opacity: 0.94;
+  --navratri-glow: rgba(250, 204, 21, 0.28);
+}
+
+:host-context(.dark-theme) .toolbar-navratri-row {
+  --navratri-glow: rgba(250, 204, 21, 0.36);
+}
+
+.toolbar-navratri-row.intensity-light {
+  --navratri-opacity: 0.72;
+}
+
+.toolbar-navratri-row.intensity-heavy {
+  --navratri-opacity: 1;
+  --navratri-glow: rgba(250, 204, 21, 0.44);
+}
+
+.toolbar-navratri-row.paused * {
+  animation-play-state: paused !important;
+}
+
+.navratri-wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(225, 29, 72, 0.12) 0%,
+    rgba(139, 92, 246, 0.08) 55%,
+    transparent 100%
+  );
+  opacity: var(--navratri-opacity);
+}
+
+.navratri-bunting {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 15px;
+  display: block;
+  opacity: calc(0.76 * var(--navratri-opacity));
+}
+
+.bunting-cord {
+  fill: none;
+  stroke: #92400e;
+  stroke-width: 0.8;
+}
+
+.navratri-garland {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 14px;
+  display: block;
+  opacity: calc(0.76 * var(--navratri-opacity));
+}
+
+.garland-cord {
+  fill: none;
+  stroke: #92400e;
+  stroke-width: 0.9;
+}
+
+/* ── Stationary sweets, flowers & deepas (pulled inward) ───────────────── */
+
+.navratri-prop,
+.navratri-deepa {
+  position: absolute;
+  bottom: 1px;
+  display: block;
+  opacity: var(--navratri-opacity);
+}
+
+.navratri-prop svg,
+.navratri-deepa svg,
+.durga-tiger-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.prop-sweets { left: 17%; width: 38px; height: 22px; }
+.prop-flowers { right: 32%; width: 36px; height: 22px; }
+.navratri-deepa { width: 20px; height: 19px; transform: translateX(-50%); }
+
+.brass-plate { fill: #eab308; stroke: #92400e; stroke-width: 0.5; }
+.sweet-laddu { fill: #f59e0b; stroke: #b45309; stroke-width: 0.4; }
+.sweet-laddu-alt { fill: #facc15; stroke: #d97706; stroke-width: 0.4; }
+.clay-deepa { fill: #b45309; stroke: #78350f; stroke-width: 0.45; }
+.deepa-halo { fill: rgba(250, 204, 21, 0.34); }
+.deepa-flame { fill: #facc15; }
+
+.flower-marigold { fill: #f97316; }
+.flower-lotus { fill: #f472b6; }
+.flower-jasmine { fill: #fef9c3; }
+.flower-hibiscus { fill: #dc2626; }
+
+/* ── Moving Durga Devi on Tiger procession ─────────────────────────────── */
+
+.durga-tiger-procession {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 92px;
+  height: 36px;
+  transform: translate3d(34vw, 0, 0);
+  will-change: transform;
+  opacity: var(--navratri-opacity);
+}
+
+.durga-aura {
+  position: absolute;
+  inset: -4px 16px 4px 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--navratri-glow) 0%, transparent 72%);
+  pointer-events: none;
+}
+
+.durga-tiger-svg {
+  position: relative;
+  filter: drop-shadow(0 1px 2.5px rgba(45, 16, 16, 0.3));
+}
+
+.tiger-group {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transform: scale(0.78);
+}
+
+.tiger-coat { fill: #fbbf24; stroke: #b45309; stroke-width: 0.45; }
+.tiger-leg { fill: none; stroke: #f59e0b; stroke-width: 3.1; stroke-linecap: round; }
+.tiger-tail { fill: none; stroke: #f59e0b; stroke-width: 1.9; stroke-linecap: round; }
+.tiger-tail-tip { fill: #451a03; }
+.tiger-stripe { fill: none; stroke: #451a03; stroke-width: 1; stroke-linecap: round; }
+.tiger-muzzle { fill: #ffffff; stroke: #cbd5e1; stroke-width: 0.35; }
+.tiger-eye { fill: #0f172a; }
+.tiger-nose { fill: #451a03; }
+.saddle-blue { fill: #1d4ed8; stroke: #facc15; stroke-width: 0.5; }
+
+.devi-halo { fill: rgba(254, 240, 138, 0.42); stroke: #f59e0b; stroke-width: 0.6; }
+.devi-saree { fill: #dc2626; stroke: #facc15; stroke-width: 0.45; }
+.devi-arm { fill: none; stroke: #fde68a; stroke-width: 1.4; stroke-linecap: round; }
+.devi-hair { fill: #0f172a; }
+.devi-skin { fill: #fef3c7; stroke: #d97706; stroke-width: 0.3; }
+.devi-brow { fill: none; stroke: #0f172a; stroke-width: 0.4; stroke-linecap: round; }
+.devi-smile { fill: none; stroke: #b91c1c; stroke-width: 0.45; stroke-linecap: round; }
+.pink-garland { fill: none; stroke: #f472b6; stroke-width: 1.5; stroke-linecap: round; }
+.weapon-gold { stroke: #facc15; stroke-width: 1.1; stroke-linecap: round; }
+.weapon-blade { fill: none; stroke: #e2e8f0; stroke-width: 1.25; stroke-linecap: round; }
+.weapon-bow { fill: none; stroke: #78350f; stroke-width: 1.15; stroke-linecap: round; }
+.bow-string { stroke: #fef3c7; stroke-width: 0.45; }
+.conch-white { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 0.4; }
+.chakra-ring { fill: none; stroke: #facc15; stroke-width: 1.05; stroke-dasharray: 2 1.1; }
+.gold-trim { fill: none; stroke: #facc15; stroke-width: 1; stroke-linecap: round; }
+.gold-trim-thin { fill: none; stroke: #facc15; stroke-width: 0.65; stroke-linecap: round; }
+.gold-accent { fill: #facc15; stroke: #b45309; stroke-width: 0.4; }
+.trishul-shaft { stroke: #991b1b; stroke-width: 1.15; stroke-linecap: round; }
+.trishul-head { fill: none; stroke: #facc15; stroke-width: 1.1; stroke-linecap: round; }
+
+/* ── Occasional rotating flower petals ─────────────────────────────────── */
+
+.navratri-petal {
+  position: absolute;
+  top: -8px;
+  width: 5px;
+  height: 4px;
+  border-radius: 70% 20% 70% 20%;
+  opacity: 0;
+}
+
+.petal-red { background: #ef4444; }
+.petal-orange { background: #f97316; }
+.petal-yellow { background: #facc15; }
+.petal-pink { background: #f472b6; }
+
+.toolbar-navratri-row.intensity-light .navratri-petal {
+  display: none;
+}
+
+.toolbar-navratri-row:not(.intensity-heavy) .petal-extra {
+  display: none;
+}
+
+/* ── Animations ────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  .toolbar-navratri-row:not(.intensity-light) .durga-tiger-procession {
+    animation: durga-procession-glide 34s linear infinite;
+  }
+
+  .toolbar-navratri-row:not(.intensity-light) .sudarshana-chakra {
+    transform-origin: 33px 7.5px;
+    animation: chakra-spin 2.2s linear infinite;
+  }
+
+  .toolbar-navratri-row:not(.intensity-light) .navratri-petal {
+    animation: navratri-petal-fall var(--petal-duration, 8s) linear infinite;
+    animation-delay: var(--petal-delay, 0s);
+  }
+
+  .deepa-flame,
+  .deepa-halo {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: deepa-flicker 1.3s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes durga-procession-glide {
+  0% {
+    transform: translate3d(-100px, 0, 0);
+  }
+  82% {
+    transform: translate3d(calc(100vw + 48px), 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(100vw + 48px), 0, 0);
+  }
+}
+
+@keyframes chakra-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes deepa-flicker {
+  0% { transform: scale(0.92); opacity: 0.78; }
+  100% { transform: scale(1.1); opacity: 1; }
+}
+
+@keyframes navratri-petal-fall {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(0deg); }
+  15% { opacity: 0.82; }
+  50% { transform: translate3d(10px, 20px, 0) rotate(120deg); }
+  85% { opacity: 0.72; }
+  100% { opacity: 0; transform: translate3d(-6px, 40px, 0) rotate(240deg); }
+}
+
+@media (max-width: 900px) {
+  .prop-sweets { left: 10%; }
+  .prop-flowers { right: 28%; }
+  .navratri-deepa:nth-of-type(even) { display: none; }
+}
+
+@media (max-width: 640px) {
+  .navratri-prop,
+  .navratri-deepa,
+  .navratri-petal {
+    display: none;
+  }
+
+  .durga-tiger-procession {
+    transform: translate3d(26vw, 0, 0) scale(0.9);
+    transform-origin: left bottom;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar-navratri-row * {
+    animation: none !important;
+  }
+
+  .durga-tiger-procession {
+    transform: translate3d(34vw, 0, 0);
+  }
+}

@@ -17,6 +17,9 @@ import { ToolSidebar } from './shell/tool-sidebar/tool-sidebar';
 import { OptionsPanel } from './shell/options-panel/options-panel';
 import { HomeOptionsPanel } from './home/home-options-panel/home-options-panel';
 import { ThemePicker } from './shell/theme-picker/theme-picker';
+import { SeasonalBrandAccent } from './shared/seasonal/seasonal-brand-accent';
+import { SeasonalEffect } from './shared/seasonal/seasonal-effect';
+import { SeasonalToolbarScene } from './shared/seasonal/seasonal-toolbar-scene';
 
 const COMPACT_MEDIA_QUERY = '(max-width: 1024px)';
 
@@ -36,6 +39,9 @@ const COMPACT_MEDIA_QUERY = '(max-width: 1024px)';
     OptionsPanel,
     HomeOptionsPanel,
     ThemePicker,
+    SeasonalBrandAccent,
+    SeasonalEffect,
+    SeasonalToolbarScene,
   ],
   templateUrl: './app.html',
   styleUrls: ['./app.css'],
@@ -45,7 +51,7 @@ export class App {
   @ViewChild('rightDrawer') rightDrawer!: MatSidenav;
 
   public instanceService = inject(InstanceService);
-  private readonly appData = inject(AppDataService);
+  readonly appData = inject(AppDataService);
   private readonly googleAnalytics = inject(GoogleAnalyticsService);
   private router = inject(Router);
   private breakpointObserver = inject(BreakpointObserver);

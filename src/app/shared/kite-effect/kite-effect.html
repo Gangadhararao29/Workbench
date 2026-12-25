@@ -1,0 +1,44 @@
+@if (appData.seasonalEffectsEnabled()) {
+  <div
+    class="kite-sky"
+    [class.paused]="!documentVisible()"
+    [class.kites-light]="appData.seasonalEffectIntensity() === 'light'"
+    [class.kites-heavy]="appData.seasonalEffectIntensity() === 'heavy'"
+    aria-hidden="true"
+  >
+    <div class="festive-particles-layer">
+      @for (particle of visibleParticles(); track particle.id) {
+        <span class="festive-particle" [style]="particleStyle(particle)"></span>
+      }
+    </div>
+
+    <div class="kites-layer">
+      @for (kite of visibleKites(); track kite.id) {
+        <span
+          class="kite"
+          [class.kite-far]="kite.layer === 'far'"
+          [class.kite-mid]="kite.layer === 'mid'"
+          [class.kite-near]="kite.layer === 'near'"
+          [style]="kiteStyle(kite)"
+        >
+          <svg viewBox="0 0 64 96" focusable="false">
+            <!-- Subtle trailing manja string -->
+            <path class="kite-string" d="M32 34 C29 52, 36 68, 28 94" />
+            <!-- Main diamond body -->
+            <polygon class="kite-half-top" points="32,4 56,28 32,28" />
+            <polygon class="kite-half-bottom" points="32,4 8,28 32,28" />
+            <polygon class="kite-lower-left" points="8,28 32,28 32,54" />
+            <polygon class="kite-lower-right" points="56,28 32,28 32,54" />
+            <!-- Center accent diamond -->
+            <polygon class="kite-center-accent" points="32,19 40,28 32,37 24,28" />
+            <!-- Bamboo cross spars -->
+            <path class="kite-spar" d="M32 4 V54 M8 28 Q32 20 56 28" />
+            <!-- Bottom bow tail -->
+            <polygon class="kite-tail" points="32,53 25,63 39,63" />
+            <path class="kite-ribbon" d="M29 63 Q26 70 30 75 M35 63 Q38 69 34 74" />
+          </svg>
+        </span>
+      }
+    </div>
+  </div>
+}

@@ -1,0 +1,243 @@
+@if (appData.seasonalEffectsEnabled()) {
+  @switch (appData.activeSeasonalTheme().id) {
+    @case ('new-year') {
+      <app-new-year-toolbar-scene />
+    }
+    @case ('sankranti') {
+      <app-sankranti-toolbar-scene />
+    }
+    @case ('ugadi') {
+      <app-ugadi-toolbar-scene />
+    }
+    @case ('holi') {
+      <app-holi-toolbar-scene />
+    }
+    @case ('ganesh-chaturthi') {
+      <app-ganesh-toolbar-scene />
+    }
+    @case ('navratri') {
+      <app-navratri-toolbar-scene />
+    }
+    @case ('diwali') {
+      <app-diwali-toolbar-scene />
+    }
+    @case ('christmas') {
+      <div
+        class="toolbar-winter-row"
+        [class.paused]="!documentVisible()"
+        [class.intensity-light]="appData.seasonalEffectIntensity() === 'light'"
+        [class.intensity-heavy]="appData.seasonalEffectIntensity() === 'heavy'"
+        aria-hidden="true"
+      >
+        <svg
+          class="toolbar-snow-ridge"
+          viewBox="0 0 1200 28"
+          preserveAspectRatio="none"
+          focusable="false"
+        >
+          <path
+            class="snow-drift-back"
+            d="M0 16 Q90 6 190 14 T410 12 T640 16 T880 10 T1090 15 L1200 12 L1200 28 L0 28 Z"
+          />
+          <path
+            class="snow-drift-front"
+            d="M0 20 Q120 12 240 19 T500 17 T760 20 T1020 14 L1200 18 L1200 28 L0 28 Z"
+          />
+        </svg>
+
+        @for (spark of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; track spark) {
+          <span class="toolbar-spark" [style.--spark]="spark"></span>
+        }
+
+        <!-- Draped festive string lights along the lower toolbar ridge -->
+        <svg
+          class="christmas-string-lights"
+          viewBox="0 0 1200 18"
+          preserveAspectRatio="none"
+          focusable="false"
+        >
+          <path
+            class="christmas-wire"
+            d="M0 4 Q150 15 300 4 T600 4 T900 4 T1200 4"
+          />
+          <circle cx="75" cy="9" r="2.2" class="xmas-bulb bulb-red" />
+          <circle cx="150" cy="12" r="2.2" class="xmas-bulb bulb-gold" />
+          <circle cx="225" cy="9" r="2.2" class="xmas-bulb bulb-green" />
+          <circle cx="375" cy="9" r="2.2" class="xmas-bulb bulb-cyan" />
+          <circle cx="450" cy="12" r="2.2" class="xmas-bulb bulb-red" />
+          <circle cx="525" cy="9" r="2.2" class="xmas-bulb bulb-gold" />
+          <circle cx="675" cy="9" r="2.2" class="xmas-bulb bulb-green" />
+          <circle cx="750" cy="12" r="2.2" class="xmas-bulb bulb-cyan" />
+          <circle cx="825" cy="9" r="2.2" class="xmas-bulb bulb-red" />
+          <circle cx="975" cy="9" r="2.2" class="xmas-bulb bulb-gold" />
+          <circle cx="1050" cy="12" r="2.2" class="xmas-bulb bulb-green" />
+          <circle cx="1125" cy="9" r="2.2" class="xmas-bulb bulb-cyan" />
+        </svg>
+
+        <!-- Gleaming jingle bells with red ribbon bow and holly leaves -->
+        <span class="christmas-bells bells-left" data-decoration="jingle-bells">
+          <svg viewBox="0 0 36 28" focusable="false">
+            <!-- Holly leaves -->
+            <path d="M18 6 C12 2, 7 5, 8 10 C12 10, 15 8, 18 6 Z" class="holly-leaf" />
+            <path d="M18 6 C24 2, 29 5, 28 10 C24 10, 21 8, 18 6 Z" class="holly-leaf" />
+            <!-- Left golden bell -->
+            <g class="bell-swing bell-swing-left">
+              <path d="M13 8 C8 10, 6 17, 5 21 L18 19 C17 15, 16 10, 13 8 Z" class="jingle-bell" />
+              <ellipse cx="11.5" cy="20" rx="6.5" ry="1.8" class="jingle-bell-rim" />
+              <circle cx="11.8" cy="22.2" r="1.6" class="jingle-clapper" />
+            </g>
+            <!-- Right golden bell -->
+            <g class="bell-swing bell-swing-right">
+              <path d="M23 8 C28 10, 30 17, 31 21 L18 19 C19 15, 20 10, 23 8 Z" class="jingle-bell" />
+              <ellipse cx="24.5" cy="20" rx="6.5" ry="1.8" class="jingle-bell-rim" />
+              <circle cx="24.2" cy="22.2" r="1.6" class="jingle-clapper" />
+            </g>
+            <!-- Red bow & berries -->
+            <path d="M18 7 C14 2, 10 5, 14 8 Z" class="bell-ribbon" />
+            <path d="M18 7 C22 2, 26 5, 22 8 Z" class="bell-ribbon" />
+            <circle cx="18" cy="7.2" r="2" class="holly-berry" />
+            <circle cx="15.8" cy="8.4" r="1.3" class="holly-berry" />
+            <circle cx="20.2" cy="8.4" r="1.3" class="holly-berry" />
+          </svg>
+        </span>
+
+        <span class="christmas-bells bells-right" data-decoration="jingle-bells">
+          <svg viewBox="0 0 36 28" focusable="false">
+            <path d="M18 6 C12 2, 7 5, 8 10 C12 10, 15 8, 18 6 Z" class="holly-leaf" />
+            <path d="M18 6 C24 2, 29 5, 28 10 C24 10, 21 8, 18 6 Z" class="holly-leaf" />
+            <g class="bell-swing bell-swing-left">
+              <path d="M13 8 C8 10, 6 17, 5 21 L18 19 C17 15, 16 10, 13 8 Z" class="jingle-bell" />
+              <ellipse cx="11.5" cy="20" rx="6.5" ry="1.8" class="jingle-bell-rim" />
+              <circle cx="11.8" cy="22.2" r="1.6" class="jingle-clapper" />
+            </g>
+            <g class="bell-swing bell-swing-right">
+              <path d="M23 8 C28 10, 30 17, 31 21 L18 19 C19 15, 20 10, 23 8 Z" class="jingle-bell" />
+              <ellipse cx="24.5" cy="20" rx="6.5" ry="1.8" class="jingle-bell-rim" />
+              <circle cx="24.2" cy="22.2" r="1.6" class="jingle-clapper" />
+            </g>
+            <path d="M18 7 C14 2, 10 5, 14 8 Z" class="bell-ribbon" />
+            <path d="M18 7 C22 2, 26 5, 22 8 Z" class="bell-ribbon" />
+            <circle cx="18" cy="7.2" r="2" class="holly-berry" />
+            <circle cx="15.8" cy="8.4" r="1.3" class="holly-berry" />
+            <circle cx="20.2" cy="8.4" r="1.3" class="holly-berry" />
+          </svg>
+        </span>
+
+        <span class="header-tree tree-one">
+          <svg viewBox="0 0 28 36" focusable="false">
+            <rect x="12" y="29" width="4" height="6" rx="1" class="tree-trunk" />
+            <polygon points="14,3 6,14 22,14" class="tree-foliage" />
+            <polygon points="14,10 4,22 24,22" class="tree-foliage" />
+            <polygon points="14,17 2,30 26,30" class="tree-foliage-dark" />
+            <path d="M14 3 L10 9 Q14 7 18 9 Z" class="tree-snow-cap" />
+            <path d="M9 15 Q14 13 19 15 L21 17 Q14 15 7 17 Z" class="tree-snow-cap" />
+            <circle cx="14" cy="3" r="1.8" class="tree-star" />
+            <circle cx="11" cy="18" r="1.3" class="tree-ornament ornament-red" />
+            <circle cx="18" cy="21" r="1.3" class="tree-ornament ornament-gold" />
+            <circle cx="10" cy="26" r="1.4" class="tree-ornament ornament-cyan" />
+            <circle cx="19" cy="27" r="1.2" class="tree-ornament ornament-red" />
+          </svg>
+        </span>
+
+        <span class="header-tree tree-two">
+          <svg viewBox="0 0 28 36" focusable="false">
+            <rect x="12" y="29" width="4" height="6" rx="1" class="tree-trunk" />
+            <polygon points="14,4 7,15 21,15" class="tree-foliage-dark" />
+            <polygon points="14,11 4,23 24,23" class="tree-foliage" />
+            <polygon points="14,18 2,30 26,30" class="tree-foliage-dark" />
+            <path d="M14 4 L10.5 9.5 Q14 8 17.5 9.5 Z" class="tree-snow-cap" />
+            <circle cx="14" cy="4" r="1.6" class="tree-star" />
+            <circle cx="16" cy="17" r="1.3" class="tree-ornament ornament-red" />
+            <circle cx="9.5" cy="25" r="1.3" class="tree-ornament ornament-gold" />
+            <circle cx="18.5" cy="26" r="1.2" class="tree-ornament ornament-cyan" />
+          </svg>
+        </span>
+
+        <span class="header-tree tree-three">
+          <svg viewBox="0 0 28 36" focusable="false">
+            <rect x="12" y="29" width="4" height="6" rx="1" class="tree-trunk" />
+            <polygon points="14,3 6,14 22,14" class="tree-foliage" />
+            <polygon points="14,10 4,22 24,22" class="tree-foliage-dark" />
+            <polygon points="14,17 2,30 26,30" class="tree-foliage" />
+            <path d="M14 3 L10 9 Q14 7 18 9 Z" class="tree-snow-cap" />
+            <circle cx="14" cy="3" r="1.8" class="tree-star" />
+            <circle cx="12" cy="16" r="1.3" class="tree-ornament ornament-gold" />
+            <circle cx="17" cy="23" r="1.3" class="tree-ornament ornament-red" />
+            <circle cx="11" cy="26" r="1.3" class="tree-ornament ornament-cyan" />
+          </svg>
+        </span>
+
+        <div class="header-sleigh">
+          <svg class="header-reins" viewBox="0 0 112 30" focusable="false">
+            <path d="M36 16 Q56 21 76 15" class="sleigh-rein-line" />
+            <path d="M36 17 Q68 23 100 14" class="sleigh-rein-line" />
+          </svg>
+
+          <span class="header-santa">
+            <svg viewBox="0 0 50 32" focusable="false">
+              <!-- Gift sack -->
+              <ellipse cx="14" cy="17" rx="6.5" ry="5.5" class="gift-sack" />
+              <rect x="10" y="11.5" width="4" height="4" rx="0.6" transform="rotate(-12 12 13.5)" class="gift-box-gold" />
+              <rect x="14.5" y="12.5" width="4" height="3.8" rx="0.6" transform="rotate(10 16.5 14.4)" class="gift-box-green" />
+              <!-- Santa -->
+              <path d="M21 20 C21 13.5 31 13.5 31 20 Z" class="santa-coat" />
+              <rect x="21.5" y="17.5" width="9" height="1.7" class="santa-belt" />
+              <rect x="25.2" y="17.3" width="2" height="2" rx="0.4" class="santa-buckle" />
+              <circle cx="26.5" cy="11.2" r="3.2" class="santa-face" />
+              <path d="M23.5 11.5 Q26.5 16.8 29.8 11.8 Q26.8 13.6 23.5 11.5 Z" class="santa-beard" />
+              <path d="M22.8 9.8 C23.5 5 29.5 4.8 30.2 9.4 Z" class="santa-hat-fill" />
+              <path d="M22.2 9.6 L30.6 9.3" class="santa-hat-trim" />
+              <circle cx="21.5" cy="6.6" r="1.4" class="santa-pom" />
+              <!-- Sleigh bed & golden runner -->
+              <path d="M6 17 L10 24 L36 24 C40 24 41 20 42 18 L34 18 C32 21 22 21 19 17 Z" class="sleigh-body" />
+              <path d="M6 17 L19 17 M34 18 L42 18" class="sleigh-trim" />
+              <path d="M4 27 L38 27 C42 27 45 24 45 21 C45 19.6 44 19 43 19.5" class="sleigh-runner" />
+              <line x1="14" y1="24" x2="14" y2="27" class="sleigh-runner" />
+              <line x1="30" y1="24" x2="30" y2="27" class="sleigh-runner" />
+            </svg>
+          </span>
+
+          <span class="header-reindeer reindeer-two">
+            <svg viewBox="0 0 34 26" focusable="false">
+              <!-- Antlers -->
+              <path d="M24 9 L22 3 M22 5.5 L19.5 4.5 M25.5 8.5 L27 2.5 M26.3 5.5 L29 4.5" class="reindeer-antler" />
+              <!-- Legs -->
+              <path d="M10 18 L7 24 M13 18 L12 24 M20 17.5 L22 23.5 M22.5 16.5 L26 22" class="reindeer-leg" />
+              <!-- Body & neck -->
+              <ellipse cx="15.5" cy="15.5" rx="7.5" ry="4" class="reindeer-coat" />
+              <path d="M20 14 L25 9.5 L27.5 11.5 L22 16.5 Z" class="reindeer-coat" />
+              <!-- Tail -->
+              <circle cx="7.8" cy="14" r="1.6" class="reindeer-tail" />
+              <!-- Head -->
+              <ellipse cx="26.5" cy="10.2" rx="3.4" ry="2.2" class="reindeer-coat" />
+              <circle cx="29.6" cy="10.2" r="1" class="reindeer-nose" />
+              <!-- Harness -->
+              <path d="M19.5 12.2 L20.5 18.8" class="reindeer-harness" />
+            </svg>
+          </span>
+
+          <span class="header-reindeer reindeer-one">
+            <svg viewBox="0 0 34 26" focusable="false">
+              <!-- Antlers -->
+              <path d="M24 9 L22 3 M22 5.5 L19.5 4.5 M25.5 8.5 L27 2.5 M26.3 5.5 L29 4.5" class="reindeer-antler" />
+              <!-- Legs -->
+              <path d="M10 18 L6.5 23.5 M13 18 L11.5 24 M20 17.5 L22.5 23 M22.5 16.5 L26.5 21.5" class="reindeer-leg" />
+              <!-- Body & neck -->
+              <ellipse cx="15.5" cy="15.5" rx="7.5" ry="4" class="reindeer-coat" />
+              <path d="M20 14 L25 9.5 L27.5 11.5 L22 16.5 Z" class="reindeer-coat" />
+              <!-- Tail -->
+              <circle cx="7.8" cy="14" r="1.6" class="reindeer-tail" />
+              <!-- Head -->
+              <ellipse cx="26.5" cy="10.2" rx="3.4" ry="2.2" class="reindeer-coat" />
+              <!-- Rudolph glowing red nose -->
+              <circle cx="30" cy="10.2" r="2.2" class="rudolph-glow" />
+              <circle cx="29.8" cy="10.2" r="1.25" class="rudolph-nose" />
+              <!-- Harness -->
+              <path d="M19.5 12.2 L20.5 18.8" class="reindeer-harness" />
+            </svg>
+          </span>
+        </div>
+      </div>
+    }
+  }
+}

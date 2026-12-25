@@ -1,0 +1,68 @@
+@if (appData.seasonalEffectsEnabled()) {
+  <div
+    class="toolbar-holi-row"
+    [class.paused]="!documentVisible()"
+    [class.intensity-light]="appData.seasonalEffectIntensity() === 'light'"
+    [class.intensity-heavy]="appData.seasonalEffectIntensity() === 'heavy'"
+    aria-hidden="true"
+  >
+    <!-- Soft rainbow gulal horizon mist -->
+    <div class="holi-wash"></div>
+    <svg class="holi-horizon-clouds" viewBox="0 0 1200 26" preserveAspectRatio="none" focusable="false">
+      <path d="M0 26 Q100 10 210 22 T420 18 T640 24 T860 16 T1080 22 L1200 18 V26 Z" fill="rgba(236,72,153,0.28)" />
+      <path d="M0 26 Q160 14 320 24 T620 16 T940 24 L1200 14 V26 Z" fill="rgba(139,92,246,0.24)" />
+      <path d="M0 26 Q140 18 280 24 T560 20 T840 24 T1120 19 L1200 24 V26 Z" fill="rgba(6,182,212,0.24)" />
+    </svg>
+
+    <!-- Moving Pichkari spraying short bursts of colorful powder -->
+    <div class="holi-pichkari-runner" data-decoration="pichkari-runner">
+      <!-- Expanding soft color clouds trailing the spray nozzle -->
+      <span class="spray-cloud cloud-magenta"></span>
+      <span class="spray-cloud cloud-cyan"></span>
+      <span class="spray-cloud cloud-gold"></span>
+
+      <!-- Small dispersing powder particles -->
+      <span class="spray-dot sd-one"></span>
+      <span class="spray-dot sd-two"></span>
+      <span class="spray-dot sd-three"></span>
+      <span class="spray-dot sd-four"></span>
+      <span class="spray-dot sd-five"></span>
+      <span class="spray-dot sd-six"></span>
+
+      <!-- Festive brass & teal Pichkari -->
+      <span class="holi-pichkari" data-decoration="pichkari">
+        <svg viewBox="0 0 46 22" focusable="false">
+          <!-- Plunger rod & handle -->
+          <rect x="2" y="9.5" width="9" height="3" rx="1" class="pichkari-handle" />
+          <rect x="0.5" y="6.5" width="3" height="9" rx="1.2" class="pichkari-knob" />
+          <!-- Decorated barrel -->
+          <rect x="10" y="6" width="24" height="10" rx="2.5" class="pichkari-body" />
+          <rect x="14" y="6" width="3.5" height="10" class="pichkari-band-magenta" />
+          <rect x="22" y="6" width="3.5" height="10" class="pichkari-band-gold" />
+          <!-- Tapered spray nozzle -->
+          <path d="M34 8 L43 10 L43 12 L34 14 Z" class="pichkari-nozzle" />
+          <!-- Short powder burst jet -->
+          <path d="M43 11 L46 7 M43 11 L46 11 M43 11 L46 15" class="pichkari-jet" />
+        </svg>
+      </span>
+    </div>
+
+    <!-- Stationary brass gulal color bowls (left & right clear of toolbar buttons) -->
+    <span class="holi-prop holi-bowls-left" data-decoration="gulal-bowls">
+      <svg viewBox="0 0 48 24" focusable="false">
+        <path d="M6 16 Q13 7 20 16 Z" fill="#ec4899" />
+        <path d="M4 16 H22 Q20 22 13 22 Q6 22 4 16 Z" class="brass-bowl" />
+        <path d="M28 16 Q35 6 42 16 Z" fill="#06b6d4" />
+        <path d="M26 16 H44 Q42 22 35 22 Q28 22 26 16 Z" class="brass-bowl" />
+      </svg>
+    </span>
+    <span class="holi-prop holi-bowls-right" data-decoration="gulal-bowls">
+      <svg viewBox="0 0 48 24" focusable="false">
+        <path d="M6 16 Q13 7 20 16 Z" fill="#f59e0b" />
+        <path d="M4 16 H22 Q20 22 13 22 Q6 22 4 16 Z" class="brass-bowl" />
+        <path d="M28 16 Q35 6 42 16 Z" fill="#8b5cf6" />
+        <path d="M26 16 H44 Q42 22 35 22 Q28 22 26 16 Z" class="brass-bowl" />
+      </svg>
+    </span>
+  </div>
+}

@@ -14,6 +14,7 @@
       var isDark = false;
       var scheme = 'light dark';
       var themeColor = '';
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
       if (saved === 'dark') {
         isDark = true;
         scheme = 'dark';
@@ -25,7 +26,13 @@
       } else if (saved && saved.charAt(0) === '{') {
         var parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
-          if (parsed.mode === 'auto') {
+          if (parsed.mode === 'light') {
+            isDark = false;
+            scheme = 'light';
+          } else if (parsed.mode === 'dark') {
+            isDark = true;
+            scheme = 'dark';
+          } else if (parsed.mode === 'auto') {
             if (parsed.autoOverrideScheme === 'dark') {
               isDark = true;
               scheme = 'dark';
@@ -33,7 +40,7 @@
               isDark = false;
               scheme = 'light';
             } else {
-              isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+              isDark = prefersDark;
               scheme = 'light dark';
             }
           } else {
@@ -67,7 +74,7 @@
           }
         }
       } else {
-        isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        isDark = prefersDark;
         themeColor = isDark ? '#111318' : '#1769aa';
       }
       var schemeMeta = document.querySelector('meta[name="color-scheme"]');

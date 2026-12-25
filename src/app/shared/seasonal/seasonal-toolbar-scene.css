@@ -1,0 +1,419 @@
+:host {
+  display: contents;
+}
+
+/* ── Christmas toolbar scene ───────────────────────────────────────────── */
+
+.toolbar-winter-row {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 36px;
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.toolbar-winter-row.paused * {
+  animation-play-state: paused !important;
+}
+
+.toolbar-snow-ridge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 20px;
+  display: block;
+}
+
+.snow-drift-back {
+  fill: rgba(196, 220, 244, 0.55);
+}
+
+.snow-drift-front {
+  fill: rgba(255, 255, 255, 0.88);
+  filter: drop-shadow(0 -1px 2px rgba(130, 170, 212, 0.28));
+}
+
+:host-context(.dark-theme) .snow-drift-back {
+  fill: rgba(168, 204, 238, 0.24);
+}
+
+:host-context(.dark-theme) .snow-drift-front {
+  fill: rgba(232, 244, 255, 0.42);
+  filter: drop-shadow(0 -1px 3px rgba(180, 220, 255, 0.24));
+}
+
+.toolbar-spark {
+  --spark-x: calc((var(--spark) * 8.2%) - 4%);
+  position: absolute;
+  left: var(--spark-x);
+  bottom: 6px;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 4px rgba(145, 198, 248, 0.82);
+  opacity: 0.65;
+}
+
+.toolbar-spark:nth-of-type(odd) {
+  bottom: 9px;
+}
+
+.header-tree {
+  position: absolute;
+  bottom: 2px;
+  display: block;
+  width: 22px;
+  height: 28px;
+  filter: drop-shadow(0 1px 1px rgba(24, 52, 42, 0.3));
+}
+
+.header-tree svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tree-trunk { fill: #6f4b36; }
+.tree-foliage { fill: #2f855a; }
+.tree-foliage-dark { fill: #226646; }
+.tree-snow-cap { fill: rgba(255, 255, 255, 0.92); }
+.tree-star { fill: #f6c945; filter: drop-shadow(0 0 2px rgba(246, 201, 69, 0.8)); }
+.ornament-red { fill: #e04f5f; }
+.ornament-gold { fill: #f6c945; }
+.ornament-cyan { fill: #5bc0de; }
+
+.tree-one {
+  left: 16%;
+  width: 22px;
+  height: 29px;
+}
+
+.tree-two {
+  left: 72%;
+  width: 17px;
+  height: 22px;
+  bottom: 3px;
+}
+
+.tree-three {
+  left: 74.2%;
+  width: 23px;
+  height: 30px;
+}
+
+.header-sleigh {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  width: 118px;
+  height: 30px;
+  transform: translate3d(24vw, 0, 0);
+  filter: drop-shadow(0 1px 2px rgba(28, 45, 68, 0.28));
+  will-change: transform;
+}
+
+.header-reins {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 112px;
+  height: 30px;
+  overflow: visible;
+}
+
+.sleigh-rein-line {
+  fill: none;
+  stroke: #d4a44d;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+
+.header-santa,
+.header-reindeer {
+  position: absolute;
+  display: block;
+}
+
+.header-santa {
+  left: 0;
+  bottom: 0;
+  width: 48px;
+  height: 30px;
+}
+
+.header-reindeer {
+  bottom: 2px;
+  width: 32px;
+  height: 24px;
+}
+
+.reindeer-two {
+  left: 52px;
+}
+
+.reindeer-one {
+  left: 84px;
+}
+
+.header-santa svg,
+.header-reindeer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.gift-sack { fill: #7f4d2d; }
+.gift-box-gold { fill: #f2b749; stroke: #c43c47; stroke-width: 0.6; }
+.gift-box-green { fill: #3ca374; stroke: #f2f5f7; stroke-width: 0.6; }
+.santa-coat { fill: #cf3441; }
+.santa-belt { fill: #262b30; }
+.santa-buckle { fill: #f6c945; }
+.santa-face { fill: #f2bfa0; }
+.santa-beard { fill: #ffffff; }
+.santa-hat-fill { fill: #cf3441; }
+.santa-hat-trim { stroke: #ffffff; stroke-width: 2; stroke-linecap: round; }
+.santa-pom { fill: #ffffff; }
+.sleigh-body { fill: #b82d39; stroke: #8a1f29; stroke-width: 0.7; }
+.sleigh-trim { stroke: #f6c945; stroke-width: 1.4; stroke-linecap: round; }
+.sleigh-runner { fill: none; stroke: #e5b856; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.reindeer-coat { fill: #9c6644; }
+.reindeer-tail { fill: #f4ebe1; }
+.reindeer-antler { fill: none; stroke: #6f4830; stroke-width: 1.15; stroke-linecap: round; }
+.reindeer-leg { fill: none; stroke: #7f4f32; stroke-width: 1.4; stroke-linecap: round; }
+.reindeer-nose { fill: #4a2d1d; }
+.reindeer-harness { fill: none; stroke: #cf3441; stroke-width: 1.4; stroke-linecap: round; }
+.rudolph-nose { fill: #ff3b47; }
+.rudolph-glow { fill: rgba(255, 68, 78, 0.42); }
+
+.toolbar-winter-row.intensity-light .header-sleigh {
+  opacity: 0.8;
+}
+
+.toolbar-winter-row.intensity-heavy .toolbar-snow-ridge {
+  height: 22px;
+}
+
+/* ── Festive string lights & jingle bells ──────────────────────────────── */
+
+.christmas-string-lights {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  width: 100%;
+  height: 16px;
+  display: block;
+  opacity: 0.78;
+}
+
+.christmas-wire {
+  fill: none;
+  stroke: rgba(34, 84, 61, 0.5);
+  stroke-width: 1;
+}
+
+:host-context(.dark-theme) .christmas-wire {
+  stroke: rgba(148, 163, 184, 0.42);
+}
+
+.xmas-bulb {
+  filter: drop-shadow(0 0 2.5px currentColor);
+}
+
+.bulb-red { fill: #ef4444; color: #ef4444; }
+.bulb-gold { fill: #facc15; color: #facc15; }
+.bulb-green { fill: #22c55e; color: #22c55e; }
+.bulb-cyan { fill: #38bdf8; color: #38bdf8; }
+
+.christmas-bells {
+  position: absolute;
+  top: 0;
+  display: block;
+  width: 30px;
+  height: 23px;
+  filter: drop-shadow(0 1px 1.5px rgba(28, 35, 45, 0.28));
+}
+
+.christmas-bells svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.bells-left {
+  left: 29%;
+}
+
+.bells-right {
+  left: 60%;
+}
+
+.holly-leaf { fill: #15803d; stroke: #14532d; stroke-width: 0.5; }
+.bell-ribbon { fill: #dc2626; }
+.holly-berry { fill: #ef4444; }
+.jingle-bell { fill: #f59e0b; stroke: #b45309; stroke-width: 0.6; }
+.jingle-bell-rim { fill: #fde047; stroke: #b45309; stroke-width: 0.4; }
+.jingle-clapper { fill: #92400e; }
+
+.toolbar-winter-row.intensity-light .christmas-bells {
+  opacity: 0.7;
+}
+
+.toolbar-winter-row.intensity-light .christmas-string-lights {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toolbar-spark {
+    animation: toolbar-sparkle 3.8s ease-in-out infinite;
+    animation-delay: calc(var(--spark) * -0.31s);
+  }
+
+  .xmas-bulb {
+    animation: xmas-bulb-twinkle 2.6s ease-in-out infinite alternate;
+  }
+
+  .bulb-gold { animation-delay: -0.6s; }
+  .bulb-green { animation-delay: -1.2s; }
+  .bulb-cyan { animation-delay: -1.8s; }
+
+  .christmas-bells {
+    transform-origin: 50% 0%;
+    animation: bell-gentle-sway 3.8s ease-in-out infinite alternate;
+  }
+
+  .bells-right {
+    animation-delay: -1.9s;
+  }
+
+  .header-sleigh {
+    animation: header-sleigh-glide 28s linear infinite;
+  }
+
+  .header-reindeer.reindeer-one {
+    animation: reindeer-gallop 1.1s ease-in-out infinite;
+  }
+
+  .header-reindeer.reindeer-two {
+    animation: reindeer-gallop 1.1s ease-in-out -0.45s infinite;
+  }
+
+  .rudolph-glow {
+    animation: rudolph-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes header-sleigh-glide {
+  0% {
+    transform: translate3d(-150px, 1px, 0);
+  }
+  25% {
+    transform: translate3d(26vw, -2px, 0);
+  }
+  50% {
+    transform: translate3d(52vw, 1px, 0);
+  }
+  75% {
+    transform: translate3d(78vw, -2px, 0);
+  }
+  100% {
+    transform: translate3d(calc(100vw + 40px), 1px, 0);
+  }
+}
+
+@keyframes reindeer-gallop {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-1.5px) rotate(-2.5deg);
+  }
+}
+
+@keyframes rudolph-pulse {
+  0%, 100% {
+    opacity: 0.32;
+    transform: scale(0.95);
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.25);
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+}
+
+@keyframes toolbar-sparkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.75); }
+  50% { opacity: 0.95; transform: scale(1.2); }
+}
+
+@keyframes xmas-bulb-twinkle {
+  0% { opacity: 0.45; }
+  100% { opacity: 1; }
+}
+
+@keyframes bell-gentle-sway {
+  0% { transform: rotate(-4deg); }
+  100% { transform: rotate(4deg); }
+}
+
+@media (max-width: 900px) {
+  .tree-two {
+    display: none;
+  }
+
+  .tree-three {
+    left: 78%;
+  }
+}
+
+@media (max-width: 640px) {
+  .christmas-bells {
+    display: none;
+  }
+
+  .tree-one {
+    left: 6%;
+    width: 18px;
+    height: 24px;
+  }
+
+  .tree-three {
+    left: auto;
+    right: 6%;
+    width: 18px;
+    height: 24px;
+  }
+
+  .header-sleigh {
+    transform: translate3d(16vw, 0, 0) scale(0.84);
+    transform-origin: left bottom;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-sleigh,
+  .header-reindeer,
+  .rudolph-glow,
+  .toolbar-spark,
+  .xmas-bulb,
+  .christmas-bells {
+    animation: none;
+  }
+
+  .header-sleigh {
+    transform: translate3d(24vw, 0, 0);
+  }
+}

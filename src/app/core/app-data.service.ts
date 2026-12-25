@@ -1,23 +1,20 @@
 import { DOCUMENT } from '@angular/common';
-import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  AUTO_DARK_PRESETS,
-  AUTO_LIGHT_PRESETS,
-  BACKGROUND_PRESETS,
   type ComputedTheme,
-  DEFAULT_DARK_BACKGROUND,
-  DEFAULT_LIGHT_BACKGROUND,
+  DARK_BACKGROUND_PRESETS,
+  DARK_PRIMARY_PRESETS,
+  LIGHT_BACKGROUND_PRESETS,
+  LIGHT_PRIMARY_PRESETS,
   PRIMARY_PRESETS,
   SYSTEM_CSS_VAR_KEYS,
   type ThemeMode,
   type ThemePreference,
   computeTheme,
   createDefaultThemePreference,
-  findAutoDarkPreset,
-  findAutoLightPreset,
-  findBackgroundPresetById,
   findPrimaryPresetById,
+  isDarkBackground,
   normalizeHexColor,
   parseThemePreference,
   serializeThemePreference,
@@ -27,6 +24,11 @@ import { resolveToolMigration } from './tool/tool-migration';
 import { findToolDefinition, toolLabelFor } from './tool/tool-registry';
 import { defaultToolStateFor } from './tool/tool-state-defaults';
 import { ActiveOperationsService } from './active-operations.service';
+import {
+  isSeasonalThemePreference,
+  resolveSeasonalTheme,
+  type SeasonalThemePreference,
+} from './seasonal-theme';
 import { type IndexedDbSnapshot, WorkspaceStorage } from './workspace-storage';
 
 export const THEME_STORAGE_KEY = 'workbench.theme';
@@ -35,6 +37,13 @@ export const FAVORITE_TOOLS_KEY = 'workbench.favorite-tools';
 export const EXTERNAL_FAVORITES_STORAGE_KEY = 'workbench_fav_external_tools';
 export const LOCAL_FEEDBACK_STORAGE_KEY = 'workbench_local_feedback';
 export const DISMISSED_BANNERS_STORAGE_KEY = 'workbench.dismissed-banners';
+export const SEASONAL_ENABLED_STORAGE_KEY = 'workbench.seasonal.enabled';
+export const SEASONAL_INTENSITY_STORAGE_KEY = 'workbench.seasonal.intensity';
+export const SEASONAL_THEME_STORAGE_KEY = 'workbench.seasonal.theme';
+/** @deprecated Legacy Christmas storage keys migrated automatically on hydration. */
+export const SNOWFALL_ENABLED_STORAGE_KEY = 'workbench.snowfall.enabled';
+/** @deprecated Legacy Christmas storage keys migrated automatically on hydration. */
+export const SNOWFALL_INTENSITY_STORAGE_KEY = 'workbench.snowfall.intensity';
 const INSTANCES_KEY = 'workbench.instances';
 const ACTIVE_INSTANCE_KEY = 'workbench.active-instance';
 const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
@@ -69,6 +78,10 @@ export interface AppStorageUsage {
   indexedDbBytes: number;
   localStorageBytes: number;
 }
+
+export type SeasonalEffectIntensity = 'light' | 'normal' | 'heavy';
+/** @deprecated Use SeasonalEffectIntensity instead. */
+export type SnowfallIntensity = SeasonalEffectIntensity;
 
 const textEncoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 
@@ -204,12 +217,20 @@ export class AppDataService {
   private readonly activeOps = inject(ActiveOperationsService, { optional: true });
 
   private favoritesDirtyBeforeHydration = false;
+  private seasonalEnabledDirtyBeforeHydration = false;
+  private seasonalIntensityDirtyBeforeHydration = false;
+  private seasonalThemeDirtyBeforeHydration = false;
+  private seasonalDateTimer: ReturnType<typeof setTimeout> | null = null;
+  private mediaQueryList: MediaQueryList | null = null;
+  private mediaChangeHandler: ((event: MediaQueryListEvent) => void) | null = null;
+  private lastAppliedThemeSignature: string | null = null;
   readonly ready: Promise<void>;
   readonly storageWarning = this.storage.storageWarning;
 
-  readonly autoLightPresets = AUTO_LIGHT_PRESETS;
-  readonly autoDarkPresets = AUTO_DARK_PRESETS;
-  readonly backgroundPresets = BACKGROUND_PRESETS;
+  readonly lightBackgroundPresets = LIGHT_BACKGROUND_PRESETS;
+  readonly darkBackgroundPresets = DARK_BACKGROUND_PRESETS;
+  readonly lightPrimaryPresets = LIGHT_PRIMARY_PRESETS;
+  readonly darkPrimaryPresets = DARK_PRIMARY_PRESETS;
   readonly primaryPresets = PRIMARY_PRESETS;
   readonly systemPrefersDark = signal<boolean>(this.getSystemPrefersDark());
   readonly themePreference = signal<ThemePreference>(this.loadThemePreference());
@@ -219,6 +240,18 @@ export class AppDataService {
   readonly isDark = computed<boolean>(() => this.computedTheme().isDark);
   readonly favoriteTools = signal<string[]>(this.storage.get<string[]>(FAVORITE_TOOLS_KEY, []));
   readonly favoriteToolsSet = computed(() => new Set(this.favoriteTools()));
+  readonly seasonalThemePreference = signal<SeasonalThemePreference>(
+    this.readInitialSeasonalThemePreference(),
+  );
+  readonly activeSeasonalTheme = signal(
+    resolveSeasonalTheme(this.readInitialSeasonalThemePreference(), new Date()),
+  );
+  readonly seasonalEffectsEnabled = signal<boolean>(
+    this.readInitialSeasonalEnabled(),
+  );
+  readonly seasonalEffectIntensity = signal<SeasonalEffectIntensity>(
+    this.readInitialSeasonalIntensity(),
+  );
 
   readonly openTabsCount = computed(() => this.instanceService.instances().length);
   readonly closedTabsCount = computed(() => this.instanceService.archived().length);
@@ -227,11 +260,21 @@ export class AppDataService {
 
   constructor() {
     effect(() => {
+      const mode = this.themePreference().mode;
+      untracked(() => this.syncSystemSchemeListener(mode === 'auto'));
+    });
+
+    effect(() => {
       this.applyThemeToDocument(this.computedTheme());
     });
 
-    this.registerSystemThemeListeners();
-    this.ready = this.hydrateFavoritesAsync();
+    this.registerStorageThemeListener();
+    this.registerSeasonalThemeLifecycle();
+    this.refreshActiveSeasonalTheme();
+    this.ready = Promise.all([
+      this.hydrateFavoritesAsync(),
+      this.hydrateSeasonalAsync(),
+    ]).then(() => undefined);
   }
 
   private getSystemPrefersDark(): boolean {
@@ -241,19 +284,37 @@ export class AppDataService {
     return window.matchMedia('(prefers-color-scheme: dark)').matches ?? false;
   }
 
-  private registerSystemThemeListeners(): void {
+  private syncSystemSchemeListener(active: boolean): void {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+
+    if (active) {
+      if (!this.mediaQueryList) {
+        this.mediaQueryList = window.matchMedia('(prefers-color-scheme: dark)');
+      }
+      if (!this.mediaChangeHandler) {
+        this.mediaChangeHandler = (event: MediaQueryListEvent) => {
+          this.systemPrefersDark.set(event.matches);
+        };
+        this.mediaQueryList.addEventListener?.('change', this.mediaChangeHandler);
+      }
+      const currentMatches = this.mediaQueryList.matches ?? false;
+      if (this.systemPrefersDark() !== currentMatches) {
+        this.systemPrefersDark.set(currentMatches);
+      }
+    } else if (this.mediaQueryList && this.mediaChangeHandler) {
+      this.mediaQueryList.removeEventListener?.('change', this.mediaChangeHandler);
+      this.mediaChangeHandler = null;
+    }
+  }
+
+  private registerStorageThemeListener(): void {
     if (typeof window === 'undefined') return;
 
-    if (typeof window.matchMedia === 'function') {
-      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      const onMediaChange = (event: MediaQueryListEvent) => {
-        this.systemPrefersDark.set(event.matches);
-      };
-      mediaQuery.addEventListener?.('change', onMediaChange);
-      this.destroyRef.onDestroy(() => {
-        mediaQuery.removeEventListener?.('change', onMediaChange);
-      });
-    }
+    this.destroyRef.onDestroy(() => {
+      this.syncSystemSchemeListener(false);
+    });
 
     const onStorageChange = (event: StorageEvent) => {
       if (event.key === THEME_STORAGE_KEY || event.key === null) {
@@ -277,10 +338,23 @@ export class AppDataService {
     } catch {
       // Ignore storage access failures.
     }
-    return createDefaultThemePreference(this.systemPrefersDark());
+    return createDefaultThemePreference();
   }
 
   private applyThemeToDocument(theme: ComputedTheme): void {
+    const schemeMetaContent = theme.mode === 'auto' ? 'light dark' : theme.colorScheme;
+    const signature = JSON.stringify({
+      isDark: theme.isDark,
+      scheme: schemeMetaContent,
+      builtin: theme.useBuiltinMaterialTokens,
+      meta: theme.metaThemeColor,
+      vars: theme.useBuiltinMaterialTokens ? null : theme.cssVars,
+    });
+    if (signature === this.lastAppliedThemeSignature) {
+      return;
+    }
+    this.lastAppliedThemeSignature = signature;
+
     const root = this.document?.documentElement;
     const body = this.document?.body;
 
@@ -307,12 +381,7 @@ export class AppDataService {
 
     const schemeMeta = this.document?.querySelector?.('meta[name="color-scheme"]');
     if (schemeMeta) {
-      schemeMeta.setAttribute(
-        'content',
-        theme.mode === 'auto' && theme.autoOverrideScheme === null
-          ? 'light dark'
-          : theme.colorScheme,
-      );
+      schemeMeta.setAttribute('content', schemeMetaContent);
     }
 
     const themeMeta = this.document?.querySelector?.('meta[name="theme-color"]');
@@ -365,140 +434,282 @@ export class AppDataService {
     }
   }
 
-  toggleTheme(): void {
-    const current = this.computedTheme();
-    const targetIsDark = !current.isDark;
+  private readInitialSeasonalEnabled(): boolean {
+    const current = this.storage.get<unknown>(SEASONAL_ENABLED_STORAGE_KEY, null);
+    if (typeof current === 'boolean') return current;
+    const legacy = this.storage.get<unknown>(SNOWFALL_ENABLED_STORAGE_KEY, null);
+    if (typeof legacy === 'boolean') return legacy;
+    return true;
+  }
 
-    if (current.mode === 'auto') {
-      const nextOverride: 'light' | 'dark' | null =
-        targetIsDark === this.systemPrefersDark() ? null : targetIsDark ? 'dark' : 'light';
-      this.persistThemePreference({
-        ...this.themePreference(),
-        mode: 'auto',
-        autoOverrideScheme: nextOverride,
-      });
-      return;
+  private readInitialSeasonalIntensity(): SeasonalEffectIntensity {
+    const current = this.storage.get<unknown>(SEASONAL_INTENSITY_STORAGE_KEY, null);
+    if (this.isValidSeasonalIntensity(current)) return current;
+    const legacy = this.storage.get<unknown>(SNOWFALL_INTENSITY_STORAGE_KEY, null);
+    if (this.isValidSeasonalIntensity(legacy)) return legacy;
+    return 'normal';
+  }
+
+  private readInitialSeasonalThemePreference(): SeasonalThemePreference {
+    const current = this.storage.get<unknown>(SEASONAL_THEME_STORAGE_KEY, null);
+    return isSeasonalThemePreference(current) ? current : 'automatic';
+  }
+
+  private isValidSeasonalIntensity(value: unknown): value is SeasonalEffectIntensity {
+    return value === 'light' || value === 'normal' || value === 'heavy';
+  }
+
+  private normalizeSeasonalIntensity(value: unknown): SeasonalEffectIntensity {
+    return this.isValidSeasonalIntensity(value) ? value : 'normal';
+  }
+
+  private async hydrateSeasonalAsync(): Promise<void> {
+    try {
+      const [
+        storedEnabled,
+        storedIntensity,
+        storedTheme,
+        legacyEnabled,
+        legacyIntensity,
+      ] = await Promise.all([
+        this.storage.getAsync<unknown>(SEASONAL_ENABLED_STORAGE_KEY, null, 'settings'),
+        this.storage.getAsync<unknown>(SEASONAL_INTENSITY_STORAGE_KEY, null, 'settings'),
+        this.storage.getAsync<unknown>(SEASONAL_THEME_STORAGE_KEY, null, 'settings'),
+        this.storage.getAsync<unknown>(SNOWFALL_ENABLED_STORAGE_KEY, null, 'settings'),
+        this.storage.getAsync<unknown>(SNOWFALL_INTENSITY_STORAGE_KEY, null, 'settings'),
+      ]);
+
+      if (!this.seasonalEnabledDirtyBeforeHydration) {
+        if (typeof storedEnabled === 'boolean') {
+          this.seasonalEffectsEnabled.set(storedEnabled);
+        } else if (typeof legacyEnabled === 'boolean') {
+          this.seasonalEffectsEnabled.set(legacyEnabled);
+          await this.storage.setAsync(SEASONAL_ENABLED_STORAGE_KEY, legacyEnabled, 'settings');
+        }
+      }
+
+      if (!this.seasonalIntensityDirtyBeforeHydration) {
+        if (storedIntensity !== null) {
+          this.seasonalEffectIntensity.set(this.normalizeSeasonalIntensity(storedIntensity));
+        } else if (this.isValidSeasonalIntensity(legacyIntensity)) {
+          this.seasonalEffectIntensity.set(legacyIntensity);
+          await this.storage.setAsync(SEASONAL_INTENSITY_STORAGE_KEY, legacyIntensity, 'settings');
+        }
+      }
+
+      if (!this.seasonalThemeDirtyBeforeHydration) {
+        if (isSeasonalThemePreference(storedTheme)) {
+          this.seasonalThemePreference.set(storedTheme);
+        } else {
+          this.seasonalThemePreference.set('automatic');
+          await this.storage.setAsync(SEASONAL_THEME_STORAGE_KEY, 'automatic', 'settings');
+        }
+        this.refreshActiveSeasonalTheme();
+      }
+    } catch {
+      // Defaults remain enabled/normal/automatic if initial read fails.
     }
+  }
 
+  setSeasonalEffectsEnabled(enabled: boolean): void {
+    this.seasonalEnabledDirtyBeforeHydration = true;
+    this.seasonalEffectsEnabled.set(enabled);
+    this.storage.set(SEASONAL_ENABLED_STORAGE_KEY, enabled, 'settings');
+  }
+
+  setSeasonalEffectIntensity(intensity: SeasonalEffectIntensity): void {
+    this.seasonalIntensityDirtyBeforeHydration = true;
+    this.seasonalEffectIntensity.set(intensity);
+    this.storage.set(SEASONAL_INTENSITY_STORAGE_KEY, intensity, 'settings');
+  }
+
+  setSeasonalThemePreference(preference: SeasonalThemePreference): void {
+    this.seasonalThemeDirtyBeforeHydration = true;
+    this.seasonalThemePreference.set(preference);
+    this.storage.set(SEASONAL_THEME_STORAGE_KEY, preference, 'settings');
+    this.refreshActiveSeasonalTheme();
+  }
+
+  refreshActiveSeasonalTheme(): void {
+    const now = new Date();
+    this.activeSeasonalTheme.set(
+      resolveSeasonalTheme(this.seasonalThemePreference(), now),
+    );
+    this.scheduleNextSeasonalDateCheck(now);
+  }
+
+  private registerSeasonalThemeLifecycle(): void {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') this.refreshActiveSeasonalTheme();
+    };
+    const onWindowFocus = () => this.refreshActiveSeasonalTheme();
+
+    document.addEventListener?.('visibilitychange', onVisibilityChange);
+    window.addEventListener?.('focus', onWindowFocus);
+    const onStorageChange = (event: StorageEvent) => {
+      if (event.key === SEASONAL_THEME_STORAGE_KEY || event.key === null) {
+        this.seasonalThemePreference.set(this.readInitialSeasonalThemePreference());
+        this.refreshActiveSeasonalTheme();
+      }
+    };
+    window.addEventListener?.('storage', onStorageChange);
+    this.destroyRef.onDestroy(() => {
+      document.removeEventListener?.('visibilitychange', onVisibilityChange);
+      window.removeEventListener?.('focus', onWindowFocus);
+      window.removeEventListener?.('storage', onStorageChange);
+      if (this.seasonalDateTimer !== null) clearTimeout(this.seasonalDateTimer);
+    });
+  }
+
+  private scheduleNextSeasonalDateCheck(now: Date): void {
+    if (typeof window === 'undefined') return;
+    if (this.seasonalDateTimer !== null) clearTimeout(this.seasonalDateTimer);
+
+    const nextMidnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+      0,
+      0,
+      1,
+    );
+    const delay = Math.max(1000, nextMidnight.getTime() - now.getTime());
+    this.seasonalDateTimer = setTimeout(() => {
+      this.seasonalDateTimer = null;
+      this.refreshActiveSeasonalTheme();
+    }, delay);
+  }
+
+  toggleTheme(): void {
+    const nextMode: ThemeMode = this.computedTheme().isDark ? 'light' : 'dark';
     this.persistThemePreference({
       ...this.themePreference(),
-      mode: 'custom',
-      background: targetIsDark ? DEFAULT_DARK_BACKGROUND : DEFAULT_LIGHT_BACKGROUND,
-      primary: current.primary,
+      mode: nextMode,
     });
   }
 
   setThemeMode(mode: ThemeMode): void {
     const current = this.themePreference();
-    const computed = this.computedTheme();
     if (mode === current.mode) return;
-    if (mode === 'auto') {
-      this.persistThemePreference({
-        ...current,
-        mode: 'auto',
-      });
-      return;
-    }
     this.persistThemePreference({
       ...current,
-      mode: 'custom',
-      background: computed.background,
-      primary: computed.primary,
+      mode,
     });
   }
 
   setSystemTheme(): void {
-    this.persistThemePreference(createDefaultThemePreference(this.systemPrefersDark()));
+    this.persistThemePreference(createDefaultThemePreference());
   }
 
-  syncAutoWithSystem(): void {
-    const current = this.themePreference();
-    this.persistThemePreference({
-      ...current,
-      mode: 'auto',
-      autoOverrideScheme: null,
-    });
-  }
-
-  selectAutoLightPreset(presetId: string): void {
-    const preset = findAutoLightPreset(presetId);
+  selectLightPrimaryPreset(presetId: string): void {
+    const preset = findPrimaryPresetById(presetId);
     if (!preset) return;
-    const current = this.themePreference();
-    this.persistThemePreference({
-      ...current,
-      mode: 'auto',
-      autoLightPresetId: preset.id,
-      autoOverrideScheme: this.systemPrefersDark() ? 'light' : null,
-    });
+    this.setLightPrimaryColor(preset.color);
   }
 
-  selectAutoDarkPreset(presetId: string): void {
-    const preset = findAutoDarkPreset(presetId);
+  selectDarkPrimaryPreset(presetId: string): void {
+    const preset = findPrimaryPresetById(presetId);
     if (!preset) return;
-    const current = this.themePreference();
-    this.persistThemePreference({
-      ...current,
-      mode: 'auto',
-      autoDarkPresetId: preset.id,
-      autoOverrideScheme: this.systemPrefersDark() ? null : 'dark',
-    });
-  }
-
-  selectBackgroundPreset(presetId: string): void {
-    const preset = findBackgroundPresetById(presetId);
-    if (!preset) return;
-    const current = this.computedTheme();
-    this.persistThemePreference({
-      ...this.themePreference(),
-      mode: 'custom',
-      background: preset.color,
-      primary: current.primary,
-    });
+    this.setDarkPrimaryColor(preset.color);
   }
 
   selectPrimaryPreset(presetId: string): void {
     const preset = findPrimaryPresetById(presetId);
     if (!preset) return;
-    const current = this.computedTheme();
+    this.setPrimaryColor(preset.color);
+  }
+
+  selectLightBackgroundPreset(presetId: string): void {
+    const preset = this.lightBackgroundPresets.find((p) => p.id === presetId);
+    if (!preset) return;
+    this.setLightBackgroundColor(preset.color);
+  }
+
+  selectDarkBackgroundPreset(presetId: string): void {
+    const preset = this.darkBackgroundPresets.find((p) => p.id === presetId);
+    if (!preset) return;
+    this.setDarkBackgroundColor(preset.color);
+  }
+
+  setLightPrimaryColor(primary: string): void {
+    const current = this.themePreference();
+    const normalized = normalizeHexColor(primary);
+    if (!normalized || normalized === current.lightPrimary) return;
     this.persistThemePreference({
-      ...this.themePreference(),
-      mode: 'custom',
-      background: current.background,
-      primary: preset.color,
+      ...current,
+      lightPrimary: normalized,
     });
   }
 
-  setBackgroundColor(background: string): void {
-    const current = this.computedTheme();
-    const bg = normalizeHexColor(background) ?? current.background;
+  setDarkPrimaryColor(primary: string): void {
+    const current = this.themePreference();
+    const normalized = normalizeHexColor(primary);
+    if (!normalized || normalized === current.darkPrimary) return;
     this.persistThemePreference({
-      ...this.themePreference(),
-      mode: 'custom',
-      background: bg,
-      primary: current.primary,
+      ...current,
+      darkPrimary: normalized,
     });
   }
 
   setPrimaryColor(primary: string): void {
-    const current = this.computedTheme();
-    const pri = normalizeHexColor(primary) ?? current.primary;
+    if (this.computedTheme().resolvedMode === 'dark') {
+      this.setDarkPrimaryColor(primary);
+    } else {
+      this.setLightPrimaryColor(primary);
+    }
+  }
+
+  setLightBackgroundColor(background: string): void {
+    const current = this.themePreference();
+    const normalized = normalizeHexColor(background);
+    if (
+      !normalized ||
+      normalized === current.lightBackground ||
+      !this.lightBackgroundPresets.some((p) => p.color.toLowerCase() === normalized)
+    ) {
+      return;
+    }
     this.persistThemePreference({
-      ...this.themePreference(),
-      mode: 'custom',
-      background: current.background,
-      primary: pri,
+      ...current,
+      lightBackground: normalized,
+    });
+  }
+
+  setDarkBackgroundColor(background: string): void {
+    const current = this.themePreference();
+    const normalized = normalizeHexColor(background);
+    if (
+      !normalized ||
+      normalized === current.darkBackground ||
+      !this.darkBackgroundPresets.some((p) => p.color.toLowerCase() === normalized)
+    ) {
+      return;
+    }
+    this.persistThemePreference({
+      ...current,
+      darkBackground: normalized,
     });
   }
 
   setCustomTheme(background: string, primary: string): void {
-    const current = this.computedTheme();
-    const bg = normalizeHexColor(background) ?? current.background;
-    const pri = normalizeHexColor(primary) ?? current.primary;
+    const current = this.themePreference();
+    const bg = normalizeHexColor(background) ?? this.computedTheme().background;
+    const pri = normalizeHexColor(primary) ?? this.computedTheme().primary;
+    const darkBg = isDarkBackground(bg);
+    const validLightBg = this.lightBackgroundPresets.some((p) => p.color.toLowerCase() === bg)
+      ? bg
+      : current.lightBackground;
+    const validDarkBg = this.darkBackgroundPresets.some((p) => p.color.toLowerCase() === bg)
+      ? bg
+      : current.darkBackground;
     this.persistThemePreference({
-      ...this.themePreference(),
-      mode: 'custom',
-      background: bg,
-      primary: pri,
+      mode: darkBg ? 'dark' : 'light',
+      lightPrimary: darkBg ? current.lightPrimary : pri,
+      darkPrimary: darkBg ? pri : current.darkPrimary,
+      lightBackground: darkBg ? current.lightBackground : validLightBg,
+      darkBackground: darkBg ? validDarkBg : current.darkBackground,
     });
   }
 
@@ -814,6 +1025,34 @@ export class AppDataService {
       this.favoritesDirtyBeforeHydration = true;
       this.favoriteTools.set(actualFavorites);
 
+      const restoredEnabled =
+        typeof persisted.settings[SEASONAL_ENABLED_STORAGE_KEY] === 'boolean'
+          ? (persisted.settings[SEASONAL_ENABLED_STORAGE_KEY] as boolean)
+          : typeof persisted.settings[SNOWFALL_ENABLED_STORAGE_KEY] === 'boolean'
+            ? (persisted.settings[SNOWFALL_ENABLED_STORAGE_KEY] as boolean)
+            : true;
+
+      const storedIntensity = persisted.settings[SEASONAL_INTENSITY_STORAGE_KEY];
+      const legacyIntensity = persisted.settings[SNOWFALL_INTENSITY_STORAGE_KEY];
+      const restoredIntensity: SeasonalEffectIntensity = this.isValidSeasonalIntensity(
+        storedIntensity,
+      )
+        ? storedIntensity
+        : this.isValidSeasonalIntensity(legacyIntensity)
+          ? legacyIntensity
+          : 'normal';
+      const restoredTheme = persisted.settings[SEASONAL_THEME_STORAGE_KEY];
+      const restoredThemePreference: SeasonalThemePreference =
+        isSeasonalThemePreference(restoredTheme) ? restoredTheme : 'automatic';
+
+      this.seasonalEnabledDirtyBeforeHydration = true;
+      this.seasonalIntensityDirtyBeforeHydration = true;
+      this.seasonalThemeDirtyBeforeHydration = true;
+      this.seasonalEffectsEnabled.set(restoredEnabled);
+      this.seasonalEffectIntensity.set(restoredIntensity);
+      this.seasonalThemePreference.set(restoredThemePreference);
+      this.refreshActiveSeasonalTheme();
+
       return {
         openTabs: this.instanceService.instances().length,
         closedTabs: this.instanceService.archived().length,
@@ -843,10 +1082,24 @@ export class AppDataService {
 
   async resetLocalPreferencesAsync(): Promise<void> {
     await this.trackOperation('reset-preferences', async () => {
-      await Promise.allSettled([this.ready]);
-      await this.storage.deleteAsync(FAVORITE_TOOLS_KEY, 'settings');
-      this.resetThemePreference();
+      this.seasonalEnabledDirtyBeforeHydration = true;
+      this.seasonalIntensityDirtyBeforeHydration = true;
+      this.seasonalThemeDirtyBeforeHydration = true;
       this.favoritesDirtyBeforeHydration = true;
+      await Promise.allSettled([this.ready]);
+      await Promise.all([
+        this.storage.deleteAsync(FAVORITE_TOOLS_KEY, 'settings'),
+        this.storage.deleteAsync(SEASONAL_ENABLED_STORAGE_KEY, 'settings'),
+        this.storage.deleteAsync(SEASONAL_INTENSITY_STORAGE_KEY, 'settings'),
+        this.storage.deleteAsync(SEASONAL_THEME_STORAGE_KEY, 'settings'),
+        this.storage.deleteAsync(SNOWFALL_ENABLED_STORAGE_KEY, 'settings'),
+        this.storage.deleteAsync(SNOWFALL_INTENSITY_STORAGE_KEY, 'settings'),
+      ]);
+      this.resetThemePreference();
+      this.seasonalEffectsEnabled.set(true);
+      this.seasonalEffectIntensity.set('normal');
+      this.seasonalThemePreference.set('automatic');
+      this.refreshActiveSeasonalTheme();
       this.favoriteTools.set([]);
       try {
         if (typeof localStorage !== 'undefined') {
@@ -861,11 +1114,18 @@ export class AppDataService {
 
   async resetAppDataAsync(): Promise<void> {
     await this.trackOperation('reset-app-data', async () => {
+      this.seasonalEnabledDirtyBeforeHydration = true;
+      this.seasonalIntensityDirtyBeforeHydration = true;
+      this.seasonalThemeDirtyBeforeHydration = true;
+      this.favoritesDirtyBeforeHydration = true;
       await Promise.allSettled([this.ready, this.instanceService.ready]);
       await this.instanceService.flushAsync();
       await this.storage.clearAllAsync();
       this.instanceService.resetAll();
-      this.favoritesDirtyBeforeHydration = true;
+      this.seasonalEffectsEnabled.set(true);
+      this.seasonalEffectIntensity.set('normal');
+      this.seasonalThemePreference.set('automatic');
+      this.refreshActiveSeasonalTheme();
       this.favoriteTools.set([]);
       try {
         if (typeof localStorage !== 'undefined') {
@@ -878,7 +1138,7 @@ export class AppDataService {
       } catch {
         // Ignore storage access failures.
       }
-      this.themePreference.set(createDefaultThemePreference(this.systemPrefersDark()));
+      this.themePreference.set(createDefaultThemePreference());
     });
   }
 

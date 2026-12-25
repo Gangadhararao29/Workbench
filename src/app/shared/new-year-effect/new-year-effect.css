@@ -1,0 +1,337 @@
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: block;
+  pointer-events: none;
+  overflow: hidden;
+
+  /* Light theme defaults: subtle celebratory contrast without muddying content */
+  --ny-opacity-scale: 0.78;
+  --ny-atmosphere-left: rgba(15, 23, 42, 0.08);
+  --ny-atmosphere-right: rgba(30, 41, 82, 0.07);
+  --ny-atmosphere-top: rgba(15, 23, 42, 0.05);
+  --ny-halo-opacity: 0.14;
+}
+
+:host-context(.dark-theme) {
+  --ny-opacity-scale: 0.92;
+  --ny-atmosphere-left: rgba(11, 20, 46, 0.34);
+  --ny-atmosphere-right: rgba(23, 30, 68, 0.3);
+  --ny-atmosphere-top: rgba(15, 23, 42, 0.24);
+  --ny-halo-opacity: 0.22;
+}
+
+.new-year-sky {
+  position: absolute;
+  inset: 0;
+  contain: strict;
+}
+
+.new-year-sky.ny-light {
+  --ny-opacity-scale: 0.6;
+}
+
+.new-year-sky.ny-heavy {
+  --ny-opacity-scale: 0.96;
+}
+
+.new-year-sky.paused .firework-burst,
+.new-year-sky.paused .midnight-star,
+.new-year-sky.paused .confetti-piece {
+  animation-play-state: paused;
+}
+
+/* Subtle midnight vignette concentrated at the outer edges */
+.midnight-atmosphere {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 36% 42% at 6% 10%, var(--ny-atmosphere-left), transparent 72%),
+    radial-gradient(ellipse 36% 42% at 94% 12%, var(--ny-atmosphere-right), transparent 72%),
+    radial-gradient(ellipse 70% 18% at 50% 0%, var(--ny-atmosphere-top), transparent 75%);
+}
+
+.stars-layer,
+.fireworks-layer,
+.confetti-layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* ── Glowing stars & sparkles ──────────────────────────────────────────── */
+
+.midnight-star {
+  position: absolute;
+  left: var(--star-left);
+  top: var(--star-top);
+  width: var(--star-size);
+  height: var(--star-size);
+  border-radius: 50%;
+  background: var(--star-color);
+  box-shadow: 0 0 6px var(--star-color);
+  opacity: calc(var(--star-opacity) * var(--ny-opacity-scale));
+  transform: translate(-50%, -50%) scale(0.92);
+}
+
+/* ── Fireworks bursts ──────────────────────────────────────────────────── */
+
+.firework-burst {
+  position: absolute;
+  left: var(--fw-left);
+  top: var(--fw-top);
+  width: var(--fw-size);
+  height: var(--fw-size);
+  opacity: calc(var(--fw-opacity) * var(--ny-opacity-scale) * 0.72);
+  transform: translate(-50%, -50%) scale(0.86);
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.firework-burst svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.fw-halo circle {
+  fill: var(--fw-primary);
+  opacity: var(--ny-halo-opacity);
+}
+
+.fw-rays-outer line {
+  stroke: var(--fw-primary);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 8 6 24 8;
+}
+
+.fw-rays-inner line {
+  stroke: var(--fw-secondary);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-dasharray: 4 7 18 6;
+  opacity: 0.88;
+}
+
+.fw-sparks circle {
+  fill: var(--fw-accent);
+}
+
+.fw-core {
+  fill: var(--fw-secondary);
+  opacity: 0.9;
+}
+
+/* ── Light confetti drifting gently downwards ──────────────────────────── */
+
+.confetti-piece {
+  position: absolute;
+  top: -18px;
+  left: var(--cf-left);
+  width: var(--cf-w);
+  height: var(--cf-h);
+  border-radius: 1.5px;
+  background: var(--cf-color);
+  opacity: calc(var(--cf-opacity) * var(--ny-opacity-scale));
+  transform: translate3d(0, 0, 0) rotate(var(--cf-rot));
+  will-change: transform, opacity;
+}
+
+.confetti-piece.confetti-diamond {
+  border-radius: 1px;
+  transform: translate3d(0, 0, 0) rotate(45deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .midnight-star {
+    animation: ny-star-twinkle var(--star-duration) ease-in-out infinite;
+    animation-delay: var(--star-delay);
+  }
+
+  .firework-burst {
+    animation: ny-firework-bloom var(--fw-duration) cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    animation-delay: var(--fw-delay);
+  }
+
+  .confetti-piece {
+    animation: ny-confetti-fall var(--cf-duration) linear infinite;
+    animation-delay: var(--cf-delay);
+  }
+}
+
+@keyframes ny-firework-bloom {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  16% {
+    opacity: calc(var(--fw-opacity) * var(--ny-opacity-scale));
+    transform: translate(-50%, -50%) scale(0.76);
+  }
+  42% {
+    opacity: calc(var(--fw-opacity) * var(--ny-opacity-scale) * 0.9);
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  68% {
+    opacity: calc(var(--fw-opacity) * var(--ny-opacity-scale) * 0.28);
+    transform: translate(-50%, -50%) scale(1.16);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.22);
+  }
+}
+
+@keyframes ny-star-twinkle {
+  0%, 100% {
+    opacity: calc(var(--star-opacity) * var(--ny-opacity-scale) * 0.38);
+    transform: translate(-50%, -50%) scale(0.76);
+  }
+  50% {
+    opacity: calc(var(--star-opacity) * var(--ny-opacity-scale));
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+}
+
+@keyframes ny-confetti-fall {
+  0% {
+    transform: translate3d(0, -18px, 0) rotate(var(--cf-rot));
+    opacity: 0;
+  }
+  10% {
+    opacity: calc(var(--cf-opacity) * var(--ny-opacity-scale));
+  }
+  50% {
+    transform: translate3d(var(--cf-drift-x), 52vh, 0) rotate(calc(var(--cf-rot) + 180deg));
+    opacity: calc(var(--cf-opacity) * var(--ny-opacity-scale));
+  }
+  92% {
+    opacity: calc(var(--cf-opacity) * var(--ny-opacity-scale) * 0.72);
+  }
+  100% {
+    transform: translate3d(calc(var(--cf-drift-x) * 0.35), 108vh, 0)
+      rotate(calc(var(--cf-rot) + 340deg));
+    opacity: 0;
+  }
+}
+
+/* ── Subtle global horizon landmarks ───────────────────────────────────── */
+
+.ny-horizon-landmarks {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 64px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 12px;
+  opacity: calc(0.32 * var(--ny-opacity-scale));
+}
+
+:host-context(.dark-theme) .ny-horizon-landmarks {
+  opacity: calc(0.42 * var(--ny-opacity-scale));
+}
+
+.horizon-landmark {
+  height: 58px;
+  width: auto;
+  display: block;
+}
+
+.hl-silhouette {
+  fill: rgba(15, 23, 42, 0.55);
+}
+
+.hl-arch {
+  fill: none;
+  stroke: rgba(15, 23, 42, 0.58);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.hl-deck {
+  stroke: rgba(15, 23, 42, 0.58);
+  stroke-width: 2.5;
+}
+
+.hl-clock {
+  fill: #fef3c7;
+  stroke: #f5d076;
+  stroke-width: 1;
+}
+
+.hl-clock-hand {
+  stroke: #0f172a;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.hl-sparkle {
+  fill: #fde68a;
+}
+
+.hl-sail {
+  fill: rgba(203, 213, 225, 0.55);
+}
+
+.hl-sail-bright {
+  fill: rgba(248, 250, 252, 0.68);
+}
+
+:host-context(.dark-theme) .hl-silhouette {
+  fill: rgba(15, 23, 42, 0.85);
+}
+
+:host-context(.dark-theme) .hl-arch,
+:host-context(.dark-theme) .hl-deck {
+  stroke: rgba(148, 163, 184, 0.48);
+}
+
+/* Mobile scaling lowers particle counts while preserving intensity steps */
+@media (max-width: 640px) {
+  .ny-horizon-landmarks {
+    display: none;
+  }
+  .new-year-sky.ny-light .firework-burst:nth-of-type(n + 3),
+  .new-year-sky.ny-light .midnight-star:nth-of-type(n + 6),
+  .new-year-sky.ny-light .confetti-piece:nth-of-type(n + 5) {
+    display: none;
+  }
+
+  .new-year-sky:not(.ny-light):not(.ny-heavy) .firework-burst:nth-of-type(n + 4),
+  .new-year-sky:not(.ny-light):not(.ny-heavy) .midnight-star:nth-of-type(n + 10),
+  .new-year-sky:not(.ny-light):not(.ny-heavy) .confetti-piece:nth-of-type(n + 9) {
+    display: none;
+  }
+
+  .new-year-sky.ny-heavy .firework-burst:nth-of-type(n + 6),
+  .new-year-sky.ny-heavy .midnight-star:nth-of-type(n + 15),
+  .new-year-sky.ny-heavy .confetti-piece:nth-of-type(n + 13) {
+    display: none;
+  }
+
+  .firework-burst {
+    width: calc(var(--fw-size) * 0.78);
+    height: calc(var(--fw-size) * 0.78);
+  }
+}
+
+/* Respect reduced motion by retaining static decorations with animations disabled */
+@media (prefers-reduced-motion: reduce) {
+  .firework-burst,
+  .midnight-star,
+  .confetti-piece {
+    animation: none;
+  }
+
+  .confetti-piece {
+    display: none;
+  }
+
+  .firework-burst {
+    opacity: calc(var(--fw-opacity) * var(--ny-opacity-scale) * 0.45);
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+}

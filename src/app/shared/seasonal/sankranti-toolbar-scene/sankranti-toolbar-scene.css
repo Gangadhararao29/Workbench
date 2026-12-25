@@ -1,0 +1,852 @@
+:host {
+  display: contents;
+}
+
+.toolbar-sankranti-row {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 38px;
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.toolbar-sankranti-row.paused * {
+  animation-play-state: paused !important;
+}
+
+/* ── Warm morning Sankranti sun ────────────────────────────────────────── */
+
+.sankranti-sun {
+  position: absolute;
+  left: 25%;
+  bottom: 4px;
+  display: block;
+  width: 34px;
+  height: 34px;
+  pointer-events: none;
+}
+
+.sankranti-sun svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sun-halo {
+  fill: rgba(251, 191, 36, 0.24);
+  transform-origin: 22px 24px;
+}
+
+.sun-rays path {
+  fill: none;
+  stroke: rgba(245, 158, 11, 0.55);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  transform-origin: 22px 24px;
+}
+
+.sun-disc {
+  fill: #f59e0b;
+}
+
+.sun-core {
+  fill: #fef08a;
+}
+
+:host-context(.dark-theme) .sun-halo {
+  fill: rgba(251, 191, 36, 0.16);
+}
+
+:host-context(.dark-theme) .sun-rays path {
+  stroke: rgba(253, 224, 71, 0.42);
+}
+
+/* ── Layered paddy fields ──────────────────────────────────────────────── */
+
+.toolbar-paddy-fields {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 24px;
+  display: block;
+}
+
+.paddy-hill-back {
+  fill: rgba(52, 148, 72, 0.42);
+}
+
+.paddy-hill-mid {
+  fill: rgba(74, 168, 58, 0.62);
+}
+
+.paddy-hill-front {
+  fill: rgba(217, 169, 48, 0.66);
+}
+
+.paddy-furrow {
+  fill: none;
+  stroke: rgba(254, 240, 138, 0.62);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+
+.paddy-blades {
+  fill: none;
+  stroke: rgba(22, 101, 52, 0.62);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+:host-context(.dark-theme) .paddy-hill-back {
+  fill: rgba(26, 98, 56, 0.48);
+}
+
+:host-context(.dark-theme) .paddy-hill-mid {
+  fill: rgba(42, 126, 52, 0.56);
+}
+
+:host-context(.dark-theme) .paddy-hill-front {
+  fill: rgba(176, 128, 30, 0.52);
+}
+
+:host-context(.dark-theme) .paddy-furrow {
+  stroke: rgba(253, 224, 71, 0.38);
+}
+
+:host-context(.dark-theme) .paddy-blades {
+  stroke: rgba(134, 239, 172, 0.42);
+}
+
+/* ── Distant toolbar kites ─────────────────────────────────────────────── */
+
+.toolbar-kite {
+  position: absolute;
+  display: block;
+  width: 14px;
+  height: 19px;
+  opacity: 0.72;
+  will-change: transform;
+}
+
+.toolbar-kite svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.toolbar-kite-left {
+  left: 19%;
+  top: 2px;
+}
+
+.toolbar-kite-right {
+  right: 32%;
+  top: 1px;
+  width: 12px;
+  height: 16px;
+}
+
+/* ── Muggu / Rangoli edge motifs ───────────────────────────────────────── */
+
+.muggu-accent {
+  position: absolute;
+  bottom: 1px;
+  display: block;
+  width: 34px;
+  height: 14px;
+  opacity: 0.88;
+}
+
+.muggu-accent svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.muggu-left {
+  left: 3%;
+}
+
+.muggu-right {
+  right: 21%;
+}
+
+.muggu-artist {
+  position: absolute;
+  bottom: 1px;
+  display: block;
+  width: 56px;
+  height: 31px;
+  opacity: 0.94;
+}
+
+.muggu-artist svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.muggu-sprinkle {
+  fill: #ffffff;
+}
+
+.woman-saree {
+  fill: #be123c;
+  stroke: #881337;
+  stroke-width: 0.4;
+}
+
+.woman-saree-border {
+  fill: none;
+  stroke: #facc15;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.woman-blouse {
+  fill: #0d9488;
+}
+
+.woman-pallu {
+  fill: none;
+  stroke: #f59e0b;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.woman-arm {
+  stroke: #c68652;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.woman-skin {
+  fill: #c68652;
+}
+
+.woman-hair {
+  fill: #1c1917;
+}
+
+.woman-jasmine {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-dasharray: 0.6 1.2;
+}
+
+.woman-bindi {
+  fill: #ef4444;
+}
+
+.muggu-ring {
+  fill: rgba(255, 255, 255, 0.16);
+  stroke: rgba(255, 255, 255, 0.92);
+  stroke-width: 1;
+}
+
+.muggu-inner {
+  fill: rgba(225, 29, 72, 0.45);
+  stroke: rgba(254, 240, 138, 0.95);
+  stroke-width: 0.7;
+}
+
+.muggu-petal {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.88);
+  stroke-width: 0.75;
+}
+
+.muggu-center {
+  fill: #f59e0b;
+}
+
+.muggu-dot {
+  fill: #ffffff;
+}
+
+:host-context(.dark-theme) .muggu-ring {
+  stroke: rgba(255, 250, 235, 0.75);
+}
+
+/* ── Sugarcane bundles ─────────────────────────────────────────────────── */
+
+.sugarcane-bundle {
+  position: absolute;
+  bottom: 2px;
+  display: block;
+  width: 24px;
+  height: 32px;
+  filter: drop-shadow(0 1px 1px rgba(24, 52, 24, 0.22));
+}
+
+.sugarcane-bundle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sugarcane-left {
+  left: 11.5%;
+}
+
+.sugarcane-right {
+  right: 26.5%;
+}
+
+.sugarcane-leaf {
+  fill: none;
+  stroke: #16a34a;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.sugarcane-stalk {
+  fill: none;
+  stroke: #84cc16;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.sugarcane-stalk-alt {
+  fill: none;
+  stroke: #eab308;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.sugarcane-node {
+  fill: none;
+  stroke: #713f12;
+  stroke-width: 0.8;
+}
+
+.sugarcane-tie {
+  fill: none;
+  stroke: #dc2626;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+/* ── Bhogi bonfire ─────────────────────────────────────────────────────── */
+
+.bhogi-fire {
+  position: absolute;
+  left: 17%;
+  bottom: 2px;
+  display: block;
+  width: 30px;
+  height: 30px;
+}
+
+.bhogi-fire svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.fire-ground-glow {
+  fill: rgba(249, 115, 22, 0.34);
+}
+
+.flame-outer {
+  fill: #ea580c;
+  transform-origin: 17px 26px;
+}
+
+.flame-mid {
+  fill: #f59e0b;
+  transform-origin: 17px 26px;
+}
+
+.flame-core {
+  fill: #fef08a;
+  transform-origin: 17px 26px;
+}
+
+.fire-log {
+  stroke: #78350f;
+  stroke-width: 3.1;
+  stroke-linecap: round;
+}
+
+.fire-log-dark {
+  stroke: #5c280c;
+  stroke-width: 3.1;
+  stroke-linecap: round;
+}
+
+.fire-ember {
+  position: absolute;
+  bottom: 16px;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 50%;
+  background: #fde047;
+  box-shadow: 0 0 4px rgba(249, 115, 22, 0.85);
+  opacity: 0;
+}
+
+.ember-one { left: 11px; }
+.ember-two { left: 15px; }
+.ember-three { left: 19px; }
+
+/* ── Village roosters ──────────────────────────────────────────────────── */
+
+.roosters-pair {
+  position: absolute;
+  right: 30.5%;
+  bottom: 3px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.village-rooster {
+  display: block;
+  width: 23px;
+  height: 20px;
+  filter: drop-shadow(0 1px 1px rgba(40, 24, 12, 0.22));
+}
+
+.village-rooster svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.rooster-right {
+  transform: scaleX(-1);
+}
+
+.rooster-tail-teal { fill: #0d9488; }
+.rooster-tail-emerald { fill: #15803d; }
+.rooster-tail-crimson { fill: #be123c; }
+.rooster-tail-gold { fill: #f59e0b; }
+.rooster-body-gold { fill: #d97706; }
+.rooster-body-teal { fill: #0f766e; }
+.rooster-wing-crimson { fill: #9f1239; }
+.rooster-wing-amber { fill: #f59e0b; }
+.rooster-neck { fill: #f59e0b; }
+.rooster-neck-dark { fill: #0d9488; }
+.rooster-comb { fill: #dc2626; stroke: #dc2626; stroke-width: 0.4; }
+.rooster-beak { fill: #fbbf24; }
+.rooster-leg { stroke: #92400e; stroke-width: 1.2; stroke-linecap: round; }
+
+/* ── Gangireddu & traditional performer (Primary centerpiece) ──────────── */
+
+.gangireddu-parade {
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  transform: translate3d(32vw, 0, 0);
+  filter: drop-shadow(0 1px 2px rgba(45, 24, 10, 0.26));
+  will-change: transform;
+}
+
+.traditional-performer {
+  display: block;
+  width: 24px;
+  height: 28px;
+}
+
+.gangireddu-bull {
+  display: block;
+  width: 50px;
+  height: 31px;
+}
+
+.traditional-performer svg,
+.gangireddu-bull svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.performer-dhoti { fill: #fef9c3; stroke: rgba(180, 83, 9, 0.35); stroke-width: 0.4; }
+.performer-kurta { fill: #ffffff; stroke: rgba(146, 64, 14, 0.25); stroke-width: 0.4; }
+.performer-shawl { stroke: #ea580c; stroke-width: 2; stroke-linecap: round; }
+.performer-skin { fill: #c68652; }
+.performer-turban { fill: #dc2626; }
+.performer-turban-trim { fill: none; stroke: #facc15; stroke-width: 1.1; stroke-linecap: round; }
+.performer-trumpet {
+  fill: #f59e0b;
+  stroke: #92400e;
+  stroke-width: 0.45;
+  stroke-linejoin: round;
+}
+
+.performer-trumpet-bell {
+  fill: #fde047;
+  stroke: #b45309;
+  stroke-width: 0.5;
+}
+
+.performer-trumpet-valves {
+  stroke: #78350f;
+  stroke-width: 0.7;
+  stroke-linecap: round;
+}
+
+.trumpet-wave {
+  fill: none;
+  stroke: #f59e0b;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  opacity: 0;
+}
+
+.bull-body { fill: #f8fafc; stroke: rgba(120, 92, 68, 0.35); stroke-width: 0.45; }
+.bull-horn { fill: none; stroke: #d6c3a5; stroke-width: 1.6; stroke-linecap: round; }
+.bull-horn-tip { fill: #eab308; }
+.bull-tail { fill: none; stroke: #e2d9cb; stroke-width: 1.3; stroke-linecap: round; }
+.bull-tassel { fill: #dc2626; }
+.bull-leg { fill: none; stroke: #e2d9cb; stroke-width: 2; stroke-linecap: round; }
+.bull-joolu-red { fill: #dc2626; stroke: #991b1b; stroke-width: 0.5; }
+.bull-joolu-gold { fill: none; stroke: #facc15; stroke-width: 1.4; stroke-linecap: round; }
+.bull-joolu-diamond { fill: #facc15; }
+.bull-joolu-diamond-teal { fill: #2dd4bf; }
+.bull-garland { fill: none; stroke: #ea580c; stroke-width: 1.4; stroke-linecap: round; }
+.bull-bell { fill: #facc15; stroke: #b45309; stroke-width: 0.35; }
+.bull-forehead-band { stroke: #dc2626; stroke-width: 1.2; stroke-linecap: round; }
+.bull-eye-dot { fill: #1c1917; }
+.bull-plume { fill: none; stroke: #f59e0b; stroke-width: 1.3; stroke-linecap: round; }
+
+/* ── Intensity tweaks ──────────────────────────────────────────────────── */
+
+.toolbar-sankranti-row.intensity-light .muggu-accent,
+.toolbar-sankranti-row.intensity-light .muggu-artist,
+.toolbar-sankranti-row.intensity-light .roosters-pair {
+  opacity: 0.65;
+}
+
+.toolbar-sankranti-row.intensity-light .gangireddu-parade {
+  opacity: 0.85;
+}
+
+.toolbar-sankranti-row.intensity-heavy .toolbar-paddy-fields {
+  height: 24px;
+}
+
+/* ── Village houses & farming scene ────────────────────────────────────── */
+
+.village-houses {
+  position: absolute;
+  left: 20%;
+  bottom: 2px;
+  width: 64px;
+  height: 32px;
+  display: block;
+  opacity: 0.92;
+}
+
+.farming-scene {
+  position: absolute;
+  right: 27%;
+  bottom: 2px;
+  width: 40px;
+  height: 28px;
+  display: block;
+  opacity: 0.92;
+}
+
+.village-houses svg,
+.farming-scene svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.palm-trunk { fill: none; stroke: #78350f; stroke-width: 1.8; stroke-linecap: round; }
+.palm-frond { fill: none; stroke: #15803d; stroke-width: 1.25; stroke-linecap: round; }
+.hut-wall { fill: #fef3c7; stroke: #b45309; stroke-width: 0.5; }
+.house-wall { fill: #fde68a; stroke: #92400e; stroke-width: 0.5; }
+.hut-thatch { fill: #d97706; stroke: #92400e; stroke-width: 0.5; }
+.hut-thatch-rib { fill: none; stroke: #b45309; stroke-width: 0.45; opacity: 0.7; }
+.house-tile-roof { fill: #b91c1c; stroke: #7f1d1d; stroke-width: 0.5; }
+.hut-door { fill: #78350f; }
+.hut-window { fill: #fef08a; stroke: #92400e; stroke-width: 0.4; }
+
+.rice-stalk { fill: none; stroke: #ca8a04; stroke-width: 1; stroke-linecap: round; }
+.rice-grain { fill: #facc15; }
+.farmer-dhoti { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 0.4; }
+.farmer-shirt { fill: #e2e8f0; }
+.farmer-skin { fill: #92400e; }
+.farmer-turban { fill: #fef3c7; stroke: #d97706; stroke-width: 0.4; }
+.farmer-arm { fill: none; stroke: #92400e; stroke-width: 1.2; stroke-linecap: round; }
+.farmer-sickle { fill: none; stroke: #94a3b8; stroke-width: 1; stroke-linecap: round; }
+
+:host-context(.dark-theme) .hut-wall { fill: #d6c39c; }
+:host-context(.dark-theme) .house-wall { fill: #cbb279; }
+:host-context(.dark-theme) .farmer-dhoti { fill: #e2e8f0; }
+
+.toolbar-sankranti-row.intensity-light .village-houses,
+.toolbar-sankranti-row.intensity-light .farming-scene {
+  opacity: 0.65;
+}
+
+/* ── Animations ────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  .sun-halo {
+    animation: sun-glow 4.6s ease-in-out infinite alternate;
+  }
+
+  .gangireddu-parade {
+    animation: gangireddu-stroll 48s linear infinite;
+  }
+
+  .gangireddu-bull {
+    animation: bull-bob 2.2s ease-in-out infinite;
+  }
+
+  .wave-one {
+    animation: trumpet-pulse 1.5s ease-out infinite;
+  }
+
+  .wave-two {
+    animation: trumpet-pulse 1.5s ease-out 0.35s infinite;
+  }
+
+  .sprinkle-one {
+    animation: muggu-dot-fall 1.8s ease-in infinite;
+  }
+
+  .sprinkle-two {
+    animation: muggu-dot-fall 1.8s ease-in -0.9s infinite;
+  }
+
+  .flame-outer {
+    animation: flame-flicker 1.2s ease-in-out infinite alternate;
+  }
+
+  .flame-mid {
+    animation: flame-flicker 0.9s ease-in-out -0.3s infinite alternate;
+  }
+
+  .flame-core {
+    animation: flame-flicker 0.7s ease-in-out -0.5s infinite alternate;
+  }
+
+  .ember-one {
+    animation: ember-rise 2.4s ease-out infinite;
+  }
+
+  .ember-two {
+    animation: ember-rise 2.9s ease-out -0.9s infinite;
+  }
+
+  .ember-three {
+    animation: ember-rise 2.2s ease-out -1.5s infinite;
+  }
+
+  .rooster-left {
+    animation: rooster-strut 2.8s ease-in-out infinite;
+  }
+
+  .rooster-right {
+    animation: rooster-strut-flip 2.8s ease-in-out -1.2s infinite;
+  }
+
+  .toolbar-kite-left {
+    animation: toolbar-kite-bob 4.8s ease-in-out infinite;
+  }
+
+  .toolbar-kite-right {
+    animation: toolbar-kite-bob 5.6s ease-in-out -1.8s infinite;
+  }
+}
+
+@keyframes sun-glow {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes gangireddu-stroll {
+  0% {
+    transform: translate3d(-110px, 0, 0);
+  }
+  25% {
+    transform: translate3d(24vw, -1px, 0);
+  }
+  50% {
+    transform: translate3d(50vw, 0, 0);
+  }
+  75% {
+    transform: translate3d(76vw, -1px, 0);
+  }
+  100% {
+    transform: translate3d(calc(100vw + 30px), 0, 0);
+  }
+}
+
+@keyframes trumpet-pulse {
+  0% {
+    opacity: 0;
+    transform: translateX(0) scale(0.85);
+    transform-origin: left center;
+    transform-box: fill-box;
+  }
+  35% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(3px) scale(1.2);
+    transform-origin: left center;
+    transform-box: fill-box;
+  }
+}
+
+@keyframes muggu-dot-fall {
+  0% {
+    transform: translateY(-2px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(4px);
+    opacity: 0;
+  }
+}
+
+@keyframes bull-bob {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-1px) rotate(-0.8deg);
+  }
+}
+
+@keyframes flame-flicker {
+  0% {
+    transform: scale(0.96, 0.93) skewX(-2deg);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.04, 1.08) skewX(2.5deg);
+    opacity: 1;
+  }
+}
+
+@keyframes ember-rise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.9);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(4px, -16px, 0) scale(0.45);
+    opacity: 0;
+  }
+}
+
+@keyframes rooster-strut {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-1px) rotate(1.8deg);
+  }
+}
+
+@keyframes rooster-strut-flip {
+  0%, 100% {
+    transform: scaleX(-1) translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: scaleX(-1) translateY(-1px) rotate(1.8deg);
+  }
+}
+
+@keyframes toolbar-kite-bob {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-6deg);
+  }
+  50% {
+    transform: translate3d(5px, -2px, 0) rotate(6deg);
+  }
+}
+
+/* ── Responsive scaling across tablet & mobile ─────────────────────────── */
+
+@media (max-width: 900px) {
+  .sugarcane-right,
+  .toolbar-kite-right {
+    display: none;
+  }
+
+  .bhogi-fire {
+    left: 14%;
+  }
+
+  .roosters-pair {
+    right: 34%;
+  }
+
+  .muggu-right {
+    right: 24%;
+  }
+}
+
+@media (max-width: 640px) {
+  .sugarcane-bundle,
+  .roosters-pair,
+  .toolbar-kite,
+  .village-houses,
+  .farming-scene {
+    display: none;
+  }
+
+  .bhogi-fire {
+    left: 14%;
+    width: 24px;
+    height: 24px;
+  }
+
+  .muggu-left {
+    left: 2%;
+  }
+
+  .muggu-right {
+    right: 26%;
+    width: 46px;
+    height: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar-sankranti-row * {
+    animation: none !important;
+  }
+
+  .gangireddu-parade {
+    transform: translate3d(32vw, 0, 0);
+  }
+}

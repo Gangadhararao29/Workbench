@@ -5,6 +5,7 @@ import { InstanceService } from './core/tool/tool-instance';
 import { flushPendingToolLoads } from './core/tool/tool-registry';
 import { routes } from './app.routes';
 import { WorkbenchRouteReuseStrategy } from './core/route-reuse.strategy';
+import { getNewYearCelebrationYear } from './core/seasonal-theme';
 
 describe('App', () => {
   let component: App;
@@ -32,6 +33,8 @@ describe('App', () => {
     instanceService = TestBed.inject(InstanceService);
     fixture = TestBed.createComponent(App);
     component = fixture.componentInstance;
+    component.appData.setSeasonalThemePreference('new-year');
+    component.isCompact.set(false);
     fixture.detectChanges();
     await fixture.whenStable();
   });
@@ -90,6 +93,8 @@ describe('App', () => {
     expect(compiled.querySelector('.tool-header-subtitle')?.textContent?.trim()).toBe(
       'Format, validate, and inspect JSON.',
     );
+    expect(compiled.querySelector('.app-shell.seasonal-disabled')).toBeNull();
+    expect(compiled.querySelector('.toolbar-tool-header')).toBeTruthy();
 
     (compiled.querySelector('.toolbar-brand') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -111,7 +116,7 @@ describe('App', () => {
     expect(compiled.querySelector('app-options-panel')).toBeNull();
   });
 
-  it('renders text labels on toolbar control buttons', () => {
+  it('renders text labels on toolbar control buttons and a single theme icon button', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const toolbarText = compiled.querySelector('.app-toolbar')?.textContent ?? '';
 
@@ -122,7 +127,8 @@ describe('App', () => {
       expect(toolbarText).toMatch(/Hide tools|Show tools/);
       expect(toolbarText).toMatch(/Hide options|Show options/);
     }
-    expect(toolbarText).toMatch(/Light|Dark/);
+    expect(compiled.querySelectorAll('.theme-picker-trigger')).toHaveLength(1);
+    expect(compiled.querySelector('.theme-quick-toggle')).toBeNull();
   });
 
   it('uses the terminal logo on the brand button and navigates home when clicked', () => {
@@ -135,6 +141,43 @@ describe('App', () => {
 
     brandBtn.click();
     expect(router.navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('does not render any title snow accent', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.brand-snow')).toBeNull();
+  });
+
+  it('renders a small decorative New Year starburst accent near the brand and hides it when disabled', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.brand-new-year')).toBeTruthy();
+    expect(compiled.querySelector('.brand-kite')).toBeNull();
+    expect(compiled.querySelector('.brand-gift')).toBeNull();
+
+    component.appData.setSeasonalEffectsEnabled(false);
+    fixture.detectChanges();
+    expect(compiled.querySelector('.brand-new-year')).toBeNull();
+  });
+
+  it('renders the New Year celebration scene along the toolbar bottom row and hides it when disabled', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(component.appData.activeSeasonalTheme().id).toBe('new-year');
+    expect(compiled.querySelector('.toolbar-new-year-row')).toBeTruthy();
+    expect(compiled.querySelector('.toolbar-skyline')).toBeTruthy();
+    expect(compiled.querySelector('[data-landmark="eiffel-tower"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-landmark="big-ben"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-landmark="times-square"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-landmark="sydney-bridge"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-landmark="sydney-opera"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-landmark="celebration-ship"]')).toBeTruthy();
+    expect(compiled.querySelectorAll('.ny-toolbar-firework').length).toBe(3);
+    expect(compiled.querySelector('.ny-year-accent')?.textContent?.trim()).toBe(
+      String(getNewYearCelebrationYear()),
+    );
+
+    component.appData.setSeasonalEffectsEnabled(false);
+    fixture.detectChanges();
+    expect(compiled.querySelector('.toolbar-new-year-row')).toBeNull();
   });
 
   it('adapts toolbar labels and drawer behavior in a compact viewport', () => {

@@ -1,0 +1,174 @@
+@if (appData.seasonalEffectsEnabled()) {
+  <div
+    class="toolbar-ugadi-row"
+    [class.paused]="!documentVisible()"
+    [class.intensity-light]="appData.seasonalEffectIntensity() === 'light'"
+    [class.intensity-heavy]="appData.seasonalEffectIntensity() === 'heavy'"
+    aria-hidden="true"
+  >
+    <!-- Subtle spring horizon atmosphere -->
+    <div class="ugadi-spring-wash"></div>
+
+    <!-- Braided twine cord along the top of the toran -->
+    <svg
+      class="ugadi-toran-cord"
+      viewBox="0 0 1200 10"
+      preserveAspectRatio="none"
+      focusable="false"
+    >
+      <path
+        class="toran-cord-line"
+        d="M0 3 Q150 7 300 3 T600 3 T900 3 T1200 3"
+      />
+    </svg>
+
+    <!-- Individually hung mango leaves with gentle staggered breeze sway -->
+    @for (leaf of leaves; track leaf.id) {
+      <span
+        class="toran-leaf"
+        [class.leaf-fresh]="leaf.shade === 'fresh'"
+        [class.leaf-deep]="leaf.shade === 'deep'"
+        [class.leaf-sunlit]="leaf.shade === 'sunlit'"
+        [style.left.%]="leaf.left"
+        [style.width.px]="leaf.width"
+        [style.height.px]="leaf.height"
+        [style.--sway-duration.s]="leaf.duration"
+        [style.--sway-delay.s]="leaf.delay"
+      >
+        <svg viewBox="0 0 14 24" focusable="false">
+          <path
+            d="M7 1 C2 7 1.2 15 7 23 C12.8 15 12 7 7 1 Z"
+            class="leaf-blade"
+          />
+          <path d="M7 1.5 L7 21" class="leaf-vein" />
+        </svg>
+      </span>
+
+      @if (leaf.hasFlower) {
+        <span
+          class="toran-flower"
+          [style.left.%]="leaf.left + 2.6"
+          [style.--sway-duration.s]="leaf.duration + 0.5"
+          [style.--sway-delay.s]="leaf.delay"
+        >
+          <svg viewBox="0 0 12 12" focusable="false">
+            <circle cx="6" cy="3" r="2" class="flower-petal" />
+            <circle cx="9" cy="6" r="2" class="flower-petal" />
+            <circle cx="6" cy="9" r="2" class="flower-petal" />
+            <circle cx="3" cy="6" r="2" class="flower-petal" />
+            <circle cx="6" cy="6" r="1.9" class="flower-center" />
+          </svg>
+        </span>
+      }
+    }
+
+    <!-- Occasional delicate yellow flower petals drifting down -->
+    @for (petal of petals; track petal.id) {
+      <span
+        class="ugadi-falling-petal"
+        [class.petal-extra]="petal.id > 3"
+        [style.left.%]="petal.left"
+        [style.--petal-duration.s]="petal.duration"
+        [style.--petal-delay.s]="petal.delay"
+      ></span>
+    }
+
+    <!-- Gliding Ugadi festive procession: decorated elephant & bullock cart with trailing petals -->
+    <div class="ugadi-procession" data-decoration="ugadi-procession">
+      <span class="trail-petal tp-one"></span>
+      <span class="trail-petal tp-two"></span>
+      <span class="trail-petal tp-three"></span>
+      <span class="trail-petal tp-four"></span>
+
+      <!-- Decorated bullock cart (eddla bandi) -->
+      <span class="ugadi-bullcart" data-decoration="bullcart">
+        <svg viewBox="0 0 96 34" focusable="false">
+          <!-- Curved festive canopy -->
+          <path d="M8 21 C10 7 34 7 36 21 Z" class="cart-canopy" />
+          <path d="M11 19 Q22 10 33 19" class="cart-canopy-trim" />
+          <!-- Mango leaf & marigold garland on canopy -->
+          <circle cx="14" cy="18.5" r="1.3" class="flower-petal" />
+          <circle cx="22" cy="16.5" r="1.3" class="flower-center" />
+          <circle cx="30" cy="18.5" r="1.3" class="flower-petal" />
+          <!-- Wooden cart bed & yoke -->
+          <rect x="6" y="21" width="32" height="3.2" rx="0.8" class="cart-wood" />
+          <line x1="38" y1="22.5" x2="66" y2="17" class="cart-wood-stroke" />
+          <!-- Rotating wooden spoke wheel -->
+          <g class="cart-wheel">
+            <circle cx="22" cy="26.5" r="6" class="wheel-rim" />
+            <line x1="22" y1="20.5" x2="22" y2="32.5" class="wheel-spoke" />
+            <line x1="16" y1="26.5" x2="28" y2="26.5" class="wheel-spoke" />
+            <line x1="17.8" y1="22.3" x2="26.2" y2="30.7" class="wheel-spoke" />
+            <line x1="26.2" y1="22.3" x2="17.8" y2="30.7" class="wheel-spoke" />
+            <circle cx="22" cy="26.5" r="1.4" class="wheel-hub" />
+          </g>
+          <!-- Bull pulling the cart -->
+          <path d="M56 22 L54 31 M62 22 L63 31 M75 22 L76 31 M80 21 L83 31" class="bull-leg" />
+          <ellipse cx="68" cy="19.5" rx="13" ry="6.2" class="bull-coat" />
+          <!-- Hump & head -->
+          <path d="M72 14 C74 10 78 10 80 14 Z" class="bull-coat" />
+          <path d="M78 14.5 L86 12.5 L89 17.5 L81 20.5 Z" class="bull-coat" />
+          <!-- Painted curved horns with gold tips -->
+          <path d="M81 12.5 C83 7 87 5 90 7" class="bull-horn" />
+          <circle cx="90" cy="7" r="1.1" class="flower-petal" />
+          <!-- Festive cloth on bull -->
+          <path d="M58 16 C65 14 72 14 77 16.5 L75.5 22.5 C70 24 64 24 59 22 Z" class="festive-cloth-red" />
+          <path d="M59 21.8 Q67.5 23.8 75.5 22" class="kalash-gold-stripe" />
+          <!-- Neck bell -->
+          <circle cx="79.5" cy="20.2" r="1.1" class="flower-petal" />
+        </svg>
+      </span>
+
+      <!-- Decorated temple elephant leading the procession -->
+      <span class="ugadi-elephant" data-decoration="elephant">
+        <svg viewBox="0 0 54 34" focusable="false">
+          <!-- Tail -->
+          <path d="M11 19 Q6 21 7 26" class="elephant-skin-stroke" />
+          <!-- Legs -->
+          <path d="M16 22 L15 31 M22 22 L22 31 M30 22 L31 31 M36 21 L38 31" class="elephant-leg" />
+          <!-- Body -->
+          <ellipse cx="26" cy="18.5" rx="13.5" ry="7.8" class="elephant-skin" />
+          <!-- Head -->
+          <circle cx="39" cy="14" r="6.2" class="elephant-skin" />
+          <!-- Swaying ear -->
+          <ellipse cx="35.5" cy="14.5" rx="3.4" ry="4.6" class="elephant-ear" />
+          <!-- Raised playful trunk & tusk -->
+          <path d="M44 15 Q49 16 49 11 Q49 8 46.5 9" class="elephant-trunk" />
+          <path d="M43 17 Q46 18 47 16" class="elephant-tusk" />
+          <!-- Silk festive caparison (jool) -->
+          <path d="M16 12.5 C23 10.5 31 11 35 14 L34 23 C28 24.5 22 24.5 17 22.5 Z" class="festive-cloth-purple" />
+          <path d="M17 21.8 Q25.5 23.8 34 22.2" class="kalash-gold-stripe" />
+          <circle cx="25.5" cy="17.5" r="1.4" class="flower-petal" />
+          <!-- Forehead gold ornament & red tilak -->
+          <path d="M39 9.5 L42.5 12" class="kalash-gold-stripe" />
+          <circle cx="42" cy="11.2" r="0.9" class="tilak-dot" />
+        </svg>
+      </span>
+    </div>
+
+    <!-- Stationary decorated brass kalash (left edge) -->
+    <span class="ugadi-prop ugadi-kalash" data-decoration="kalash">
+      <svg viewBox="0 0 28 32" focusable="false">
+        <path
+          d="M14 11 Q6 5 3 11 M14 11 Q22 5 25 11 M14 9 Q10 2 14 2 Q18 2 14 9"
+          class="kalash-leaf"
+        />
+        <circle cx="14" cy="11.5" r="4.2" class="kalash-coconut" />
+        <ellipse cx="14" cy="21.5" rx="7.2" ry="6.2" class="kalash-pot" />
+        <rect x="9.5" y="14.5" width="9" height="2.2" rx="0.9" class="kalash-rim" />
+        <path d="M8.2 20.5 Q14 24 19.8 20.5" class="kalash-stripe" />
+      </svg>
+    </span>
+
+    <!-- Ugadi pachadi pot tucked quietly at the right edge -->
+    <span class="ugadi-prop ugadi-pachadi" data-decoration="pachadi">
+      <svg viewBox="0 0 30 28" focusable="false">
+        <ellipse cx="15" cy="19" rx="9.5" ry="6.2" class="pachadi-pot" />
+        <ellipse cx="15" cy="13.5" rx="7.2" ry="2.1" class="kalash-rim" />
+        <circle cx="12" cy="13" r="1.3" class="neem-blossom" />
+        <circle cx="17" cy="12.6" r="1.2" class="mango-chunk" />
+        <circle cx="14.5" cy="11.8" r="1.1" class="neem-blossom" />
+      </svg>
+    </span>
+  </div>
+}

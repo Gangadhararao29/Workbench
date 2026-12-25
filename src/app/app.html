@@ -1,4 +1,10 @@
-<div class="app-shell">
+<div
+  class="app-shell"
+  [class.seasonal-disabled]="!appData.seasonalEffectsEnabled()"
+  [class.seasonal-light]="appData.seasonalEffectIntensity() === 'light'"
+  [class.seasonal-heavy]="appData.seasonalEffectIntensity() === 'heavy'"
+>
+  <app-seasonal-effect />
   <!-- Navbar -->
   <mat-toolbar class="app-toolbar">
     <div class="toolbar-brand-wrap">
@@ -15,6 +21,7 @@
           <span class="brand-title">Workbench</span>
         </span>
       </button>
+      <app-seasonal-brand-accent />
     </div>
 
     @if (activeToolHeader(); as header) {
@@ -66,6 +73,8 @@
     <div class="toolbar-theme">
       <app-theme-picker />
     </div>
+
+    <app-seasonal-toolbar-scene />
   </mat-toolbar>
 
   <!-- Sidenav container -->
