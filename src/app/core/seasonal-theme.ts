@@ -1,13 +1,14 @@
 /**
- * Central configuration for seasonal UI themes (particles and toolbar scene).
+ * Central configuration for seasonal UI themes (particles, brand accent, and toolbar scene).
  *
- * To add a new festival later (for example, Sankranti / Pongal / Bhogi):
- * 1. Add its ID to `SeasonalThemeId` (e.g. `'christmas' | 'sankranti'`).
+ * To add a new festival later:
+ * 1. Add its ID to `SeasonalThemeId`.
  * 2. Add an entry to `SEASONAL_THEMES`.
- * 3. Add matching `@case` branches in `SeasonalEffect` and `SeasonalToolbarScene`.
+ * 3. Add matching `@case` branches in `SeasonalEffect`, `SeasonalToolbarScene`,
+ *    and `SeasonalBrandAccent`.
  * 4. Switch `ACTIVE_SEASONAL_THEME_ID` to the new ID.
  */
-export type SeasonalThemeId = 'christmas';
+export type SeasonalThemeId = 'christmas' | 'sankranti';
 
 export interface SeasonalThemeConfig {
   id: SeasonalThemeId;
@@ -28,6 +29,15 @@ export interface SeasonalThemeConfig {
 export const ACTIVE_SEASONAL_THEME_ID: SeasonalThemeId = 'christmas';
 
 export const SEASONAL_THEMES: Record<SeasonalThemeId, SeasonalThemeConfig> = {
+  sankranti: {
+    id: 'sankranti',
+    label: 'Seasonal theming',
+    badge: 'Sankranti',
+    description: 'Flying kites, paddy fields, Gangireddu, muggu and a Bhogi bonfire.',
+    toggleLabel: 'Enable Sankranti theme',
+    intensityLabel: 'Sankranti effect density',
+    resetDetail: 'Seasonal theme reverts to enabled at normal intensity',
+  },
   christmas: {
     id: 'christmas',
     label: 'Seasonal theming',

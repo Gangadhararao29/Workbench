@@ -108,7 +108,15 @@
 }
 
 @media (max-width: 640px) {
-  .snowflake:nth-child(n + 26) {
+  .snowfall.snow-light .snowflake:nth-child(n + 15) {
+    display: none;
+  }
+
+  .snowfall:not(.snow-light):not(.snow-heavy) .snowflake:nth-child(n + 23) {
+    display: none;
+  }
+
+  .snowfall.snow-heavy .snowflake:nth-child(n + 35) {
     display: none;
   }
 }

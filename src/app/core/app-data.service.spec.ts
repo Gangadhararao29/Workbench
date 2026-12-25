@@ -7,6 +7,10 @@ import {
   EXTERNAL_FAVORITES_STORAGE_KEY,
   FAVORITE_TOOLS_KEY,
   LOCAL_FEEDBACK_STORAGE_KEY,
+  SEASONAL_ENABLED_STORAGE_KEY,
+  SEASONAL_INTENSITY_STORAGE_KEY,
+  SNOWFALL_ENABLED_STORAGE_KEY,
+  SNOWFALL_INTENSITY_STORAGE_KEY,
   THEME_STORAGE_KEY,
   THEME_VARS_STORAGE_KEY,
 } from './app-data.service';
@@ -157,6 +161,8 @@ describe('AppDataService', () => {
     instanceService.close(closed.id);
 
     service.toggleFavoriteTool('json-formatter');
+    service.setSeasonalEffectsEnabled(false);
+    service.setSeasonalEffectIntensity('heavy');
     localStorage.setItem(THEME_STORAGE_KEY, 'dark');
     localStorage.setItem(EXTERNAL_FAVORITES_STORAGE_KEY, JSON.stringify(['https://example.com']));
     localStorage.setItem(DISMISSED_BANNERS_STORAGE_KEY, JSON.stringify(['Browser HTTP Client Limitations']));
@@ -168,6 +174,8 @@ describe('AppDataService', () => {
     expect(localStorage.getItem(EXTERNAL_FAVORITES_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(DISMISSED_BANNERS_STORAGE_KEY)).toBeNull();
     expect(service.favoriteTools()).toEqual([]);
+    expect(service.seasonalEffectsEnabled()).toBe(true);
+    expect(service.seasonalEffectIntensity()).toBe('normal');
     expect(service.openTabsCount()).toBe(1);
     expect(service.closedTabsCount()).toBe(1);
   });
@@ -192,6 +200,8 @@ describe('AppDataService', () => {
     const closed = instanceService.open('sql-formatter', 'sql');
     instanceService.close(closed.id);
     service.toggleFavoriteTool('json-formatter');
+    service.setSeasonalEffectsEnabled(false);
+    service.setSeasonalEffectIntensity('light');
     localStorage.setItem(THEME_STORAGE_KEY, 'dark');
     localStorage.setItem(EXTERNAL_FAVORITES_STORAGE_KEY, JSON.stringify(['https://example.com']));
     localStorage.setItem(LOCAL_FEEDBACK_STORAGE_KEY, JSON.stringify([{ id: 'fb1' }]));
@@ -207,10 +217,63 @@ describe('AppDataService', () => {
     expect(service.openTabsCount()).toBe(0);
     expect(service.closedTabsCount()).toBe(0);
     expect(service.favoriteTools()).toEqual([]);
+    expect(service.seasonalEffectsEnabled()).toBe(true);
+    expect(service.seasonalEffectIntensity()).toBe('normal');
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(EXTERNAL_FAVORITES_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(LOCAL_FEEDBACK_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(DISMISSED_BANNERS_STORAGE_KEY)).toBeNull();
+  });
+
+  it('persists seasonal preferences and migrates legacy snowfall keys on hydration', async () => {
+    await storage.setAsync(SNOWFALL_ENABLED_STORAGE_KEY, false, 'settings');
+    await storage.setAsync(SNOWFALL_INTENSITY_STORAGE_KEY, 'heavy', 'settings');
+    await storage.deleteAsync(SEASONAL_ENABLED_STORAGE_KEY, 'settings');
+    await storage.deleteAsync(SEASONAL_INTENSITY_STORAGE_KEY, 'settings');
+
+    // Re-run hydration against a fresh injector sharing the same storage
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: WorkspaceStorage, useValue: storage },
+        ToolInstanceService,
+        AppDataService,
+        { provide: Router, useValue: router },
+      ],
+    });
+    const rehydrated = TestBed.inject(AppDataService);
+    await rehydrated.ready;
+
+    expect(rehydrated.seasonalEffectsEnabled()).toBe(false);
+    expect(rehydrated.seasonalEffectIntensity()).toBe('heavy');
+    expect(
+      await storage.getAsync<boolean | null>(SEASONAL_ENABLED_STORAGE_KEY, null, 'settings'),
+    ).toBe(false);
+    expect(
+      await storage.getAsync<string | null>(SEASONAL_INTENSITY_STORAGE_KEY, null, 'settings'),
+    ).toBe('heavy');
+  });
+
+  it('does not let hydration overwrite seasonal changes made during initialization', async () => {
+    await storage.setAsync(SEASONAL_ENABLED_STORAGE_KEY, false, 'settings');
+    await storage.setAsync(SEASONAL_INTENSITY_STORAGE_KEY, 'heavy', 'settings');
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: WorkspaceStorage, useValue: storage },
+        ToolInstanceService,
+        AppDataService,
+        { provide: Router, useValue: router },
+      ],
+    });
+
+    const fresh = TestBed.inject(AppDataService);
+    fresh.setSeasonalEffectsEnabled(true);
+    await fresh.ready;
+
+    expect(fresh.seasonalEffectsEnabled()).toBe(true);
+    expect(fresh.seasonalEffectIntensity()).toBe('heavy');
   });
 
   it('calculates app size from Cache Storage and user data from IndexedDB plus localStorage', async () => {

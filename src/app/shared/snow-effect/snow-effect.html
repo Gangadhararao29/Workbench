@@ -1,9 +1,9 @@
-@if (appData.snowfallEnabled()) {
+@if (appData.seasonalEffectsEnabled()) {
   <div
     class="snowfall"
     [class.paused]="!documentVisible()"
-    [class.snow-light]="appData.snowfallIntensity() === 'light'"
-    [class.snow-heavy]="appData.snowfallIntensity() === 'heavy'"
+    [class.snow-light]="appData.seasonalEffectIntensity() === 'light'"
+    [class.snow-heavy]="appData.seasonalEffectIntensity() === 'heavy'"
     aria-hidden="true"
   >
     @for (flake of visibleFlakes(); track flake.id) {

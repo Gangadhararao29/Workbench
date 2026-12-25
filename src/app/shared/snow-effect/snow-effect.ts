@@ -1,5 +1,5 @@
 import { Component, HostListener, computed, inject, signal } from '@angular/core';
-import { AppDataService, type SnowfallIntensity } from '../../core/app-data.service';
+import { AppDataService, type SeasonalEffectIntensity } from '../../core/app-data.service';
 
 export type SnowflakeLayer = 'far' | 'mid' | 'near';
 
@@ -31,7 +31,7 @@ export class SnowEffect {
   readonly flakes: readonly Snowflake[] = this.createFlakes();
 
   readonly visibleFlakes = computed(() =>
-    this.flakes.slice(0, this.visibleCount(this.appData.snowfallIntensity())),
+    this.flakes.slice(0, this.visibleCount(this.appData.seasonalEffectIntensity())),
   );
 
   @HostListener('document:visibilitychange')
@@ -100,7 +100,7 @@ export class SnowEffect {
     return min + Math.random() * (max - min);
   }
 
-  visibleCount(intensity: SnowfallIntensity): number {
+  visibleCount(intensity: SeasonalEffectIntensity): number {
     if (intensity === 'light') return 20;
     if (intensity === 'heavy') return MAX_FLAKES;
     return 36;

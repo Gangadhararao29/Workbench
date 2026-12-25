@@ -91,7 +91,7 @@ describe('App', () => {
     expect(compiled.querySelector('.tool-header-subtitle')?.textContent?.trim()).toBe(
       'Format, validate, and inspect JSON.',
     );
-    expect(compiled.querySelector('.app-shell.snowfall-disabled')).toBeNull();
+    expect(compiled.querySelector('.app-shell.seasonal-disabled')).toBeNull();
     expect(compiled.querySelector('.toolbar-tool-header')).toBeTruthy();
 
     (compiled.querySelector('.toolbar-brand') as HTMLButtonElement).click();
@@ -145,27 +145,36 @@ describe('App', () => {
     expect(compiled.querySelector('.brand-snow')).toBeNull();
   });
 
-  it('renders a static gift near the brand and hides it with the theme', () => {
+  it('renders a small decorative kite near the brand and hides it when disabled', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.brand-gift')).toBeTruthy();
-
-    component.appData.setSnowfallEnabled(false);
-    fixture.detectChanges();
+    expect(compiled.querySelector('.brand-kite')).toBeTruthy();
     expect(compiled.querySelector('.brand-gift')).toBeNull();
+
+    component.appData.setSeasonalEffectsEnabled(false);
+    fixture.detectChanges();
+    expect(compiled.querySelector('.brand-kite')).toBeNull();
   });
 
-  it('renders the Christmas scene along the toolbar bottom row and hides it when disabled', () => {
+  it('renders the Sankranti village scene along the toolbar bottom row and hides it when disabled', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.toolbar-winter-row')).toBeTruthy();
-    expect(compiled.querySelectorAll('.header-reindeer').length).toBe(2);
-    expect(compiled.querySelector('.rudolph-nose')).toBeTruthy();
-    expect(compiled.querySelector('.header-reins')).toBeTruthy();
-    expect(compiled.querySelector('.header-santa')).toBeTruthy();
-    expect(compiled.querySelectorAll('.header-tree').length).toBe(3);
+    expect(component.appData.activeSeasonalTheme.id).toBe('sankranti');
+    expect(compiled.querySelector('.toolbar-sankranti-row')).toBeTruthy();
+    expect(compiled.querySelector('.toolbar-paddy-fields')).toBeTruthy();
+    expect(compiled.querySelector('.sankranti-sun')).toBeTruthy();
+    expect(compiled.querySelector('.gangireddu-bull')).toBeTruthy();
+    expect(compiled.querySelector('.traditional-performer')).toBeTruthy();
+    expect(compiled.querySelector('.bhogi-fire')).toBeTruthy();
+    expect(compiled.querySelector('.muggu-accent')).toBeTruthy();
+    expect(compiled.querySelector('.muggu-artist')).toBeTruthy();
+    expect(compiled.querySelector('.muggu-woman')).toBeTruthy();
+    expect(compiled.querySelector('.performer-trumpet')).toBeTruthy();
+    expect(compiled.querySelectorAll('.sugarcane-bundle').length).toBe(2);
+    expect(compiled.querySelectorAll('.village-rooster').length).toBe(2);
+    expect(compiled.querySelectorAll('.toolbar-kite').length).toBe(2);
 
-    component.appData.setSnowfallEnabled(false);
+    component.appData.setSeasonalEffectsEnabled(false);
     fixture.detectChanges();
-    expect(compiled.querySelector('.toolbar-winter-row')).toBeNull();
+    expect(compiled.querySelector('.toolbar-sankranti-row')).toBeNull();
   });
 
   it('adapts toolbar labels and drawer behavior in a compact viewport', () => {

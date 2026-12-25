@@ -14,6 +14,10 @@
   z-index: 1;
 }
 
+.toolbar-winter-row.paused * {
+  animation-play-state: paused !important;
+}
+
 .toolbar-snow-ridge {
   position: absolute;
   left: 0;
@@ -265,6 +269,36 @@
 @keyframes toolbar-sparkle {
   0%, 100% { opacity: 0.25; transform: scale(0.75); }
   50% { opacity: 0.95; transform: scale(1.2); }
+}
+
+@media (max-width: 900px) {
+  .tree-two {
+    display: none;
+  }
+
+  .tree-three {
+    left: 74%;
+  }
+}
+
+@media (max-width: 640px) {
+  .tree-one {
+    left: 6%;
+    width: 18px;
+    height: 24px;
+  }
+
+  .tree-three {
+    left: auto;
+    right: 6%;
+    width: 18px;
+    height: 24px;
+  }
+
+  .header-sleigh {
+    transform: translate3d(16vw, 0, 0) scale(0.84);
+    transform-origin: left bottom;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

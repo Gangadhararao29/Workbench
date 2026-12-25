@@ -246,10 +246,10 @@
       <button
         type="button"
         class="snowfall-toggle"
-        [class.active]="appData.snowfallEnabled()"
+        [class.active]="appData.seasonalEffectsEnabled()"
         aria-labelledby="snowfall-toggle-label"
-        [attr.aria-pressed]="appData.snowfallEnabled()"
-        (click)="appData.setSnowfallEnabled(!appData.snowfallEnabled())"
+        [attr.aria-pressed]="appData.seasonalEffectsEnabled()"
+        (click)="appData.setSeasonalEffectsEnabled(!appData.seasonalEffectsEnabled())"
       >
         <span class="snowfall-toggle-thumb" aria-hidden="true"></span>
       </button>
@@ -257,22 +257,22 @@
     <div class="density-label-row">
       <span class="density-label">Effect density</span>
       <span class="density-status">
-        {{ appData.snowfallIntensity() | titlecase }}
+        {{ appData.seasonalEffectIntensity() | titlecase }}
       </span>
     </div>
     <div
       class="intensity-switch"
       role="group"
       [attr.aria-label]="appData.activeSeasonalTheme.intensityLabel"
-      [attr.aria-disabled]="!appData.snowfallEnabled()"
+      [attr.aria-disabled]="!appData.seasonalEffectsEnabled()"
     >
       @for (intensity of ['light', 'normal', 'heavy']; track intensity) {
         <button
           type="button"
-          [disabled]="!appData.snowfallEnabled()"
-          [class.active]="appData.snowfallIntensity() === intensity"
-          [attr.aria-pressed]="appData.snowfallIntensity() === intensity"
-          (click)="appData.setSnowfallIntensity($any(intensity))"
+          [disabled]="!appData.seasonalEffectsEnabled()"
+          [class.active]="appData.seasonalEffectIntensity() === intensity"
+          [attr.aria-pressed]="appData.seasonalEffectIntensity() === intensity"
+          (click)="appData.setSeasonalEffectIntensity($any(intensity))"
         >
           {{ intensity | titlecase }}
         </button>

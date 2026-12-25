@@ -1,19 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { AppDataService, type SnowfallIntensity } from '../../core/app-data.service';
+import { AppDataService, type SeasonalEffectIntensity } from '../../core/app-data.service';
 import { SnowEffect } from './snow-effect';
 
 describe('SnowEffect', () => {
   let fixture: ComponentFixture<SnowEffect>;
   let appDataMock: {
-    snowfallEnabled: ReturnType<typeof signal<boolean>>;
-    snowfallIntensity: ReturnType<typeof signal<SnowfallIntensity>>;
+    seasonalEffectsEnabled: ReturnType<typeof signal<boolean>>;
+    seasonalEffectIntensity: ReturnType<typeof signal<SeasonalEffectIntensity>>;
   };
 
   beforeEach(async () => {
     appDataMock = {
-      snowfallEnabled: signal(true),
-      snowfallIntensity: signal<SnowfallIntensity>('normal'),
+      seasonalEffectsEnabled: signal(true),
+      seasonalEffectIntensity: signal<SeasonalEffectIntensity>('normal'),
     };
 
     await TestBed.configureTestingModule({
@@ -35,20 +35,20 @@ describe('SnowEffect', () => {
   });
 
   it('adjusts flake count and class for light and heavy intensities', () => {
-    appDataMock.snowfallIntensity.set('light');
+    appDataMock.seasonalEffectIntensity.set('light');
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('.snowfall.snow-light')).toBeTruthy();
     expect(element.querySelectorAll('.snowflake')).toHaveLength(20);
 
-    appDataMock.snowfallIntensity.set('heavy');
+    appDataMock.seasonalEffectIntensity.set('heavy');
     fixture.detectChanges();
     expect(element.querySelector('.snowfall.snow-heavy')).toBeTruthy();
     expect(element.querySelectorAll('.snowflake')).toHaveLength(56);
   });
 
-  it('removes the overlay when snowfall is disabled', () => {
-    appDataMock.snowfallEnabled.set(false);
+  it('removes the overlay when seasonal effects are disabled', () => {
+    appDataMock.seasonalEffectsEnabled.set(false);
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;

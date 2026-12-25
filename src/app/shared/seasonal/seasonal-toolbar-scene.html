@@ -1,10 +1,14 @@
-@if (appData.snowfallEnabled()) {
+@if (appData.seasonalEffectsEnabled()) {
   @switch (appData.activeSeasonalTheme.id) {
+    @case ('sankranti') {
+      <app-sankranti-toolbar-scene />
+    }
     @case ('christmas') {
       <div
         class="toolbar-winter-row"
-        [class.intensity-light]="appData.snowfallIntensity() === 'light'"
-        [class.intensity-heavy]="appData.snowfallIntensity() === 'heavy'"
+        [class.paused]="!documentVisible()"
+        [class.intensity-light]="appData.seasonalEffectIntensity() === 'light'"
+        [class.intensity-heavy]="appData.seasonalEffectIntensity() === 'heavy'"
         aria-hidden="true"
       >
         <svg

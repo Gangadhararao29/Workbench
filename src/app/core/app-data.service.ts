@@ -36,7 +36,11 @@ export const FAVORITE_TOOLS_KEY = 'workbench.favorite-tools';
 export const EXTERNAL_FAVORITES_STORAGE_KEY = 'workbench_fav_external_tools';
 export const LOCAL_FEEDBACK_STORAGE_KEY = 'workbench_local_feedback';
 export const DISMISSED_BANNERS_STORAGE_KEY = 'workbench.dismissed-banners';
+export const SEASONAL_ENABLED_STORAGE_KEY = 'workbench.seasonal.enabled';
+export const SEASONAL_INTENSITY_STORAGE_KEY = 'workbench.seasonal.intensity';
+/** @deprecated Legacy Christmas storage keys migrated automatically on hydration. */
 export const SNOWFALL_ENABLED_STORAGE_KEY = 'workbench.snowfall.enabled';
+/** @deprecated Legacy Christmas storage keys migrated automatically on hydration. */
 export const SNOWFALL_INTENSITY_STORAGE_KEY = 'workbench.snowfall.intensity';
 const INSTANCES_KEY = 'workbench.instances';
 const ACTIVE_INSTANCE_KEY = 'workbench.active-instance';
@@ -73,7 +77,9 @@ export interface AppStorageUsage {
   localStorageBytes: number;
 }
 
-export type SnowfallIntensity = 'light' | 'normal' | 'heavy';
+export type SeasonalEffectIntensity = 'light' | 'normal' | 'heavy';
+/** @deprecated Use SeasonalEffectIntensity instead. */
+export type SnowfallIntensity = SeasonalEffectIntensity;
 
 const textEncoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
 
@@ -209,7 +215,8 @@ export class AppDataService {
   private readonly activeOps = inject(ActiveOperationsService, { optional: true });
 
   private favoritesDirtyBeforeHydration = false;
-  private snowfallDirtyBeforeHydration = false;
+  private seasonalEnabledDirtyBeforeHydration = false;
+  private seasonalIntensityDirtyBeforeHydration = false;
   readonly ready: Promise<void>;
   readonly storageWarning = this.storage.storageWarning;
 
@@ -226,13 +233,11 @@ export class AppDataService {
   readonly favoriteTools = signal<string[]>(this.storage.get<string[]>(FAVORITE_TOOLS_KEY, []));
   readonly favoriteToolsSet = computed(() => new Set(this.favoriteTools()));
   readonly activeSeasonalTheme = getActiveSeasonalTheme();
-  readonly snowfallEnabled = signal<boolean>(
-    this.storage.get<boolean>(SNOWFALL_ENABLED_STORAGE_KEY, true),
+  readonly seasonalEffectsEnabled = signal<boolean>(
+    this.readInitialSeasonalEnabled(),
   );
-  readonly snowfallIntensity = signal<SnowfallIntensity>(
-    this.normalizeSnowfallIntensity(
-      this.storage.get<unknown>(SNOWFALL_INTENSITY_STORAGE_KEY, 'normal'),
-    ),
+  readonly seasonalEffectIntensity = signal<SeasonalEffectIntensity>(
+    this.readInitialSeasonalIntensity(),
   );
 
   readonly openTabsCount = computed(() => this.instanceService.instances().length);
@@ -246,8 +251,10 @@ export class AppDataService {
     });
 
     this.registerSystemThemeListeners();
-    this.ready = this.hydrateFavoritesAsync();
-    void this.hydrateSnowfallAsync();
+    this.ready = Promise.all([
+      this.hydrateFavoritesAsync(),
+      this.hydrateSeasonalAsync(),
+    ]).then(() => undefined);
   }
 
   private getSystemPrefersDark(): boolean {
@@ -381,38 +388,71 @@ export class AppDataService {
     }
   }
 
-  private normalizeSnowfallIntensity(value: unknown): SnowfallIntensity {
-    return value === 'light' || value === 'heavy' ? value : 'normal';
+  private readInitialSeasonalEnabled(): boolean {
+    const current = this.storage.get<unknown>(SEASONAL_ENABLED_STORAGE_KEY, null);
+    if (typeof current === 'boolean') return current;
+    const legacy = this.storage.get<unknown>(SNOWFALL_ENABLED_STORAGE_KEY, null);
+    if (typeof legacy === 'boolean') return legacy;
+    return true;
   }
 
-  private async hydrateSnowfallAsync(): Promise<void> {
+  private readInitialSeasonalIntensity(): SeasonalEffectIntensity {
+    const current = this.storage.get<unknown>(SEASONAL_INTENSITY_STORAGE_KEY, null);
+    if (this.isValidSeasonalIntensity(current)) return current;
+    const legacy = this.storage.get<unknown>(SNOWFALL_INTENSITY_STORAGE_KEY, null);
+    if (this.isValidSeasonalIntensity(legacy)) return legacy;
+    return 'normal';
+  }
+
+  private isValidSeasonalIntensity(value: unknown): value is SeasonalEffectIntensity {
+    return value === 'light' || value === 'normal' || value === 'heavy';
+  }
+
+  private normalizeSeasonalIntensity(value: unknown): SeasonalEffectIntensity {
+    return this.isValidSeasonalIntensity(value) ? value : 'normal';
+  }
+
+  private async hydrateSeasonalAsync(): Promise<void> {
     try {
-      const [enabled, intensity] = await Promise.all([
-        this.storage.getAsync<boolean>(SNOWFALL_ENABLED_STORAGE_KEY, true, 'settings'),
-        this.storage.getAsync<unknown>(SNOWFALL_INTENSITY_STORAGE_KEY, 'normal', 'settings'),
+      const [storedEnabled, storedIntensity, legacyEnabled, legacyIntensity] = await Promise.all([
+        this.storage.getAsync<unknown>(SEASONAL_ENABLED_STORAGE_KEY, null, 'settings'),
+        this.storage.getAsync<unknown>(SEASONAL_INTENSITY_STORAGE_KEY, null, 'settings'),
+        this.storage.getAsync<unknown>(SNOWFALL_ENABLED_STORAGE_KEY, null, 'settings'),
+        this.storage.getAsync<unknown>(SNOWFALL_INTENSITY_STORAGE_KEY, null, 'settings'),
       ]);
-      if (this.snowfallDirtyBeforeHydration) {
-        return;
+
+      if (!this.seasonalEnabledDirtyBeforeHydration) {
+        if (typeof storedEnabled === 'boolean') {
+          this.seasonalEffectsEnabled.set(storedEnabled);
+        } else if (typeof legacyEnabled === 'boolean') {
+          this.seasonalEffectsEnabled.set(legacyEnabled);
+          await this.storage.setAsync(SEASONAL_ENABLED_STORAGE_KEY, legacyEnabled, 'settings');
+        }
       }
-      if (typeof enabled === 'boolean') {
-        this.snowfallEnabled.set(enabled);
+
+      if (!this.seasonalIntensityDirtyBeforeHydration) {
+        if (storedIntensity !== null) {
+          this.seasonalEffectIntensity.set(this.normalizeSeasonalIntensity(storedIntensity));
+        } else if (this.isValidSeasonalIntensity(legacyIntensity)) {
+          this.seasonalEffectIntensity.set(legacyIntensity);
+          await this.storage.setAsync(SEASONAL_INTENSITY_STORAGE_KEY, legacyIntensity, 'settings');
+        }
       }
-      this.snowfallIntensity.set(this.normalizeSnowfallIntensity(intensity));
     } catch {
       // Defaults remain enabled/normal if initial read fails.
     }
   }
 
-  setSnowfallEnabled(enabled: boolean): void {
-    this.snowfallDirtyBeforeHydration = true;
-    this.snowfallEnabled.set(enabled);
-    this.storage.set(SNOWFALL_ENABLED_STORAGE_KEY, enabled, 'settings');
+  setSeasonalEffectsEnabled(enabled: boolean): void {
+    this.seasonalEnabledDirtyBeforeHydration = true;
+    this.seasonalEffectsEnabled.set(enabled);
+    this.storage.set(SEASONAL_ENABLED_STORAGE_KEY, enabled, 'settings');
   }
 
-  setSnowfallIntensity(intensity: SnowfallIntensity): void {
-    this.snowfallDirtyBeforeHydration = true;
-    this.snowfallIntensity.set(intensity);
-    this.storage.set(SNOWFALL_INTENSITY_STORAGE_KEY, intensity, 'settings');
+  setSeasonalEffectIntensity(intensity: SeasonalEffectIntensity): void {
+    this.seasonalIntensityDirtyBeforeHydration = true;
+    this.seasonalEffectIntensity.set(intensity);
+    this.storage.set(SEASONAL_INTENSITY_STORAGE_KEY, intensity, 'settings');
   }
 
   toggleTheme(): void {
@@ -893,15 +933,20 @@ export class AppDataService {
 
   async resetLocalPreferencesAsync(): Promise<void> {
     await this.trackOperation('reset-preferences', async () => {
-      await Promise.allSettled([this.ready]);
-      await this.storage.deleteAsync(FAVORITE_TOOLS_KEY, 'settings');
-      await this.storage.deleteAsync(SNOWFALL_ENABLED_STORAGE_KEY, 'settings');
-      await this.storage.deleteAsync(SNOWFALL_INTENSITY_STORAGE_KEY, 'settings');
-      this.resetThemePreference();
-      this.snowfallDirtyBeforeHydration = true;
-      this.snowfallEnabled.set(true);
-      this.snowfallIntensity.set('normal');
+      this.seasonalEnabledDirtyBeforeHydration = true;
+      this.seasonalIntensityDirtyBeforeHydration = true;
       this.favoritesDirtyBeforeHydration = true;
+      await Promise.allSettled([this.ready]);
+      await Promise.all([
+        this.storage.deleteAsync(FAVORITE_TOOLS_KEY, 'settings'),
+        this.storage.deleteAsync(SEASONAL_ENABLED_STORAGE_KEY, 'settings'),
+        this.storage.deleteAsync(SEASONAL_INTENSITY_STORAGE_KEY, 'settings'),
+        this.storage.deleteAsync(SNOWFALL_ENABLED_STORAGE_KEY, 'settings'),
+        this.storage.deleteAsync(SNOWFALL_INTENSITY_STORAGE_KEY, 'settings'),
+      ]);
+      this.resetThemePreference();
+      this.seasonalEffectsEnabled.set(true);
+      this.seasonalEffectIntensity.set('normal');
       this.favoriteTools.set([]);
       try {
         if (typeof localStorage !== 'undefined') {
@@ -916,11 +961,15 @@ export class AppDataService {
 
   async resetAppDataAsync(): Promise<void> {
     await this.trackOperation('reset-app-data', async () => {
+      this.seasonalEnabledDirtyBeforeHydration = true;
+      this.seasonalIntensityDirtyBeforeHydration = true;
+      this.favoritesDirtyBeforeHydration = true;
       await Promise.allSettled([this.ready, this.instanceService.ready]);
       await this.instanceService.flushAsync();
       await this.storage.clearAllAsync();
       this.instanceService.resetAll();
-      this.favoritesDirtyBeforeHydration = true;
+      this.seasonalEffectsEnabled.set(true);
+      this.seasonalEffectIntensity.set('normal');
       this.favoriteTools.set([]);
       try {
         if (typeof localStorage !== 'undefined') {
