@@ -192,7 +192,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :host {
-    display: none;
+  .kite,
+  .festive-particle {
+    animation: none;
   }
 }

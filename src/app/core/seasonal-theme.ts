@@ -26,7 +26,7 @@ export interface SeasonalThemeConfig {
   resetDetail: string;
 }
 
-export const ACTIVE_SEASONAL_THEME_ID: SeasonalThemeId = 'christmas';
+export const ACTIVE_SEASONAL_THEME_ID: SeasonalThemeId = 'sankranti';
 
 export const SEASONAL_THEMES: Record<SeasonalThemeId, SeasonalThemeConfig> = {
   sankranti: {

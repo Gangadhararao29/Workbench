@@ -904,6 +904,28 @@ export class AppDataService {
       this.favoritesDirtyBeforeHydration = true;
       this.favoriteTools.set(actualFavorites);
 
+      const restoredEnabled =
+        typeof persisted.settings[SEASONAL_ENABLED_STORAGE_KEY] === 'boolean'
+          ? (persisted.settings[SEASONAL_ENABLED_STORAGE_KEY] as boolean)
+          : typeof persisted.settings[SNOWFALL_ENABLED_STORAGE_KEY] === 'boolean'
+            ? (persisted.settings[SNOWFALL_ENABLED_STORAGE_KEY] as boolean)
+            : true;
+
+      const storedIntensity = persisted.settings[SEASONAL_INTENSITY_STORAGE_KEY];
+      const legacyIntensity = persisted.settings[SNOWFALL_INTENSITY_STORAGE_KEY];
+      const restoredIntensity: SeasonalEffectIntensity = this.isValidSeasonalIntensity(
+        storedIntensity,
+      )
+        ? storedIntensity
+        : this.isValidSeasonalIntensity(legacyIntensity)
+          ? legacyIntensity
+          : 'normal';
+
+      this.seasonalEnabledDirtyBeforeHydration = true;
+      this.seasonalIntensityDirtyBeforeHydration = true;
+      this.seasonalEffectsEnabled.set(restoredEnabled);
+      this.seasonalEffectIntensity.set(restoredIntensity);
+
       return {
         openTabs: this.instanceService.instances().length,
         closedTabs: this.instanceService.archived().length,

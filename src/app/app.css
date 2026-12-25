@@ -39,6 +39,7 @@
   box-shadow: 0 1px 4px color-mix(in srgb, var(--mat-sys-shadow) 10%, transparent);
   box-sizing: border-box;
   position: relative;
+  z-index: 40;
   isolation: isolate;
 }
 
