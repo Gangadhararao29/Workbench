@@ -1,0 +1,407 @@
+:host {
+  display: contents;
+}
+
+.toolbar-diwali-row {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 36px;
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+  --diwali-opacity: 0.92;
+  --pole-stroke: rgba(30, 41, 82, 0.62);
+}
+
+:host-context(.dark-theme) .toolbar-diwali-row {
+  --diwali-opacity: 1;
+  --pole-stroke: rgba(148, 163, 184, 0.5);
+}
+
+.toolbar-diwali-row.intensity-light {
+  --diwali-opacity: 0.62;
+}
+
+.toolbar-diwali-row.intensity-heavy {
+  --diwali-opacity: 1;
+}
+
+.toolbar-diwali-row.paused * {
+  animation-play-state: paused !important;
+}
+
+.diwali-sky-glow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(245, 158, 11, 0.22) 0%,
+    rgba(15, 23, 42, 0.22) 60%,
+    transparent 100%
+  );
+  opacity: var(--diwali-opacity);
+}
+
+:host-context(.dark-theme) .diwali-sky-glow {
+  background: linear-gradient(
+    to top,
+    rgba(245, 158, 11, 0.26) 0%,
+    rgba(11, 18, 42, 0.54) 68%,
+    transparent 100%
+  );
+}
+
+/* ── Stars ─────────────────────────────────────────────────────────────── */
+
+.diwali-star {
+  --star-x: calc((var(--star) * 11%) - 3%);
+  position: absolute;
+  left: var(--star-x);
+  top: 5px;
+  width: 2.5px;
+  height: 2.5px;
+  border-radius: 50%;
+  background: #fde047;
+  box-shadow: 0 0 4px rgba(250, 204, 21, 0.8);
+  opacity: calc(0.65 * var(--diwali-opacity));
+}
+
+.diwali-star:nth-of-type(even) {
+  top: 11px;
+  background: #e2e8f0;
+  box-shadow: 0 0 4px rgba(226, 232, 240, 0.8);
+}
+
+/* ── Crackers / Fireworks ──────────────────────────────────────────────── */
+
+.diwali-firework {
+  position: absolute;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  display: block;
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+.diwali-firework svg,
+.diwali-light-pole svg,
+.diwali-kandil svg,
+.diwali-deepa svg,
+.boochakram-wheel svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.fw-gold { left: 26%; }
+.fw-coral { left: 48%; }
+.fw-teal { right: 34%; }
+
+.fw-rays-gold { stroke: #facc15; stroke-width: 1.3; stroke-linecap: round; }
+.fw-rays-coral { stroke: #fb7185; stroke-width: 1.3; stroke-linecap: round; }
+.fw-rays-teal { stroke: #2dd4bf; stroke-width: 1.3; stroke-linecap: round; }
+
+/* ── LED string lights & light poles ───────────────────────────────────── */
+
+.diwali-led-strings {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  width: 100%;
+  height: 16px;
+  display: block;
+  opacity: calc(0.84 * var(--diwali-opacity));
+}
+
+.led-wire {
+  fill: none;
+  stroke: var(--pole-stroke);
+  stroke-width: 0.75;
+}
+
+.led-bulb { filter: drop-shadow(0 0 2.5px currentColor); }
+.led-gold { fill: #facc15; color: #facc15; }
+.led-coral { fill: #fb7185; color: #fb7185; }
+.led-teal { fill: #2dd4bf; color: #2dd4bf; }
+.led-violet { fill: #c084fc; color: #c084fc; }
+.led-emerald { fill: #4ade80; color: #4ade80; }
+
+.diwali-light-pole {
+  position: absolute;
+  bottom: 1px;
+  width: 12px;
+  height: 26px;
+  display: block;
+  opacity: calc(0.9 * var(--diwali-opacity));
+}
+
+.pole-shaft { stroke: var(--pole-stroke); stroke-width: 1.25; stroke-linecap: round; }
+.pole-halo { fill: rgba(250, 204, 21, 0.34); }
+.pole-globe { fill: #fef9c3; stroke: #f59e0b; stroke-width: 0.55; }
+
+/* ── Rising Diwali rockets & people lighting crackers ──────────────────── */
+
+.diwali-rocket {
+  position: absolute;
+  bottom: 0;
+  width: 11px;
+  height: 22px;
+  display: block;
+  opacity: 0;
+}
+
+.rocket-left { left: 28%; }
+.rocket-right { right: 38%; }
+
+.diwali-rocket svg,
+.diwali-person svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.rocket-stick { stroke: #92400e; stroke-width: 1; }
+.rocket-body-red { fill: #e11d48; stroke: #facc15; stroke-width: 0.4; }
+.rocket-body-gold { fill: #f59e0b; stroke: #fef08a; stroke-width: 0.4; }
+.rocket-cone { fill: #dc2626; }
+.rocket-spark { fill: #fde047; }
+
+.diwali-person {
+  position: absolute;
+  bottom: 1px;
+  width: 34px;
+  height: 30px;
+  display: block;
+  opacity: var(--diwali-opacity);
+}
+
+.person-left { left: 16%; }
+.person-right { right: 32%; transform: scaleX(-1); }
+
+.person-dhoti { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 0.35; }
+.person-kurta-coral { fill: #e11d48; }
+.person-kurta-teal { fill: #0d9488; }
+.person-skin { fill: #c68642; }
+.sparkler-stick { stroke: #94a3b8; stroke-width: 1.1; stroke-linecap: round; }
+.anaar-cone { fill: #f59e0b; stroke: #b45309; stroke-width: 0.4; }
+.anaar-fountain { stroke: #fef08a; stroke-width: 1.1; stroke-linecap: round; }
+
+/* ── Kandil lanterns & clay deepas ─────────────────────────────────────── */
+
+.diwali-kandil {
+  position: absolute;
+  top: 0;
+  width: 22px;
+  height: 28px;
+  display: block;
+  opacity: var(--diwali-opacity);
+}
+
+.kandil-left { left: 17%; }
+.kandil-right { right: 28%; }
+
+.diwali-deepa {
+  position: absolute;
+  bottom: 1px;
+  width: 22px;
+  height: 20px;
+  transform: translateX(-50%);
+  display: block;
+  opacity: var(--diwali-opacity);
+}
+
+.deepa-halo { fill: rgba(250, 204, 21, 0.36); }
+.deepa-flame { fill: #facc15; }
+.clay-deepa { fill: #b45309; stroke: #78350f; stroke-width: 0.5; }
+
+/* ── Spinning Boochakram moving left to right ──────────────────────────── */
+
+.boochakram-runner {
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+  width: 58px;
+  height: 24px;
+  transform: translate3d(32vw, 0, 0);
+  will-change: transform;
+  opacity: var(--diwali-opacity);
+}
+
+.boochakram-wheel {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 28px;
+  height: 28px;
+  display: block;
+  transform: scaleY(0.36);
+  transform-origin: 50% 88%;
+}
+
+.bc-glow { fill: rgba(250, 204, 21, 0.28); }
+.bc-ring-outer { fill: none; stroke: #f97316; stroke-width: 1.6; stroke-dasharray: 4 2.2; }
+.bc-ring-mid { fill: none; stroke: #facc15; stroke-width: 1.4; stroke-dasharray: 3 1.8; }
+.bc-ray { stroke: #fef08a; stroke-width: 1.1; stroke-linecap: round; }
+.bc-ray-gold { stroke: #f59e0b; stroke-width: 1.1; stroke-linecap: round; }
+
+.boochakram-spark {
+  position: absolute;
+  right: 18px;
+  bottom: 10px;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: #fde047;
+  box-shadow: 0 0 4px #f97316;
+  opacity: 0;
+}
+
+.sp-one { --sx: -24px; --sy: -8px; }
+.sp-two { --sx: -30px; --sy: 2px; background: #fb7185; }
+.sp-three { --sx: -20px; --sy: -12px; background: #ffffff; }
+.sp-four { --sx: -34px; --sy: -5px; background: #f97316; }
+.sp-five { --sx: -26px; --sy: 5px; }
+
+/* ── Animations ────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: no-preference) {
+  .diwali-firework {
+    animation: diwali-fw-burst 3.6s ease-out infinite;
+  }
+
+  .diwali-rocket {
+    animation: diwali-rocket-launch 3.6s ease-in infinite;
+  }
+
+  .rocket-right { animation-delay: -1.8s; }
+
+  .anaar-fountain {
+    transform-origin: 29px 24px;
+    animation: anaar-sparkle 0.5s ease-in-out infinite alternate;
+  }
+
+  .fw-coral { animation-delay: -1.2s; }
+  .fw-teal { animation-delay: -2.4s; }
+
+  .led-bulb {
+    animation: diwali-led-twinkle 2.1s ease-in-out infinite alternate;
+  }
+
+  .led-coral { animation-delay: -0.4s; }
+  .led-teal { animation-delay: -0.8s; }
+  .led-violet { animation-delay: -1.2s; }
+  .led-emerald { animation-delay: -1.6s; }
+
+  .pole-halo,
+  .deepa-halo,
+  .deepa-flame {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: diwali-flame-glow 1.3s ease-in-out infinite alternate;
+  }
+
+  .diwali-kandil {
+    transform-origin: 50% 0%;
+    animation: kandil-sway 3.6s ease-in-out infinite alternate;
+  }
+
+  .kandil-right { animation-delay: -1.8s; }
+
+  /* Boochakram glides left to right with pause before repeating */
+  .boochakram-runner {
+    animation: boochakram-glide 18s linear infinite;
+  }
+
+  .bc-spiral {
+    transform-origin: 13px 13px;
+    animation: boochakram-spin 0.45s linear infinite;
+  }
+
+  .boochakram-spark {
+    animation: boochakram-spark-trail 0.9s ease-out infinite;
+  }
+
+  .sp-two { animation-delay: -0.18s; }
+  .sp-three { animation-delay: -0.36s; }
+  .sp-four { animation-delay: -0.54s; }
+  .sp-five { animation-delay: -0.72s; }
+}
+
+@keyframes diwali-fw-burst {
+  0% { opacity: 0; transform: scale(0.2); }
+  16% { opacity: 0.95; transform: scale(0.95); }
+  60% { opacity: 0.35; transform: scale(1.25); }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+
+@keyframes diwali-rocket-launch {
+  0% { opacity: 0; transform: translate3d(0, 6px, 0); }
+  12% { opacity: 1; }
+  46% { opacity: 0.9; transform: translate3d(4px, -26px, 0); }
+  54% { opacity: 0; transform: translate3d(6px, -30px, 0); }
+  100% { opacity: 0; transform: translate3d(6px, -30px, 0); }
+}
+
+@keyframes anaar-sparkle {
+  0% { opacity: 0.55; transform: scaleY(0.8); }
+  100% { opacity: 1; transform: scaleY(1.2); }
+}
+
+@keyframes diwali-led-twinkle {
+  0% { opacity: 0.42; }
+  100% { opacity: 1; }
+}
+
+@keyframes diwali-flame-glow {
+  0% { transform: scale(0.9); opacity: 0.78; }
+  100% { transform: scale(1.12); opacity: 1; }
+}
+
+@keyframes kandil-sway {
+  0% { transform: rotate(-4deg); }
+  100% { transform: rotate(4deg); }
+}
+
+@keyframes boochakram-glide {
+  0% { transform: translate3d(-72px, 0, 0); }
+  80% { transform: translate3d(calc(100vw + 48px), 0, 0); }
+  100% { transform: translate3d(calc(100vw + 48px), 0, 0); }
+}
+
+@keyframes boochakram-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes boochakram-spark-trail {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) scale(1); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--sx), var(--sy), 0) scale(0.4); }
+}
+
+@media (max-width: 640px) {
+  .diwali-deepa:nth-of-type(even),
+  .diwali-light-pole,
+  .diwali-led-strings,
+  .diwali-person,
+  .diwali-rocket,
+  .diwali-kandil.kandil-right,
+  .diwali-firework.fw-teal {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar-diwali-row * {
+    animation: none !important;
+  }
+
+  .boochakram-runner {
+    transform: translate3d(32vw, 0, 0);
+  }
+}

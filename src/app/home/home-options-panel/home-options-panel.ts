@@ -63,6 +63,11 @@ export class HomeOptionsPanel implements OnInit {
     { value: 'christmas', label: 'Christmas' },
     { value: 'new-year', label: 'New Year' },
     { value: 'sankranti', label: 'Sankranti' },
+    { value: 'ugadi', label: 'Ugadi' },
+    { value: 'holi', label: 'Holi' },
+    { value: 'ganesh-chaturthi', label: 'Ganesh Chaturthi' },
+    { value: 'navratri', label: 'Navratri' },
+    { value: 'diwali', label: 'Diwali' },
     { value: 'none', label: 'None' },
   ];
 

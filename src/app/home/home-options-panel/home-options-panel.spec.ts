@@ -309,8 +309,18 @@ describe('HomeOptionsPanel', () => {
     expect(component.status()?.message).toContain('Restored workspace verification failed');
   });
 
-  it('switches seasonal theme preview preference from the options panel switcher', () => {
-    const switcher = fixture.nativeElement.querySelector(
+  it('hides the seasonal theme preview switcher by default and switches all themes when enabled', () => {
+    expect(
+      fixture.nativeElement.querySelector('.seasonal-theme-switch'),
+    ).toBeNull();
+
+    const enabledFixture = TestBed.createComponent(HomeOptionsPanel);
+    (
+      enabledFixture.componentInstance as { showSeasonalThemeSwitcher: boolean }
+    ).showSeasonalThemeSwitcher = true;
+    enabledFixture.detectChanges();
+
+    const switcher = enabledFixture.nativeElement.querySelector(
       '.seasonal-theme-switch',
     ) as HTMLElement;
     expect(switcher).toBeTruthy();
@@ -323,34 +333,36 @@ describe('HomeOptionsPanel', () => {
       'Christmas',
       'New Year',
       'Sankranti',
+      'Ugadi',
+      'Holi',
+      'Ganesh Chaturthi',
+      'Navratri',
+      'Diwali',
       'None',
     ]);
 
     const findBtn = (label: string) =>
       buttons.find((b) => b.textContent?.trim() === label)!;
 
-    findBtn('Christmas').click();
-    fixture.detectChanges();
-    expect(appData.seasonalThemePreference()).toBe('christmas');
-    expect(appData.activeSeasonalTheme().id).toBe('christmas');
-
-    findBtn('Sankranti').click();
-    fixture.detectChanges();
-    expect(appData.seasonalThemePreference()).toBe('sankranti');
-    expect(appData.activeSeasonalTheme().id).toBe('sankranti');
-
-    findBtn('New Year').click();
-    fixture.detectChanges();
-    expect(appData.seasonalThemePreference()).toBe('new-year');
-    expect(appData.activeSeasonalTheme().id).toBe('new-year');
-
-    findBtn('None').click();
-    fixture.detectChanges();
-    expect(appData.seasonalThemePreference()).toBe('none');
-    expect(appData.activeSeasonalTheme().id).toBe('none');
+    for (const [label, id] of [
+      ['Christmas', 'christmas'],
+      ['Sankranti', 'sankranti'],
+      ['New Year', 'new-year'],
+      ['Ugadi', 'ugadi'],
+      ['Holi', 'holi'],
+      ['Ganesh Chaturthi', 'ganesh-chaturthi'],
+      ['Navratri', 'navratri'],
+      ['Diwali', 'diwali'],
+      ['None', 'none'],
+    ] as const) {
+      findBtn(label).click();
+      enabledFixture.detectChanges();
+      expect(appData.seasonalThemePreference()).toBe(id);
+      expect(appData.activeSeasonalTheme().id).toBe(id);
+    }
 
     findBtn('Auto').click();
-    fixture.detectChanges();
+    enabledFixture.detectChanges();
     expect(appData.seasonalThemePreference()).toBe('automatic');
   });
 });

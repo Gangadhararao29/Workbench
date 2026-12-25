@@ -4,17 +4,50 @@ import {
   SEASONAL_THEMES,
   getActiveSeasonalTheme,
   getNewYearCelebrationYear,
+  isSeasonalThemePreference,
   resolveSeasonalTheme,
   resolveSeasonalThemeId,
 } from './seasonal-theme';
 
 describe('seasonal-theme configuration', () => {
-  it('contains the configurable annual schedule', () => {
+  it('contains the configurable annual schedule with 2027 lunar festival dates', () => {
     expect(SEASONAL_THEME_SCHEDULE).toEqual([
       { id: 'christmas', start: { month: 12, day: 19 }, end: { month: 12, day: 29 } },
       { id: 'new-year', start: { month: 12, day: 30 }, end: { month: 1, day: 9 } },
       { id: 'sankranti', start: { month: 1, day: 10 }, end: { month: 1, day: 16 } },
+      { id: 'holi', start: { month: 3, day: 20 }, end: { month: 3, day: 24 } },
+      { id: 'ugadi', start: { month: 4, day: 5 }, end: { month: 4, day: 9 } },
+      { id: 'ganesh-chaturthi', start: { month: 9, day: 3 }, end: { month: 9, day: 14 } },
+      { id: 'navratri', start: { month: 9, day: 30 }, end: { month: 10, day: 9 } },
+      { id: 'diwali', start: { month: 10, day: 26 }, end: { month: 11, day: 1 } },
     ]);
+  });
+
+  it('resolves every 2027 lunar festival start and end date inclusively', () => {
+    expect(resolveSeasonalThemeId(new Date(2027, 2, 19))).toBe('none');
+    expect(resolveSeasonalThemeId(new Date(2027, 2, 22))).toBe('holi');
+    expect(resolveSeasonalThemeId(new Date(2027, 2, 24))).toBe('holi');
+    expect(resolveSeasonalThemeId(new Date(2027, 2, 25))).toBe('none');
+
+    expect(resolveSeasonalThemeId(new Date(2027, 3, 4))).toBe('none');
+    expect(resolveSeasonalThemeId(new Date(2027, 3, 7))).toBe('ugadi');
+    expect(resolveSeasonalThemeId(new Date(2027, 3, 9))).toBe('ugadi');
+    expect(resolveSeasonalThemeId(new Date(2027, 3, 10))).toBe('none');
+
+    expect(resolveSeasonalThemeId(new Date(2027, 8, 2))).toBe('none');
+    expect(resolveSeasonalThemeId(new Date(2027, 8, 4))).toBe('ganesh-chaturthi');
+    expect(resolveSeasonalThemeId(new Date(2027, 8, 14))).toBe('ganesh-chaturthi');
+    expect(resolveSeasonalThemeId(new Date(2027, 8, 15))).toBe('none');
+
+    expect(resolveSeasonalThemeId(new Date(2027, 8, 29))).toBe('none');
+    expect(resolveSeasonalThemeId(new Date(2027, 8, 30))).toBe('navratri');
+    expect(resolveSeasonalThemeId(new Date(2027, 9, 9))).toBe('navratri');
+    expect(resolveSeasonalThemeId(new Date(2027, 9, 10))).toBe('none');
+
+    expect(resolveSeasonalThemeId(new Date(2027, 9, 25))).toBe('none');
+    expect(resolveSeasonalThemeId(new Date(2027, 9, 29))).toBe('diwali');
+    expect(resolveSeasonalThemeId(new Date(2027, 10, 1))).toBe('diwali');
+    expect(resolveSeasonalThemeId(new Date(2027, 10, 2))).toBe('none');
   });
 
   it('resolves every Christmas start and end date inclusively', () => {
@@ -79,5 +112,21 @@ describe('seasonal-theme configuration', () => {
     expect(ny2028.badge).toBe('New Year 2028');
     expect(ny2028.description).toContain('2028');
     expect(ny2028.toggleLabel).toContain('2028');
+  });
+
+  it('registers all five additional festival themes as valid preferences', () => {
+    for (const [id, badge] of [
+      ['ugadi', 'Ugadi'],
+      ['holi', 'Holi'],
+      ['ganesh-chaturthi', 'Ganesh Chaturthi'],
+      ['navratri', 'Navratri'],
+      ['diwali', 'Diwali'],
+    ] as const) {
+      expect(isSeasonalThemePreference(id)).toBe(true);
+      const theme = getActiveSeasonalTheme(id);
+      expect(theme.id).toBe(id);
+      expect(theme.badge).toBe(badge);
+      expect(theme.toggleLabel).toContain(badge);
+    }
   });
 });

@@ -129,6 +129,55 @@ import { AppDataService } from '../../core/app-data.service';
             </svg>
           </span>
         }
+        @case ('ugadi') {
+          <span class="brand-accent brand-ugadi" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path d="M12 10 Q5 4 3 10 M12 10 Q19 4 21 10 M12 9 Q9 2 12 2 Q15 2 12 9" fill="none" stroke="#15803d" stroke-width="1.6" stroke-linecap="round" />
+              <circle cx="12" cy="10.5" r="3.4" fill="#78350f" />
+              <ellipse cx="12" cy="17.5" rx="6" ry="5" fill="#d97706" stroke="#92400e" stroke-width="0.6" />
+              <rect x="8.5" y="12.5" width="7" height="2" rx="0.8" fill="#facc15" />
+            </svg>
+          </span>
+        }
+        @case ('holi') {
+          <span class="brand-accent brand-holi" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <circle cx="9" cy="10" r="5" fill="#ec4899" opacity="0.85" />
+              <circle cx="15" cy="9.5" r="4.5" fill="#06b6d4" opacity="0.85" />
+              <circle cx="12" cy="15" r="5" fill="#f59e0b" opacity="0.85" />
+              <circle cx="12" cy="11.5" r="2.6" fill="#fef08a" opacity="0.9" />
+            </svg>
+          </span>
+        }
+        @case ('ganesh-chaturthi') {
+          <span class="brand-accent brand-ganesh" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path d="M12 3 Q19 11 19 16 Q19 20.5 12 20.5 Q5 20.5 5 16 Q5 11 12 3 Z" fill="#fef3c7" stroke="#d97706" stroke-width="1.1" />
+              <path d="M12 4.5 Q15.5 11.5 15 19.5 M12 4.5 Q8.5 11.5 9 19.5" fill="none" stroke="#f59e0b" stroke-width="0.8" />
+              <circle cx="12" cy="19.5" r="1.4" fill="#f97316" />
+            </svg>
+          </span>
+        }
+        @case ('navratri') {
+          <span class="brand-accent brand-navratri" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <line x1="5" y1="20" x2="19" y2="5" stroke="#e11d48" stroke-width="2.4" stroke-linecap="round" />
+              <line x1="19" y1="20" x2="5" y2="5" stroke="#8b5cf6" stroke-width="2.4" stroke-linecap="round" />
+              <circle cx="19" cy="5" r="1.8" fill="#facc15" />
+              <circle cx="5" cy="5" r="1.8" fill="#06b6d4" />
+            </svg>
+          </span>
+        }
+        @case ('diwali') {
+          <span class="brand-accent brand-diwali" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <circle cx="12" cy="8" r="5" fill="rgba(250,204,21,0.35)" />
+              <path d="M12 3.2 Q15.2 8 12 12.2 Q8.8 8 12 3.2 Z" fill="#facc15" stroke="#f59e0b" stroke-width="0.5" />
+              <path d="M3.5 13 H20.5 Q18 20 12 20 Q6 20 3.5 13 Z" fill="#b45309" stroke="#78350f" stroke-width="0.7" />
+              <path d="M6 14.8 H18" stroke="#facc15" stroke-width="0.9" />
+            </svg>
+          </span>
+        }
       }
     }
   `,

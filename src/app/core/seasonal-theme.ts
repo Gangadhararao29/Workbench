@@ -8,7 +8,15 @@
  *    and `SeasonalBrandAccent`.
  * 4. Add a date range to `SEASONAL_THEME_SCHEDULE`.
  */
-export type SeasonalThemeId = 'christmas' | 'sankranti' | 'new-year';
+export type SeasonalThemeId =
+  | 'christmas'
+  | 'sankranti'
+  | 'new-year'
+  | 'ugadi'
+  | 'holi'
+  | 'ganesh-chaturthi'
+  | 'navratri'
+  | 'diwali';
 export type ResolvedSeasonalThemeId = SeasonalThemeId | 'none';
 export type SeasonalThemePreference = 'automatic' | ResolvedSeasonalThemeId;
 
@@ -39,10 +47,20 @@ export interface SeasonalThemeConfig {
   resetDetail: string;
 }
 
+/**
+ * Seasonal schedule updated with the 2027 lunar festival calendar (India).
+ * Fixed solar ranges (Sankranti, Christmas, New Year) repeat annually.
+ */
 export const SEASONAL_THEME_SCHEDULE: readonly SeasonalThemeRange[] = [
   { id: 'christmas', start: { month: 12, day: 19 }, end: { month: 12, day: 29 } },
   { id: 'new-year', start: { month: 12, day: 30 }, end: { month: 1, day: 9 } },
   { id: 'sankranti', start: { month: 1, day: 10 }, end: { month: 1, day: 16 } },
+  // 2027 lunar festival dates
+  { id: 'holi', start: { month: 3, day: 20 }, end: { month: 3, day: 24 } },
+  { id: 'ugadi', start: { month: 4, day: 5 }, end: { month: 4, day: 9 } },
+  { id: 'ganesh-chaturthi', start: { month: 9, day: 3 }, end: { month: 9, day: 14 } },
+  { id: 'navratri', start: { month: 9, day: 30 }, end: { month: 10, day: 9 } },
+  { id: 'diwali', start: { month: 10, day: 26 }, end: { month: 11, day: 1 } },
 ];
 
 export function getNewYearCelebrationYear(date: Date = new Date()): number {
@@ -75,6 +93,51 @@ export const SEASONAL_THEMES: Record<SeasonalThemeId, SeasonalThemeConfig> = {
     description: 'Snowfall, reindeer, a sleigh and festive trees.',
     toggleLabel: 'Enable Christmas theme',
     intensityLabel: 'Christmas effect density',
+    resetDetail: 'Seasonal theme reverts to enabled at normal intensity',
+  },
+  ugadi: {
+    id: 'ugadi',
+    label: 'Seasonal theming',
+    badge: 'Ugadi',
+    description: 'Mango-leaf toranam, brass kalash, neem blossoms and spring petals.',
+    toggleLabel: 'Enable Ugadi theme',
+    intensityLabel: 'Ugadi effect density',
+    resetDetail: 'Seasonal theme reverts to enabled at normal intensity',
+  },
+  holi: {
+    id: 'holi',
+    label: 'Seasonal theming',
+    badge: 'Holi',
+    description: 'Vibrant gulal clouds, color bowls and floating festival hues.',
+    toggleLabel: 'Enable Holi theme',
+    intensityLabel: 'Holi effect density',
+    resetDetail: 'Seasonal theme reverts to enabled at normal intensity',
+  },
+  'ganesh-chaturthi': {
+    id: 'ganesh-chaturthi',
+    label: 'Seasonal theming',
+    badge: 'Ganesh Chaturthi',
+    description: 'Marigold garlands, modak thali, temple lamps and golden petals.',
+    toggleLabel: 'Enable Ganesh Chaturthi theme',
+    intensityLabel: 'Ganesh Chaturthi effect density',
+    resetDetail: 'Seasonal theme reverts to enabled at normal intensity',
+  },
+  navratri: {
+    id: 'navratri',
+    label: 'Seasonal theming',
+    badge: 'Navratri',
+    description: 'Festive lanterns, colorful buntings, dandiya sticks and sparkles.',
+    toggleLabel: 'Enable Navratri theme',
+    intensityLabel: 'Navratri effect density',
+    resetDetail: 'Seasonal theme reverts to enabled at normal intensity',
+  },
+  diwali: {
+    id: 'diwali',
+    label: 'Seasonal theming',
+    badge: 'Diwali',
+    description: 'Glowing clay diyas, kandil lanterns, rangoli and warm sparkles.',
+    toggleLabel: 'Enable Diwali theme',
+    intensityLabel: 'Diwali effect density',
     resetDetail: 'Seasonal theme reverts to enabled at normal intensity',
   },
 };
@@ -136,7 +199,12 @@ export function isSeasonalThemePreference(value: unknown): value is SeasonalThem
     value === 'none' ||
     value === 'christmas' ||
     value === 'new-year' ||
-    value === 'sankranti'
+    value === 'sankranti' ||
+    value === 'ugadi' ||
+    value === 'holi' ||
+    value === 'ganesh-chaturthi' ||
+    value === 'navratri' ||
+    value === 'diwali'
   );
 }
 

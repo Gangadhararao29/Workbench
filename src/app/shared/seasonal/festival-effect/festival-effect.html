@@ -1,0 +1,20 @@
+@if (appData.seasonalEffectsEnabled()) {
+  <div
+    class="festival-overlay"
+    [class.paused]="!documentVisible()"
+    [class.fx-light]="appData.seasonalEffectIntensity() === 'light'"
+    [class.fx-heavy]="appData.seasonalEffectIntensity() === 'heavy'"
+    [attr.data-festival]="theme()"
+    aria-hidden="true"
+  >
+    @for (particle of visibleParticles(); track particle.id) {
+      <span
+        class="festival-particle"
+        [class.particle-petal]="theme() === 'ugadi' || theme() === 'ganesh-chaturthi'"
+        [class.particle-gulal]="theme() === 'holi'"
+        [class.particle-spark]="theme() === 'diwali' || theme() === 'navratri'"
+        [style]="particleStyle(particle)"
+      ></span>
+    }
+  </div>
+}

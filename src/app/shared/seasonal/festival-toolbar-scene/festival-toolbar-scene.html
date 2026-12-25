@@ -1,0 +1,324 @@
+@if (appData.seasonalEffectsEnabled()) {
+  <div
+    class="toolbar-festival-row"
+    [class.paused]="!documentVisible()"
+    [class.intensity-light]="appData.seasonalEffectIntensity() === 'light'"
+    [class.intensity-heavy]="appData.seasonalEffectIntensity() === 'heavy'"
+    [attr.data-festival]="theme()"
+    aria-hidden="true"
+  >
+    @switch (theme()) {
+      @case ('ugadi') {
+        <!-- Warm spring horizon wash -->
+        <div class="fest-wash wash-ugadi"></div>
+        <!-- Mango-leaf & marigold toranam draped across top edge -->
+        <svg class="toranam-band" viewBox="0 0 1200 20" preserveAspectRatio="none" focusable="false">
+          <path d="M0 3 Q150 9 300 3 T600 3 T900 3 T1200 3" class="toranam-string" />
+          @for (x of [40, 120, 200, 280, 360, 440, 520, 600, 680, 760, 840, 920, 1000, 1080, 1160]; track x) {
+            <path [attr.d]="'M' + x + ' 4 Q' + (x - 8) + ' 12 ' + x + ' 18 Q' + (x + 8) + ' 12 ' + x + ' 4 Z'" class="mango-leaf" />
+            <circle [attr.cx]="x + 40" cy="7" r="3" class="marigold-flower" />
+          }
+        </svg>
+        <!-- Brass kalash with coconut & mango leaves -->
+        <span class="fest-prop prop-kalash-left" data-decoration="kalash">
+          <svg viewBox="0 0 28 32" focusable="false">
+            <path d="M14 10 Q6 5 3 11 M14 10 Q22 5 25 11 M14 9 Q10 2 14 2 Q18 2 14 9" class="kalash-leaf" />
+            <circle cx="14" cy="11" r="4.5" class="kalash-coconut" />
+            <ellipse cx="14" cy="21" rx="7.5" ry="6.5" class="kalash-pot" />
+            <rect x="9.5" y="14" width="9" height="2.4" rx="1" class="kalash-rim" />
+            <path d="M8 20 Q14 24 20 20" class="kalash-stripe" />
+          </svg>
+        </span>
+        <!-- Gliding green spring parrot -->
+        <span class="fest-actor ugadi-parrot" data-decoration="parrot">
+          <svg viewBox="0 0 32 22" focusable="false">
+            <path d="M8 12 L1 16 L4 11 Z" fill="#16a34a" />
+            <ellipse cx="14" cy="12" rx="6.5" ry="4" fill="#22c55e" />
+            <path d="M11 10 Q15 4 21 7 Q16 11 11 10 Z" class="parrot-wing" />
+            <circle cx="20.5" cy="9.5" r="2.8" fill="#16a34a" />
+            <polygon points="23,9 26,10.2 22.8,11" fill="#ef4444" />
+            <circle cx="21.4" cy="8.8" r="0.6" fill="#0f172a" />
+          </svg>
+        </span>
+        <!-- Animated Ugadi villager carrying a festive mango branch -->
+        <span class="fest-actor ugadi-walker" data-decoration="ugadi-celebrant">
+          <svg viewBox="0 0 30 34" focusable="false">
+            <path d="M12 22 L10 31 H13 L14 25 L16 31 H19 L17 22 Z" class="dhoti-white" />
+            <path d="M11 13 C11 10.5 17 10.5 17 13 L18 22 H10 Z" fill="#f59e0b" />
+            <circle cx="14" cy="8.5" r="2.8" class="skin-tone" />
+            <path d="M11 7.8 C11.4 4.8 16.6 4.8 17 7.8 Z" fill="#fef08a" stroke="#d97706" stroke-width="0.5" />
+            <line x1="17.5" y1="15" x2="23" y2="8" stroke="#78350f" stroke-width="1.2" stroke-linecap="round" />
+            <path d="M23 8 Q20 4 25 4 Q27 6 23 8 Z" fill="#16a34a" />
+            <path d="M23 8 Q28 7 27 12 Q24 11 23 8 Z" fill="#22c55e" />
+          </svg>
+        </span>
+        <!-- Ugadi pachadi pot -->
+        <span class="fest-prop prop-pachadi-right" data-decoration="pachadi">
+          <svg viewBox="0 0 30 28" focusable="false">
+            <ellipse cx="15" cy="19" rx="10" ry="6.5" class="clay-pot" />
+            <ellipse cx="15" cy="13.5" rx="7.5" ry="2.2" class="kalash-rim" />
+            <circle cx="12" cy="13" r="1.4" class="neem-blossom" />
+            <circle cx="17" cy="12.6" r="1.3" class="mango-chunk" />
+            <circle cx="14.5" cy="11.8" r="1.2" class="neem-blossom" />
+          </svg>
+        </span>
+      }
+
+      @case ('holi') {
+        <!-- Soft rainbow gulal mist along bottom -->
+        <div class="fest-wash wash-holi"></div>
+        <!-- Color mounds / gulal clouds across horizon -->
+        <svg class="holi-clouds" viewBox="0 0 1200 26" preserveAspectRatio="none" focusable="false">
+          <path d="M0 26 Q100 10 210 22 T420 18 T640 24 T860 16 T1080 22 L1200 18 V26 Z" fill="rgba(236,72,153,0.34)" />
+          <path d="M0 26 Q160 14 320 24 T620 16 T940 24 L1200 14 V26 Z" fill="rgba(139,92,246,0.28)" />
+          <path d="M0 26 Q140 18 280 24 T560 20 T840 24 T1120 19 L1200 24 V26 Z" fill="rgba(6,182,212,0.28)" />
+        </svg>
+        <!-- Bursting animated color splashes -->
+        <span class="holi-splash splash-magenta" data-decoration="color-splash">
+          <svg viewBox="0 0 40 40" focusable="false">
+            <circle cx="20" cy="20" r="8" fill="#ec4899" />
+            <circle cx="9" cy="15" r="3" fill="#ec4899" />
+            <circle cx="31" cy="14" r="3.4" fill="#ec4899" />
+            <circle cx="13" cy="30" r="2.8" fill="#f43f5e" />
+            <circle cx="29" cy="28" r="2.6" fill="#f472b6" />
+          </svg>
+        </span>
+        <span class="holi-splash splash-cyan" data-decoration="color-splash">
+          <svg viewBox="0 0 40 40" focusable="false">
+            <circle cx="20" cy="20" r="7.5" fill="#06b6d4" />
+            <circle cx="8" cy="21" r="2.8" fill="#06b6d4" />
+            <circle cx="32" cy="19" r="3.2" fill="#22d3ee" />
+            <circle cx="16" cy="9" r="2.5" fill="#06b6d4" />
+            <circle cx="26" cy="31" r="2.8" fill="#38bdf8" />
+          </svg>
+        </span>
+        <span class="holi-splash splash-gold" data-decoration="color-splash">
+          <svg viewBox="0 0 40 40" focusable="false">
+            <circle cx="20" cy="20" r="7.5" fill="#f59e0b" />
+            <circle cx="11" cy="12" r="2.6" fill="#facc15" />
+            <circle cx="30" cy="13" r="3" fill="#f59e0b" />
+            <circle cx="28" cy="29" r="2.8" fill="#fb923c" />
+            <circle cx="11" cy="28" r="2.4" fill="#fde047" />
+          </svg>
+        </span>
+        <!-- Playful Holi revelers spraying color with pichkaris -->
+        <div class="fest-actor holi-duo" data-decoration="holi-players">
+          <svg viewBox="0 0 116 34" focusable="false">
+            <!-- Left player -->
+            <g class="holi-player player-left">
+              <path d="M16 22 L14 31 H17 L18 25 L20 31 H23 L21 22 Z" class="dhoti-white" />
+              <path d="M15 13 L21 13 L22 22 H14 Z" fill="#fef3c7" />
+              <circle cx="18" cy="9" r="2.8" class="skin-tone" />
+              <path d="M15 8.5 C15.5 5.6 20.5 5.6 21 8.5 Z" fill="#ec4899" />
+              <!-- Pichkari -->
+              <rect x="21" y="14.5" width="12" height="2.4" rx="1" fill="#06b6d4" />
+            </g>
+            <!-- Arching cyan color stream -->
+            <path d="M33 15.5 Q56 5 79 15" class="pichkari-stream stream-cyan" />
+            <!-- Arching magenta color stream -->
+            <path d="M83 16 Q60 6 37 15.5" class="pichkari-stream stream-magenta" />
+            <!-- Right player -->
+            <g class="holi-player player-right">
+              <path d="M92 22 L90 31 H93 L94 25 L96 31 H99 L97 22 Z" class="dhoti-white" />
+              <path d="M91 13 L97 13 L98 22 H90 Z" fill="#fef3c7" />
+              <circle cx="94" cy="9" r="2.8" class="skin-tone" />
+              <path d="M91 8.5 C91.5 5.6 96.5 5.6 97 8.5 Z" fill="#8b5cf6" />
+              <!-- Pichkari -->
+              <rect x="80" y="14.5" width="12" height="2.4" rx="1" fill="#f59e0b" />
+            </g>
+          </svg>
+        </div>
+        <span class="fest-prop prop-gulal-left" data-decoration="gulal-bowls">
+          <svg viewBox="0 0 48 24" focusable="false">
+            <path d="M6 16 Q13 7 20 16 Z" fill="#ec4899" />
+            <path d="M4 16 H22 Q20 22 13 22 Q6 22 4 16 Z" class="brass-bowl" />
+            <path d="M28 16 Q35 6 42 16 Z" fill="#06b6d4" />
+            <path d="M26 16 H44 Q42 22 35 22 Q28 22 26 16 Z" class="brass-bowl" />
+          </svg>
+        </span>
+        <span class="fest-prop prop-gulal-right" data-decoration="gulal-bowls">
+          <svg viewBox="0 0 48 24" focusable="false">
+            <path d="M6 16 Q13 7 20 16 Z" fill="#f59e0b" />
+            <path d="M4 16 H22 Q20 22 13 22 Q6 22 4 16 Z" class="brass-bowl" />
+            <path d="M28 16 Q35 6 42 16 Z" fill="#8b5cf6" />
+            <path d="M26 16 H44 Q42 22 35 22 Q28 22 26 16 Z" class="brass-bowl" />
+          </svg>
+        </span>
+      }
+
+      @case ('ganesh-chaturthi') {
+        <div class="fest-wash wash-ganesh"></div>
+        <!-- Marigold garland across the bottom ridge -->
+        <svg class="garland-band" viewBox="0 0 1200 18" preserveAspectRatio="none" focusable="false">
+          <path d="M0 4 Q100 15 200 4 T400 4 T600 4 T800 4 T1000 4 T1200 4" class="toranam-string" />
+          @for (x of [50, 100, 150, 250, 300, 350, 450, 500, 550, 650, 700, 750, 850, 900, 950, 1050, 1100, 1150]; track x) {
+            <circle [attr.cx]="x" [attr.cy]="x % 100 === 0 ? 10 : 7" r="3.2" [attr.fill]="x % 100 === 0 ? '#f97316' : '#facc15'" />
+          }
+        </svg>
+        <!-- Stylized festive Ganesh palanquin / procession bobbing gently -->
+        <span class="fest-actor ganesh-procession" data-decoration="ganesh">
+          <svg viewBox="0 0 46 34" focusable="false">
+            <circle cx="23" cy="14" r="11" class="flame-halo" />
+            <!-- Golden crown -->
+            <polygon points="18,9 20,3 23,7 26,3 28,9" fill="#facc15" stroke="#b45309" stroke-width="0.6" />
+            <!-- Large ears -->
+            <ellipse cx="15" cy="14" rx="4.2" ry="5" fill="#fb923c" />
+            <ellipse cx="31" cy="14" rx="4.2" ry="5" fill="#fb923c" />
+            <!-- Head & curved trunk -->
+            <circle cx="23" cy="13.5" r="5.5" fill="#fdba74" />
+            <path d="M23 14 Q23 20 26.5 21.5" fill="none" stroke="#fb923c" stroke-width="3" stroke-linecap="round" />
+            <!-- Red tilak -->
+            <circle cx="23" cy="11.2" r="0.9" fill="#dc2626" />
+            <!-- Festive silk dhoti / seated base -->
+            <ellipse cx="23" cy="24.5" rx="9" ry="5.2" fill="#dc2626" stroke="#facc15" stroke-width="0.8" />
+            <path d="M10 30 H36" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        </span>
+        <!-- Brass modak thali -->
+        <span class="fest-prop prop-modak-left" data-decoration="modak-thali">
+          <svg viewBox="0 0 40 24" focusable="false">
+            <ellipse cx="20" cy="19" rx="16" ry="3.5" class="brass-bowl" />
+            <path d="M10 18 Q13 9 16 18 Z" class="modak-sweet" />
+            <path d="M17 18 Q20 7 23 18 Z" class="modak-sweet" />
+            <path d="M24 18 Q27 9 30 18 Z" class="modak-sweet" />
+          </svg>
+        </span>
+        <!-- Glowing temple lamp -->
+        <span class="fest-prop prop-diya-right" data-decoration="temple-lamp">
+          <svg viewBox="0 0 28 28" focusable="false">
+            <circle cx="14" cy="10" r="6" class="flame-halo" />
+            <path d="M14 5 Q17 10 14 14 Q11 10 14 5 Z" class="lamp-flame" />
+            <path d="M6 15 H22 Q19 21 14 21 Q9 21 6 15 Z" class="brass-bowl" />
+            <rect x="11" y="21" width="6" height="4" rx="1" class="brass-bowl" />
+          </svg>
+        </span>
+      }
+
+      @case ('navratri') {
+        <div class="fest-wash wash-navratri"></div>
+        <!-- Colorful festive bunting flags -->
+        <svg class="bunting-band" viewBox="0 0 1200 18" preserveAspectRatio="none" focusable="false">
+          <path d="M0 2 L1200 2" class="toranam-string" />
+          @for (x of [20, 80, 140, 200, 260, 320, 380, 440, 500, 560, 620, 680, 740, 800, 860, 920, 980, 1040, 1100, 1160]; track x) {
+            <polygon
+              [attr.points]="x + ',2 ' + (x + 28) + ',2 ' + (x + 14) + ',13'"
+              [attr.fill]="x % 180 === 20 ? '#e11d48' : x % 180 === 80 ? '#f59e0b' : '#8b5cf6'"
+              opacity="0.82"
+            />
+          }
+        </svg>
+        <!-- Dancing Garba / Dandiya pair -->
+        <div class="fest-actor navratri-dancers" data-decoration="dandiya-dancers">
+          <svg viewBox="0 0 84 34" focusable="false">
+            <!-- Left dancer in flared ghagra-choli -->
+            <g class="dancer dancer-left">
+              <path d="M22 18 L12 31 H32 Z" fill="#e11d48" stroke="#facc15" stroke-width="0.6" />
+              <rect x="18.5" y="12.5" width="7" height="6" rx="1" fill="#8b5cf6" />
+              <circle cx="22" cy="9" r="2.7" class="skin-tone" />
+              <line x1="25" y1="15" x2="38" y2="9" stroke="#facc15" stroke-width="1.6" stroke-linecap="round" />
+            </g>
+            <!-- Right dancer in festive kurta / ghagra -->
+            <g class="dancer dancer-right">
+              <path d="M62 18 L52 31 H72 Z" fill="#f59e0b" stroke="#e11d48" stroke-width="0.6" />
+              <rect x="58.5" y="12.5" width="7" height="6" rx="1" fill="#06b6d4" />
+              <circle cx="62" cy="9" r="2.7" class="skin-tone" />
+              <line x1="59" y1="15" x2="46" y2="9" stroke="#f43f5e" stroke-width="1.6" stroke-linecap="round" />
+            </g>
+          </svg>
+        </div>
+        <!-- Crossed decorative dandiya sticks -->
+        <span class="fest-prop prop-dandiya-left" data-decoration="dandiya">
+          <svg viewBox="0 0 28 28" focusable="false">
+            <line x1="6" y1="24" x2="22" y2="6" stroke="#e11d48" stroke-width="2.6" stroke-linecap="round" />
+            <line x1="22" y1="24" x2="6" y2="6" stroke="#f59e0b" stroke-width="2.6" stroke-linecap="round" />
+            <circle cx="22" cy="6" r="1.8" fill="#facc15" />
+            <circle cx="6" cy="6" r="1.8" fill="#06b6d4" />
+          </svg>
+        </span>
+        <!-- Hanging glowing lantern -->
+        <span class="fest-prop prop-lantern-right" data-decoration="lantern">
+          <svg viewBox="0 0 24 30" focusable="false">
+            <line x1="12" y1="0" x2="12" y2="6" class="toranam-string" />
+            <polygon points="12,5 19,12 12,21 5,12" fill="#8b5cf6" stroke="#facc15" stroke-width="0.9" />
+            <circle cx="12" cy="13" r="2.8" fill="#fef08a" />
+            <path d="M9 21 L8 27 M12 21 L12 28 M15 21 L16 27" stroke="#f59e0b" stroke-width="0.9" />
+          </svg>
+        </span>
+      }
+
+      @case ('diwali') {
+        <div class="fest-wash wash-diwali"></div>
+        <!-- Bursting celebratory Diwali fireworks -->
+        <span class="diwali-burst burst-one" data-decoration="firework">
+          <svg viewBox="0 0 36 36" focusable="false">
+            <g stroke="#facc15" stroke-width="1.3" stroke-linecap="round">
+              <line x1="18" y1="18" x2="18" y2="3" />
+              <line x1="18" y1="18" x2="29" y2="7" />
+              <line x1="18" y1="18" x2="33" y2="18" />
+              <line x1="18" y1="18" x2="29" y2="29" />
+              <line x1="18" y1="18" x2="18" y2="33" />
+              <line x1="18" y1="18" x2="7" y2="29" />
+              <line x1="18" y1="18" x2="3" y2="18" />
+              <line x1="18" y1="18" x2="7" y2="7" />
+            </g>
+            <circle cx="18" cy="18" r="2" fill="#fff7d6" />
+          </svg>
+        </span>
+        <span class="diwali-burst burst-two" data-decoration="firework">
+          <svg viewBox="0 0 36 36" focusable="false">
+            <g stroke="#fb7185" stroke-width="1.3" stroke-linecap="round">
+              <line x1="18" y1="18" x2="18" y2="4" />
+              <line x1="18" y1="18" x2="28" y2="8" />
+              <line x1="18" y1="18" x2="32" y2="18" />
+              <line x1="18" y1="18" x2="28" y2="28" />
+              <line x1="18" y1="18" x2="18" y2="32" />
+              <line x1="18" y1="18" x2="8" y2="28" />
+              <line x1="18" y1="18" x2="4" y2="18" />
+              <line x1="18" y1="18" x2="8" y2="8" />
+            </g>
+            <circle cx="18" cy="18" r="2" fill="#fef08a" />
+          </svg>
+        </span>
+        <!-- Celebrant holding a glowing sparkler (phuljhari) -->
+        <span class="fest-actor diwali-sparkler-kid" data-decoration="sparkler-kid">
+          <svg viewBox="0 0 36 34" focusable="false">
+            <path d="M12 22 L10 31 H13 L14 25 L16 31 H19 L17 22 Z" class="dhoti-white" />
+            <path d="M11 13 L17 13 L18 22 H10 Z" fill="#e11d48" />
+            <circle cx="14" cy="9" r="2.8" class="skin-tone" />
+            <line x1="17" y1="15" x2="26" y2="9" stroke="#94a3b8" stroke-width="1.2" stroke-linecap="round" />
+            <circle cx="27" cy="8.5" r="4.5" class="sparkler-halo" />
+            <circle cx="27" cy="8.5" r="1.8" fill="#ffffff" />
+          </svg>
+        </span>
+        <!-- Glowing row of clay diyas along the bottom -->
+        @for (pos of [10, 22, 34, 46, 58, 70]; track pos) {
+          <span class="fest-prop prop-diwali-diya" [style.left.%]="pos" data-decoration="diya">
+            <svg viewBox="0 0 24 22" focusable="false">
+              <circle cx="12" cy="8" r="6" class="flame-halo" />
+              <path d="M12 3 Q15.5 8 12 12.5 Q8.5 8 12 3 Z" class="lamp-flame" />
+              <path d="M4 13 H20 Q18 19 12 19 Q6 19 4 13 Z" class="clay-diya" />
+              <path d="M6 14.5 H18" stroke="#f59e0b" stroke-width="0.8" />
+            </svg>
+          </span>
+        }
+        <!-- Paper kandil lanterns -->
+        <span class="fest-prop prop-kandil-left" data-decoration="kandil">
+          <svg viewBox="0 0 24 30" focusable="false">
+            <line x1="12" y1="0" x2="12" y2="6" stroke="#f5d076" stroke-width="0.8" />
+            <polygon points="12,5 19,12 12,19 5,12" fill="#e11d48" stroke="#facc15" stroke-width="0.8" />
+            <circle cx="12" cy="12" r="2.6" fill="#fef08a" />
+            <path d="M9 19 L8 26 M12 19 L12 27 M15 19 L16 26" stroke="#f59e0b" stroke-width="0.9" />
+          </svg>
+        </span>
+        <span class="fest-prop prop-kandil-right" data-decoration="kandil">
+          <svg viewBox="0 0 24 30" focusable="false">
+            <line x1="12" y1="0" x2="12" y2="6" stroke="#f5d076" stroke-width="0.8" />
+            <polygon points="12,5 19,12 12,19 5,12" fill="#f97316" stroke="#fef08a" stroke-width="0.8" />
+            <circle cx="12" cy="12" r="2.6" fill="#fef08a" />
+            <path d="M9 19 L8 26 M12 19 L12 27 M15 19 L16 26" stroke="#facc15" stroke-width="0.9" />
+          </svg>
+        </span>
+      }
+    }
+  </div>
+}
