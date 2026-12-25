@@ -115,7 +115,7 @@ describe('App', () => {
     expect(compiled.querySelector('app-options-panel')).toBeNull();
   });
 
-  it('renders text labels on toolbar control buttons', () => {
+  it('renders text labels on toolbar control buttons and a single theme icon button', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const toolbarText = compiled.querySelector('.app-toolbar')?.textContent ?? '';
 
@@ -126,7 +126,8 @@ describe('App', () => {
       expect(toolbarText).toMatch(/Hide tools|Show tools/);
       expect(toolbarText).toMatch(/Hide options|Show options/);
     }
-    expect(toolbarText).toMatch(/Light|Dark/);
+    expect(compiled.querySelectorAll('.theme-picker-trigger')).toHaveLength(1);
+    expect(compiled.querySelector('.theme-quick-toggle')).toBeNull();
   });
 
   it('uses the terminal logo on the brand button and navigates home when clicked', () => {

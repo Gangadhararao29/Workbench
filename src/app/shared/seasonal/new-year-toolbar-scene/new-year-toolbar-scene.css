@@ -229,7 +229,7 @@
 
 /* Sydney Harbour Bridge (Australia) */
 .ny-landmark-bridge {
-  left: 59.5%;
+  left: 65%;
   width: 78px;
   height: 32px;
   bottom: 2px;
@@ -261,7 +261,7 @@
 
 /* Sydney Opera House (Australia) */
 .ny-landmark-opera {
-  left: 67.2%;
+  left: 73%;
   width: 50px;
   height: 26px;
   bottom: 2px;
@@ -294,7 +294,7 @@
 
 /* Celebration ship on the harbour */
 .ny-landmark-ship {
-  left: 74.5%;
+  left: 80.5%;
   width: 34px;
   height: 17px;
   bottom: 3px;
@@ -352,19 +352,19 @@
 }
 
 .wr-bridge {
-  left: 61%;
+  left: 66.5%;
   width: 38px;
   background: linear-gradient(to right, transparent, var(--lm-teal), var(--lm-gold), transparent);
 }
 
 .wr-opera {
-  left: 68.5%;
+  left: 74.5%;
   width: 32px;
   background: linear-gradient(to right, transparent, rgba(248, 250, 252, 0.8), transparent);
 }
 
 .wr-ship {
-  left: 75%;
+  left: 81%;
   width: 26px;
   background: linear-gradient(to right, transparent, var(--lm-gold), var(--lm-coral), transparent);
 }
@@ -390,7 +390,7 @@
 }
 
 .fw-one {
-  left: 63.5%;
+  left: 69%;
   bottom: 12px;
 }
 
@@ -606,11 +606,11 @@
   }
 
   .ny-landmark-bridge {
-    left: 56%;
+    left: 62%;
   }
 
   .ny-landmark-opera {
-    left: 65%;
+    left: 71%;
   }
 }
 
@@ -633,12 +633,12 @@
   }
 
   .ny-landmark-bridge {
-    left: 58%;
+    left: 64%;
     width: 66px;
   }
 
   .ny-landmark-opera {
-    left: 66%;
+    left: 72%;
     width: 44px;
   }
 }

@@ -386,33 +386,123 @@ describe('AppDataService', () => {
     }
   });
 
-  it('supports Auto light/dark defaults and Custom background/primary themes with auto contrast', async () => {
-    service.selectAutoLightPreset('parchment');
-    service.selectAutoDarkPreset('charcoal');
+  it('supports Light, Dark, and Auto modes with independent persistent colors and OS change handling', async () => {
+    service.setThemeMode('auto');
+    service.setLightPrimaryColor('#14b8a6');
+    service.setDarkPrimaryColor('#bd93f9');
+    service.setLightBackgroundColor('#fdf6e3');
+    service.setDarkBackgroundColor('#212121');
     TestBed.flushEffects();
 
     expect(service.computedTheme().mode).toBe('auto');
     expect(service.computedTheme().label).toBe('Auto');
+    expect(service.themePreference()).toEqual({
+      mode: 'auto',
+      lightPrimary: '#14b8a6',
+      darkPrimary: '#bd93f9',
+      lightBackground: '#fdf6e3',
+      darkBackground: '#212121',
+    });
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeTruthy();
+
+    // Switching OS preference updates Auto mode immediately
+    service.systemPrefersDark.set(true);
+    TestBed.flushEffects();
     expect(service.isDark()).toBe(true);
+    expect(service.computedTheme().primary).toBe('#bd93f9');
     expect(document.documentElement.classList.contains('dark-theme')).toBe(true);
     expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#212121');
     expect(localStorage.getItem(THEME_VARS_STORAGE_KEY)).toBeTruthy();
 
-    service.toggleTheme();
+    service.systemPrefersDark.set(false);
     TestBed.flushEffects();
     expect(service.isDark()).toBe(false);
+    expect(service.computedTheme().primary).toBe('#14b8a6');
     expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#fdf6e3');
 
-    service.setCustomTheme('#0f172a', '#38bdf8');
+    // Switching to Dark ignores OS light preference and preserves colors
+    service.setThemeMode('dark');
+    service.systemPrefersDark.set(false);
     TestBed.flushEffects();
     expect(service.isDark()).toBe(true);
-    expect(service.computedTheme().label).toBe('Custom');
+    expect(service.computedTheme().primary).toBe('#bd93f9');
+    expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#212121');
+    expect(service.themePreference().lightBackground).toBe('#fdf6e3');
+
+    // Switching to Light ignores OS dark preference and preserves colors
+    service.setThemeMode('light');
+    service.systemPrefersDark.set(true);
+    TestBed.flushEffects();
+    expect(service.isDark()).toBe(false);
+    expect(service.computedTheme().primary).toBe('#14b8a6');
+    expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('#fdf6e3');
+    expect(service.themePreference().darkBackground).toBe('#212121');
+
+    // Switching back to Auto follows OS again
+    service.setThemeMode('auto');
+    TestBed.flushEffects();
+    service.systemPrefersDark.set(true);
+    TestBed.flushEffects();
+    expect(service.isDark()).toBe(true);
+
+    // Updating primary updates only active (dark) primary
+    service.setPrimaryColor('#38bdf8');
+    TestBed.flushEffects();
+    expect(service.computedTheme().darkPrimary).toBe('#38bdf8');
+    expect(service.computedTheme().lightPrimary).toBe('#14b8a6');
+
+    // Updating only light background leaves dark background unchanged
+    service.setLightBackgroundColor('#eef2f6');
+    expect(service.themePreference().darkBackground).toBe('#212121');
 
     await service.resetLocalPreferencesAsync();
     TestBed.flushEffects();
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(THEME_VARS_STORAGE_KEY)).toBeNull();
     expect(document.documentElement.style.getPropertyValue('--mat-sys-surface')).toBe('');
+  });
+
+  it('attaches the prefers-color-scheme listener only while Auto mode is active', () => {
+    const addSpy = vi.fn();
+    const removeSpy = vi.fn();
+    const originalMatchMedia = window.matchMedia;
+
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: addSpy,
+      removeEventListener: removeSpy,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    try {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({});
+      const localService = TestBed.inject(AppDataService);
+      TestBed.flushEffects();
+
+      expect(localService.themePreference().mode).toBe('auto');
+      expect(addSpy).toHaveBeenCalledTimes(1);
+      expect(removeSpy).toHaveBeenCalledTimes(0);
+
+      localService.setThemeMode('dark');
+      TestBed.flushEffects();
+      expect(removeSpy).toHaveBeenCalledTimes(1);
+
+      localService.setThemeMode('light');
+      TestBed.flushEffects();
+      expect(addSpy).toHaveBeenCalledTimes(1);
+      expect(removeSpy).toHaveBeenCalledTimes(1);
+
+      localService.setThemeMode('auto');
+      TestBed.flushEffects();
+      expect(addSpy).toHaveBeenCalledTimes(2);
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   });
 
   it('flushes pending tab changes automatically during backup creation without flushEffects', async () => {

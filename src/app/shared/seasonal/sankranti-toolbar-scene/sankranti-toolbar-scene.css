@@ -146,7 +146,7 @@
 }
 
 .toolbar-kite-right {
-  right: 40%;
+  right: 32%;
   top: 1px;
   width: 12px;
   height: 16px;
@@ -174,7 +174,7 @@
 }
 
 .muggu-right {
-  right: 29%;
+  right: 21%;
 }
 
 .muggu-artist {
@@ -299,7 +299,7 @@
 }
 
 .sugarcane-right {
-  right: 34.5%;
+  right: 26.5%;
 }
 
 .sugarcane-leaf {
@@ -404,7 +404,7 @@
 
 .roosters-pair {
   position: absolute;
-  right: 38.5%;
+  right: 30.5%;
   bottom: 3px;
   display: flex;
   align-items: flex-end;
@@ -749,11 +749,11 @@
   }
 
   .roosters-pair {
-    right: 42%;
+    right: 34%;
   }
 
   .muggu-right {
-    right: 32%;
+    right: 24%;
   }
 }
 

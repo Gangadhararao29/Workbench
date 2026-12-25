@@ -1,4 +1,11 @@
-export type ThemeMode = 'auto' | 'custom';
+export type ThemeMode = 'light' | 'dark' | 'auto';
+
+export interface ThemeColors {
+  lightPrimary: string;
+  darkPrimary: string;
+  lightBackground: string;
+  darkBackground: string;
+}
 
 export interface AutoThemePreset {
   id: string;
@@ -22,27 +29,27 @@ export interface PrimaryPreset {
   color: string;
 }
 
-export interface ThemePreference {
+export interface ThemePreference extends ThemeColors {
   mode: ThemeMode;
-  autoLightPresetId: string;
-  autoDarkPresetId: string;
-  autoOverrideScheme?: 'light' | 'dark' | null;
-  background: string;
-  primary: string;
 }
 
 export interface ComputedTheme {
   mode: ThemeMode;
+  resolvedMode: 'light' | 'dark';
   isDark: boolean;
   colorScheme: 'light' | 'dark';
-  label: 'Auto' | 'Custom';
-  autoLightPresetId: string;
-  autoDarkPresetId: string;
-  autoOverrideScheme: 'light' | 'dark' | null;
-  background: string;
+  label: 'Light' | 'Dark' | 'Auto';
   primary: string;
-  backgroundPresetId: string | null;
+  lightPrimary: string;
+  darkPrimary: string;
+  lightBackground: string;
+  darkBackground: string;
+  background: string;
   primaryPresetId: string | null;
+  lightPrimaryPresetId: string | null;
+  darkPrimaryPresetId: string | null;
+  lightBackgroundPresetId: string | null;
+  darkBackgroundPresetId: string | null;
   useBuiltinMaterialTokens: boolean;
   cssVars: Record<string, string>;
   monacoThemeName: string;
@@ -61,6 +68,7 @@ export const DEFAULT_LIGHT_BACKGROUND = '#faf9fd';
 export const DEFAULT_LIGHT_PRIMARY = '#005cbb';
 export const DEFAULT_DARK_BACKGROUND = '#111318';
 export const DEFAULT_DARK_PRIMARY = '#4fd8eb';
+export const DEFAULT_PRIMARY = DEFAULT_LIGHT_PRIMARY;
 export const DEFAULT_AUTO_LIGHT_PRESET_ID = 'daylight';
 export const DEFAULT_AUTO_DARK_PRESET_ID = 'obsidian';
 
@@ -156,32 +164,52 @@ export const AUTO_DARK_PRESETS: readonly AutoThemePreset[] = [
   },
 ];
 
-export const BACKGROUND_PRESETS: readonly BackgroundPreset[] = [
+export const LIGHT_BACKGROUND_PRESETS: readonly BackgroundPreset[] = [
   { id: 'daylight', name: 'Daylight', color: DEFAULT_LIGHT_BACKGROUND, isDark: false },
   { id: 'porcelain', name: 'Porcelain', color: '#ffffff', isDark: false },
   { id: 'alabaster', name: 'Alabaster', color: '#faf9f6', isDark: false },
   { id: 'parchment', name: 'Parchment', color: '#fdf6e3', isDark: false },
   { id: 'mist', name: 'Mist', color: '#eef2f6', isDark: false },
+];
+
+export const DARK_BACKGROUND_PRESETS: readonly BackgroundPreset[] = [
   { id: 'obsidian', name: 'Obsidian', color: DEFAULT_DARK_BACKGROUND, isDark: true },
   { id: 'charcoal', name: 'Charcoal', color: '#212121', isDark: true },
-  { id: 'carbon', name: 'Carbon', color: '#18181b', isDark: true },
-  { id: 'twilight', name: 'Twilight', color: '#282a36', isDark: true },
   { id: 'midnight', name: 'Midnight', color: '#1a1b26', isDark: true },
-  { id: 'nordic', name: 'Nordic', color: '#2e3440', isDark: true },
+  { id: 'twilight', name: 'Twilight', color: '#282a36', isDark: true },
   { id: 'evergreen', name: 'Evergreen', color: '#0f1715', isDark: true },
 ];
 
-export const PRIMARY_PRESETS: readonly PrimaryPreset[] = [
+export const BACKGROUND_PRESETS: readonly BackgroundPreset[] = [
+  ...LIGHT_BACKGROUND_PRESETS,
+  ...DARK_BACKGROUND_PRESETS,
+];
+
+export const LIGHT_PRIMARY_PRESETS: readonly PrimaryPreset[] = [
   { id: 'cobalt', name: 'Cobalt', color: DEFAULT_LIGHT_PRIMARY },
+  { id: 'ocean', name: 'Ocean', color: '#0369a1' },
+  { id: 'teal', name: 'Teal', color: '#0f766e' },
+  { id: 'emerald', name: 'Emerald', color: '#047857' },
+  { id: 'amber', name: 'Amber', color: '#a14d07' },
+  { id: 'rust', name: 'Rust', color: '#c2410c' },
+  { id: 'crimson', name: 'Crimson', color: '#be123c' },
+  { id: 'violet', name: 'Violet', color: '#6d28d9' },
+];
+
+export const DARK_PRIMARY_PRESETS: readonly PrimaryPreset[] = [
   { id: 'glacier', name: 'Glacier', color: DEFAULT_DARK_PRIMARY },
-  { id: 'tangerine', name: 'Tangerine', color: '#ff6c37' },
-  { id: 'amber', name: 'Amber', color: '#f59e0b' },
-  { id: 'emerald', name: 'Emerald', color: '#34d399' },
-  { id: 'amethyst', name: 'Amethyst', color: '#bd93f9' },
-  { id: 'sapphire', name: 'Sapphire', color: '#7aa2f7' },
-  { id: 'cerulean', name: 'Cerulean', color: '#268bd2' },
-  { id: 'crimson', name: 'Crimson', color: '#fb7185' },
-  { id: 'lagoon', name: 'Lagoon', color: '#14b8a6' },
+  { id: 'sky', name: 'Sky', color: '#7aa2f7' },
+  { id: 'lagoon', name: 'Lagoon', color: '#2dd4bf' },
+  { id: 'mint', name: 'Mint', color: '#34d399' },
+  { id: 'amber-dark', name: 'Amber', color: '#fbbf24' },
+  { id: 'coral', name: 'Coral', color: '#ff8c5a' },
+  { id: 'rose', name: 'Rose', color: '#fb7185' },
+  { id: 'lavender', name: 'Lavender', color: '#c4b5fd' },
+];
+
+export const PRIMARY_PRESETS: readonly PrimaryPreset[] = [
+  ...LIGHT_PRIMARY_PRESETS,
+  ...DARK_PRIMARY_PRESETS,
 ];
 
 export const SYSTEM_CSS_VAR_KEYS: readonly string[] = [
@@ -429,43 +457,48 @@ export function findPrimaryPresetByColor(color: string): PrimaryPreset | undefin
   return PRIMARY_PRESETS.find((preset) => preset.color.toLowerCase() === normalized);
 }
 
-export function createDefaultThemePreference(systemPrefersDark: boolean): ThemePreference {
+export function resolveThemeMode(
+  preference: ThemeMode,
+  systemPrefersDark: boolean,
+): 'light' | 'dark' {
+  if (preference === 'auto') {
+    return systemPrefersDark ? 'dark' : 'light';
+  }
+  return preference;
+}
+
+export function createDefaultThemePreference(): ThemePreference {
   return {
     mode: 'auto',
-    autoLightPresetId: DEFAULT_AUTO_LIGHT_PRESET_ID,
-    autoDarkPresetId: DEFAULT_AUTO_DARK_PRESET_ID,
-    autoOverrideScheme: null,
-    background: systemPrefersDark ? DEFAULT_DARK_BACKGROUND : DEFAULT_LIGHT_BACKGROUND,
-    primary: systemPrefersDark ? DEFAULT_DARK_PRIMARY : DEFAULT_LIGHT_PRIMARY,
+    lightPrimary: DEFAULT_LIGHT_PRIMARY,
+    darkPrimary: DEFAULT_DARK_PRIMARY,
+    lightBackground: DEFAULT_LIGHT_BACKGROUND,
+    darkBackground: DEFAULT_DARK_BACKGROUND,
   };
+}
+
+function isValidThemeMode(value: unknown): value is ThemeMode {
+  return value === 'light' || value === 'dark' || value === 'auto';
 }
 
 export function parseThemePreference(
   raw: string | null,
-  systemPrefersDark: boolean,
+  _systemPrefersDark: boolean,
 ): ThemePreference {
   if (!raw) {
-    return createDefaultThemePreference(systemPrefersDark);
+    return createDefaultThemePreference();
   }
   const trimmed = raw.trim();
   if (trimmed === 'light') {
     return {
-      mode: 'auto',
-      autoLightPresetId: DEFAULT_AUTO_LIGHT_PRESET_ID,
-      autoDarkPresetId: DEFAULT_AUTO_DARK_PRESET_ID,
-      autoOverrideScheme: 'light',
-      background: DEFAULT_LIGHT_BACKGROUND,
-      primary: DEFAULT_LIGHT_PRIMARY,
+      ...createDefaultThemePreference(),
+      mode: 'light',
     };
   }
   if (trimmed === 'dark') {
     return {
-      mode: 'auto',
-      autoLightPresetId: DEFAULT_AUTO_LIGHT_PRESET_ID,
-      autoDarkPresetId: DEFAULT_AUTO_DARK_PRESET_ID,
-      autoOverrideScheme: 'dark',
-      background: DEFAULT_DARK_BACKGROUND,
-      primary: DEFAULT_DARK_PRIMARY,
+      ...createDefaultThemePreference(),
+      mode: 'dark',
     };
   }
 
@@ -473,150 +506,190 @@ export function parseThemePreference(
     try {
       const parsed = JSON.parse(trimmed) as Record<string, unknown>;
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        const mode = parsed['mode'];
-        const autoLightPresetId =
-          findAutoLightPreset(
-            typeof parsed['autoLightPresetId'] === 'string' ? parsed['autoLightPresetId'] : undefined,
-          )?.id ?? DEFAULT_AUTO_LIGHT_PRESET_ID;
-        const autoDarkPresetId =
-          findAutoDarkPreset(
-            typeof parsed['autoDarkPresetId'] === 'string' ? parsed['autoDarkPresetId'] : undefined,
-          )?.id ?? DEFAULT_AUTO_DARK_PRESET_ID;
-        const rawOverride = parsed['autoOverrideScheme'];
-        const autoOverrideScheme: 'light' | 'dark' | null =
-          rawOverride === 'light' || rawOverride === 'dark' ? rawOverride : null;
+        const hasSplitPrimaryKeys =
+          'lightPrimary' in parsed || 'darkPrimary' in parsed;
+        const hasNewColorKeys =
+          hasSplitPrimaryKeys ||
+          'lightBackground' in parsed ||
+          'darkBackground' in parsed;
 
-        if (mode === 'auto' || mode === 'system') {
-          const activePreset =
-            (autoOverrideScheme === 'dark' || (autoOverrideScheme === null && systemPrefersDark)
-              ? findAutoDarkPreset(autoDarkPresetId)
-              : findAutoLightPreset(autoLightPresetId)) ??
-            findAutoLightPreset(DEFAULT_AUTO_LIGHT_PRESET_ID)!;
+        // Current format (with separate light/dark primaries) or previous shared-primary format
+        if (hasNewColorKeys) {
+          const mode: ThemeMode = isValidThemeMode(parsed['mode'])
+            ? parsed['mode']
+            : 'auto';
+          const sharedPrimary = normalizeHexColor(parsed['primary']);
+          const lightPrimary =
+            normalizeHexColor(parsed['lightPrimary']) ??
+            sharedPrimary ??
+            DEFAULT_LIGHT_PRIMARY;
+          const darkPrimary =
+            normalizeHexColor(parsed['darkPrimary']) ??
+            sharedPrimary ??
+            DEFAULT_DARK_PRIMARY;
+          const lightBackground =
+            normalizeHexColor(parsed['lightBackground']) ?? DEFAULT_LIGHT_BACKGROUND;
+          const darkBackground =
+            normalizeHexColor(parsed['darkBackground']) ?? DEFAULT_DARK_BACKGROUND;
           return {
-            mode: 'auto',
-            autoLightPresetId,
-            autoDarkPresetId,
-            autoOverrideScheme,
-            background: activePreset.background,
-            primary: activePreset.primary,
+            mode,
+            lightPrimary,
+            darkPrimary,
+            lightBackground,
+            darkBackground,
           };
         }
 
-        const bg = normalizeHexColor(parsed['background']);
-        const pri = normalizeHexColor(parsed['primary']);
-        if (bg && pri) {
+        const rawMode = parsed['mode'];
+        const lightPreset =
+          findAutoLightPreset(
+            typeof parsed['autoLightPresetId'] === 'string'
+              ? parsed['autoLightPresetId']
+              : undefined,
+          ) ?? findAutoLightPreset(DEFAULT_AUTO_LIGHT_PRESET_ID)!;
+        const darkPreset =
+          findAutoDarkPreset(
+            typeof parsed['autoDarkPresetId'] === 'string'
+              ? parsed['autoDarkPresetId']
+              : undefined,
+          ) ?? findAutoDarkPreset(DEFAULT_AUTO_DARK_PRESET_ID)!;
+
+        // Legacy auto / system format
+        if (rawMode === 'auto' || rawMode === 'system') {
+          const rawOverride = parsed['autoOverrideScheme'];
+          const mode: ThemeMode =
+            rawOverride === 'light' || rawOverride === 'dark' ? rawOverride : 'auto';
+          const sharedPrimary = normalizeHexColor(parsed['primary']);
           return {
-            mode: 'custom',
-            autoLightPresetId,
-            autoDarkPresetId,
-            autoOverrideScheme: null,
-            background: bg,
-            primary: pri,
+            mode,
+            lightPrimary: sharedPrimary ?? lightPreset.primary,
+            darkPrimary: sharedPrimary ?? darkPreset.primary,
+            lightBackground: lightPreset.background,
+            darkBackground: darkPreset.background,
+          };
+        }
+
+        // Legacy custom format: { mode: 'custom', background, primary, autoLightPresetId?, autoDarkPresetId? }
+        const legacyBg = normalizeHexColor(parsed['background']);
+        const legacyPrimary = normalizeHexColor(parsed['primary']);
+        if (legacyBg && legacyPrimary) {
+          const bgIsDark = isDarkBackground(legacyBg);
+          return {
+            mode: bgIsDark ? 'dark' : 'light',
+            lightPrimary: bgIsDark ? lightPreset.primary : legacyPrimary,
+            darkPrimary: bgIsDark ? legacyPrimary : darkPreset.primary,
+            lightBackground: bgIsDark ? lightPreset.background : legacyBg,
+            darkBackground: bgIsDark ? legacyBg : darkPreset.background,
+          };
+        }
+
+        // Partial format with only mode / primary
+        if (isValidThemeMode(rawMode) || legacyPrimary) {
+          return {
+            mode: isValidThemeMode(rawMode) ? rawMode : 'auto',
+            lightPrimary: legacyPrimary ?? lightPreset.primary,
+            darkPrimary: legacyPrimary ?? darkPreset.primary,
+            lightBackground: lightPreset.background,
+            darkBackground: darkPreset.background,
           };
         }
       }
     } catch {
-      // Ignore malformed stored theme and fall back to system default.
+      // Ignore malformed stored theme and fall back to default.
     }
   }
 
-  return createDefaultThemePreference(systemPrefersDark);
+  return createDefaultThemePreference();
 }
 
 export function serializeThemePreference(pref: ThemePreference): string | null {
-  if (pref.mode === 'auto') {
-    const isDefaultAutoPresets =
-      pref.autoLightPresetId === DEFAULT_AUTO_LIGHT_PRESET_ID &&
-      pref.autoDarkPresetId === DEFAULT_AUTO_DARK_PRESET_ID;
-    if (isDefaultAutoPresets) {
-      if (!pref.autoOverrideScheme) {
-        return null;
-      }
-      return pref.autoOverrideScheme;
-    }
-    const useDark = pref.autoOverrideScheme === 'dark';
-    const preset = useDark
-      ? findAutoDarkPreset(pref.autoDarkPresetId)
-      : findAutoLightPreset(pref.autoLightPresetId);
-    return JSON.stringify({
-      mode: 'auto',
-      autoLightPresetId: pref.autoLightPresetId,
-      autoDarkPresetId: pref.autoDarkPresetId,
-      autoOverrideScheme: pref.autoOverrideScheme ?? null,
-      ...(preset ? { isDark: preset.isDark } : {}),
-    });
+  const mode: ThemeMode = isValidThemeMode(pref.mode) ? pref.mode : 'auto';
+  const lightPrimary = normalizeHexColor(pref.lightPrimary) ?? DEFAULT_LIGHT_PRIMARY;
+  const darkPrimary = normalizeHexColor(pref.darkPrimary) ?? DEFAULT_DARK_PRIMARY;
+  const lightBackground =
+    normalizeHexColor(pref.lightBackground) ?? DEFAULT_LIGHT_BACKGROUND;
+  const darkBackground =
+    normalizeHexColor(pref.darkBackground) ?? DEFAULT_DARK_BACKGROUND;
+
+  const isDefault =
+    mode === 'auto' &&
+    lightPrimary === DEFAULT_LIGHT_PRIMARY &&
+    darkPrimary === DEFAULT_DARK_PRIMARY &&
+    lightBackground === DEFAULT_LIGHT_BACKGROUND &&
+    darkBackground === DEFAULT_DARK_BACKGROUND;
+
+  if (isDefault) {
+    return null;
   }
 
-  const bg = normalizeHexColor(pref.background) ?? DEFAULT_LIGHT_BACKGROUND;
-  const pri = normalizeHexColor(pref.primary) ?? DEFAULT_LIGHT_PRIMARY;
-  const isDark = isDarkBackground(bg);
   return JSON.stringify({
-    mode: 'custom',
-    autoLightPresetId: pref.autoLightPresetId,
-    autoDarkPresetId: pref.autoDarkPresetId,
-    background: bg,
-    primary: pri,
-    isDark,
+    mode,
+    lightPrimary,
+    darkPrimary,
+    lightBackground,
+    darkBackground,
   });
+}
+
+function modeLabel(mode: ThemeMode): 'Light' | 'Dark' | 'Auto' {
+  if (mode === 'light') return 'Light';
+  if (mode === 'dark') return 'Dark';
+  return 'Auto';
 }
 
 export function computeTheme(
   pref: ThemePreference,
   systemPrefersDark: boolean,
 ): ComputedTheme {
-  const autoLightPreset =
-    findAutoLightPreset(pref.autoLightPresetId) ??
-    findAutoLightPreset(DEFAULT_AUTO_LIGHT_PRESET_ID)!;
-  const autoDarkPreset =
-    findAutoDarkPreset(pref.autoDarkPresetId) ??
-    findAutoDarkPreset(DEFAULT_AUTO_DARK_PRESET_ID)!;
-  const autoOverrideScheme = pref.autoOverrideScheme ?? null;
+  const mode: ThemeMode = isValidThemeMode(pref.mode) ? pref.mode : 'auto';
+  const resolvedMode = resolveThemeMode(mode, systemPrefersDark);
+  const lightPrimary = normalizeHexColor(pref.lightPrimary) ?? DEFAULT_LIGHT_PRIMARY;
+  const darkPrimary = normalizeHexColor(pref.darkPrimary) ?? DEFAULT_DARK_PRIMARY;
+  const lightBackground =
+    normalizeHexColor(pref.lightBackground) ?? DEFAULT_LIGHT_BACKGROUND;
+  const darkBackground =
+    normalizeHexColor(pref.darkBackground) ?? DEFAULT_DARK_BACKGROUND;
 
-  let background: string;
-  let primary: string;
-  let isDark: boolean;
-  let useBuiltinMaterialTokens = false;
+  const background = resolvedMode === 'dark' ? darkBackground : lightBackground;
+  const primary = resolvedMode === 'dark' ? darkPrimary : lightPrimary;
 
-  if (pref.mode === 'auto') {
-    const useDark =
-      autoOverrideScheme === 'dark'
-        ? true
-        : autoOverrideScheme === 'light'
-          ? false
-          : systemPrefersDark;
-    const activeAutoPreset = useDark ? autoDarkPreset : autoLightPreset;
-    background = activeAutoPreset.background;
-    primary = activeAutoPreset.primary;
-    isDark = activeAutoPreset.isDark;
-    useBuiltinMaterialTokens = Boolean(activeAutoPreset.useBuiltinMaterialTokens);
-  } else {
-    background = normalizeHexColor(pref.background) ?? DEFAULT_LIGHT_BACKGROUND;
-    primary = normalizeHexColor(pref.primary) ?? DEFAULT_LIGHT_PRIMARY;
-    const bgPresetMatch = findBackgroundPresetByColor(background);
-    isDark = bgPresetMatch ? bgPresetMatch.isDark : isDarkBackground(background);
-    useBuiltinMaterialTokens =
-      (background === DEFAULT_LIGHT_BACKGROUND && primary === DEFAULT_LIGHT_PRIMARY) ||
-      (background === DEFAULT_DARK_BACKGROUND && primary === DEFAULT_DARK_PRIMARY);
-  }
+  const bgPresetMatch = findBackgroundPresetByColor(background);
+  const isDark = bgPresetMatch ? bgPresetMatch.isDark : isDarkBackground(background);
+  const useBuiltinMaterialTokens =
+    (background === DEFAULT_LIGHT_BACKGROUND && primary === DEFAULT_LIGHT_PRIMARY) ||
+    (background === DEFAULT_DARK_BACKGROUND && primary === DEFAULT_DARK_PRIMARY);
 
-  const bgPreset = findBackgroundPresetByColor(background);
-  const priPreset = findPrimaryPresetByColor(primary);
+  const lightPrimaryPresetId =
+    LIGHT_PRIMARY_PRESETS.find((p) => p.color.toLowerCase() === lightPrimary)?.id ?? null;
+  const darkPrimaryPresetId =
+    DARK_PRIMARY_PRESETS.find((p) => p.color.toLowerCase() === darkPrimary)?.id ?? null;
+  const primaryPresetId =
+    resolvedMode === 'dark' ? darkPrimaryPresetId : lightPrimaryPresetId;
+  const lightBackgroundPresetId =
+    LIGHT_BACKGROUND_PRESETS.find((p) => p.color.toLowerCase() === lightBackground)?.id ?? null;
+  const darkBackgroundPresetId =
+    DARK_BACKGROUND_PRESETS.find((p) => p.color.toLowerCase() === darkBackground)?.id ?? null;
   const colorScheme: 'light' | 'dark' = isDark ? 'dark' : 'light';
-  const label: 'Auto' | 'Custom' = pref.mode === 'auto' ? 'Auto' : 'Custom';
+  const label = modeLabel(mode);
 
   if (useBuiltinMaterialTokens) {
     return {
-      mode: pref.mode,
+      mode,
+      resolvedMode,
       isDark,
       colorScheme,
       label,
-      autoLightPresetId: autoLightPreset.id,
-      autoDarkPresetId: autoDarkPreset.id,
-      autoOverrideScheme,
-      background,
       primary,
-      backgroundPresetId: bgPreset?.id ?? null,
-      primaryPresetId: priPreset?.id ?? null,
+      lightPrimary,
+      darkPrimary,
+      lightBackground,
+      darkBackground,
+      background,
+      primaryPresetId,
+      lightPrimaryPresetId,
+      darkPrimaryPresetId,
+      lightBackgroundPresetId,
+      darkBackgroundPresetId,
       useBuiltinMaterialTokens: true,
       cssVars: {},
       monacoThemeName: isDark ? 'vs-dark' : 'vs',
@@ -752,17 +825,22 @@ export function computeTheme(
   };
 
   return {
-    mode: pref.mode,
+    mode,
+    resolvedMode,
     isDark,
     colorScheme,
     label,
-    autoLightPresetId: autoLightPreset.id,
-    autoDarkPresetId: autoDarkPreset.id,
-    autoOverrideScheme,
-    background,
     primary,
-    backgroundPresetId: bgPreset?.id ?? null,
-    primaryPresetId: priPreset?.id ?? null,
+    lightPrimary,
+    darkPrimary,
+    lightBackground,
+    darkBackground,
+    background,
+    primaryPresetId,
+    lightPrimaryPresetId,
+    darkPrimaryPresetId,
+    lightBackgroundPresetId,
+    darkBackgroundPresetId,
     useBuiltinMaterialTokens: false,
     cssVars,
     monacoThemeName: `workbench-custom-${colorScheme}`,

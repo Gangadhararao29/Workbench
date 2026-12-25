@@ -1,34 +1,26 @@
-<div class="theme-controls">
-  <button
-    type="button"
-    class="toolbar-btn theme-picker-trigger"
-    popovertarget="wb-theme-popover"
-    [attr.aria-expanded]="isOpen()"
-    aria-controls="wb-theme-popover"
-    aria-label="Customize app theme"
-    matTooltip="Theme appearance"
-    (click)="onTriggerClick()"
-  >
-    <span
-      class="split-circle-swatch trigger-swatch"
-      aria-hidden="true"
-      [style.background]="splitCircleGradient()"
-    ></span>
-    <span class="trigger-label">{{ computedTheme().label }}</span>
-    <mat-icon class="trigger-chevron" aria-hidden="true">expand_more</mat-icon>
-  </button>
-
-  <button
-    type="button"
-    class="toolbar-btn theme-quick-toggle"
-    (click)="toggleDarkLight()"
-    [attr.aria-label]="isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
-    [matTooltip]="isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
-  >
-    <mat-icon aria-hidden="true">{{ isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
-    <span class="sr-only">{{ isDark() ? 'Dark' : 'Light' }}</span>
-  </button>
-</div>
+<button
+  type="button"
+  class="toolbar-btn theme-picker-trigger"
+  [class.active]="isOpen()"
+  popovertarget="wb-theme-popover"
+  [attr.aria-expanded]="isOpen()"
+  aria-controls="wb-theme-popover"
+  [attr.aria-label]="triggerLabel()"
+  [matTooltip]="triggerLabel()"
+  (click)="onTriggerClick()"
+>
+  @switch (computedTheme().mode) {
+    @case ('light') {
+      <mat-icon aria-hidden="true">light_mode</mat-icon>
+    }
+    @case ('dark') {
+      <mat-icon aria-hidden="true">dark_mode</mat-icon>
+    }
+    @default {
+      <mat-icon aria-hidden="true">routine</mat-icon>
+    }
+  }
+</button>
 
 <div
   #themePopover
@@ -37,20 +29,29 @@
   class="theme-popover"
   [class.is-open-fallback]="isOpen()"
   role="region"
-  aria-label="Theme customization"
+  aria-label="Theme appearance"
   (toggle)="onPopoverToggle($event)"
 >
   <div class="popover-header">
-    <div class="popover-title-group">
-      <span
-        class="split-circle-swatch header-swatch"
-        aria-hidden="true"
-        [style.background]="splitCircleGradient()"
-      ></span>
-      <span class="popover-title">Appearance</span>
-    </div>
-
-    <div class="mode-switch" role="group" aria-label="Theme mode">
+    <div class="mode-switch" role="group" aria-label="Appearance mode">
+      <button
+        type="button"
+        class="mode-switch-btn"
+        [class.active]="computedTheme().mode === 'light'"
+        [attr.aria-pressed]="computedTheme().mode === 'light'"
+        (click)="setMode('light')"
+      >
+        Light
+      </button>
+      <button
+        type="button"
+        class="mode-switch-btn"
+        [class.active]="computedTheme().mode === 'dark'"
+        [attr.aria-pressed]="computedTheme().mode === 'dark'"
+        (click)="setMode('dark')"
+      >
+        Dark
+      </button>
       <button
         type="button"
         class="mode-switch-btn"
@@ -60,97 +61,33 @@
       >
         Auto
       </button>
-      <button
-        type="button"
-        class="mode-switch-btn"
-        [class.active]="computedTheme().mode === 'custom'"
-        [attr.aria-pressed]="computedTheme().mode === 'custom'"
-        (click)="setMode('custom')"
-      >
-        Custom
-      </button>
     </div>
   </div>
 
-  @if (computedTheme().mode === 'auto') {
-    <section class="palette-section" aria-labelledby="theme-auto-light-heading">
+  <ng-template
+    #colorSection
+    let-field="field"
+    let-heading="heading"
+    let-headingId="headingId"
+    let-presets="presets"
+    let-hint="hint"
+  >
+    <section class="palette-section" [attr.aria-labelledby]="headingId">
       <div class="section-row">
-        <h2 id="theme-auto-light-heading" class="section-heading">Light theme</h2>
-        <span class="section-hint">{{ !isDark() ? 'Active' : 'Default light' }}</span>
-      </div>
-
-      <div class="swatch-grid">
-        @for (preset of autoLightPresets; track preset.id) {
-          <button
-            type="button"
-            class="swatch-chip"
-            [class.active]="computedTheme().autoLightPresetId === preset.id"
-            [attr.aria-pressed]="computedTheme().autoLightPresetId === preset.id"
-            (click)="selectAutoLightPreset(preset.id)"
-          >
-            <span
-              class="split-circle-swatch chip-split-circle"
-              aria-hidden="true"
-              [style.background]="presetCircleGradient(preset.background, preset.primary)"
-            ></span>
-            <span class="chip-name">{{ preset.name }}</span>
-          </button>
+        <h2 [id]="headingId" class="section-heading">{{ heading }}</h2>
+        @if (hint) {
+          <span class="section-hint">{{ hint }}</span>
         }
       </div>
-    </section>
-
-    <section class="palette-section" aria-labelledby="theme-auto-dark-heading">
-      <div class="section-row">
-        <h2 id="theme-auto-dark-heading" class="section-heading">Dark theme</h2>
-        <span class="section-hint">{{ isDark() ? 'Active' : 'Default dark' }}</span>
-      </div>
 
       <div class="swatch-grid">
-        @for (preset of autoDarkPresets; track preset.id) {
+        @for (preset of presets; track preset.id) {
           <button
             type="button"
             class="swatch-chip"
-            [class.active]="computedTheme().autoDarkPresetId === preset.id"
-            [attr.aria-pressed]="computedTheme().autoDarkPresetId === preset.id"
-            (click)="selectAutoDarkPreset(preset.id)"
-          >
-            <span
-              class="split-circle-swatch chip-split-circle"
-              aria-hidden="true"
-              [style.background]="presetCircleGradient(preset.background, preset.primary)"
-            ></span>
-            <span class="chip-name">{{ preset.name }}</span>
-          </button>
-        }
-      </div>
-    </section>
-
-    <div class="auto-sync-row">
-      @if (computedTheme().autoOverrideScheme !== null) {
-        <span class="auto-sync-status">Pinned to {{ isDark() ? 'dark' : 'light' }}</span>
-        <button type="button" class="sync-os-btn" (click)="syncAutoWithSystem()">
-          <mat-icon aria-hidden="true">brightness_auto</mat-icon>
-          <span>Follow OS</span>
-        </button>
-      } @else {
-        <span class="auto-sync-status">Synced with OS ({{ isDark() ? 'dark' : 'light' }})</span>
-      }
-    </div>
-  } @else {
-    <section class="palette-section" aria-labelledby="theme-bg-heading">
-      <div class="section-row">
-        <h2 id="theme-bg-heading" class="section-heading">Background</h2>
-        <span class="section-hint">{{ isDark() ? 'Dark base' : 'Light base' }}</span>
-      </div>
-
-      <div class="swatch-grid">
-        @for (preset of backgroundPresets; track preset.id) {
-          <button
-            type="button"
-            class="swatch-chip"
-            [class.active]="isBackgroundPresetActive(preset.id)"
-            [attr.aria-pressed]="isBackgroundPresetActive(preset.id)"
-            (click)="selectBackgroundPreset(preset.id)"
+            [class.active]="isPresetActive(field, preset.id)"
+            [attr.aria-pressed]="isPresetActive(field, preset.id)"
+            (click)="selectPreset(field, preset.id)"
           >
             <span
               class="chip-circle"
@@ -164,101 +101,96 @@
         <button
           type="button"
           class="swatch-chip swatch-chip-custom"
-          [class.active]="showBackgroundPicker()"
-          [attr.aria-pressed]="showBackgroundPicker()"
-          (click)="openCustomBackground()"
+          [class.active]="isCustomActive(field)"
+          [attr.aria-pressed]="isCustomActive(field)"
+          (click)="openCustomPicker(field)"
         >
           <mat-icon class="chip-custom-icon" aria-hidden="true">colorize</mat-icon>
           <span class="chip-name">Custom</span>
         </button>
       </div>
 
-      @if (showBackgroundPicker()) {
+      @if (isCustomActive(field)) {
         <div class="custom-picker-row">
           <label class="color-control">
             <input
               type="color"
               class="native-color-input"
-              [value]="computedTheme().background"
-              (input)="onBackgroundPicker($event)"
-              aria-label="Pick background color"
+              [value]="currentColor(field)"
+              (input)="onColorPickerInput(field, $event)"
+              [attr.aria-label]="'Pick ' + heading.toLowerCase()"
             />
             <input
               type="text"
               class="hex-text-input"
-              [value]="backgroundDraft()"
-              (input)="onBackgroundHexInput($event)"
+              [value]="draftValue(field)"
+              (input)="onHexInput(field, $event)"
               (blur)="commitOrResetDrafts()"
               maxlength="7"
               spellcheck="false"
               autocomplete="off"
-              aria-label="Background hex color"
+              [attr.aria-label]="heading + ' hex value'"
             />
           </label>
         </div>
       }
     </section>
+  </ng-template>
 
-    <section class="palette-section" aria-labelledby="theme-primary-heading">
-      <div class="section-row">
-        <h2 id="theme-primary-heading" class="section-heading">Primary</h2>
-        <span class="section-hint">Accent &amp; controls</span>
-      </div>
-
-      <div class="swatch-grid">
-        @for (preset of primaryPresets; track preset.id) {
-          <button
-            type="button"
-            class="swatch-chip"
-            [class.active]="isPrimaryPresetActive(preset.id)"
-            [attr.aria-pressed]="isPrimaryPresetActive(preset.id)"
-            (click)="selectPrimaryPreset(preset.id)"
-          >
-            <span
-              class="chip-circle"
-              aria-hidden="true"
-              [style.background]="preset.color"
-            ></span>
-            <span class="chip-name">{{ preset.name }}</span>
-          </button>
+  @if (showLightControls()) {
+    <ng-container
+      *ngTemplateOutlet="
+        colorSection;
+        context: {
+          field: 'lightPrimary',
+          heading: computedTheme().mode === 'auto' ? 'Light primary color' : 'Primary color',
+          headingId: 'theme-light-primary-heading',
+          presets: lightPrimaryPresets,
+          hint: computedTheme().mode === 'auto' && computedTheme().resolvedMode === 'light' ? 'Active' : ''
         }
+      "
+    />
+    <ng-container
+      *ngTemplateOutlet="
+        colorSection;
+        context: {
+          field: 'lightBackground',
+          heading: 'Light background',
+          headingId: 'theme-light-bg-heading',
+          presets: lightBackgroundPresets,
+          hint: ''
+        }
+      "
+    />
+  }
 
-        <button
-          type="button"
-          class="swatch-chip swatch-chip-custom"
-          [class.active]="showPrimaryPicker()"
-          [attr.aria-pressed]="showPrimaryPicker()"
-          (click)="openCustomPrimary()"
-        >
-          <mat-icon class="chip-custom-icon" aria-hidden="true">colorize</mat-icon>
-          <span class="chip-name">Custom</span>
-        </button>
-      </div>
-
-      @if (showPrimaryPicker()) {
-        <div class="custom-picker-row">
-          <label class="color-control">
-            <input
-              type="color"
-              class="native-color-input"
-              [value]="computedTheme().primary"
-              (input)="onPrimaryPicker($event)"
-              aria-label="Pick primary color"
-            />
-            <input
-              type="text"
-              class="hex-text-input"
-              [value]="primaryDraft()"
-              (input)="onPrimaryHexInput($event)"
-              (blur)="commitOrResetDrafts()"
-              maxlength="7"
-              spellcheck="false"
-              autocomplete="off"
-              aria-label="Primary hex color"
-            />
-          </label>
-        </div>
-      }
-    </section>
+  @if (showDarkControls()) {
+    @if (computedTheme().mode === 'auto') {
+      <hr class="section-divider" />
+    }
+    <ng-container
+      *ngTemplateOutlet="
+        colorSection;
+        context: {
+          field: 'darkPrimary',
+          heading: computedTheme().mode === 'auto' ? 'Dark primary color' : 'Primary color',
+          headingId: 'theme-dark-primary-heading',
+          presets: darkPrimaryPresets,
+          hint: computedTheme().mode === 'auto' && computedTheme().resolvedMode === 'dark' ? 'Active' : ''
+        }
+      "
+    />
+    <ng-container
+      *ngTemplateOutlet="
+        colorSection;
+        context: {
+          field: 'darkBackground',
+          heading: 'Dark background',
+          headingId: 'theme-dark-bg-heading',
+          presets: darkBackgroundPresets,
+          hint: ''
+        }
+      "
+    />
   }
 </div>

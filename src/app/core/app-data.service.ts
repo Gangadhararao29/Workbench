@@ -1,23 +1,20 @@
 import { DOCUMENT } from '@angular/common';
-import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  AUTO_DARK_PRESETS,
-  AUTO_LIGHT_PRESETS,
-  BACKGROUND_PRESETS,
   type ComputedTheme,
-  DEFAULT_DARK_BACKGROUND,
-  DEFAULT_LIGHT_BACKGROUND,
+  DARK_BACKGROUND_PRESETS,
+  DARK_PRIMARY_PRESETS,
+  LIGHT_BACKGROUND_PRESETS,
+  LIGHT_PRIMARY_PRESETS,
   PRIMARY_PRESETS,
   SYSTEM_CSS_VAR_KEYS,
   type ThemeMode,
   type ThemePreference,
   computeTheme,
   createDefaultThemePreference,
-  findAutoDarkPreset,
-  findAutoLightPreset,
-  findBackgroundPresetById,
   findPrimaryPresetById,
+  isDarkBackground,
   normalizeHexColor,
   parseThemePreference,
   serializeThemePreference,
@@ -224,12 +221,16 @@ export class AppDataService {
   private seasonalIntensityDirtyBeforeHydration = false;
   private seasonalThemeDirtyBeforeHydration = false;
   private seasonalDateTimer: ReturnType<typeof setTimeout> | null = null;
+  private mediaQueryList: MediaQueryList | null = null;
+  private mediaChangeHandler: ((event: MediaQueryListEvent) => void) | null = null;
+  private lastAppliedThemeSignature: string | null = null;
   readonly ready: Promise<void>;
   readonly storageWarning = this.storage.storageWarning;
 
-  readonly autoLightPresets = AUTO_LIGHT_PRESETS;
-  readonly autoDarkPresets = AUTO_DARK_PRESETS;
-  readonly backgroundPresets = BACKGROUND_PRESETS;
+  readonly lightBackgroundPresets = LIGHT_BACKGROUND_PRESETS;
+  readonly darkBackgroundPresets = DARK_BACKGROUND_PRESETS;
+  readonly lightPrimaryPresets = LIGHT_PRIMARY_PRESETS;
+  readonly darkPrimaryPresets = DARK_PRIMARY_PRESETS;
   readonly primaryPresets = PRIMARY_PRESETS;
   readonly systemPrefersDark = signal<boolean>(this.getSystemPrefersDark());
   readonly themePreference = signal<ThemePreference>(this.loadThemePreference());
@@ -259,10 +260,15 @@ export class AppDataService {
 
   constructor() {
     effect(() => {
+      const mode = this.themePreference().mode;
+      untracked(() => this.syncSystemSchemeListener(mode === 'auto'));
+    });
+
+    effect(() => {
       this.applyThemeToDocument(this.computedTheme());
     });
 
-    this.registerSystemThemeListeners();
+    this.registerStorageThemeListener();
     this.registerSeasonalThemeLifecycle();
     this.refreshActiveSeasonalTheme();
     this.ready = Promise.all([
@@ -278,19 +284,37 @@ export class AppDataService {
     return window.matchMedia('(prefers-color-scheme: dark)').matches ?? false;
   }
 
-  private registerSystemThemeListeners(): void {
+  private syncSystemSchemeListener(active: boolean): void {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+
+    if (active) {
+      if (!this.mediaQueryList) {
+        this.mediaQueryList = window.matchMedia('(prefers-color-scheme: dark)');
+      }
+      if (!this.mediaChangeHandler) {
+        this.mediaChangeHandler = (event: MediaQueryListEvent) => {
+          this.systemPrefersDark.set(event.matches);
+        };
+        this.mediaQueryList.addEventListener?.('change', this.mediaChangeHandler);
+      }
+      const currentMatches = this.mediaQueryList.matches ?? false;
+      if (this.systemPrefersDark() !== currentMatches) {
+        this.systemPrefersDark.set(currentMatches);
+      }
+    } else if (this.mediaQueryList && this.mediaChangeHandler) {
+      this.mediaQueryList.removeEventListener?.('change', this.mediaChangeHandler);
+      this.mediaChangeHandler = null;
+    }
+  }
+
+  private registerStorageThemeListener(): void {
     if (typeof window === 'undefined') return;
 
-    if (typeof window.matchMedia === 'function') {
-      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-      const onMediaChange = (event: MediaQueryListEvent) => {
-        this.systemPrefersDark.set(event.matches);
-      };
-      mediaQuery.addEventListener?.('change', onMediaChange);
-      this.destroyRef.onDestroy(() => {
-        mediaQuery.removeEventListener?.('change', onMediaChange);
-      });
-    }
+    this.destroyRef.onDestroy(() => {
+      this.syncSystemSchemeListener(false);
+    });
 
     const onStorageChange = (event: StorageEvent) => {
       if (event.key === THEME_STORAGE_KEY || event.key === null) {
@@ -314,10 +338,23 @@ export class AppDataService {
     } catch {
       // Ignore storage access failures.
     }
-    return createDefaultThemePreference(this.systemPrefersDark());
+    return createDefaultThemePreference();
   }
 
   private applyThemeToDocument(theme: ComputedTheme): void {
+    const schemeMetaContent = theme.mode === 'auto' ? 'light dark' : theme.colorScheme;
+    const signature = JSON.stringify({
+      isDark: theme.isDark,
+      scheme: schemeMetaContent,
+      builtin: theme.useBuiltinMaterialTokens,
+      meta: theme.metaThemeColor,
+      vars: theme.useBuiltinMaterialTokens ? null : theme.cssVars,
+    });
+    if (signature === this.lastAppliedThemeSignature) {
+      return;
+    }
+    this.lastAppliedThemeSignature = signature;
+
     const root = this.document?.documentElement;
     const body = this.document?.body;
 
@@ -344,12 +381,7 @@ export class AppDataService {
 
     const schemeMeta = this.document?.querySelector?.('meta[name="color-scheme"]');
     if (schemeMeta) {
-      schemeMeta.setAttribute(
-        'content',
-        theme.mode === 'auto' && theme.autoOverrideScheme === null
-          ? 'light dark'
-          : theme.colorScheme,
-      );
+      schemeMeta.setAttribute('content', schemeMetaContent);
     }
 
     const themeMeta = this.document?.querySelector?.('meta[name="theme-color"]');
@@ -551,139 +583,115 @@ export class AppDataService {
   }
 
   toggleTheme(): void {
-    const current = this.computedTheme();
-    const targetIsDark = !current.isDark;
-
-    if (current.mode === 'auto') {
-      const nextOverride: 'light' | 'dark' | null =
-        targetIsDark === this.systemPrefersDark() ? null : targetIsDark ? 'dark' : 'light';
-      this.persistThemePreference({
-        ...this.themePreference(),
-        mode: 'auto',
-        autoOverrideScheme: nextOverride,
-      });
-      return;
-    }
-
+    const nextMode: ThemeMode = this.computedTheme().isDark ? 'light' : 'dark';
     this.persistThemePreference({
       ...this.themePreference(),
-      mode: 'custom',
-      background: targetIsDark ? DEFAULT_DARK_BACKGROUND : DEFAULT_LIGHT_BACKGROUND,
-      primary: current.primary,
+      mode: nextMode,
     });
   }
 
   setThemeMode(mode: ThemeMode): void {
     const current = this.themePreference();
-    const computed = this.computedTheme();
     if (mode === current.mode) return;
-    if (mode === 'auto') {
-      this.persistThemePreference({
-        ...current,
-        mode: 'auto',
-      });
-      return;
-    }
     this.persistThemePreference({
       ...current,
-      mode: 'custom',
-      background: computed.background,
-      primary: computed.primary,
+      mode,
     });
   }
 
   setSystemTheme(): void {
-    this.persistThemePreference(createDefaultThemePreference(this.systemPrefersDark()));
+    this.persistThemePreference(createDefaultThemePreference());
   }
 
-  syncAutoWithSystem(): void {
-    const current = this.themePreference();
-    this.persistThemePreference({
-      ...current,
-      mode: 'auto',
-      autoOverrideScheme: null,
-    });
-  }
-
-  selectAutoLightPreset(presetId: string): void {
-    const preset = findAutoLightPreset(presetId);
+  selectLightPrimaryPreset(presetId: string): void {
+    const preset = findPrimaryPresetById(presetId);
     if (!preset) return;
-    const current = this.themePreference();
-    this.persistThemePreference({
-      ...current,
-      mode: 'auto',
-      autoLightPresetId: preset.id,
-      autoOverrideScheme: this.systemPrefersDark() ? 'light' : null,
-    });
+    this.setLightPrimaryColor(preset.color);
   }
 
-  selectAutoDarkPreset(presetId: string): void {
-    const preset = findAutoDarkPreset(presetId);
+  selectDarkPrimaryPreset(presetId: string): void {
+    const preset = findPrimaryPresetById(presetId);
     if (!preset) return;
-    const current = this.themePreference();
-    this.persistThemePreference({
-      ...current,
-      mode: 'auto',
-      autoDarkPresetId: preset.id,
-      autoOverrideScheme: this.systemPrefersDark() ? null : 'dark',
-    });
-  }
-
-  selectBackgroundPreset(presetId: string): void {
-    const preset = findBackgroundPresetById(presetId);
-    if (!preset) return;
-    const current = this.computedTheme();
-    this.persistThemePreference({
-      ...this.themePreference(),
-      mode: 'custom',
-      background: preset.color,
-      primary: current.primary,
-    });
+    this.setDarkPrimaryColor(preset.color);
   }
 
   selectPrimaryPreset(presetId: string): void {
     const preset = findPrimaryPresetById(presetId);
     if (!preset) return;
-    const current = this.computedTheme();
+    this.setPrimaryColor(preset.color);
+  }
+
+  selectLightBackgroundPreset(presetId: string): void {
+    const preset = this.lightBackgroundPresets.find((p) => p.id === presetId);
+    if (!preset) return;
+    this.setLightBackgroundColor(preset.color);
+  }
+
+  selectDarkBackgroundPreset(presetId: string): void {
+    const preset = this.darkBackgroundPresets.find((p) => p.id === presetId);
+    if (!preset) return;
+    this.setDarkBackgroundColor(preset.color);
+  }
+
+  setLightPrimaryColor(primary: string): void {
+    const current = this.themePreference();
+    const normalized = normalizeHexColor(primary);
+    if (!normalized || normalized === current.lightPrimary) return;
     this.persistThemePreference({
-      ...this.themePreference(),
-      mode: 'custom',
-      background: current.background,
-      primary: preset.color,
+      ...current,
+      lightPrimary: normalized,
     });
   }
 
-  setBackgroundColor(background: string): void {
-    const current = this.computedTheme();
-    const bg = normalizeHexColor(background) ?? current.background;
+  setDarkPrimaryColor(primary: string): void {
+    const current = this.themePreference();
+    const normalized = normalizeHexColor(primary);
+    if (!normalized || normalized === current.darkPrimary) return;
     this.persistThemePreference({
-      ...this.themePreference(),
-      mode: 'custom',
-      background: bg,
-      primary: current.primary,
+      ...current,
+      darkPrimary: normalized,
     });
   }
 
   setPrimaryColor(primary: string): void {
-    const current = this.computedTheme();
-    const pri = normalizeHexColor(primary) ?? current.primary;
+    if (this.computedTheme().resolvedMode === 'dark') {
+      this.setDarkPrimaryColor(primary);
+    } else {
+      this.setLightPrimaryColor(primary);
+    }
+  }
+
+  setLightBackgroundColor(background: string): void {
+    const current = this.themePreference();
+    const normalized = normalizeHexColor(background);
+    if (!normalized || normalized === current.lightBackground) return;
     this.persistThemePreference({
-      ...this.themePreference(),
-      mode: 'custom',
-      background: current.background,
-      primary: pri,
+      ...current,
+      lightBackground: normalized,
+    });
+  }
+
+  setDarkBackgroundColor(background: string): void {
+    const current = this.themePreference();
+    const normalized = normalizeHexColor(background);
+    if (!normalized || normalized === current.darkBackground) return;
+    this.persistThemePreference({
+      ...current,
+      darkBackground: normalized,
     });
   }
 
   setCustomTheme(background: string, primary: string): void {
-    const current = this.computedTheme();
-    const bg = normalizeHexColor(background) ?? current.background;
-    const pri = normalizeHexColor(primary) ?? current.primary;
+    const current = this.themePreference();
+    const bg = normalizeHexColor(background) ?? this.computedTheme().background;
+    const pri = normalizeHexColor(primary) ?? this.computedTheme().primary;
+    const darkBg = isDarkBackground(bg);
     this.persistThemePreference({
-      ...this.themePreference(),
-      mode: 'custom',
-      background: bg,
-      primary: pri,
+      mode: darkBg ? 'dark' : 'light',
+      lightPrimary: darkBg ? current.lightPrimary : pri,
+      darkPrimary: darkBg ? pri : current.darkPrimary,
+      lightBackground: darkBg ? current.lightBackground : bg,
+      darkBackground: darkBg ? bg : current.darkBackground,
     });
   }
 
@@ -1112,7 +1120,7 @@ export class AppDataService {
       } catch {
         // Ignore storage access failures.
       }
-      this.themePreference.set(createDefaultThemePreference(this.systemPrefersDark()));
+      this.themePreference.set(createDefaultThemePreference());
     });
   }
 

@@ -14,6 +14,18 @@
       var isDark = false;
       var scheme = 'light dark';
       var themeColor = '';
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      function hexIsDark(hex) {
+        if (typeof hex !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(hex)) return null;
+        var v = parseInt(hex.slice(1), 16);
+        var r = ((v >> 16) & 255) / 255;
+        var g = ((v >> 8) & 255) / 255;
+        var b = (v & 255) / 255;
+        r = r <= 0.04045 ? r / 12.92 : Math.pow((r + 0.055) / 1.055, 2.4);
+        g = g <= 0.04045 ? g / 12.92 : Math.pow((g + 0.055) / 1.055, 2.4);
+        b = b <= 0.04045 ? b / 12.92 : Math.pow((b + 0.055) / 1.055, 2.4);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.179;
+      }
       if (saved === 'dark') {
         isDark = true;
         scheme = 'dark';
@@ -25,7 +37,15 @@
       } else if (saved && saved.charAt(0) === '{') {
         var parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
-          if (parsed.mode === 'auto') {
+          if (parsed.mode === 'light') {
+            var lightDark = hexIsDark(parsed.lightBackground);
+            isDark = lightDark !== null ? lightDark : false;
+            scheme = isDark ? 'dark' : 'light';
+          } else if (parsed.mode === 'dark') {
+            var darkDark = hexIsDark(parsed.darkBackground);
+            isDark = darkDark !== null ? darkDark : true;
+            scheme = isDark ? 'dark' : 'light';
+          } else if (parsed.mode === 'auto') {
             if (parsed.autoOverrideScheme === 'dark') {
               isDark = true;
               scheme = 'dark';
@@ -33,7 +53,9 @@
               isDark = false;
               scheme = 'light';
             } else {
-              isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+              var autoBg = prefersDark ? parsed.darkBackground : parsed.lightBackground;
+              var autoBgDark = hexIsDark(autoBg);
+              isDark = autoBgDark !== null ? autoBgDark : prefersDark;
               scheme = 'light dark';
             }
           } else {
@@ -67,7 +89,7 @@
           }
         }
       } else {
-        isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        isDark = prefersDark;
         themeColor = isDark ? '#111318' : '#1769aa';
       }
       var schemeMeta = document.querySelector('meta[name="color-scheme"]');
