@@ -7,6 +7,39 @@ import { AppDataService } from '../../core/app-data.service';
   template: `
     @if (appData.seasonalEffectsEnabled()) {
       @switch (appData.activeSeasonalTheme.id) {
+        @case ('new-year') {
+          <span class="brand-accent brand-new-year" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <defs>
+                <radialGradient id="wb-ny-glow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#fff2c2" stop-opacity="0.95" />
+                  <stop offset="55%" stop-color="#f5d076" stop-opacity="0.4" />
+                  <stop offset="100%" stop-color="#f5d076" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <circle cx="12" cy="12" r="9.5" fill="url(#wb-ny-glow)" />
+              <!-- Primary 4-point starburst -->
+              <path
+                d="M12 2.2 L13.8 10.2 L21.8 12 L13.8 13.8 L12 21.8 L10.2 13.8 L2.2 12 L10.2 10.2 Z"
+                fill="#f5d076"
+                stroke="#b4841c"
+                stroke-width="0.45"
+                stroke-linejoin="round"
+              />
+              <!-- Diagonal delicate champagne rays -->
+              <path
+                d="M6.4 6.4 L10 10 M17.6 6.4 L14 10 M17.6 17.6 L14 14 M6.4 17.6 L10 14"
+                stroke="#fff7d6"
+                stroke-width="1.15"
+                stroke-linecap="round"
+              />
+              <!-- Accent sparkle dots -->
+              <circle cx="18.6" cy="5.4" r="1.2" fill="#2dd4bf" />
+              <circle cx="5.2" cy="18.4" r="1" fill="#fb7185" />
+              <circle cx="12" cy="12" r="1.6" fill="#ffffff" />
+            </svg>
+          </span>
+        }
         @case ('sankranti') {
           <span class="brand-accent brand-kite" aria-hidden="true">
             <svg viewBox="0 0 24 24" focusable="false">

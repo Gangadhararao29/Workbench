@@ -155,6 +155,53 @@ describe('AppDataService', () => {
     expect(instanceService.activeInstance()).toBeNull();
   });
 
+  it('synchronizes seasonalEffectsEnabled and seasonalEffectIntensity signals on restore without reload', async () => {
+    service.setSeasonalEffectsEnabled(true);
+    service.setSeasonalEffectIntensity('normal');
+    TestBed.flushEffects();
+
+    const parsed = service.parseBackup(
+      JSON.stringify({
+        app: 'workbench',
+        version: 1,
+        exportedAt: '2026-12-25T12:00:00.000Z',
+        data: {
+          settings: {
+            [SEASONAL_ENABLED_STORAGE_KEY]: false,
+            [SEASONAL_INTENSITY_STORAGE_KEY]: 'heavy',
+          },
+          workspaces: {},
+        },
+      }),
+    );
+
+    await service.restoreBackupAsync(parsed);
+
+    expect(service.seasonalEffectsEnabled()).toBe(false);
+    expect(service.seasonalEffectIntensity()).toBe('heavy');
+
+    // Legacy snowfall keys inside a backup also sync immediately
+    const legacyBackup = service.parseBackup(
+      JSON.stringify({
+        app: 'workbench',
+        version: 1,
+        exportedAt: '2026-12-25T12:05:00.000Z',
+        data: {
+          settings: {
+            [SNOWFALL_ENABLED_STORAGE_KEY]: true,
+            [SNOWFALL_INTENSITY_STORAGE_KEY]: 'light',
+          },
+          workspaces: {},
+        },
+      }),
+    );
+
+    await service.restoreBackupAsync(legacyBackup);
+
+    expect(service.seasonalEffectsEnabled()).toBe(true);
+    expect(service.seasonalEffectIntensity()).toBe('light');
+  });
+
   it('resets local preferences without removing open or recently closed tabs', async () => {
     instanceService.open('json-formatter', 'json');
     const closed = instanceService.open('sql-formatter', 'sql');

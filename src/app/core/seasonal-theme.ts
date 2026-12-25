@@ -8,7 +8,7 @@
  *    and `SeasonalBrandAccent`.
  * 4. Switch `ACTIVE_SEASONAL_THEME_ID` to the new ID.
  */
-export type SeasonalThemeId = 'christmas' | 'sankranti';
+export type SeasonalThemeId = 'christmas' | 'sankranti' | 'new-year';
 
 export interface SeasonalThemeConfig {
   id: SeasonalThemeId;
@@ -26,9 +26,18 @@ export interface SeasonalThemeConfig {
   resetDetail: string;
 }
 
-export const ACTIVE_SEASONAL_THEME_ID: SeasonalThemeId = 'sankranti';
+export const ACTIVE_SEASONAL_THEME_ID: SeasonalThemeId = 'new-year';
 
 export const SEASONAL_THEMES: Record<SeasonalThemeId, SeasonalThemeConfig> = {
+  'new-year': {
+    id: 'new-year',
+    label: 'Seasonal theming',
+    badge: 'New Year 2027',
+    description: 'Midnight fireworks, glowing stars, gentle confetti and a 2027 skyline.',
+    toggleLabel: 'Enable New Year 2027 theme',
+    intensityLabel: 'New Year 2027 effect density',
+    resetDetail: 'Seasonal theme reverts to enabled at normal intensity',
+  },
   sankranti: {
     id: 'sankranti',
     label: 'Seasonal theming',

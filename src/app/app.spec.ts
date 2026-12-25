@@ -145,36 +145,34 @@ describe('App', () => {
     expect(compiled.querySelector('.brand-snow')).toBeNull();
   });
 
-  it('renders a small decorative kite near the brand and hides it when disabled', () => {
+  it('renders a small decorative New Year starburst accent near the brand and hides it when disabled', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.brand-kite')).toBeTruthy();
+    expect(compiled.querySelector('.brand-new-year')).toBeTruthy();
+    expect(compiled.querySelector('.brand-kite')).toBeNull();
     expect(compiled.querySelector('.brand-gift')).toBeNull();
 
     component.appData.setSeasonalEffectsEnabled(false);
     fixture.detectChanges();
-    expect(compiled.querySelector('.brand-kite')).toBeNull();
+    expect(compiled.querySelector('.brand-new-year')).toBeNull();
   });
 
-  it('renders the Sankranti village scene along the toolbar bottom row and hides it when disabled', () => {
+  it('renders the New Year 2027 celebration scene along the toolbar bottom row and hides it when disabled', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(component.appData.activeSeasonalTheme.id).toBe('sankranti');
-    expect(compiled.querySelector('.toolbar-sankranti-row')).toBeTruthy();
-    expect(compiled.querySelector('.toolbar-paddy-fields')).toBeTruthy();
-    expect(compiled.querySelector('.sankranti-sun')).toBeTruthy();
-    expect(compiled.querySelector('.gangireddu-bull')).toBeTruthy();
-    expect(compiled.querySelector('.traditional-performer')).toBeTruthy();
-    expect(compiled.querySelector('.bhogi-fire')).toBeTruthy();
-    expect(compiled.querySelector('.muggu-accent')).toBeTruthy();
-    expect(compiled.querySelector('.muggu-artist')).toBeTruthy();
-    expect(compiled.querySelector('.muggu-woman')).toBeTruthy();
-    expect(compiled.querySelector('.performer-trumpet')).toBeTruthy();
-    expect(compiled.querySelectorAll('.sugarcane-bundle').length).toBe(2);
-    expect(compiled.querySelectorAll('.village-rooster').length).toBe(2);
-    expect(compiled.querySelectorAll('.toolbar-kite').length).toBe(2);
+    expect(component.appData.activeSeasonalTheme.id).toBe('new-year');
+    expect(compiled.querySelector('.toolbar-new-year-row')).toBeTruthy();
+    expect(compiled.querySelector('.toolbar-skyline')).toBeTruthy();
+    expect(compiled.querySelector('[data-landmark="eiffel-tower"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-landmark="big-ben"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-landmark="times-square"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-landmark="sydney-bridge"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-landmark="sydney-opera"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-landmark="celebration-ship"]')).toBeTruthy();
+    expect(compiled.querySelectorAll('.ny-toolbar-firework').length).toBe(3);
+    expect(compiled.querySelector('.ny-year-accent')?.textContent?.trim()).toBe('2027');
 
     component.appData.setSeasonalEffectsEnabled(false);
     fixture.detectChanges();
-    expect(compiled.querySelector('.toolbar-sankranti-row')).toBeNull();
+    expect(compiled.querySelector('.toolbar-new-year-row')).toBeNull();
   });
 
   it('adapts toolbar labels and drawer behavior in a compact viewport', () => {

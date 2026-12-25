@@ -1,5 +1,8 @@
 @if (appData.seasonalEffectsEnabled()) {
   @switch (appData.activeSeasonalTheme.id) {
+    @case ('new-year') {
+      <app-new-year-toolbar-scene />
+    }
     @case ('sankranti') {
       <app-sankranti-toolbar-scene />
     }
