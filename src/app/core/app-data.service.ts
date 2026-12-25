@@ -27,7 +27,13 @@ import { resolveToolMigration } from './tool/tool-migration';
 import { findToolDefinition, toolLabelFor } from './tool/tool-registry';
 import { defaultToolStateFor } from './tool/tool-state-defaults';
 import { ActiveOperationsService } from './active-operations.service';
-import { getActiveSeasonalTheme } from './seasonal-theme';
+import {
+  getActiveSeasonalTheme,
+  isSeasonalThemePreference,
+  resolveSeasonalTheme,
+  type SeasonalThemeConfig,
+  type SeasonalThemePreference,
+} from './seasonal-theme';
 import { type IndexedDbSnapshot, WorkspaceStorage } from './workspace-storage';
 
 export const THEME_STORAGE_KEY = 'workbench.theme';
@@ -38,6 +44,7 @@ export const LOCAL_FEEDBACK_STORAGE_KEY = 'workbench_local_feedback';
 export const DISMISSED_BANNERS_STORAGE_KEY = 'workbench.dismissed-banners';
 export const SEASONAL_ENABLED_STORAGE_KEY = 'workbench.seasonal.enabled';
 export const SEASONAL_INTENSITY_STORAGE_KEY = 'workbench.seasonal.intensity';
+export const SEASONAL_THEME_STORAGE_KEY = 'workbench.seasonal.theme';
 /** @deprecated Legacy Christmas storage keys migrated automatically on hydration. */
 export const SNOWFALL_ENABLED_STORAGE_KEY = 'workbench.snowfall.enabled';
 /** @deprecated Legacy Christmas storage keys migrated automatically on hydration. */
@@ -217,6 +224,8 @@ export class AppDataService {
   private favoritesDirtyBeforeHydration = false;
   private seasonalEnabledDirtyBeforeHydration = false;
   private seasonalIntensityDirtyBeforeHydration = false;
+  private seasonalThemeDirtyBeforeHydration = false;
+  private seasonalDateTimer: ReturnType<typeof setTimeout> | null = null;
   readonly ready: Promise<void>;
   readonly storageWarning = this.storage.storageWarning;
 
@@ -232,7 +241,10 @@ export class AppDataService {
   readonly isDark = computed<boolean>(() => this.computedTheme().isDark);
   readonly favoriteTools = signal<string[]>(this.storage.get<string[]>(FAVORITE_TOOLS_KEY, []));
   readonly favoriteToolsSet = computed(() => new Set(this.favoriteTools()));
-  readonly activeSeasonalTheme = getActiveSeasonalTheme();
+  readonly seasonalThemePreference = signal<SeasonalThemePreference>(
+    this.readInitialSeasonalThemePreference(),
+  );
+  activeSeasonalTheme: SeasonalThemeConfig = getActiveSeasonalTheme();
   readonly seasonalEffectsEnabled = signal<boolean>(
     this.readInitialSeasonalEnabled(),
   );
@@ -251,6 +263,8 @@ export class AppDataService {
     });
 
     this.registerSystemThemeListeners();
+    this.registerSeasonalThemeLifecycle();
+    this.refreshActiveSeasonalTheme();
     this.ready = Promise.all([
       this.hydrateFavoritesAsync(),
       this.hydrateSeasonalAsync(),
@@ -404,6 +418,11 @@ export class AppDataService {
     return 'normal';
   }
 
+  private readInitialSeasonalThemePreference(): SeasonalThemePreference {
+    const current = this.storage.get<unknown>(SEASONAL_THEME_STORAGE_KEY, null);
+    return isSeasonalThemePreference(current) ? current : 'automatic';
+  }
+
   private isValidSeasonalIntensity(value: unknown): value is SeasonalEffectIntensity {
     return value === 'light' || value === 'normal' || value === 'heavy';
   }
@@ -414,9 +433,16 @@ export class AppDataService {
 
   private async hydrateSeasonalAsync(): Promise<void> {
     try {
-      const [storedEnabled, storedIntensity, legacyEnabled, legacyIntensity] = await Promise.all([
+      const [
+        storedEnabled,
+        storedIntensity,
+        storedTheme,
+        legacyEnabled,
+        legacyIntensity,
+      ] = await Promise.all([
         this.storage.getAsync<unknown>(SEASONAL_ENABLED_STORAGE_KEY, null, 'settings'),
         this.storage.getAsync<unknown>(SEASONAL_INTENSITY_STORAGE_KEY, null, 'settings'),
+        this.storage.getAsync<unknown>(SEASONAL_THEME_STORAGE_KEY, null, 'settings'),
         this.storage.getAsync<unknown>(SNOWFALL_ENABLED_STORAGE_KEY, null, 'settings'),
         this.storage.getAsync<unknown>(SNOWFALL_INTENSITY_STORAGE_KEY, null, 'settings'),
       ]);
@@ -438,8 +464,18 @@ export class AppDataService {
           await this.storage.setAsync(SEASONAL_INTENSITY_STORAGE_KEY, legacyIntensity, 'settings');
         }
       }
+
+      if (!this.seasonalThemeDirtyBeforeHydration) {
+        if (isSeasonalThemePreference(storedTheme)) {
+          this.seasonalThemePreference.set(storedTheme);
+        } else {
+          this.seasonalThemePreference.set('automatic');
+          await this.storage.setAsync(SEASONAL_THEME_STORAGE_KEY, 'automatic', 'settings');
+        }
+        this.refreshActiveSeasonalTheme();
+      }
     } catch {
-      // Defaults remain enabled/normal if initial read fails.
+      // Defaults remain enabled/normal/automatic if initial read fails.
     }
   }
 
@@ -453,6 +489,66 @@ export class AppDataService {
     this.seasonalIntensityDirtyBeforeHydration = true;
     this.seasonalEffectIntensity.set(intensity);
     this.storage.set(SEASONAL_INTENSITY_STORAGE_KEY, intensity, 'settings');
+  }
+
+  setSeasonalThemePreference(preference: SeasonalThemePreference): void {
+    this.seasonalThemeDirtyBeforeHydration = true;
+    this.seasonalThemePreference.set(preference);
+    this.storage.set(SEASONAL_THEME_STORAGE_KEY, preference, 'settings');
+    this.refreshActiveSeasonalTheme();
+  }
+
+  refreshActiveSeasonalTheme(): void {
+    const now = new Date();
+    this.activeSeasonalTheme = resolveSeasonalTheme(
+      this.seasonalThemePreference(),
+      now,
+    );
+    this.scheduleNextSeasonalDateCheck(now);
+  }
+
+  private registerSeasonalThemeLifecycle(): void {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') this.refreshActiveSeasonalTheme();
+    };
+    const onWindowFocus = () => this.refreshActiveSeasonalTheme();
+
+    document.addEventListener?.('visibilitychange', onVisibilityChange);
+    window.addEventListener?.('focus', onWindowFocus);
+    const onStorageChange = (event: StorageEvent) => {
+      if (event.key === SEASONAL_THEME_STORAGE_KEY || event.key === null) {
+        this.seasonalThemePreference.set(this.readInitialSeasonalThemePreference());
+        this.refreshActiveSeasonalTheme();
+      }
+    };
+    window.addEventListener?.('storage', onStorageChange);
+    this.destroyRef.onDestroy(() => {
+      document.removeEventListener?.('visibilitychange', onVisibilityChange);
+      window.removeEventListener?.('focus', onWindowFocus);
+      window.removeEventListener?.('storage', onStorageChange);
+      if (this.seasonalDateTimer !== null) clearTimeout(this.seasonalDateTimer);
+    });
+  }
+
+  private scheduleNextSeasonalDateCheck(now: Date): void {
+    if (typeof window === 'undefined') return;
+    if (this.seasonalDateTimer !== null) clearTimeout(this.seasonalDateTimer);
+
+    const nextMidnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+      0,
+      0,
+      1,
+    );
+    const delay = Math.max(1000, nextMidnight.getTime() - now.getTime());
+    this.seasonalDateTimer = setTimeout(() => {
+      this.seasonalDateTimer = null;
+      this.refreshActiveSeasonalTheme();
+    }, delay);
   }
 
   toggleTheme(): void {
@@ -920,11 +1016,17 @@ export class AppDataService {
         : this.isValidSeasonalIntensity(legacyIntensity)
           ? legacyIntensity
           : 'normal';
+      const restoredTheme = persisted.settings[SEASONAL_THEME_STORAGE_KEY];
+      const restoredThemePreference: SeasonalThemePreference =
+        isSeasonalThemePreference(restoredTheme) ? restoredTheme : 'automatic';
 
       this.seasonalEnabledDirtyBeforeHydration = true;
       this.seasonalIntensityDirtyBeforeHydration = true;
+      this.seasonalThemeDirtyBeforeHydration = true;
       this.seasonalEffectsEnabled.set(restoredEnabled);
       this.seasonalEffectIntensity.set(restoredIntensity);
+      this.seasonalThemePreference.set(restoredThemePreference);
+      this.refreshActiveSeasonalTheme();
 
       return {
         openTabs: this.instanceService.instances().length,
@@ -957,18 +1059,22 @@ export class AppDataService {
     await this.trackOperation('reset-preferences', async () => {
       this.seasonalEnabledDirtyBeforeHydration = true;
       this.seasonalIntensityDirtyBeforeHydration = true;
+      this.seasonalThemeDirtyBeforeHydration = true;
       this.favoritesDirtyBeforeHydration = true;
       await Promise.allSettled([this.ready]);
       await Promise.all([
         this.storage.deleteAsync(FAVORITE_TOOLS_KEY, 'settings'),
         this.storage.deleteAsync(SEASONAL_ENABLED_STORAGE_KEY, 'settings'),
         this.storage.deleteAsync(SEASONAL_INTENSITY_STORAGE_KEY, 'settings'),
+        this.storage.deleteAsync(SEASONAL_THEME_STORAGE_KEY, 'settings'),
         this.storage.deleteAsync(SNOWFALL_ENABLED_STORAGE_KEY, 'settings'),
         this.storage.deleteAsync(SNOWFALL_INTENSITY_STORAGE_KEY, 'settings'),
       ]);
       this.resetThemePreference();
       this.seasonalEffectsEnabled.set(true);
       this.seasonalEffectIntensity.set('normal');
+      this.seasonalThemePreference.set('automatic');
+      this.refreshActiveSeasonalTheme();
       this.favoriteTools.set([]);
       try {
         if (typeof localStorage !== 'undefined') {
@@ -985,6 +1091,7 @@ export class AppDataService {
     await this.trackOperation('reset-app-data', async () => {
       this.seasonalEnabledDirtyBeforeHydration = true;
       this.seasonalIntensityDirtyBeforeHydration = true;
+      this.seasonalThemeDirtyBeforeHydration = true;
       this.favoritesDirtyBeforeHydration = true;
       await Promise.allSettled([this.ready, this.instanceService.ready]);
       await this.instanceService.flushAsync();
@@ -992,6 +1099,8 @@ export class AppDataService {
       this.instanceService.resetAll();
       this.seasonalEffectsEnabled.set(true);
       this.seasonalEffectIntensity.set('normal');
+      this.seasonalThemePreference.set('automatic');
+      this.refreshActiveSeasonalTheme();
       this.favoriteTools.set([]);
       try {
         if (typeof localStorage !== 'undefined') {

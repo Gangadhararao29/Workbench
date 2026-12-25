@@ -32,6 +32,7 @@ describe('App', () => {
     instanceService = TestBed.inject(InstanceService);
     fixture = TestBed.createComponent(App);
     component = fixture.componentInstance;
+    component.appData.setSeasonalThemePreference('new-year');
     component.isCompact.set(false);
     fixture.detectChanges();
     await fixture.whenStable();

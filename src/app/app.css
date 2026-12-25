@@ -12,7 +12,7 @@
   flex-direction: column;
   overflow: hidden;
   gap: 8px;
-  padding: 8px;
+  padding: 0 8px 8px;
   box-sizing: border-box;
   background: var(--mat-sys-surface-container-low);
   color: var(--mat-sys-on-surface);

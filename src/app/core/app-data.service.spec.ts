@@ -9,6 +9,7 @@ import {
   LOCAL_FEEDBACK_STORAGE_KEY,
   SEASONAL_ENABLED_STORAGE_KEY,
   SEASONAL_INTENSITY_STORAGE_KEY,
+  SEASONAL_THEME_STORAGE_KEY,
   SNOWFALL_ENABLED_STORAGE_KEY,
   SNOWFALL_INTENSITY_STORAGE_KEY,
   THEME_STORAGE_KEY,
@@ -155,6 +156,19 @@ describe('AppDataService', () => {
     expect(instanceService.activeInstance()).toBeNull();
   });
 
+  it('manual seasonal theme preference takes precedence and Automatic can be restored', () => {
+    service.setSeasonalThemePreference('christmas');
+    expect(service.seasonalThemePreference()).toBe('christmas');
+    expect(service.activeSeasonalTheme.id).toBe('christmas');
+
+    service.setSeasonalThemePreference('none');
+    expect(service.seasonalThemePreference()).toBe('none');
+    expect(service.activeSeasonalTheme.id).toBe('none');
+
+    service.setSeasonalThemePreference('automatic');
+    expect(service.seasonalThemePreference()).toBe('automatic');
+  });
+
   it('synchronizes seasonalEffectsEnabled and seasonalEffectIntensity signals on restore without reload', async () => {
     service.setSeasonalEffectsEnabled(true);
     service.setSeasonalEffectIntensity('normal');
@@ -169,6 +183,7 @@ describe('AppDataService', () => {
           settings: {
             [SEASONAL_ENABLED_STORAGE_KEY]: false,
             [SEASONAL_INTENSITY_STORAGE_KEY]: 'heavy',
+            [SEASONAL_THEME_STORAGE_KEY]: 'christmas',
           },
           workspaces: {},
         },
@@ -179,6 +194,8 @@ describe('AppDataService', () => {
 
     expect(service.seasonalEffectsEnabled()).toBe(false);
     expect(service.seasonalEffectIntensity()).toBe('heavy');
+    expect(service.seasonalThemePreference()).toBe('christmas');
+    expect(service.activeSeasonalTheme.id).toBe('christmas');
 
     // Legacy snowfall keys inside a backup also sync immediately
     const legacyBackup = service.parseBackup(
@@ -210,6 +227,7 @@ describe('AppDataService', () => {
     service.toggleFavoriteTool('json-formatter');
     service.setSeasonalEffectsEnabled(false);
     service.setSeasonalEffectIntensity('heavy');
+    service.setSeasonalThemePreference('sankranti');
     localStorage.setItem(THEME_STORAGE_KEY, 'dark');
     localStorage.setItem(EXTERNAL_FAVORITES_STORAGE_KEY, JSON.stringify(['https://example.com']));
     localStorage.setItem(DISMISSED_BANNERS_STORAGE_KEY, JSON.stringify(['Browser HTTP Client Limitations']));
@@ -223,6 +241,7 @@ describe('AppDataService', () => {
     expect(service.favoriteTools()).toEqual([]);
     expect(service.seasonalEffectsEnabled()).toBe(true);
     expect(service.seasonalEffectIntensity()).toBe('normal');
+    expect(service.seasonalThemePreference()).toBe('automatic');
     expect(service.openTabsCount()).toBe(1);
     expect(service.closedTabsCount()).toBe(1);
   });
@@ -249,6 +268,7 @@ describe('AppDataService', () => {
     service.toggleFavoriteTool('json-formatter');
     service.setSeasonalEffectsEnabled(false);
     service.setSeasonalEffectIntensity('light');
+    service.setSeasonalThemePreference('none');
     localStorage.setItem(THEME_STORAGE_KEY, 'dark');
     localStorage.setItem(EXTERNAL_FAVORITES_STORAGE_KEY, JSON.stringify(['https://example.com']));
     localStorage.setItem(LOCAL_FEEDBACK_STORAGE_KEY, JSON.stringify([{ id: 'fb1' }]));
@@ -266,6 +286,7 @@ describe('AppDataService', () => {
     expect(service.favoriteTools()).toEqual([]);
     expect(service.seasonalEffectsEnabled()).toBe(true);
     expect(service.seasonalEffectIntensity()).toBe('normal');
+    expect(service.seasonalThemePreference()).toBe('automatic');
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(EXTERNAL_FAVORITES_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(LOCAL_FEEDBACK_STORAGE_KEY)).toBeNull();
@@ -299,6 +320,10 @@ describe('AppDataService', () => {
     expect(
       await storage.getAsync<string | null>(SEASONAL_INTENSITY_STORAGE_KEY, null, 'settings'),
     ).toBe('heavy');
+    expect(rehydrated.seasonalThemePreference()).toBe('automatic');
+    expect(
+      await storage.getAsync<string | null>(SEASONAL_THEME_STORAGE_KEY, null, 'settings'),
+    ).toBe('automatic');
   });
 
   it('does not let hydration overwrite seasonal changes made during initialization', async () => {
