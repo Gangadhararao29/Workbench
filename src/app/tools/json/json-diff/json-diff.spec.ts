@@ -68,6 +68,9 @@ describe('JsonDiff', () => {
 
   it('toggles whitespace diff only in visual mode and optimizes formatAndSort', () => {
     const el: HTMLElement = fixture.nativeElement;
+    component.setIgnoreTrimWhitespace(false);
+    fixture.detectChanges();
+
     const wsCheckbox = el.querySelector(
       '.diff-result-header .inline-check input[type="checkbox"]',
     ) as HTMLInputElement | null;

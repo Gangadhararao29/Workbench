@@ -213,7 +213,7 @@ describe('HomeOptionsPanel', () => {
     expect(component.status()?.message).toContain('All app data and local preferences have been reset.');
   });
 
-  it('renders the Storage section before Reset and updates sizes on refresh', async () => {
+  it('renders the Reset section before Storage and updates sizes on refresh', async () => {
     const usageSpy = vi
       .spyOn(appData, 'getStorageUsageAsync')
       .mockResolvedValueOnce({
@@ -243,7 +243,8 @@ describe('HomeOptionsPanel', () => {
     const storageIdx = headings.indexOf('Storage');
     const resetIdx = headings.indexOf('Reset');
     expect(storageIdx).toBeGreaterThan(-1);
-    expect(resetIdx).toBe(storageIdx + 1);
+    expect(resetIdx).toBeGreaterThan(-1);
+    expect(storageIdx).toBe(resetIdx + 1);
 
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('App size');

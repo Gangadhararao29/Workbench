@@ -150,6 +150,7 @@ export class App {
   openTool(toolType: string, _groupId: string): void {
     this.isHomeRoute.set(false);
     this.currentRouteToolType.set(toolType);
+    this.instanceService.open(toolType, _groupId);
     if (this.isCompact()) {
       this.leftDrawerOpened.set(false);
     }
