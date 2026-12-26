@@ -48,6 +48,7 @@ export function evaluateJsonPathDetailed(
       json: parsed,
       resultType,
       wrap: true,
+      eval: 'safe',
     }) as unknown[];
 
     const count = Array.isArray(rawMatches) ? rawMatches.length : (rawMatches !== undefined ? 1 : 0);

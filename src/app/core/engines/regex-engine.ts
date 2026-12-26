@@ -15,6 +15,19 @@ export interface RegexEvaluationResult {
   error?: string;
 }
 
+export interface RegexWorkerRequest {
+  requestId: number;
+  pattern: string;
+  flags: string;
+  replacement: string;
+  testCases: Array<{ id: string; text: string }>;
+}
+
+export interface RegexWorkerResponse {
+  requestId: number;
+  results: Array<{ id: string; text: string } & RegexEvaluationResult>;
+}
+
 export function escapeHtml(str: string): string {
   return str
     .replace(/&/g, '&amp;')

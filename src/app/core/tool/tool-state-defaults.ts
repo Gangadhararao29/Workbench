@@ -127,7 +127,7 @@ const defaults: Record<string, ToolStateSnapshot> = {
       delimiter: ',',
       includeHeader: true,
       flattenNested: true,
-      escapeFormula: false,
+      escapeFormula: true,
       hasHeader: true,
       unflattenNested: true,
       inferTypes: true,
@@ -260,7 +260,7 @@ const defaults: Record<string, ToolStateSnapshot> = {
       includeNolock: false,
       includePagination: false,
       pageSize: 20,
-      offsetValue: '@Skip',
+      offsetValue: 0,
       includeOrderBy: true,
       useSquareBrackets: true,
       softDeleteColumn: 'IsActive',
@@ -386,10 +386,10 @@ const defaults: Record<string, ToolStateSnapshot> = {
   },
   'jwt-inspector': {
     input: {
-      inspectToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwicm9sZSI6ImFkbWluIiwiaWF0IjoxNTE2MjM5MDIyfQ.XbPfbIHMI6arZ3Y922BhjWgQzWXcXNrz0ogtVhfEd2o',
+      inspectToken: '',
       buildAlgorithm: 'HS256',
       buildSecret: '',
-      buildPayload: '{\n  "sub": "1234567890",\n  "name": "Jane Developer",\n  "email": "jane@example.com",\n  "role": "admin",\n  "iat": 0,\n  "exp": 3600\n}',
+      buildPayload: '',
       verifyTokenInput: '',
       verifySecretInput: '',
       compareTokenA: '',
@@ -399,9 +399,7 @@ const defaults: Record<string, ToolStateSnapshot> = {
     options: { activeTab: 'inspect' },
   },
   'curl-converter': {
-    input: {
-      document: 'curl -X GET "https://localhost:5001/api/users?status=active" \\\n  -H "Authorization: Bearer sample_jwt_token" \\\n  -H "Accept: application/json"',
-    },
+    input: { document: 'curl -X GET "https://localhost:5001/api/users?status=active" \\\n  -H "Accept: application/json"' },
     output: { document: '', errorMessage: '' },
     options: { technology: 'csharp', type: 'httpclient' },
   },
@@ -473,15 +471,13 @@ const defaults: Record<string, ToolStateSnapshot> = {
     input: {
       searchQuery: '',
       selectedCommandName: 'Clone Repository',
-      paramValues: { repoUrl: 'https://github.com/user/repo.git' },
+      paramValues: {},
     },
-    output: { command: 'git clone https://github.com/user/repo.git' },
+    output: { command: '' },
     options: { activeCategory: 'git', activeLevel: 'all' },
   },
   'log-viewer': {
-    input: {
-      rawLogs: '{"timestamp":"2026-08-23T10:14:22.123Z","level":"INFO","message":"User login successful","userId":"user_890","ip":"192.168.1.45"}\n{"timestamp":"2026-08-23T10:14:25.456Z","level":"WARN","message":"Slow database query detected","durationMs":820,"sql":"SELECT * FROM users WHERE status = \'active\'"}\n{"timestamp":"2026-08-23T10:14:30.987Z","level":"ERROR","message":"Failed to process payment","transactionId":"tx_9921","error":"Declined by gateway","code":503}\n{"@t":"2026-08-23T10:14:33.201Z","@l":"Information","@m":"Cache warmed for tenant 4471"}\n{"severity":"ERROR","message":"Container OOMKilled","resource":{"type":"gce_instance"},"timestamp":"2026-08-23T10:14:34.500Z"}\n{"timestamp":"2026-08-23T10:14:35.002Z","level":"DEBUG","message":"Caching user profile session key","key":"session:user_890","ttl":3600}\n2026-08-23T10:15:00.111Z [ERROR] IIS Express - Connection aborted unexpectedly by remote host.\nfail: MyApp.Services.PaymentService[3]\n      System.Exception: Declined by gateway\n         at MyApp.Services.PaymentService.Charge() in /src/PaymentService.cs:line 42',
-    },
+    input: {},
     output: {},
     options: { activeLevel: 'all', searchQuery: '', selectedFormat: 'auto' },
   },

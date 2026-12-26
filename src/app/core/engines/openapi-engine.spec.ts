@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { inspectOpenApi, generateCurlCommand, SAMPLE_OPENAPI_SPEC } from './openapi-engine';
+import {
+  inspectOpenApi,
+  generateCurlCommand,
+  generateSampleFromSchema,
+  resolvePointer,
+  SAMPLE_OPENAPI_SPEC,
+} from './openapi-engine';
 
 describe('OpenAPI Engine', () => {
   it('should inspect sample Petstore OpenAPI spec correctly', () => {
@@ -122,6 +128,23 @@ describe('OpenAPI Engine', () => {
     expect(treeNode?.hasCircularRef).toBe(true);
     expect(result.warnings.some((w) => w.includes('Circular schema reference'))).toBe(true);
     expect(() => JSON.parse(treeNode!.sampleJson)).not.toThrow();
+  });
+
+  it('does not resolve inherited prototype keys from local JSON Pointers', () => {
+    expect(resolvePointer({}, 'constructor')).toBeUndefined();
+    const root = JSON.parse('{"__proto__":{"safe":true}}');
+    expect(resolvePointer(root, '__proto__')).toEqual({ safe: true });
+  });
+
+  it('preserves prototype-named schema properties in generated samples safely', () => {
+    const schema = JSON.parse(
+      '{"type":"object","properties":{"__proto__":{"type":"string"}}}',
+    );
+    const sample = generateSampleFromSchema(schema);
+
+    expect(JSON.stringify(sample)).toBe('{"__proto__":"string_value"}');
+    expect(Object.getPrototypeOf(sample)).toBeNull();
+    expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
   });
 
   it('resolves allOf composition and reports clear errors for invalid specs', () => {

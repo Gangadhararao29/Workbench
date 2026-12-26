@@ -33,8 +33,27 @@ describe('random-data-engine', () => {
     expect(rows[0].scores.every((n: number) => typeof n === 'number' && n >= 1 && n <= 10)).toBe(true);
 
     const sql = generateSampleDataset(fields, 1, 'sql', 'Profiles');
-    expect(sql).toContain("INSERT INTO Profiles (id, tags, scores) VALUES");
+    expect(sql).toContain('INSERT INTO Profiles (id, tags, scores) VALUES');
     expect(sql).toContain('[');
+  });
+
+  it('rejects unsafe SQL identifiers and preserves prototype-named JSON fields', () => {
+    const fields = [
+      { name: '__proto__', kind: 'slug' as const },
+      { name: 'name"); DROP TABLE users;--', kind: 'fullName' as const },
+    ];
+    const json = JSON.parse(generateSampleDataset(fields, 1, 'json'));
+    expect(Object.keys(json[0])).toContain('__proto__');
+
+    expect(() =>
+      generateSampleDataset(fields, 1, 'sql', 'Users; DROP TABLE users;--'),
+    ).toThrow(/SQL table and column names/);
+    expect(() =>
+      generateSampleDataset([{ name: 'name); DROP TABLE users;--', kind: 'fullName' }], 1, 'sql'),
+    ).toThrow(/SQL table and column names/);
+    expect(generateSampleDataset([{ name: '__proto__', kind: 'slug' }], 1, 'sql')).toContain(
+      'INSERT INTO SampleRecords (__proto__)',
+    );
   });
 
   it('generates random strings matching requested length', () => {

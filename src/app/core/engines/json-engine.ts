@@ -139,7 +139,7 @@ export function sortFreshParsedJsonKeys(value: unknown): unknown {
   }
 
   keys.sort();
-  const sortedObj: Record<string, unknown> = {};
+  const sortedObj: Record<string, unknown> = Object.create(null);
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
     sortedObj[key] = sortFreshParsedJsonKeys(record[key]);
@@ -173,7 +173,7 @@ export function sortJsonKeys<T>(value: T): T {
     keys.sort();
   }
 
-  const sortedObj: Record<string, unknown> = {};
+  const sortedObj: Record<string, unknown> = Object.create(null);
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
     sortedObj[key] = sortJsonKeys(record[key]);
@@ -277,7 +277,7 @@ export function formatJsonAsync(
           return v;
         }
         keys.sort();
-        var out = {};
+        var out = Object.create(null);
         for (var i = 0; i < keys.length; i++) out[keys[i]] = sortKeys(v[keys[i]]);
         return out;
       }

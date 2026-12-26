@@ -206,7 +206,7 @@ function setNestedProperty(
       }
       current = existing;
     } else {
-      const next: Record<string, unknown> = {};
+      const next: Record<string, unknown> = Object.create(null);
       current[segment] = next;
       current = next;
     }
@@ -268,7 +268,7 @@ export function csvToJson(
     return count === 1 ? base : `${base}_${count}`;
   });
   const objects = rawRows.slice(1).map((r) => {
-    const obj: Record<string, unknown> = {};
+    const obj: Record<string, unknown> = Object.create(null);
     headers.forEach((h, idx) => {
       const rawCell = r[idx] ?? '';
       const val = normalize(rawCell);
@@ -296,7 +296,7 @@ export function csvToJson(
 function flattenObject(
   obj: Record<string, unknown>,
   prefix = '',
-  out: Record<string, unknown> = {},
+  out: Record<string, unknown> = Object.create(null),
 ): Record<string, unknown> {
   for (const [k, v] of Object.entries(obj)) {
     const key = prefix ? `${prefix}.${k}` : k;
@@ -318,7 +318,11 @@ function escapeCsvCell(
 ): string {
   if (value === null || value === undefined) return '';
   let str = typeof value === 'object' ? JSON.stringify(value) : String(value);
-  if (escapeFormulaInjection && /^[=+\-@\t\r]/.test(str)) {
+  if (
+    escapeFormulaInjection &&
+    typeof value === 'string' &&
+    (/^[\s\u0000-\u001f]*[=+\-@]/.test(str) || /^[\t\r\n]/.test(str))
+  ) {
     str = `'${str}`;
   }
   if (
@@ -339,7 +343,7 @@ export function jsonToCsv(
   const delimiter = options.delimiter ?? ',';
   const includeHeader = options.includeHeader ?? true;
   const flattenNested = options.flattenNested ?? true;
-  const escapeFormulaInjection = options.escapeFormulaInjection ?? false;
+  const escapeFormulaInjection = options.escapeFormulaInjection ?? true;
 
   const parsed = JSON.parse(rawJson);
   const items: unknown[] = Array.isArray(parsed) ? parsed : [parsed];
@@ -372,7 +376,7 @@ export function jsonToCsv(
 
   const lines: string[] = [];
   if (includeHeader) {
-    lines.push(columns.map((c) => escapeCsvCell(c, delimiter, false)).join(delimiter));
+    lines.push(columns.map((c) => escapeCsvCell(c, delimiter, escapeFormulaInjection)).join(delimiter));
   }
   for (const row of normalizedRows) {
     lines.push(

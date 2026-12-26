@@ -63,6 +63,43 @@ export interface FrameworkOption {
   patterns: { id: AnyPattern; label: string; description: string }[];
 }
 
+const TYPESCRIPT_RESERVED_IDENTIFIERS = new Set([
+  'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger', 'default',
+  'delete', 'do', 'else', 'enum', 'export', 'extends', 'false', 'finally', 'for', 'function',
+  'if', 'implements', 'import', 'in', 'instanceof', 'interface', 'let', 'new', 'null', 'package',
+  'private', 'protected', 'public', 'return', 'static', 'super', 'switch', 'this', 'throw', 'true',
+  'try', 'typeof', 'var', 'void', 'while', 'with', 'yield',
+]);
+
+function safePathParameterName(raw: string): string {
+  const name = camelCase(raw, 'param');
+  return /^[a-zA-Z_$][\w$]*$/.test(name) && !TYPESCRIPT_RESERVED_IDENTIFIERS.has(name)
+    ? name
+    : `_${name}`;
+}
+
+function escapeTemplateLiteralSegment(segment: string): string {
+  return segment.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
+}
+
+function escapeSingleQuotedStringContent(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+function toTypeScriptStringLiteral(value: string): string {
+  return JSON.stringify(value).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+}
+
+function safeDocText(text: string): string {
+  return text.replace(/\*\//g, '* /').replace(/[\r\n]+/g, ' ');
+}
+
 export const FRAMEWORK_OPTIONS: FrameworkOption[] = [
   {
     id: 'angular',
@@ -217,18 +254,28 @@ export function normalizeConfig(config: ApiGeneratorConfig): ApiGeneratorConfig 
   const pathParts = endpoint.split('?')[0].split('/').filter(Boolean);
 
   const pathParams: string[] = [];
+  const paramNames = new Map<string, string>();
+  const usedParamNames = new Set<string>();
   const cleanParts = pathParts.map((p) => {
-    if (p.startsWith('{') && p.endsWith('}')) {
-      const param = p.slice(1, -1);
-      pathParams.push(param);
+    const braceParam = p.startsWith('{') && p.endsWith('}') ? p.slice(1, -1) : null;
+    const colonParam = p.startsWith(':') ? p.slice(1) : null;
+    const rawParam = braceParam ?? colonParam;
+    if (rawParam !== null) {
+      let param = paramNames.get(rawParam);
+      if (!param) {
+        const baseName = safePathParameterName(rawParam);
+        param = baseName;
+        let suffix = 2;
+        while (usedParamNames.has(param)) {
+          param = `${baseName}${suffix++}`;
+        }
+        paramNames.set(rawParam, param);
+        usedParamNames.add(param);
+        pathParams.push(param);
+      }
       return `\${${param}}`;
     }
-    if (p.startsWith(':')) {
-      const param = p.slice(1);
-      pathParams.push(param);
-      return `\${${param}}`;
-    }
-    return p;
+    return escapeTemplateLiteralSegment(p);
   });
 
   const lastStaticPart =
@@ -254,10 +301,13 @@ export function normalizeConfig(config: ApiGeneratorConfig): ApiGeneratorConfig 
     (config.method === 'POST' ? `Create${resourcePascal}Dto` : `Update${resourcePascal}Dto`);
 
   const firstParamIndex = cleanParts.findIndex((p) => p.startsWith('${'));
-  const prefixParts = firstParamIndex >= 0 ? cleanParts.slice(0, firstParamIndex) : cleanParts;
   const suffixParts = firstParamIndex >= 0 ? cleanParts.slice(firstParamIndex) : [];
 
-  const baseEndpointUrl = prefixParts.length > 0 ? '/' + prefixParts.join('/') : '/';
+  const rawPrefixParts =
+    firstParamIndex >= 0 ? pathParts.slice(0, firstParamIndex) : pathParts;
+  const baseEndpointUrl = escapeSingleQuotedStringContent(
+    rawPrefixParts.length > 0 ? '/' + rawPrefixParts.join('/') : '/',
+  );
   const paramSuffix = suffixParts.length > 0 ? '/' + suffixParts.join('/') : '';
 
   return {
@@ -299,7 +349,7 @@ function generateAngularClient(cfg: ReturnType<typeof normalizeConfig>): string 
     pathParams,
   } = cfg;
 
-  const doc = (text: string) => (cfg.includeTsDoc ? `  /**\n   * ${text}\n   */\n` : '');
+  const doc = (text: string) => (cfg.includeTsDoc ? `  /**\n   * ${safeDocText(text)}\n   */\n` : '');
 
   if (cfg.pattern === 'service-method') {
     const methodLower = cfg.method.toLowerCase();
@@ -321,7 +371,7 @@ function generateAngularClient(cfg: ReturnType<typeof normalizeConfig>): string 
     const httpOptionsArg = httpOptionsEntries.length ? `{ ${httpOptionsEntries.join(', ')} }` : '';
 
     const httpCallArgs = [
-      pathParams.length ? `\`${cleanEndpoint}\`` : `'${cfg.endpoint}'`,
+      pathParams.length ? `\`${cleanEndpoint}\`` : toTypeScriptStringLiteral(cfg.endpoint),
       ...(isMutation ? ['payload'] : []),
       httpOptionsArg,
     ]
@@ -698,7 +748,7 @@ function generateReactClient(cfg: ReturnType<typeof normalizeConfig>): string {
     baseEndpointUrl,
     pathParams,
   } = cfg;
-  const doc = (text: string) => (cfg.includeTsDoc ? `/** ${text} */\n` : '');
+  const doc = (text: string) => (cfg.includeTsDoc ? `/** ${safeDocText(text)} */\n` : '');
 
   if (cfg.pattern === 'tanstack-query') {
     if (cfg.mode === 'single') {
@@ -1347,7 +1397,7 @@ function generateVueClient(cfg: ReturnType<typeof normalizeConfig>): string {
     baseEndpointUrl,
     pathParams,
   } = cfg;
-  const doc = (text: string) => (cfg.includeTsDoc ? `/** ${text} */\n` : '');
+  const doc = (text: string) => (cfg.includeTsDoc ? `/** ${safeDocText(text)} */\n` : '');
 
   if (cfg.pattern === 'vue-query') {
     if (cfg.mode === 'single') {
@@ -1786,7 +1836,7 @@ export function use${resourcePascal}Mutation() {
     }
 
     // Single Endpoint GET Composable
-    const urlExpr = pathParams.length ? `\`${cleanEndpoint}\`` : `'${cfg.endpoint}'`;
+    const urlExpr = pathParams.length ? `\`${cleanEndpoint}\`` : toTypeScriptStringLiteral(cfg.endpoint);
     const signature = pathParams.length
       ? pathParams.map((p) => `${p}?: string | number`).join(', ')
       : '';
@@ -2443,7 +2493,7 @@ describe('${resourcePascal}Service', () => {
     httpMock.verify();
   });
 
-  it('should execute ${cfg.method} request against ${cfg.endpoint}', () => {
+  it(${JSON.stringify(`should execute ${cfg.method} request against ${cfg.endpoint}`)}, () => {
     service.${cfg.method.toLowerCase()}${resourcePascal}(${['POST', 'PUT', 'PATCH'].includes(cfg.method) ? '{ name: "Test" } as any' : ''}).subscribe((res: any) => {
       expect(res).toBeTruthy();
     });
@@ -2518,7 +2568,7 @@ describe('${resourcePascal}Service', () => {
 import { ${resourcePascal}ApiClient } from './${resourceCamel}.client';
 import { ${baseItemType} } from './${resourceCamel}.models';
 
-describe('${resourcePascal} Client (${cfg.method} ${cfg.endpoint})', () => {
+describe(${JSON.stringify(`${resourcePascal} Client (${cfg.method} ${cfg.endpoint})`)}, () => {
   const mockItem: ${baseItemType} = {
     id: 1,
     name: 'Test ${resourcePascal}',
@@ -3085,7 +3135,7 @@ function injectEndpointConstant(
       : constName;
     updated = updated
       .replace(`\`${cfg.cleanEndpoint}\``, endpointReplacement)
-      .replace(`'${cfg.endpoint}'`, constName);
+      .replace(toTypeScriptStringLiteral(cfg.endpoint), constName);
   }
 
   const importLine = `import { ${constName} } from '../constants/${kebab}.constants';`;

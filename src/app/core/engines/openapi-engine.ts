@@ -532,7 +532,7 @@ export function generateSampleFromSchema(
   }
 
   if (Array.isArray(schema.allOf) && schema.allOf.length > 0) {
-    const merged: Record<string, unknown> = {};
+    const merged: Record<string, unknown> = Object.create(null);
     for (const part of schema.allOf) {
       const val = generateSampleFromSchema(part as SchemaObject, depth + 1, seenRefs, rootDoc);
       if (val && typeof val === 'object' && !Array.isArray(val)) {
@@ -579,7 +579,7 @@ export function generateSampleFromSchema(
       return [];
 
     case 'object': {
-      const obj: Record<string, unknown> = {};
+      const obj: Record<string, unknown> = Object.create(null);
       if (schema.properties) {
         for (const [key, propSchema] of Object.entries(schema.properties)) {
           obj[key] = generateSampleFromSchema(propSchema as SchemaObject, depth + 1, seenRefs, rootDoc);
@@ -608,6 +608,7 @@ export function resolvePointer(root: unknown, pointer: string): unknown {
   return pointer.split('/').reduce((node: unknown, segment) => {
     if (node === null || typeof node !== 'object') return undefined;
     const key = decodeURIComponent(segment.replace(/~1/g, '/').replace(/~0/g, '~'));
+    if (!Object.prototype.hasOwnProperty.call(node, key)) return undefined;
     return (node as Record<string, unknown>)[key];
   }, root);
 }
@@ -647,7 +648,7 @@ function resolveRefShallow<T = Record<string, unknown>>(
   const resolvedTarget = resolveRefShallow<Record<string, unknown>>(target, rootDoc, nextSeen, addWarning);
 
   // Merge sibling properties (OpenAPI 3.1 / JSON Schema 2020-12) without mutating rootDoc
-  const siblings: Record<string, unknown> = {};
+  const siblings: Record<string, unknown> = Object.create(null);
   for (const [k, v] of Object.entries(obj)) {
     if (k !== '$ref') siblings[k] = v;
   }
@@ -689,7 +690,7 @@ export function resolveEffectiveSchema(
     }
     localSeen.add(ref);
     const resolvedTarget = resolveEffectiveSchema(target, rootDoc, localSeen, addWarning);
-    const siblings: Record<string, unknown> = {};
+    const siblings: Record<string, unknown> = Object.create(null);
     for (const [k, v] of Object.entries(current)) {
       if (k !== '$ref') siblings[k] = v;
     }
@@ -698,9 +699,9 @@ export function resolveEffectiveSchema(
 
   // Merge allOf into a unified properties + required view
   if (Array.isArray(current['allOf']) && current['allOf'].length > 0) {
-    const mergedProps: Record<string, unknown> = {
+    const mergedProps: Record<string, unknown> = Object.assign(Object.create(null), {
       ...((current['properties'] as Record<string, unknown>) ?? {}),
-    };
+    });
     const mergedRequired = new Set<string>(
       Array.isArray(current['required']) ? (current['required'] as string[]) : [],
     );
@@ -755,7 +756,7 @@ function resolveSchemaTreeSafe(
     nextSeen.add(ref);
     const resolved = resolveSchemaTreeSafe(target, rootDoc, nextSeen, addWarning, depth + 1);
     if (resolved && typeof resolved === 'object' && !Array.isArray(resolved)) {
-      const siblings: Record<string, unknown> = {};
+      const siblings: Record<string, unknown> = Object.create(null);
       for (const [k, v] of Object.entries(obj)) {
         if (k !== '$ref') siblings[k] = v;
       }
@@ -764,10 +765,10 @@ function resolveSchemaTreeSafe(
     return resolved;
   }
 
-  const out: Record<string, unknown> = {};
+  const out: Record<string, unknown> = Object.create(null);
   for (const [k, v] of Object.entries(obj)) {
     if (k === 'properties' && v && typeof v === 'object' && !Array.isArray(v)) {
-      const propsOut: Record<string, unknown> = {};
+      const propsOut: Record<string, unknown> = Object.create(null);
       for (const [pk, pv] of Object.entries(v as Record<string, unknown>)) {
         propsOut[pk] = resolveSchemaTreeSafe(pv, rootDoc, seenRefs, addWarning, depth + 1);
       }

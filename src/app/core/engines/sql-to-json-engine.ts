@@ -18,8 +18,6 @@ export interface SqlToJsonResult {
   error: string | null;
 }
 
-const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-
 /**
  * Splits tab-separated SQL result-grid text (such as SSMS "Copy with Headers") into rows and cells.
  */
@@ -71,8 +69,8 @@ export function parseSqlCellValue(rawCell: string, trimValues = false): unknown 
     if (!Number.isFinite(num)) {
       return trimValues ? trimmed : rawCell;
     }
-    // Preserve integers outside JS safe integer range as strings
-    if (!trimmed.includes('.') && !/[eE]/.test(trimmed) && !Number.isSafeInteger(num)) {
+    // Preserve integer-valued numbers outside JS safe integer range, including exponent notation.
+    if (Number.isInteger(num) && !Number.isSafeInteger(num)) {
       return trimValues ? trimmed : rawCell;
     }
     return num;
@@ -160,10 +158,9 @@ export function convertSqlGridToJson(
   }
 
   const objects = dataRows.map((row) => {
-    const record: Record<string, unknown> = {};
+    const record: Record<string, unknown> = Object.create(null);
     for (let i = 0; i < effectiveHeaders.length; i++) {
       const key = effectiveHeaders[i];
-      if (FORBIDDEN_KEYS.has(key)) continue;
       const cell = i < row.length ? row[i] : '';
       record[key] = parseSqlCellValue(cell, trimValues);
     }

@@ -4,7 +4,8 @@ import {
   generateApiClient,
   inferDtoInterfacesFromJson,
   FRAMEWORK_OPTIONS,
-  ApiGeneratorConfig
+  ApiGeneratorConfig,
+  normalizeConfig,
 } from './api-client-generator-engine';
 
 describe('API Client Generator Engine', () => {
@@ -288,6 +289,45 @@ describe('API Client Generator Engine', () => {
       });
       expect(generated.clientCode).not.toContain('/api/users/api/users');
     }
+  });
+
+  it('escapes untrusted endpoint text in generated code and documentation', () => {
+    const endpoint = "/api/o'hare*/\nalert(1);//";
+    const generated = generateApiClient({
+      framework: 'angular',
+      pattern: 'service-method',
+      mode: 'single',
+      method: 'GET',
+      endpoint,
+      resourceName: 'Order',
+    });
+
+    expect(generated.clientCode).toContain(JSON.stringify(endpoint));
+    expect(generated.clientCode).toContain('* /');
+    expect(generated.clientCode).not.toContain('*/\nalert(1)');
+  });
+
+  it('normalizes hostile and repeated path parameter names safely', () => {
+    const normalized = normalizeConfig({
+      framework: 'angular',
+      pattern: 'service-method',
+      mode: 'single',
+      method: 'GET',
+      endpoint: '/api/${injected}/{user-id}/{class}/{user-id}',
+      resourceName: 'Order',
+    });
+    const quotedBase = normalizeConfig({
+      framework: 'angular',
+      pattern: 'service-method',
+      mode: 'single',
+      method: 'GET',
+      endpoint: "/api/o'hare/{id}",
+      resourceName: 'Order',
+    });
+
+    expect(normalized.pathParams).toEqual(['userId', '_class']);
+    expect(normalized.cleanEndpoint).toBe('/api/\\${injected}/${userId}/${_class}/${userId}');
+    expect(quotedBase.baseEndpointUrl).toBe("/api/o\\'hare");
   });
 
   it('extracts OpenAPI operations and infers DTOs from OpenAPI JSON schemas', () => {

@@ -26,6 +26,19 @@ export interface RandomFieldSpec {
 
 export type RandomOutputFormat = 'json' | 'csv' | 'sql';
 
+const SCALAR_KINDS = new Set<RandomScalarKind>([
+  'uuid',
+  'integer',
+  'decimal',
+  'boolean',
+  'fullName',
+  'email',
+  'isoDate',
+  'statusEnum',
+  'phone',
+  'slug',
+]);
+
 const FIRST_NAMES = ['Ada', 'Grace', 'Alan', 'Margaret', 'Linus', 'Barbara', 'Tim', 'Katherine', 'Edsger', 'Frances'];
 const LAST_NAMES = ['Lovelace', 'Hopper', 'Turing', 'Hamilton', 'Torvalds', 'Liskov', 'Berners-Lee', 'Johnson', 'Dijkstra', 'Allen'];
 
@@ -120,13 +133,22 @@ export function generateSampleDataset(
   format: RandomOutputFormat = 'json',
   tableName = 'SampleRecords',
 ): string {
-  const count = Math.max(1, Math.min(rowCount, 500));
+  if (!Array.isArray(fields)) throw new Error('Field definitions must be an array.');
+  if (format !== 'json' && format !== 'csv' && format !== 'sql') {
+    throw new Error('Choose a supported output format.');
+  }
+  if (typeof tableName !== 'string') throw new Error('Table name must be text.');
+  fields.forEach((field, index) => validateField(field, index));
+  const requestedCount = Number(rowCount);
+  const count = Number.isFinite(requestedCount)
+    ? Math.max(1, Math.min(Math.trunc(requestedCount), 500))
+    : 10;
   const cleanFields = fields.filter((f) => f.name.trim());
   if (cleanFields.length === 0) return format === 'json' ? '[]' : '';
 
   const rows: Record<string, unknown>[] = [];
   for (let i = 0; i < count; i++) {
-    const row: Record<string, unknown> = {};
+    const row: Record<string, unknown> = Object.create(null);
     for (const f of cleanFields) {
       row[f.name.trim()] = generateFieldValue(f, i);
     }
@@ -138,6 +160,8 @@ export function generateSampleDataset(
   if (format === 'csv') return jsonToCsv(json).csv;
 
   const cols = cleanFields.map((f) => f.name.trim());
+  const sqlTableName = formatSqlIdentifier(tableName || 'SampleRecords', true);
+  const sqlColumns = cols.map((column) => formatSqlIdentifier(column)).join(', ');
   const inserts = rows.map((row) => {
     const vals = cols.map((c) => {
       const v = row[c];
@@ -147,8 +171,46 @@ export function generateSampleDataset(
       const serialized = typeof v === 'object' ? JSON.stringify(v) : String(v);
       return `'${serialized.replace(/'/g, "''")}'`;
     });
-    return `INSERT INTO ${tableName} (${cols.join(', ')}) VALUES (${vals.join(', ')});`;
+    return `INSERT INTO ${sqlTableName} (${sqlColumns}) VALUES (${vals.join(', ')});`;
   });
   return inserts.join('\n');
+}
+
+function validateField(field: RandomFieldSpec, index: number): void {
+  if (!field || typeof field !== 'object' || typeof field.name !== 'string') {
+    throw new Error(`Field ${index + 1} must have a text name.`);
+  }
+  if (field.kind !== 'array' && !SCALAR_KINDS.has(field.kind)) {
+    throw new Error(`Field "${field.name}" has an unsupported type.`);
+  }
+  if (
+    field.kind === 'array' &&
+    field.arrayItemKind !== undefined &&
+    !SCALAR_KINDS.has(field.arrayItemKind)
+  ) {
+    throw new Error(`Array field "${field.name}" has an unsupported item type.`);
+  }
+  for (const key of ['min', 'max'] as const) {
+    const value = field[key];
+    if (value !== undefined && (typeof value !== 'number' || !Number.isFinite(value))) {
+      throw new Error(`Field "${field.name}" requires finite numeric bounds.`);
+    }
+  }
+  if (
+    field.arrayLength !== undefined &&
+    (typeof field.arrayLength !== 'number' || !Number.isFinite(field.arrayLength))
+  ) {
+    throw new Error(`Array field "${field.name}" requires a finite item count.`);
+  }
+}
+
+function formatSqlIdentifier(identifier: string, qualified = false): string {
+  const segments = qualified ? identifier.split('.') : [identifier];
+  if (segments.some((segment) => !/^[A-Za-z_][A-Za-z0-9_]*$/.test(segment))) {
+    throw new Error(
+      'SQL table and column names must start with a letter or underscore and contain only letters, digits, and underscores.',
+    );
+  }
+  return segments.join('.');
 }
 

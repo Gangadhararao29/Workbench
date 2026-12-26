@@ -115,6 +115,11 @@ describe('json-engine', () => {
       const output = formatJson(input, { sortKeys: true, indent: 2 });
       expect(output).toBe('{\n  "a": {\n    "a": 1,\n    "b": 2\n  },\n  "z": 10\n}');
     });
+
+    it('preserves an own __proto__ key when sorting JSON object keys', () => {
+      const output = formatJson('{"z":0,"__proto__":{"polluted":true}}', { sortKeys: true });
+      expect(JSON.parse(output)).toEqual(JSON.parse('{"__proto__":{"polluted":true},"z":0}'));
+    });
   });
 
   describe('locateJsonError', () => {

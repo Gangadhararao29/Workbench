@@ -661,7 +661,7 @@
       <div class="toggle-row">
         <span>Excel formula protection</span>
         <mat-slide-toggle
-          [checked]="instance.config['escapeFormula'] ?? false"
+          [checked]="instance.config['escapeFormula'] ?? true"
           (change)="update('escapeFormula', $event.checked)"
         />
       </div>

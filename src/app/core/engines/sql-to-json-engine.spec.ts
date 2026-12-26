@@ -37,6 +37,8 @@ describe('sql-to-json-engine', () => {
       // Preserves leading-zero identifiers and oversized integers as strings
       expect(parseSqlCellValue('00123')).toBe('00123');
       expect(parseSqlCellValue('9007199254740993')).toBe('9007199254740993');
+      expect(parseSqlCellValue('9007199254740992.0')).toBe('9007199254740992.0');
+      expect(parseSqlCellValue('9.007199254740993e15')).toBe('9.007199254740993e15');
       expect(parseSqlCellValue('Ada Lovelace')).toBe('Ada Lovelace');
     });
   });
@@ -104,6 +106,17 @@ describe('sql-to-json-engine', () => {
       const result = convertSqlGridToJson(tsv);
       expect(result.error).toBeNull();
       expect(JSON.parse(result.json)).toEqual([{ Id: 1, Name: 'Ada', Note: '' }]);
+    });
+
+    it('preserves headers that would otherwise mutate or shadow object properties', () => {
+      const result = convertSqlGridToJson('__proto__\tconstructor\tprototype\npolluted\tvalue\tsafe');
+
+      expect(result.error).toBeNull();
+      const parsed = JSON.parse(result.json);
+      expect(Object.prototype.hasOwnProperty.call(parsed[0], '__proto__')).toBe(true);
+      expect(parsed).toEqual([
+        JSON.parse('{"__proto__":"polluted","constructor":"value","prototype":"safe"}'),
+      ]);
     });
   });
 });

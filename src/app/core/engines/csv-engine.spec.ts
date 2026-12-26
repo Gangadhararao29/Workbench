@@ -107,6 +107,22 @@ describe('csv-engine (RFC 4180)', () => {
       id_2: 'extra',
     });
   });
+
+  it('protects CSV formula cells and headers by default without changing numeric values', () => {
+    const { csv } = jsonToCsv('[{"=header":"=SUM(1+1)","note":"  @SUM(1+1)","amount":-1}]');
+    expect(csv).toBe("'=header,note,amount\n'=SUM(1+1),'  @SUM(1+1),-1");
+  });
+
+  it('preserves prototype-named JSON keys when converting flat CSV data', () => {
+    const { csv, columns } = jsonToCsv('{"__proto__":"safe"}', { flattenNested: false });
+    expect(columns).toEqual(['__proto__']);
+    expect(csv).toBe('__proto__\nsafe');
+
+    const parsed = JSON.parse(csvToJson('__proto__\nsafe', { unflattenNested: false }).json);
+    expect(Object.prototype.hasOwnProperty.call(parsed[0], '__proto__')).toBe(true);
+    expect(parsed[0]['__proto__']).toBe('safe');
+    expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
+  });
 });
 
 
