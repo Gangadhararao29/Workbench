@@ -101,7 +101,8 @@ describe('json-to-sql-engine', () => {
       expect(formatJsonValueToSql(true, 'postgres')).toBe('TRUE');
       expect(formatJsonValueToSql(false, 'postgres')).toBe('FALSE');
       expect(formatJsonValueToSql(42.5, 'sqlite')).toBe('42.5');
-      expect(formatJsonValueToSql("O'Reilly", 'tsql')).toBe("'O''Reilly'");
+      expect(formatJsonValueToSql("O'Reilly", 'tsql')).toBe("N'O''Reilly'");
+      expect(formatJsonValueToSql('東京', 'tsql')).toBe("N'東京'");
       expect(formatJsonValueToSql('C:\\docs', 'mysql')).toBe(String.raw`'C:\\docs'`);
       expect(formatJsonValueToSql({ a: 1 }, 'postgres')).toBe('\'{"a":1}\'');
     });
@@ -123,8 +124,8 @@ describe('json-to-sql-engine', () => {
         columns: parsed.columns,
       });
       expect(tsql).toContain('INSERT INTO [dbo].[Users]');
-      expect(tsql).toContain("(1, 'Ada', 1, NULL)");
-      expect(tsql).toContain("(2, 'Grace', NULL, 'VIP')");
+      expect(tsql).toContain("(1, N'Ada', 1, NULL)");
+      expect(tsql).toContain("(2, N'Grace', NULL, N'VIP')");
 
       const pg = buildRawSqlFromJson(parsed.records, {
         tableName: 'public.users',
@@ -159,7 +160,7 @@ describe('json-to-sql-engine', () => {
         columns: cols,
       });
 
-      expect(sql).toContain("SET\n    [role] = 'Admin',\n    [status] = 'Active'\nWHERE [tenantId] = 10\n  AND [userId] = 1;");
+      expect(sql).toContain("SET\n    [role] = N'Admin',\n    [status] = N'Active'\nWHERE [tenantId] = 10\n  AND [userId] = 1;");
       expect(sql).toContain('WHERE [tenantId] = 10\n  AND [userId] IS NULL;');
 
       // Block UPDATE if no WHERE column is checked
@@ -207,8 +208,8 @@ describe('json-to-sql-engine', () => {
       });
       expect(tsqlMerge).toContain('MERGE INTO [dbo].[Members] AS Target');
       expect(tsqlMerge).toContain('Target.[tenantId] = Source.[tenantId] AND Target.[userId] = Source.[userId]');
-      expect(tsqlMerge).toContain("(10, 1, 'Admin'),");
-      expect(tsqlMerge).toContain("(10, 2, 'Editor')");
+      expect(tsqlMerge).toContain("(10, 1, N'Admin'),");
+      expect(tsqlMerge).toContain("(10, 2, N'Editor')");
 
       const pg = buildRawSqlFromJson(parsed.records, {
         tableName: 'members',

@@ -103,7 +103,10 @@ export function applyGuidStyle(
   const wrapper = options.wrapper ?? 'none';
 
   const parsed = parseGuid(guid);
-  const canonical = parsed.isValid ? parsed.canonical : guid.trim().toLowerCase();
+  if (!parsed.isValid) {
+    throw new Error(parsed.error);
+  }
+  const canonical = parsed.canonical;
   const body = hyphens ? canonical : canonical.replace(/-/g, '');
   const cased = casing === 'upper' ? body.toUpperCase() : body.toLowerCase();
 
@@ -134,17 +137,22 @@ export function formatGuids(
   const resolvedCasing = opts.casing ?? casing;
   const hyphens = opts.hyphens ?? true;
   const wrapper = opts.wrapper ?? 'none';
+  const canonicalGuids = guids.map((value, index) => {
+    if (typeof value !== 'string') {
+      throw new Error(`GUID at position ${index + 1} must be a string.`);
+    }
+    const parsed = parseGuid(value);
+    if (!parsed.isValid) {
+      throw new Error(`Invalid GUID at position ${index + 1}: ${parsed.error}`);
+    }
+    return parsed.canonical;
+  });
 
   if (format === 'base64') {
-    return guids
-      .map((value) => {
-        const parsed = parseGuid(value);
-        return parsed.isValid ? uuidToBase64(parsed.canonical) : value;
-      })
-      .join('\n');
+    return canonicalGuids.map(uuidToBase64).join('\n');
   }
 
-  const styled = guids.map((value) =>
+  const styled = canonicalGuids.map((value) =>
     applyGuidStyle(value, { casing: resolvedCasing, hyphens, wrapper }),
   );
   const singleQuoted = styled.map((value) => `'${value}'`);

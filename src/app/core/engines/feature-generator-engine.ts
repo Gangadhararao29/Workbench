@@ -36,6 +36,164 @@ export interface GeneratedFile {
   content: string;
 }
 
+export class FeatureGeneratorValidationError extends Error {}
+
+const ARCHITECTURE_STYLES = new Set<ArchitectureStyle>([
+  'clean',
+  'vertical-slice',
+  'n-tier',
+  'minimal-api',
+]);
+const FEATURE_PROPERTY_TYPES = new Set([
+  'string',
+  'int',
+  'long',
+  'decimal',
+  'double',
+  'bool',
+  'Guid',
+  'DateTime',
+]);
+const CSHARP_RESERVED_WORDS = new Set([
+  'abstract',
+  'as',
+  'base',
+  'bool',
+  'break',
+  'byte',
+  'case',
+  'catch',
+  'char',
+  'checked',
+  'class',
+  'const',
+  'continue',
+  'decimal',
+  'default',
+  'delegate',
+  'do',
+  'double',
+  'else',
+  'enum',
+  'event',
+  'explicit',
+  'extern',
+  'false',
+  'finally',
+  'fixed',
+  'float',
+  'for',
+  'foreach',
+  'goto',
+  'if',
+  'implicit',
+  'in',
+  'int',
+  'interface',
+  'internal',
+  'is',
+  'lock',
+  'long',
+  'namespace',
+  'new',
+  'null',
+  'object',
+  'operator',
+  'out',
+  'override',
+  'params',
+  'private',
+  'protected',
+  'public',
+  'readonly',
+  'ref',
+  'return',
+  'sbyte',
+  'sealed',
+  'short',
+  'sizeof',
+  'stackalloc',
+  'static',
+  'string',
+  'struct',
+  'switch',
+  'this',
+  'throw',
+  'true',
+  'try',
+  'typeof',
+  'uint',
+  'ulong',
+  'unchecked',
+  'unsafe',
+  'ushort',
+  'using',
+  'virtual',
+  'void',
+  'volatile',
+  'while',
+]);
+
+function normalizeNamespace(namespace: string): string {
+  return (namespace.trim() || 'MyApp')
+    .split('.')
+    .map((segment) => {
+      const cleaned = segment.replace(/[^a-zA-Z0-9_]/g, '');
+      let identifier = /^[a-zA-Z_]/.test(cleaned) ? cleaned : `_${cleaned}`;
+      if (CSHARP_RESERVED_WORDS.has(identifier)) identifier += 'Namespace';
+      return identifier;
+    })
+    .join('.');
+}
+
+function normalizeFeatureProperty(value: unknown): FeatureProperty | null {
+  if (!value || typeof value !== 'object') {
+    throw new FeatureGeneratorValidationError('Each entity property must be an object.');
+  }
+
+  const property = value as Record<string, unknown>;
+  const name = property['name'];
+  if (typeof name !== 'string') {
+    throw new FeatureGeneratorValidationError('Each entity property must have a string name.');
+  }
+  if (!name.trim()) return null;
+
+  const rawType = property['type'];
+  if (typeof rawType !== 'string') {
+    throw new FeatureGeneratorValidationError(`Property "${name}" must have a supported C# type.`);
+  }
+  const type = rawType.trim();
+  const baseType = type.endsWith('?') ? type.slice(0, -1) : type;
+  if (!FEATURE_PROPERTY_TYPES.has(baseType)) {
+    throw new FeatureGeneratorValidationError(
+      `Unsupported C# type "${type}" for property "${name}".`,
+    );
+  }
+
+  const required = property['required'];
+  if (required !== undefined && typeof required !== 'boolean') {
+    throw new FeatureGeneratorValidationError(`Property "${name}" has an invalid required setting.`);
+  }
+
+  const rawMaxLength = property['maxLength'];
+  if (
+    rawMaxLength !== undefined &&
+    (typeof rawMaxLength !== 'number' ||
+      !Number.isSafeInteger(rawMaxLength) ||
+      rawMaxLength < 1 ||
+      rawMaxLength > 2_147_483_647)
+  ) {
+    throw new FeatureGeneratorValidationError(`Property "${name}" has an invalid maximum length.`);
+  }
+
+  return {
+    name: pascalCase(name, 'Property'),
+    type,
+    required: required ?? !type.endsWith('?'),
+    maxLength: rawMaxLength,
+  };
+}
+
 interface ResolvedLayout {
   entityFolder: string;
   entityNs: string;
@@ -219,24 +377,31 @@ export function generateFeatureFiles(
   namespace = 'MyApp',
   options: FeatureGeneratorOptions = {},
 ): GeneratedFile[] {
-  const rawNamespace = namespace.trim() || 'MyApp';
-  const ns = rawNamespace.replace(/[^a-zA-Z0-9_.]+/g, '') || 'MyApp';
+  if (typeof feature !== 'string' || typeof namespace !== 'string') {
+    throw new FeatureGeneratorValidationError('Feature and namespace must be strings.');
+  }
+  if (
+    options.architectureStyle !== undefined &&
+    !ARCHITECTURE_STYLES.has(options.architectureStyle)
+  ) {
+    throw new FeatureGeneratorValidationError('Choose a supported architecture style.');
+  }
+
+  const ns = normalizeNamespace(namespace);
   const name = pascalCase(feature, 'Feature');
   const plural = pluralize(name);
   const routeSlug = kebabCase(plural);
   const style: ArchitectureStyle = options.architectureStyle ?? 'clean';
   const layout = resolveLayout(style, ns, name, plural);
 
+  if (options.properties !== undefined && !Array.isArray(options.properties)) {
+    throw new FeatureGeneratorValidationError('Entity properties must be an array.');
+  }
   const props: FeatureProperty[] =
     options.properties && options.properties.length > 0
       ? options.properties
-          .filter((p) => p.name.trim())
-          .map((p) => ({
-            name: pascalCase(p.name, 'Property'),
-            type: p.type.trim() || 'string',
-            required: p.required ?? !p.type.trim().endsWith('?'),
-            maxLength: p.maxLength,
-          }))
+          .map(normalizeFeatureProperty)
+          .filter((property): property is FeatureProperty => property !== null)
       : [{ name: 'Name', type: 'string', required: true, maxLength: 200 }];
 
   const files: GeneratedFile[] = [];

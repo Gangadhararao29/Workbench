@@ -58,6 +58,18 @@ describe('timestamp-engine', () => {
     expect(Math.round(diff / (1000 * 60 * 60))).toBe(2);
   });
 
+  it('distinguishes month offsets from minute offsets and rejects out-of-range dates', () => {
+    const before = Date.now();
+    const monthOffset = parseTimestampInput('+1M', 'relative');
+    const minuteOffset = parseTimestampInput('+1m', 'relative');
+
+    expect(monthOffset.isValid).toBe(true);
+    expect(monthOffset.date.getTime() - before).toBeGreaterThan(27 * 24 * 60 * 60 * 1000);
+    expect(minuteOffset.date.getTime() - before).toBeLessThan(2 * 60 * 1000);
+    expect(parseTimestampInput('2026-02-30').isValid).toBe(false);
+    expect(parseTimestampInput('+999999999999999999999999y', 'relative').isValid).toBe(false);
+  });
+
   it('handles invalid inputs gracefully', () => {
     const res = parseTimestampInput('invalid-nonsense-xyz');
     expect(res.isValid).toBe(false);

@@ -113,4 +113,28 @@ describe('feature-generator-engine', () => {
     expect(endpointsFile.content).toContain('MapInvoiceEndpoints');
     expect(endpointsFile.content).toContain('IInvoiceService service');
   });
+
+  it('normalizes namespace segments and rejects unsafe property type and metadata values', () => {
+    const files = generateFeatureFiles('Order', '1Bad.class; {', {
+      includeRepository: false,
+      includeService: false,
+      includeController: false,
+      includeDto: false,
+      includeFrontend: false,
+    });
+    expect(files.find((file) => file.fileName === 'Order.cs')?.content).toContain(
+      'namespace _1Bad.classNamespace.Domain;',
+    );
+
+    expect(() =>
+      generateFeatureFiles('Order', 'MyApp', {
+        properties: [{ name: 'Name', type: 'string; public string Injected' }],
+      }),
+    ).toThrow('Unsupported C# type');
+    expect(() =>
+      generateFeatureFiles('Order', 'MyApp', {
+        properties: [{ name: 'Name', type: 'string', maxLength: -1 }],
+      }),
+    ).toThrow('invalid maximum length');
+  });
 });

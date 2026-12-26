@@ -22,9 +22,83 @@ export interface SqlToCSharpOptions {
  * Strips single-line and multi-line SQL comments while preserving strings.
  */
 export function stripSqlComments(sql: string): string {
-  return sql
-    .replace(/--[^\r\n]*/g, '')
-    .replace(/\/\*[\s\S]*?\*\//g, '');
+  let result = '';
+
+  for (let index = 0; index < sql.length;) {
+    const quotedEnd = readSqlQuotedSegmentEnd(sql, index);
+    if (quotedEnd > index) {
+      result += sql.slice(index, quotedEnd);
+      index = quotedEnd;
+      continue;
+    }
+
+    if (sql[index] === '-' && sql[index + 1] === '-') {
+      index += 2;
+      while (index < sql.length && sql[index] !== '\n' && sql[index] !== '\r') index++;
+      result += ' ';
+      continue;
+    }
+
+    if (sql[index] === '/' && sql[index + 1] === '*') {
+      let depth = 1;
+      index += 2;
+      while (index < sql.length && depth > 0) {
+        if (sql[index] === '/' && sql[index + 1] === '*') {
+          depth++;
+          index += 2;
+        } else if (sql[index] === '*' && sql[index + 1] === '/') {
+          depth--;
+          index += 2;
+        } else {
+          index++;
+        }
+      }
+      result += ' ';
+      continue;
+    }
+
+    result += sql[index];
+    index++;
+  }
+
+  return result;
+}
+
+function readSqlQuotedSegmentEnd(sql: string, start: number): number {
+  const opening = sql[start];
+
+  if (opening === '[') {
+    for (let index = start + 1; index < sql.length; index++) {
+      if (sql[index] !== ']') continue;
+      if (sql[index + 1] === ']') {
+        index++;
+      } else {
+        return index + 1;
+      }
+    }
+    return sql.length;
+  }
+
+  if (opening === "'" || opening === '"' || opening === '`') {
+    for (let index = start + 1; index < sql.length; index++) {
+      if (sql[index] === opening && sql[index + 1] === opening) {
+        index++;
+      } else if (sql[index] === opening) {
+        return index + 1;
+      }
+    }
+    return sql.length;
+  }
+
+  if (opening === '$') {
+    const delimiter = sql.slice(start).match(/^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/)?.[0];
+    if (delimiter) {
+      const closingIndex = sql.indexOf(delimiter, start + delimiter.length);
+      return closingIndex === -1 ? sql.length : closingIndex + delimiter.length;
+    }
+  }
+
+  return start;
 }
 
 /**
@@ -72,47 +146,31 @@ export function splitSqlItems(body: string): string[] {
   const items: string[] = [];
   let current = '';
   let depth = 0;
-  let inSingleQuote = false;
-  let inDoubleQuote = false;
-  let inBracket = false;
 
-  for (let i = 0; i < body.length; i++) {
-    const ch = body[i];
-    if (ch === "'" && !inDoubleQuote && !inBracket) {
-      if (body[i + 1] === "'") {
-        current += "''";
-        i++;
-      } else {
-        inSingleQuote = !inSingleQuote;
-        current += ch;
-      }
-    } else if (ch === '"' && !inSingleQuote && !inBracket) {
-      inDoubleQuote = !inDoubleQuote;
-      current += ch;
-    } else if (ch === '[' && !inSingleQuote && !inDoubleQuote) {
-      inBracket = true;
-      current += ch;
-    } else if (ch === ']' && inBracket) {
-      inBracket = false;
-      current += ch;
-    } else if (!inSingleQuote && !inDoubleQuote && !inBracket) {
-      if (ch === '(') {
-        depth++;
-        current += ch;
-      } else if (ch === ')') {
-        depth = Math.max(0, depth - 1);
-        current += ch;
-      } else if (ch === ',' && depth === 0) {
-        if (current.trim()) {
-          items.push(current.trim());
-        }
-        current = '';
-      } else {
-        current += ch;
-      }
-    } else {
-      current += ch;
+  for (let index = 0; index < body.length;) {
+    const quotedEnd = readSqlQuotedSegmentEnd(body, index);
+    if (quotedEnd > index) {
+      current += body.slice(index, quotedEnd);
+      index = quotedEnd;
+      continue;
     }
+
+    const character = body[index];
+    if (character === '(') {
+      depth++;
+      current += character;
+    } else if (character === ')') {
+      depth = Math.max(0, depth - 1);
+      current += character;
+    } else if (character === ',' && depth === 0) {
+      if (current.trim()) {
+        items.push(current.trim());
+      }
+      current = '';
+    } else {
+      current += character;
+    }
+    index++;
   }
 
   if (current.trim()) {
@@ -288,10 +346,8 @@ function parseCreateTableColumns(body: string): SqlColumn[] {
 }
 
 function parseSelectColumns(source: string): SqlColumn[] {
-  const match = source.match(/SELECT\s+([\s\S]+?)\s+FROM/i);
-  if (!match) return [];
-
-  const rawColumns = match[1];
+  const rawColumns = findSelectList(source);
+  if (!rawColumns) return [];
   const items = splitSqlItems(rawColumns);
 
   return items
@@ -322,6 +378,50 @@ function parseSelectColumns(source: string): SqlColumn[] {
       };
     })
     .filter((col): col is SqlColumn => col !== null);
+}
+
+function findSelectList(source: string): string | null {
+  let nesting = 0;
+  let listStart = -1;
+
+  for (let index = 0; index < source.length;) {
+    const quotedEnd = readSqlQuotedSegmentEnd(source, index);
+    if (quotedEnd > index) {
+      index = quotedEnd;
+      continue;
+    }
+
+    if (source[index] === '(') {
+      nesting++;
+      index++;
+      continue;
+    }
+    if (source[index] === ')') {
+      nesting = Math.max(0, nesting - 1);
+      index++;
+      continue;
+    }
+
+    if (nesting === 0 && listStart === -1 && matchesSqlKeyword(source, index, 'SELECT')) {
+      listStart = index + 'SELECT'.length;
+      index = listStart;
+      continue;
+    }
+    if (nesting === 0 && listStart !== -1 && matchesSqlKeyword(source, index, 'FROM')) {
+      return source.slice(listStart, index).trim();
+    }
+
+    index++;
+  }
+
+  return null;
+}
+
+function matchesSqlKeyword(source: string, index: number, keyword: string): boolean {
+  if (source.slice(index, index + keyword.length).toUpperCase() !== keyword) return false;
+  const previous = source[index - 1];
+  const next = source[index + keyword.length];
+  return !/[A-Za-z0-9_$]/.test(previous ?? '') && !/[A-Za-z0-9_$]/.test(next ?? '');
 }
 
 export function mapSqlTypeToCSharp(type: string): string {
@@ -380,6 +480,7 @@ export function mapSqlTypeToCSharp(type: string): string {
     uniqueidentifier: 'Guid',
     uuid: 'Guid',
 
+    sysname: 'string',
     char: 'string',
     nchar: 'string',
     varchar: 'string',
@@ -405,6 +506,7 @@ export function mapSqlTypeToCSharp(type: string): string {
     mediumblob: 'byte[]',
     longblob: 'byte[]',
     raw: 'byte[]',
+    rowversion: 'byte[]',
   };
 
   return map[base] ?? 'object';
@@ -435,11 +537,40 @@ export function formatCSharpType(col: SqlColumn, nullableRefTypes = true): strin
     if (isCSharpValueType(baseType)) {
       return `${baseType}?`;
     }
-    if (nullableRefTypes && (baseType === 'string' || baseType === 'byte[]')) {
+    if (nullableRefTypes && (baseType === 'string' || baseType === 'byte[]' || baseType === 'object')) {
       return `${baseType}?`;
     }
   }
   return baseType;
+}
+
+function escapeCSharpStringContent(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/[\u0000-\u001f\u007f]/g, (character) =>
+      `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`,
+    );
+}
+
+function uniqueCSharpPropertyNames(columns: SqlColumn[], className: string): string[] {
+  const used = new Set([className]);
+  return columns.map((column) => {
+    const baseName = pascalCase(column.name, 'Value');
+    let name = baseName;
+    let suffix = 2;
+    while (used.has(name)) {
+      name = `${baseName}${suffix++}`;
+    }
+    used.add(name);
+    return name;
+  });
+}
+
+function needsSystemImport(columns: SqlColumn[]): boolean {
+  return columns.some((column) =>
+    ['DateTime', 'DateTimeOffset', 'TimeSpan', 'Guid'].includes(mapSqlTypeToCSharp(column.type)),
+  );
 }
 
 export function generateCSharpModelFromSql(
@@ -455,30 +586,33 @@ export function generateCSharpModelFromSql(
   const modelName = pascalCase(rawName, 'GeneratedModel');
   const kind = options.outputType ?? 'class';
   const nullableRefTypes = options.nullableRefTypes ?? true;
+  const propertyNames = uniqueCSharpPropertyNames(columns, modelName);
+  const systemImport = needsSystemImport(columns) ? 'using System;\n\n' : '';
 
   if (kind === 'record') {
     const props = columns
-      .map((col) => `    ${formatCSharpType(col, nullableRefTypes)} ${pascalCase(col.name, 'Value')},`)
+      .map((col, index) => `    ${formatCSharpType(col, nullableRefTypes)} ${propertyNames[index]},`)
       .join('\n');
     return {
-      code: `public record ${modelName}(\n${props}\n);`,
+      code: `${systemImport}public record ${modelName}(\n${props}\n);`,
     };
   }
 
   if (kind === 'ef') {
     const lines: string[] = [];
+    if (systemImport) lines.push('using System;');
     lines.push('using System.ComponentModel.DataAnnotations;');
     lines.push('using System.ComponentModel.DataAnnotations.Schema;\n');
 
     if (tableName) {
-      lines.push(`[Table("${tableName}")]`);
+      lines.push(`[Table("${escapeCSharpStringContent(tableName)}")]`);
     }
     lines.push(`public class ${modelName}`);
     lines.push('{');
 
     for (let i = 0; i < columns.length; i++) {
       const col = columns[i];
-      const propName = pascalCase(col.name, 'Value');
+      const propName = propertyNames[i];
       const csharpType = formatCSharpType(col, nullableRefTypes);
       const isString = mapSqlTypeToCSharp(col.type) === 'string';
 
@@ -489,7 +623,7 @@ export function generateCSharpModelFromSql(
       }
 
       if (col.name !== propName) {
-        lines.push(`    [Column("${col.name}")]`);
+        lines.push(`    [Column("${escapeCSharpStringContent(col.name)}")]`);
       }
 
       if (isString && !col.nullable) {
@@ -512,8 +646,8 @@ export function generateCSharpModelFromSql(
 
   // Default: POCO Class
   const properties = columns
-    .map((col) => {
-      const propName = pascalCase(col.name, 'Value');
+    .map((col, index) => {
+      const propName = propertyNames[index];
       const csharpType = formatCSharpType(col, nullableRefTypes);
       const isString = mapSqlTypeToCSharp(col.type) === 'string';
       const initializer = isString && !col.nullable ? ' = string.Empty;' : '';
@@ -522,6 +656,6 @@ export function generateCSharpModelFromSql(
     .join('\n');
 
   return {
-    code: `public class ${modelName}\n{\n${properties}\n}`,
+    code: `${systemImport}public class ${modelName}\n{\n${properties}\n}`,
   };
 }

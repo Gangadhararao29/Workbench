@@ -119,6 +119,7 @@ describe('sql-to-csharp-engine', () => {
     expect(result.code).toContain('public string Email { get; set; } = string.Empty;');
     expect(result.code).toContain('public string? PhoneNumber { get; set; }');
     expect(result.code).toContain('public DateTime? LastLoginDate { get; set; }');
+    expect(result.code).toContain('using System;');
   });
 
   it('should generate C# record when outputType is record', () => {
@@ -174,5 +175,37 @@ describe('sql-to-csharp-engine', () => {
     expect(result.code).toContain('public class UserSummary');
     expect(result.code).toContain('FullName');
     expect(result.code).toContain('Email');
+  });
+
+  it('parses SELECT aliases when literals or nested subqueries contain FROM and comment markers', () => {
+    const query = `SELECT
+      (SELECT COUNT(*) FROM Orders) AS OrderCount,
+      '-- FROM /* not a comment */' AS Note,
+      u.email AS Email
+    FROM Users u`;
+
+    const { columns } = parseSqlColumns(query);
+
+    expect(columns.map((column) => column.name)).toEqual(['OrderCount', 'Note', 'Email']);
+  });
+
+  it('escapes SQL identifiers when emitting C# attribute string literals', () => {
+    const ddl = 'CREATE TABLE [Users"Table] ([display"name] NVARCHAR(20) NULL);';
+    const result = generateCSharpModelFromSql(ddl, { outputType: 'ef' });
+
+    expect(result.code).toContain('[Table("Users\\"Table")]');
+    expect(result.code).toContain('[Column("display\\"name")]');
+  });
+
+  it('generates unique C# properties and nullable unknown types', () => {
+    const ddl =
+      'CREATE TABLE Records (FirstName INT NOT NULL, first_name INT NOT NULL, Records INT NOT NULL, ExternalValue CUSTOMTYPE NULL, Stamp ROWVERSION);';
+    const result = generateCSharpModelFromSql(ddl, { outputType: 'ef' });
+
+    expect(result.code).toContain('public int FirstName { get; set; }');
+    expect(result.code).toContain('public int FirstName2 { get; set; }');
+    expect(result.code).toContain('public int Records2 { get; set; }');
+    expect(result.code).toContain('public object? ExternalValue { get; set; }');
+    expect(result.code).toContain('public byte[]? Stamp { get; set; }');
   });
 });

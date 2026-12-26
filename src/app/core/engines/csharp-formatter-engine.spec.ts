@@ -155,4 +155,17 @@ describe('CsharpFormatterEngine', () => {
     expect(first).toContain('$@"{dir}\\\\app.log"'.replace('\\\\', '\\'));
     expect(second).toBe(first);
   });
+
+  it('keeps interpolated raw strings intact and rejects invalid formatter options', () => {
+    const rawString = '$"""{"value": "{name}", "note": "// stays"}"""';
+    const formatted = formatCsharp(`var json = ${rawString};`);
+    const interpolated = '$"{Format("// literal {", new { Value = "}" })}"';
+    const formattedInterpolation = formatCsharp(`var text = ${interpolated};`);
+
+    expect(formatted).toContain(rawString);
+    expect(formattedInterpolation).toContain(interpolated);
+    expect(() => formatCsharp('class Item {}', { indentSize: -1 })).toThrow(
+      'Indent size must be an integer from 0 to 16.',
+    );
+  });
 });

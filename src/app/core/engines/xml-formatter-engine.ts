@@ -21,6 +21,32 @@ function tokenizeXml(xml: string): XmlToken[] {
 
   while (i < len) {
     if (xml[i] === '<') {
+      if (xml.startsWith('<!DOCTYPE', i)) {
+        let end = i + '<!DOCTYPE'.length;
+        let quote: string | null = null;
+        let subsetDepth = 0;
+        while (end < len) {
+          const ch = xml[end];
+          if (quote) {
+            if (ch === quote) quote = null;
+          } else if (ch === '"' || ch === "'") {
+            quote = ch;
+          } else if (ch === '[') {
+            subsetDepth++;
+          } else if (ch === ']') {
+            subsetDepth = Math.max(0, subsetDepth - 1);
+          } else if (ch === '>' && subsetDepth === 0) {
+            break;
+          }
+          end++;
+        }
+
+        const raw = end < len ? xml.slice(i, end + 1) : xml.slice(i);
+        tokens.push({ type: 'decl', raw });
+        i = end < len ? end + 1 : len;
+        continue;
+      }
+
       if (xml.startsWith('<!--', i)) {
         const end = xml.indexOf('-->', i + 4);
         const raw = end !== -1 ? xml.slice(i, end + 3) : xml.slice(i);
@@ -74,7 +100,7 @@ function tokenizeXml(xml: string): XmlToken[] {
       const nextTag = xml.indexOf('<', i);
       const raw = nextTag !== -1 ? xml.slice(i, nextTag) : xml.slice(i);
       if (raw.trim().length > 0) {
-        tokens.push({ type: 'text', raw: raw.trim() });
+        tokens.push({ type: 'text', raw });
       }
       i = nextTag !== -1 ? nextTag : len;
     }
@@ -92,7 +118,12 @@ export function validateXml(xml: string): XmlValidationResult {
   if (typeof DOMParser !== 'undefined') {
     const parser = new DOMParser();
     const doc = parser.parseFromString(trimmed, 'application/xml');
-    const parseErr = doc.querySelector('parsererror');
+    const root = doc.documentElement;
+    const parseErr =
+      root?.localName === 'parsererror' &&
+      root.namespaceURI === 'http://www.mozilla.org/newlayout/xml/parsererror.xml'
+        ? root
+        : null;
     if (parseErr) {
       const msg = (parseErr.textContent || 'Invalid XML').replace(/\s+/g, ' ').trim();
       return { valid: false, error: msg };
@@ -139,9 +170,31 @@ export function formatXml(xml: string, options: XmlFormatOptions = {}): string {
   const indentStr = ' '.repeat(options.indent ?? 2);
   const lines: string[] = [];
   let depth = 0;
+  const inlineRanges = new Map<number, number>();
+  const elementStack: Array<{ start: number; hasText: boolean }> = [];
+
+  for (let idx = 0; idx < tokens.length; idx++) {
+    const token = tokens[idx];
+    if (token.type === 'open') {
+      elementStack.push({ start: idx, hasText: false });
+    } else if ((token.type === 'text' || token.type === 'cdata') && token.raw.trim()) {
+      const parent = elementStack[elementStack.length - 1];
+      if (parent) parent.hasText = true;
+    } else if (token.type === 'close') {
+      const element = elementStack.pop();
+      if (element?.hasText) inlineRanges.set(element.start, idx);
+    }
+  }
 
   for (let idx = 0; idx < tokens.length; idx++) {
     const tok = tokens[idx];
+    const inlineEnd = inlineRanges.get(idx);
+    if (inlineEnd !== undefined) {
+      lines.push(`${indentStr.repeat(depth)}${tokens.slice(idx, inlineEnd + 1).map((t) => t.raw).join('')}`);
+      idx = inlineEnd;
+      continue;
+    }
+
     const next = tokens[idx + 1];
     const next2 = tokens[idx + 2];
 

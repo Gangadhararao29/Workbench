@@ -263,7 +263,7 @@ export function formatJsonValueToSql(value: unknown, dialect: JsonSqlDialect): s
     dialect === 'mysql'
       ? str.replace(/\\/g, '\\\\').replace(/'/g, "''")
       : str.replace(/'/g, "''");
-  return `'${escaped}'`;
+  return `${dialect === 'tsql' ? 'N' : ''}'${escaped}'`;
 }
 
 function formatWherePredicate(

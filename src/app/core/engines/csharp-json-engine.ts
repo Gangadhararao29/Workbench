@@ -2,6 +2,7 @@ import { formatJson } from './json-engine';
 import { capitalize } from './code-naming';
 import {
   findMatchingBrace,
+  maskCsharpLiterals,
   parseCsharpBodyProperties,
   parsePositionalRecordProperties,
   stripCsharpComments,
@@ -53,7 +54,7 @@ export function convertCsharpToJson(source: string, options: CsharpToJsonOptions
   }
 
   const casing = options.casing ?? 'camel';
-  const values: Record<string, unknown> = {};
+  const values: Record<string, unknown> = Object.create(null);
 
   for (const prop of rootType.properties) {
     const key = prop.jsonName || formatKey(prop.name, casing);
@@ -68,25 +69,28 @@ export function convertCsharpToJson(source: string, options: CsharpToJsonOptions
 
 function parseCsharpTypes(source: string): Map<string, CsharpType> {
   const clean = stripCsharpComments(source);
+  const masked = maskCsharpLiterals(clean);
   const found: Array<CsharpType & { index: number }> = [];
 
   // 1. Positional records: public record Name(params);
   const positionalRecordRegex = /(?:public|internal|private)?\s*record\s+(?:struct\s+)?(\w+)\s*\(([^)]*)\)\s*;/g;
   let m: RegExpExecArray | null;
-  while ((m = positionalRecordRegex.exec(clean))) {
+  while ((m = positionalRecordRegex.exec(masked))) {
+    const parameterStart = m.index + m[0].indexOf('(') + 1;
     found.push({
       index: m.index,
       name: m[1],
       kind: 'record',
-      properties: parsePositionalRecordProperties(m[2]),
+      properties: parsePositionalRecordProperties(clean.slice(parameterStart, parameterStart + m[2].length)),
     });
   }
 
   // 2. Enums: (public)? enum Name { Member1, Member2 }
   const enumRegex = /(?:public|internal|private)?\s*enum\s+(\w+)\s*\{([^}]*)\}/g;
-  while ((m = enumRegex.exec(clean))) {
+  while ((m = enumRegex.exec(masked))) {
     const typeName = m[1];
-    const enumBody = m[2];
+    const bodyStart = m.index + m[0].indexOf('{') + 1;
+    const enumBody = clean.slice(bodyStart, bodyStart + m[2].length);
     const enumValues = enumBody
       .split(',')
       .map(v => v.split('=')[0].trim())
@@ -103,7 +107,7 @@ function parseCsharpTypes(source: string): Map<string, CsharpType> {
 
   // 3. Body-based types: (class|record|struct) Name { ... }
   const bodyTypeRegex = /(?:public|internal|private)?\s*(?:class|record|struct)\s+(\w+)(?:<[^>]+>)?(?:\s*:\s*[^{]+)?\s*\{/g;
-  while ((m = bodyTypeRegex.exec(clean))) {
+  while ((m = bodyTypeRegex.exec(masked))) {
     const typeName = m[1];
     const bodyStart = m.index + m[0].length - 1;
     const bodyEnd = findMatchingBrace(clean, bodyStart);
@@ -174,7 +178,7 @@ function sampleValue(
 
     if (visited.has(type)) return null; // Avoid circular reference
     visited.add(type);
-    const obj: Record<string, unknown> = {};
+    const obj: Record<string, unknown> = Object.create(null);
     for (const p of customType.properties) {
       const propKey = p.jsonName || formatKey(p.name, casing);
       obj[propKey] = sampleValue(p.type, p.nullable, typesMap, casing, new Set(visited));

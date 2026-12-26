@@ -104,6 +104,14 @@ export function parseTimestampInput(input: string, unit: TimestampInputUnit = 'a
   // 1. Relative keyword parser (now, today, yesterday, tomorrow, +2h, -30m, etc.)
   const relativeMatch = parseRelativeKeywords(trimmed);
   if (relativeMatch && (unit === 'auto' || unit === 'relative')) {
+    if (Number.isNaN(relativeMatch.getTime())) {
+      return {
+        date: new Date(),
+        detectedUnit: 'relative',
+        isValid: false,
+        errorMessage: 'The relative date expression is outside the supported date range.',
+      };
+    }
     return {
       date: relativeMatch,
       detectedUnit: 'relative',
@@ -159,6 +167,15 @@ export function parseTimestampInput(input: string, unit: TimestampInputUnit = 'a
     parseableStr = trimmed.replace(' ', 'T');
   }
 
+  if (hasInvalidIsoCalendarDate(trimmed)) {
+    return {
+      date: new Date(),
+      detectedUnit: 'iso',
+      isValid: false,
+      errorMessage: `Unable to parse "${trimmed}" as a timestamp or valid date format.`,
+    };
+  }
+
   const parsedDate = new Date(parseableStr);
   if (!Number.isNaN(parsedDate.getTime())) {
     const isIso = /^\d{4}-\d{2}-\d{2}(T|\s)/i.test(trimmed);
@@ -167,6 +184,22 @@ export function parseTimestampInput(input: string, unit: TimestampInputUnit = 'a
       detectedUnit: isIso ? 'iso' : 'custom-date',
       isValid: true,
     };
+  }
+
+  function hasInvalidIsoCalendarDate(input: string): boolean {
+    const match = /^(\d{4})-(\d{2})-(\d{2})(?=$|[Tt\s])/.exec(input);
+    if (!match) return false;
+
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const date = new Date(0);
+    date.setUTCFullYear(year, month - 1, day);
+    return (
+      date.getUTCFullYear() !== year ||
+      date.getUTCMonth() !== month - 1 ||
+      date.getUTCDate() !== day
+    );
   }
 
   // Fallback direct attempt with Number
@@ -234,19 +267,18 @@ function parseRelativeKeywords(text: string): Date | null {
   // Short offset matching: +10s, -5m, +2h, -3d, +1w, +2M, -1y
   const shortRegex =
     /^([+-]?\d+)\s*(s|sec|seconds?|m|min|minutes?|h|hr|hours?|d|days?|w|weeks?|M|months?|y|yr|years?)$/i;
-  const shortMatch = q.match(shortRegex);
+  const shortMatch = text.trim().match(shortRegex);
   if (shortMatch) {
     const amount = parseInt(shortMatch[1], 10);
     const unitChar = shortMatch[2].toLowerCase();
     const d = new Date(now.getTime());
 
-    if (unitChar.startsWith('s')) d.setSeconds(d.getSeconds() + amount);
-    else if (unitChar.startsWith('m') && !unitChar.startsWith('mo'))
-      d.setMinutes(d.getMinutes() + amount);
+    if (unitChar.startsWith('mo') || shortMatch[2] === 'M') d.setMonth(d.getMonth() + amount);
+    else if (unitChar.startsWith('s')) d.setSeconds(d.getSeconds() + amount);
+    else if (unitChar.startsWith('m')) d.setMinutes(d.getMinutes() + amount);
     else if (unitChar.startsWith('h')) d.setHours(d.getHours() + amount);
     else if (unitChar.startsWith('d')) d.setDate(d.getDate() + amount);
     else if (unitChar.startsWith('w')) d.setDate(d.getDate() + amount * 7);
-    else if (unitChar.startsWith('mo') || shortMatch[2] === 'M') d.setMonth(d.getMonth() + amount);
     else if (unitChar.startsWith('y')) d.setFullYear(d.getFullYear() + amount);
 
     return d;

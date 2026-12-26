@@ -65,6 +65,12 @@ describe('csharp-json-engine', () => {
     expect(parsed.full_name).toBe('string');
   });
 
+  it('decodes escaped JSON property names from C# attributes', () => {
+    const cs = `public class User { [JsonPropertyName("a\\"b")] public string Name { get; set; } }`;
+    const parsed = JSON.parse(convertCsharpToJson(cs)) as Record<string, unknown>;
+    expect(parsed['a"b']).toBe('string');
+  });
+
   it('handles C# modifiers like required, virtual, readonly', () => {
     const cs = `
       public class Product
@@ -135,6 +141,32 @@ describe('csharp-json-engine', () => {
     expect(JSON.parse(convertCsharpToJson(cs, { casing: 'camel' }))).toEqual({ itemName: 'string' });
     expect(JSON.parse(convertCsharpToJson(cs, { casing: 'pascal' }))).toEqual({ ItemName: 'string' });
     expect(JSON.parse(convertCsharpToJson(cs, { casing: 'snake' }))).toEqual({ item_name: 'string' });
+  });
+
+  it('preserves prototype-named properties in root and nested sample objects', () => {
+    const cs = `
+      public class Root
+      {
+        public string __proto__ { get; set; }
+        public Child Child { get; set; }
+      }
+
+      public class Child
+      {
+        public string constructor { get; set; }
+        public string prototype { get; set; }
+      }
+    `;
+    const parsed = JSON.parse(convertCsharpToJson(cs)) as Record<string, unknown>;
+
+    expect(Object.prototype.hasOwnProperty.call(parsed, '__proto__')).toBe(true);
+    expect(parsed['__proto__']).toBe('string');
+    expect(parsed['child']).toEqual({ constructor: 'string', prototype: 'string' });
+  });
+
+  it('does not treat C# declarations inside string literals as types', () => {
+    const source = 'var sample = "public class Fake {}"; public class Real { public int Id { get; set; } }';
+    expect(JSON.parse(convertCsharpToJson(source))).toEqual({ id: 0 });
   });
 
   it('throws when no class or record is found', () => {

@@ -1,3 +1,5 @@
+import { findCsharpLiteralEnd } from './csharp-parser-utils';
+
 /**
  * C# Formatter Engine
  */
@@ -21,6 +23,12 @@ export function formatCsharp(source: string, options: CsharpFormatOptions = {}):
   if (!source || !source.trim()) return '';
 
   const indentSize = options.indentSize ?? 4;
+  if (!Number.isSafeInteger(indentSize) || indentSize < 0 || indentSize > 16) {
+    throw new RangeError('Indent size must be an integer from 0 to 16.');
+  }
+  if (options.braceStyle !== undefined && !['allman', 'kr'].includes(options.braceStyle)) {
+    throw new RangeError('Brace style must be either allman or kr.');
+  }
   const indentStr = ' '.repeat(indentSize);
   const braceStyle = options.braceStyle ?? 'allman';
 
@@ -472,98 +480,22 @@ function tokenizeCsharp(source: string): Array<{ type: Token['type'] | 'whitespa
       continue;
     }
 
-    // Raw String Literals (C# 11: """ or more)
-    if (ch === '"' && next === '"' && source[index + 2] === '"') {
-      let quoteCount = 0;
-      while (index + quoteCount < len && source[index + quoteCount] === '"') {
-        quoteCount++;
-      }
-      let rawStr = '"'.repeat(quoteCount);
-      index += quoteCount;
-      const endQuotes = '"'.repeat(quoteCount);
-      const endIndex = source.indexOf(endQuotes, index);
-      if (endIndex !== -1) {
-        rawStr += source.slice(index, endIndex + quoteCount);
-        index = endIndex + quoteCount;
-      } else {
-        rawStr += source.slice(index);
-        index = len;
-      }
-      tokens.push({ type: 'string', text: rawStr });
-      continue;
-    }
-
-    // Verbatim / Interpolated Strings (@", $@", @$", $")
-    if (
-      (ch === '@' && next === '"') ||
-      (ch === '$' && next === '@' && source[index + 2] === '"') ||
-      (ch === '@' && next === '$' && source[index + 2] === '"')
-    ) {
-      let prefix = '@"';
-      let offset = 2;
-      if (ch === '$' || (ch === '@' && next === '$')) {
-        prefix = source.slice(index, index + 3);
-        offset = 3;
-      }
-      let str = prefix;
-      index += offset;
-      while (index < len) {
-        if (source[index] === '"') {
-          str += '"';
-          index++;
-          if (index < len && source[index] === '"') {
-            str += '"';
-            index++;
-          } else {
-            break;
-          }
+    if (ch === '"' || ch === "'" || ch === '@' || ch === '$') {
+      const literalEnd = findCsharpLiteralEnd(source, index);
+      if (literalEnd !== null) {
+        let quoteIndex = index;
+        if (source[quoteIndex] === '@') {
+          quoteIndex++;
+          if (source[quoteIndex] === '$') quoteIndex++;
         } else {
-          str += source[index++];
+          while (source[quoteIndex] === '$') quoteIndex++;
+          if (source[quoteIndex] === '@') quoteIndex++;
         }
+        const type = source[quoteIndex] === "'" ? 'char' : 'string';
+        tokens.push({ type, text: source.slice(index, literalEnd) });
+        index = literalEnd;
+        continue;
       }
-      tokens.push({ type: 'string', text: str });
-      continue;
-    }
-
-    // Regular Interpolated String or Regular String
-    if ((ch === '$' && next === '"') || ch === '"') {
-      const isInterp = ch === '$';
-      let str = isInterp ? '$"' : '"';
-      index += isInterp ? 2 : 1;
-      let escaped = false;
-      while (index < len) {
-        const cur = source[index++];
-        str += cur;
-        if (escaped) {
-          escaped = false;
-        } else if (cur === '\\') {
-          escaped = true;
-        } else if (cur === '"') {
-          break;
-        }
-      }
-      tokens.push({ type: 'string', text: str });
-      continue;
-    }
-
-    // Character Literals
-    if (ch === "'") {
-      let charLit = "'";
-      index++;
-      let escaped = false;
-      while (index < len) {
-        const cur = source[index++];
-        charLit += cur;
-        if (escaped) {
-          escaped = false;
-        } else if (cur === '\\') {
-          escaped = true;
-        } else if (cur === "'") {
-          break;
-        }
-      }
-      tokens.push({ type: 'char', text: charLit });
-      continue;
     }
 
     // Multi-char Symbols & Operators

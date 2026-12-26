@@ -61,6 +61,16 @@ describe('JWT Engine', () => {
     expect(deptClaim?.status).toBe('only-b');
   });
 
+  it('compares nested JSON claims without depending on object key order', async () => {
+    const secret = 'shared-secret';
+    const tokenA = await buildJwt({ profile: { name: 'Alice', level: 3 }, roles: ['reader', 'editor'] }, secret);
+    const tokenB = await buildJwt({ profile: { level: 3, name: 'Alice' }, roles: ['reader', 'editor'] }, secret);
+    const tokenC = await buildJwt({ profile: { level: 3, name: 'Alice' }, roles: ['editor', 'reader'] }, secret);
+
+    expect(compareJwts(tokenA, tokenB).claims.find((claim) => claim.claim === 'profile')?.match).toBe(true);
+    expect(compareJwts(tokenA, tokenC).claims.find((claim) => claim.claim === 'roles')?.match).toBe(false);
+  });
+
   it('should support HS384 and HS512 build and verification', async () => {
     for (const alg of ['HS384', 'HS512'] as const) {
       const token = await buildJwt({ sub: '42' }, 'strong-secret-key', { alg, typ: 'JWT' });
@@ -100,5 +110,22 @@ describe('JWT Engine', () => {
     const rsVerify = await verifyJwt(rs256Token, 'sec');
     expect(rsVerify.valid).toBe(false);
     expect(rsVerify.error).toContain('RS256');
+  });
+
+  it('reports invalid NumericDate claims instead of displaying an incorrect validity status', async () => {
+    const token = await buildJwt({ sub: '1', exp: Number.MAX_VALUE, nbf: 'later', iat: -Number.MAX_VALUE }, 'sec');
+    const result = inspectJwt(token, 0);
+
+    expect(result.status).toBe('Invalid expiration claim');
+    expect(result.expiry).toBe('Invalid timestamp');
+    expect(result.notBefore).toBe('Invalid timestamp');
+    expect(result.issuedAt).toBe('Invalid timestamp');
+    expect(result.warnings).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('Invalid "exp" claim'),
+        expect.stringContaining('Invalid "nbf" claim'),
+        expect.stringContaining('Invalid "iat" claim'),
+      ]),
+    );
   });
 });

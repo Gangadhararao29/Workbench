@@ -1,6 +1,8 @@
-import { type Parser, type Node } from 'web-tree-sitter';
+import { type Node, type Parser, type Tree } from 'web-tree-sitter';
 import {
+  decodeCsharpStringLiteral,
   findMatchingBrace,
+  maskCsharpLiterals,
   parseCsharpBodyProperties,
   parsePositionalRecordProperties,
   stripCsharpComments,
@@ -72,9 +74,10 @@ export async function convertCsharpToTypescript(
 // ---------------------------------------------------------------------------
 
 export async function parseTypes(source: string): Promise<CSharpType[]> {
+  let tree: Tree | null = null;
   try {
     const parser = await getParser();
-    const tree = parser.parse(source);
+    tree = parser.parse(source);
     if (tree) {
       const types: CSharpType[] = [];
       walkNode(tree.rootNode, types);
@@ -82,6 +85,8 @@ export async function parseTypes(source: string): Promise<CSharpType[]> {
     }
   } catch {
     // If wasm is unavailable (e.g. unit tests or network error), fallback to pure parser
+  } finally {
+    tree?.delete();
   }
 
   return parseTypesFallback(source);
@@ -215,7 +220,7 @@ function findJsonPropertyName(node: Node): string | undefined {
               const strNode = args.children.find(
                 (c: Node) => c.type === 'string_literal' || c.type === 'verbatim_string_literal'
               );
-              if (strNode) return strNode.text.replace(/^[@"']+|["']+$/g, '');
+              if (strNode) return decodeCsharpStringLiteral(strNode.text);
             }
           }
         }
@@ -231,26 +236,29 @@ function findJsonPropertyName(node: Node): string | undefined {
 
 function parseTypesFallback(source: string): CSharpType[] {
   const clean = stripCsharpComments(source);
+  const masked = maskCsharpLiterals(clean);
   const found: Array<CSharpType & { index: number }> = [];
 
   // Positional records
   const positionalRecordRegex = /(?:public|internal|private)?\s*record\s+(?:struct\s+)?(\w+)\s*\(([^)]*)\)\s*;/g;
   let m: RegExpExecArray | null;
-  while ((m = positionalRecordRegex.exec(clean))) {
+  while ((m = positionalRecordRegex.exec(masked))) {
+    const parameterStart = m.index + m[0].indexOf('(') + 1;
     found.push({
       index: m.index,
       name: m[1],
       kind: 'record',
-      properties: parsePositionalRecordProperties(m[2]),
+      properties: parsePositionalRecordProperties(clean.slice(parameterStart, parameterStart + m[2].length)),
       values: [],
     });
   }
 
   // Enums
   const enumRegex = /(?:public|internal|private)?\s*enum\s+(\w+)\s*\{([^}]*)\}/g;
-  while ((m = enumRegex.exec(clean))) {
+  while ((m = enumRegex.exec(masked))) {
     const typeName = m[1];
-    const enumBody = m[2];
+    const bodyStart = m.index + m[0].indexOf('{') + 1;
+    const enumBody = clean.slice(bodyStart, bodyStart + m[2].length);
     const values = enumBody
       .split(',')
       .map(v => v.trim())
@@ -267,7 +275,7 @@ function parseTypesFallback(source: string): CSharpType[] {
 
   // Body-based types
   const bodyTypeRegex = /(?:public|internal|private)?\s*(?:class|record|struct)\s+(\w+)(?:<[^>]+>)?(?:\s*:\s*[^{]+)?\s*\{/g;
-  while ((m = bodyTypeRegex.exec(clean))) {
+  while ((m = bodyTypeRegex.exec(masked))) {
     const typeName = m[1];
     const bodyStart = m.index + m[0].length - 1;
     const bodyEnd = findMatchingBrace(clean, bodyStart);
@@ -288,47 +296,207 @@ function parseTypesFallback(source: string): CSharpType[] {
 // ---------------------------------------------------------------------------
 
 function renderType(type: CSharpType, config: CSharpConversionOptions): string {
+  const typeName = toTypescriptIdentifier(type.name);
   if (type.kind === 'enum') {
     const values = type.values.map(value => {
-      const [name, explicitValue] = value.split('=').map(part => part.trim());
-      return `${name}${explicitValue ? ` = ${explicitValue}` : ''}`;
+      const separator = value.indexOf('=');
+      const rawName = (separator < 0 ? value : value.slice(0, separator)).trim();
+      const literalName = rawName.replace(/^@/, '');
+      const enumName = toTypescriptIdentifier(rawName);
+      const rawValue = separator < 0 ? '' : value.slice(separator + 1).trim();
+      const numericValue = rawValue.match(/^(-?(?:0[xX][0-9a-fA-F]+|0[bB][01]+|\d+))[uUlL]*$/)?.[1];
+      return {
+        enumMember: `${enumName}${numericValue ? ` = ${numericValue}` : ''}`,
+        literalName,
+      };
     });
     return config.enumOutput === 'union'
-      ? `export type ${type.name} =\n${values.map(value => `  | '${value.split(' = ')[0]}'`).join('\n')};`
-      : `export enum ${type.name} {\n${values.map(value => `  ${value},`).join('\n')}\n}`;
+      ? `export type ${typeName} =\n${values.map(value => `  | ${JSON.stringify(value.literalName)}`).join('\n')};`
+      : `export enum ${typeName} {\n${values.map(value => `  ${value.enumMember},`).join('\n')}\n}`;
   }
 
   const declaration = config.outputType === 'type' ? 'type' : 'interface';
   const properties = type.properties.map(property => {
     const name = property.jsonName ?? propertyName(property.name, config.naming);
+    const renderedName = isTypescriptPropertyIdentifier(name) ? name : JSON.stringify(name);
     const optional = config.nullable === 'optional' && property.nullable ? '?' : '';
     const nullable = property.nullable && config.nullable !== 'optional' ? ' | null' : '';
-    return `  ${name}${optional}: ${mapType(property.type)}${nullable};`;
+    return `  ${renderedName}${optional}: ${mapType(property.type)}${nullable};`;
   });
-  const opening = declaration === 'type' ? `export type ${type.name} = {` : `export interface ${type.name} {`;
+  const opening = declaration === 'type' ? `export type ${typeName} = {` : `export interface ${typeName} {`;
   const closing = declaration === 'type' ? '};' : '}';
   return `${opening}\n${properties.join('\n')}\n${closing}`;
 }
 
 function propertyName(name: string, naming: string | undefined): string {
-  if (naming === 'preserve' || naming === 'pascal') return name;
-  return name.charAt(0).toLowerCase() + name.slice(1);
+  const identifier = name.replace(/^@/, '');
+  if (naming === 'preserve' || naming === 'pascal') return identifier;
+  return identifier.charAt(0).toLowerCase() + identifier.slice(1);
+}
+
+const TYPESCRIPT_RESERVED_WORDS = new Set([
+  'any',
+  'as',
+  'boolean',
+  'break',
+  'case',
+  'catch',
+  'class',
+  'const',
+  'continue',
+  'debugger',
+  'declare',
+  'default',
+  'delete',
+  'do',
+  'else',
+  'enum',
+  'export',
+  'extends',
+  'false',
+  'finally',
+  'for',
+  'from',
+  'function',
+  'get',
+  'if',
+  'implements',
+  'import',
+  'in',
+  'infer',
+  'instanceof',
+  'interface',
+  'is',
+  'keyof',
+  'let',
+  'module',
+  'namespace',
+  'never',
+  'new',
+  'null',
+  'number',
+  'object',
+  'of',
+  'package',
+  'private',
+  'protected',
+  'public',
+  'readonly',
+  'require',
+  'return',
+  'static',
+  'string',
+  'super',
+  'switch',
+  'symbol',
+  'this',
+  'throw',
+  'true',
+  'try',
+  'type',
+  'typeof',
+  'undefined',
+  'unique',
+  'unknown',
+  'var',
+  'void',
+  'while',
+  'with',
+  'yield',
+]);
+
+function toTypescriptIdentifier(value: string): string {
+  const unescaped = value.replace(/^@/, '');
+  const identifier = unescaped.replace(/[^A-Za-z0-9_$]/g, '_');
+  const valid = /^[A-Za-z_$]/.test(identifier) ? identifier : `_${identifier}`;
+  return TYPESCRIPT_RESERVED_WORDS.has(valid) ? `_${valid}` : valid;
+}
+
+function isTypescriptPropertyIdentifier(value: string): boolean {
+  return (
+    /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(value) &&
+    !TYPESCRIPT_RESERVED_WORDS.has(value)
+  );
 }
 
 function mapType(type: string): string {
-  const collection = type.match(/^(?:List|IList|ICollection|IEnumerable|IReadOnlyCollection|IReadOnlyList|ISet|HashSet)<(.+)>$/);
-  if (collection) return `${mapType(collection[1].trim())}[]`;
-  if (type.endsWith('[]')) return `${mapType(type.slice(0, -2).trim())}[]`;
-  const dictionary = type.match(/^(?:Dictionary|IDictionary|IReadOnlyDictionary)<([^,]+),\s*(.+)>$/);
-  if (dictionary) return `Record<${mapType(dictionary[1].trim())}, ${mapType(dictionary[2].trim())}>`;
+  const normalized = type.trim().replace(/^global::/, '');
+  if (!normalized) return 'unknown';
+  if (normalized.endsWith('?')) return `${mapType(normalized.slice(0, -1))} | null`;
+  if (normalized.endsWith('[]')) {
+    const elementType = mapType(normalized.slice(0, -2));
+    return `${elementType.includes(' | ') ? `(${elementType})` : elementType}[]`;
+  }
+
+  const genericStart = normalized.indexOf('<');
+  if (genericStart >= 0 && normalized.endsWith('>')) {
+    const base = normalized.slice(0, genericStart).trim();
+    const args = splitGenericArguments(normalized.slice(genericStart + 1, -1));
+    if (!args) return 'unknown';
+    const baseName = base.split(/[.:]/).pop()?.replace(/^@/, '') ?? '';
+    const mappedArgs = args.map(mapType);
+    if (
+      ['List', 'IList', 'ICollection', 'IEnumerable', 'IReadOnlyCollection', 'IReadOnlyList', 'ISet', 'HashSet'].includes(baseName) &&
+      mappedArgs.length === 1
+    ) {
+      const elementType = mappedArgs[0];
+      return `${elementType.includes(' | ') ? `(${elementType})` : elementType}[]`;
+    }
+    if (
+      ['Dictionary', 'IDictionary', 'IReadOnlyDictionary'].includes(baseName) &&
+      mappedArgs.length === 2
+    ) {
+      return `Record<${mappedArgs[0]}, ${mappedArgs[1]}>`;
+    }
+    if (baseName === 'Nullable' && mappedArgs.length === 1) {
+      return `${mappedArgs[0]} | null`;
+    }
+    return `${toTypescriptQualifiedName(base)}<${mappedArgs.join(', ')}>`;
+  }
+
   const mappings: Record<string, string> = {
     string: 'string', char: 'string', bool: 'boolean', boolean: 'boolean',
     byte: 'number', sbyte: 'number', short: 'number', ushort: 'number',
     int: 'number', uint: 'number', long: 'number', ulong: 'number',
+    Int16: 'number', Int32: 'number', Int64: 'number', UInt16: 'number', UInt32: 'number', UInt64: 'number',
     float: 'number', double: 'number', decimal: 'number',
     Guid: 'string', DateTime: 'Date', DateTimeOffset: 'Date', DateOnly: 'string',
     TimeSpan: 'string', TimeOnly: 'string', Uri: 'string',
-    object: 'unknown', dynamic: 'unknown', JsonElement: 'unknown', JsonObject: 'Record<string, unknown>'
+    String: 'string', Char: 'string', Boolean: 'boolean', Byte: 'number', SByte: 'number',
+    Single: 'number', Double: 'number', Decimal: 'number',
+    Object: 'unknown', object: 'unknown', dynamic: 'unknown', JsonElement: 'unknown',
+    JsonObject: 'Record<string, unknown>',
   };
-  return mappings[type] ?? type;
+  const finalName = normalized.split(/[.:]/).pop()?.replace(/^@/, '') ?? '';
+  return mappings[normalized] ?? mappings[finalName] ?? toTypescriptQualifiedName(normalized);
+}
+
+function splitGenericArguments(source: string): string[] | null {
+  const args: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let index = 0; index < source.length; index++) {
+    if (source[index] === '<') depth++;
+    else if (source[index] === '>') {
+      depth--;
+      if (depth < 0) return null;
+    } else if (source[index] === ',' && depth === 0) {
+      args.push(source.slice(start, index).trim());
+      start = index + 1;
+    }
+  }
+  if (depth !== 0) return null;
+  args.push(source.slice(start).trim());
+  return args.every(Boolean) ? args : null;
+}
+
+function toTypescriptQualifiedName(value: string): string {
+  const segments = value.replace(/^global::/, '').split(/\.|::/);
+  if (
+    segments.length === 0 ||
+    segments.some((segment) => !/^@?[A-Za-z_$][A-Za-z0-9_$]*$/.test(segment))
+  ) {
+    return 'unknown';
+  }
+  return segments.map(toTypescriptIdentifier).join('.');
 }

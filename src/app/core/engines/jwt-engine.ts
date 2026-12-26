@@ -50,6 +50,12 @@ function formatRelativeDelta(targetMs: number, nowMs: number): string {
   return diffSec >= 0 ? `${prefix}${days}d` : `${days}d ${suffix}`;
 }
 
+function toNumericDate(value: number | null): Date | null {
+  if (value === null) return null;
+  const date = new Date(value * 1000);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export function inspectJwt(token: string, nowMs: number = Date.now()): JwtInspection {
   const trimmed = token.trim();
   if (!trimmed) {
@@ -67,13 +73,19 @@ export function inspectJwt(token: string, nowMs: number = Date.now()): JwtInspec
   }
 
   const alg = typeof header['alg'] === 'string' && header['alg'] ? header['alg'] : 'unknown';
+  const hasExp = Object.prototype.hasOwnProperty.call(payload, 'exp');
+  const hasNbf = Object.prototype.hasOwnProperty.call(payload, 'nbf');
+  const hasIat = Object.prototype.hasOwnProperty.call(payload, 'iat');
   const expNum = typeof payload['exp'] === 'number' && Number.isFinite(payload['exp']) ? payload['exp'] : null;
   const nbfNum = typeof payload['nbf'] === 'number' && Number.isFinite(payload['nbf']) ? payload['nbf'] : null;
   const iatNum = typeof payload['iat'] === 'number' && Number.isFinite(payload['iat']) ? payload['iat'] : null;
 
-  const expiresAt = expNum !== null ? new Date(expNum * 1000) : null;
-  const notBeforeDate = nbfNum !== null ? new Date(nbfNum * 1000) : null;
-  const issuedAtDate = iatNum !== null ? new Date(iatNum * 1000) : null;
+  const expiresAt = toNumericDate(expNum);
+  const notBeforeDate = toNumericDate(nbfNum);
+  const issuedAtDate = toNumericDate(iatNum);
+  const invalidExp = hasExp && expiresAt === null;
+  const invalidNbf = hasNbf && notBeforeDate === null;
+  const invalidIat = hasIat && issuedAtDate === null;
 
   const expired = expiresAt ? expiresAt.getTime() <= nowMs : false;
   const notYetValid = notBeforeDate ? notBeforeDate.getTime() > nowMs : false;
@@ -82,6 +94,9 @@ export function inspectJwt(token: string, nowMs: number = Date.now()): JwtInspec
   if (alg.toLowerCase() === 'none') {
     warnings.push('Unsecured JWT (alg: "none"): signature is absent and cannot be trusted.');
   }
+  if (invalidExp) warnings.push('Invalid "exp" claim: expected a NumericDate within the supported date range.');
+  if (invalidNbf) warnings.push('Invalid "nbf" claim: expected a NumericDate within the supported date range.');
+  if (invalidIat) warnings.push('Invalid "iat" claim: expected a NumericDate within the supported date range.');
   if (!parts[2] && alg.toLowerCase() !== 'none') {
     warnings.push('Signature segment is empty.');
   }
@@ -92,7 +107,7 @@ export function inspectJwt(token: string, nowMs: number = Date.now()): JwtInspec
     warnings.push(`Token expired ${formatRelativeDelta(expiresAt.getTime(), nowMs)}.`);
   }
 
-  let status = 'No expiration claim';
+  let status = invalidExp ? 'Invalid expiration claim' : 'No expiration claim';
   if (notYetValid) {
     status = 'Not yet valid';
   } else if (expiresAt) {
@@ -103,15 +118,43 @@ export function inspectJwt(token: string, nowMs: number = Date.now()): JwtInspec
     header,
     payload,
     status,
-    expiry: expiresAt ? expiresAt.toLocaleString() : 'Not provided',
+    expiry: invalidExp ? 'Invalid timestamp' : expiresAt ? expiresAt.toLocaleString() : 'Not provided',
     algorithm: alg,
-    issuedAt: issuedAtDate ? issuedAtDate.toLocaleString() : 'Not provided',
-    notBefore: notBeforeDate ? notBeforeDate.toLocaleString() : 'Not provided',
+    issuedAt: invalidIat ? 'Invalid timestamp' : issuedAtDate ? issuedAtDate.toLocaleString() : 'Not provided',
+    notBefore: invalidNbf ? 'Invalid timestamp' : notBeforeDate ? notBeforeDate.toLocaleString() : 'Not provided',
     relativeExpiry: expiresAt ? formatRelativeDelta(expiresAt.getTime(), nowMs) : '',
     expired,
     notYetValid,
     warnings,
   };
+}
+
+function areJsonValuesEqual(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((value, index) => areJsonValuesEqual(value, b[index]))
+    );
+  }
+
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    const keysA = Object.keys(a);
+    const keysB = Object.keys(b);
+    return (
+      keysA.length === keysB.length &&
+      keysA.every(
+        (key) =>
+          Object.prototype.hasOwnProperty.call(b, key) &&
+          areJsonValuesEqual((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
+      )
+    );
+  }
+
+  return false;
 }
 
 function base64UrlEncode(bufferOrStr: ArrayBuffer | string): string {
@@ -333,7 +376,7 @@ export function compareJwts(
     } else if (!hasA && hasB) {
       status = 'only-b';
     } else {
-      match = JSON.stringify(valA) === JSON.stringify(valB);
+      match = areJsonValuesEqual(valA, valB);
       status = match ? 'match' : 'mismatch';
     }
 

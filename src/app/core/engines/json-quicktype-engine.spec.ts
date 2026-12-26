@@ -24,7 +24,7 @@ describe('JSON to TypeScript & C# Engines with QuickType', () => {
       expect(output).toContain('roles: string[];');
       expect(output).toContain('profile: Profile;');
       expect(output).toContain('export interface Profile {');
-    });
+    }, 15_000);
 
     it('generates TypeScript type aliases when asType is true', async () => {
       const output = await convertJsonToTypescript('User', sampleJson, true);

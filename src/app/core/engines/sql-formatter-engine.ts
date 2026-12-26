@@ -138,7 +138,6 @@ export function compactSql(source: string, options: SqlFormatterOptions = {}): s
 
 export function minifySql(source: string): string {
   let result = '';
-  let quote: "'" | '"' | '`' | null = null;
   let whitespacePending = false;
   let index = 0;
 
@@ -146,18 +145,12 @@ export function minifySql(source: string): string {
     const character = source[index];
     const next = source[index + 1];
 
-    if (quote) {
-      result += character;
-      if (character === '\\' && index + 1 < source.length) {
-        index++;
-        result += source[index];
-      } else if (character === quote && next === quote) {
-        index++;
-        result += next;
-      } else if (character === quote) {
-        quote = null;
-      }
-      index++;
+    const quotedEnd = readSqlQuotedSegmentEnd(source, index);
+    if (quotedEnd > index) {
+      if (whitespacePending && result) result += ' ';
+      whitespacePending = false;
+      result += source.slice(index, quotedEnd);
+      index = quotedEnd;
       continue;
     }
 
@@ -173,24 +166,24 @@ export function minifySql(source: string): string {
 
     // Skip block comments: /* ... */
     if (character === '/' && next === '*') {
+      let depth = 1;
       index += 2;
-      while (index < source.length && !(source[index] === '*' && source[index + 1] === '/')) {
-        index++;
-      }
-      if (index < source.length) {
-        index += 2;
+      while (index < source.length && depth > 0) {
+        if (source[index] === '/' && source[index + 1] === '*') {
+          depth++;
+          index += 2;
+        } else if (source[index] === '*' && source[index + 1] === '/') {
+          depth--;
+          index += 2;
+        } else {
+          index++;
+        }
       }
       whitespacePending = true;
       continue;
     }
 
-    if (character === "'" || character === '"' || character === '`') {
-      if (whitespacePending && result) result += ' ';
-      whitespacePending = false;
-      quote = character;
-      result += character;
-      index++;
-    } else if (/\s/.test(character)) {
+    if (/\s/.test(character)) {
       whitespacePending = true;
       index++;
     } else {
@@ -204,39 +197,62 @@ export function minifySql(source: string): string {
   return result.trim();
 }
 
+function readSqlQuotedSegmentEnd(source: string, start: number): number {
+  const opening = source[start];
+
+  if (opening === '[') {
+    for (let index = start + 1; index < source.length; index++) {
+      if (source[index] !== ']') continue;
+      if (source[index + 1] === ']') {
+        index++;
+      } else {
+        return index + 1;
+      }
+    }
+    return source.length;
+  }
+
+  if (opening === "'" || opening === '"' || opening === '`') {
+    for (let index = start + 1; index < source.length; index++) {
+      if (source[index] === '\\' && index + 1 < source.length) {
+        index++;
+      } else if (source[index] === opening && source[index + 1] === opening) {
+        index++;
+      } else if (source[index] === opening) {
+        return index + 1;
+      }
+    }
+    return source.length;
+  }
+
+  if (opening === '$') {
+    const delimiter = source.slice(start).match(/^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/)?.[0];
+    if (delimiter) {
+      const closingIndex = source.indexOf(delimiter, start + delimiter.length);
+      return closingIndex === -1 ? source.length : closingIndex + delimiter.length;
+    }
+  }
+
+  return start;
+}
+
 function transformOutsideQuotes(
   source: string,
   transform: (chunk: string) => string,
 ): string {
   let result = '';
-  let inQuote: "'" | '"' | '`' | null = null;
   let buffer = '';
 
-  for (let i = 0; i < source.length; i++) {
-    const char = source[i];
-    const next = source[i + 1];
-
-    if (inQuote) {
-      result += char;
-      if (char === '\\' && i + 1 < source.length) {
-        i++;
-        result += source[i];
-      } else if (char === inQuote && next === inQuote) {
-        i++;
-        result += next;
-      } else if (char === inQuote) {
-        inQuote = null;
-      }
-      continue;
-    }
-
-    if (char === "'" || char === '"' || char === '`') {
+  for (let index = 0; index < source.length;) {
+    const quotedEnd = readSqlQuotedSegmentEnd(source, index);
+    if (quotedEnd > index) {
       result += transform(buffer);
       buffer = '';
-      inQuote = char;
-      result += char;
+      result += source.slice(index, quotedEnd);
+      index = quotedEnd;
     } else {
-      buffer += char;
+      buffer += source[index];
+      index++;
     }
   }
 

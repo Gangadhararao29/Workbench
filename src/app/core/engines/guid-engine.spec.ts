@@ -48,6 +48,14 @@ describe('guid-engine', () => {
     expect(formatted).toContain('Guid.Parse("11111111-1111-1111-1111-111111111111")');
   });
 
+  it('rejects invalid values before embedding them in generated formats', () => {
+    const injected = '"); Dangerous(); Guid.Parse("';
+
+    expect(() => formatGuids([injected], 'csharp')).toThrow(/Invalid GUID at position 1/);
+    expect(() => formatGuids([injected], 'sql')).toThrow(/Invalid GUID at position 1/);
+    expect(() => applyGuidStyle(injected)).toThrow(/Invalid GUID format/);
+  });
+
   it('should format guids as JSON', () => {
     const sample = ['22222222-2222-2222-2222-222222222222'];
     const formatted = formatGuids(sample, 'json', 'lower');

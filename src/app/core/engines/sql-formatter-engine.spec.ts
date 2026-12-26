@@ -85,5 +85,23 @@ describe('sql-formatter-engine', () => {
       const minified = minifySql(sql);
       expect(minified).toBe('SELECT id, name FROM users WHERE active = 1;');
     });
+
+    it('preserves comments and whitespace inside quoted identifiers and PostgreSQL dollar strings', () => {
+      const sql = 'SELECT [column--name], $tag$keep   -- FROM users$tag$ FROM [my table];';
+
+      expect(minifySql(sql)).toBe(sql);
+      const compact = compactSql(sql);
+      expect(compact).toContain('[column--name]');
+      expect(compact).toContain('$tag$keep   -- FROM users$tag$');
+      expect(compact).toContain('\nFROM [my table];');
+    });
+
+    it('does not transform clause keywords inside bracketed identifiers', () => {
+      expect(compactSql('select [order by] from [users]')).toBe('SELECT [order by]\nFROM [users]');
+    });
+
+    it('removes nested block comments as a unit', () => {
+      expect(minifySql('SELECT/* outer /* inner */ still outer */id')).toBe('SELECT id');
+    });
   });
 });
