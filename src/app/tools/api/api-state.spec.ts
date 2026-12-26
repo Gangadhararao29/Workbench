@@ -34,7 +34,7 @@ describe('API tool state restoration', () => {
     expect(instanceService.getState(instance.id)?.options['groupBy']).toBe('path');
   });
 
-  it('restores JWT inputs and selected workspace tab', () => {
+  it('clears persisted JWT credentials while restoring the selected workspace tab', () => {
     const instance = instanceService.open('jwt-inspector');
     instanceService.updateState(instance.id, {
       input: { inspectToken: '', buildSecret: 'local-secret', verifyTokenInput: 'token-to-verify' },
@@ -43,12 +43,14 @@ describe('API tool state restoration', () => {
 
     const component = createFixture(JwtInspector, instance.id).componentInstance;
     expect(component.inspectInput()).toBe('');
-    expect(component.buildSecret()).toBe('local-secret');
-    expect(component.verifyTokenInput()).toBe('token-to-verify');
+    expect(component.buildSecret()).toBe('');
+    expect(component.verifyTokenInput()).toBe('');
     expect(component.activeTab()).toBe('verify');
+    expect(instanceService.getState(instance.id)?.input['buildSecret']).toBe('');
+    expect(instanceService.getState(instance.id)?.input['verifyTokenInput']).toBe('');
   });
 
-  it('restores HTTP request configuration and persists nested header edits', () => {
+  it('restores HTTP request configuration and persists nested header edits', async () => {
     const instance = instanceService.open('http-request-builder');
     instanceService.updateState(instance.id, {
       input: {
@@ -62,6 +64,7 @@ describe('API tool state restoration', () => {
 
     const fixture = createFixture(HttpRequestBuilder, instance.id);
     const component = fixture.componentInstance;
+    await fixture.whenStable();
     expect(component.method).toBe('POST');
     expect(component.url).toBe('https://api.example.test/items?source=url');
     expect(component.authType).toBe('bearer');
@@ -70,6 +73,7 @@ describe('API tool state restoration', () => {
 
     component.headers[0].value = 'after';
     fixture.detectChanges();
+    await fixture.whenStable();
     expect(instanceService.getState(instance.id)?.input['headers'][0].value).toBe('after');
   });
 

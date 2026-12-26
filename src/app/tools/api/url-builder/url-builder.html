@@ -57,7 +57,7 @@
       </label>
       <label class="field">
         <span>Password (optional)</span>
-        <input type="password" [ngModel]="password()" (ngModelChange)="password.set($event)" class="part-input" />
+        <input type="password" autocomplete="off" [ngModel]="password()" (ngModelChange)="password.set($event)" class="part-input" />
       </label>
     </div>
   </div>

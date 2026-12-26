@@ -70,4 +70,37 @@ describe('JsonFormatter', () => {
     component.expandAllTopLevel();
     expect(component.visibleTreeNodes().some((n) => n.path === '$.user.name')).toBe(true);
   });
+
+  it('shows null as a valid JSON tree root', () => {
+    const instance = instanceService.open('json-formatter');
+    instanceService.updateState(instance.id, {
+      input: { document: 'null' },
+      output: { document: '' },
+      options: { indent: '2 spaces', sortKeys: false },
+    });
+    component.instanceId = instance.id;
+    component.ngOnInit();
+    component.viewMode.set('tree');
+
+    expect(component.visibleTreeNodes()).toMatchObject([
+      { key: '$', path: '$', type: 'null', preview: 'null' },
+    ]);
+  });
+
+  it('escapes special property names in copied tree JSONPaths', () => {
+    const instance = instanceService.open('json-formatter');
+    instanceService.updateState(instance.id, {
+      input: { document: JSON.stringify({ "a'b\\c": 1 }) },
+      output: { document: '' },
+      options: { indent: '2 spaces', sortKeys: false },
+    });
+    component.instanceId = instance.id;
+    component.ngOnInit();
+    component.viewMode.set('tree');
+    component.expandAllTopLevel();
+
+    expect(component.visibleTreeNodes().find((node) => node.key === "a'b\\c")?.path).toBe(
+      "$['a\\'b\\\\c']",
+    );
+  });
 });

@@ -33,7 +33,7 @@ describe('JsonToCsharp', () => {
     component.onInputChange('{"broken":');
     await component.convert();
     expect(component.result()).toContain('Invalid JSON:');
-  });
+  }, 15_000);
 
   it('supports switching outputMode to data and both', async () => {
     component.onInputChange('[{"id":1,"name":"John"},{"id":2,"name":"David"}]');

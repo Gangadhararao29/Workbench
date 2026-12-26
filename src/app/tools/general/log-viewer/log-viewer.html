@@ -10,7 +10,10 @@
     </div>
     <div class="card-body">
       <textarea [ngModel]="rawLogs" (ngModelChange)="loadRawLogs($event)" class="log-textarea" rows="6"
-        placeholder="Paste your JSON lines or raw text logs here..."></textarea>
+        aria-label="Raw log input" placeholder="Paste your JSON lines or raw text logs here..."></textarea>
+      @if (parseError()) {
+        <div class="parse-error" role="alert">{{ parseError() }}</div>
+      }
 
 
       <div class="flex flex-wrap justify-between items-center gap-2 mt-3">
@@ -60,24 +63,30 @@
     <div class="card-header workspace-header">
       <!-- Level Filters -->
       <div class="level-tabs">
-        <button class="level-tab" [class.active]="activeLevel() === 'all'" (click)="setLevelFilter('all')">
+        <button class="level-tab" [class.active]="activeLevel() === 'all'"
+          [attr.aria-pressed]="activeLevel() === 'all'" (click)="setLevelFilter('all')">
           All ({{ parsedLogs().length }})
         </button>
         <button class="level-tab lvl-error" [class.active]="activeLevel() === 'error'"
+          [attr.aria-pressed]="activeLevel() === 'error'"
           (click)="setLevelFilter('error')">
           <mat-icon>error</mat-icon> Errors
         </button>
-        <button class="level-tab lvl-warn" [class.active]="activeLevel() === 'warn'" (click)="setLevelFilter('warn')">
+        <button class="level-tab lvl-warn" [class.active]="activeLevel() === 'warn'"
+          [attr.aria-pressed]="activeLevel() === 'warn'" (click)="setLevelFilter('warn')">
           <mat-icon>warning</mat-icon> Warnings
         </button>
-        <button class="level-tab lvl-info" [class.active]="activeLevel() === 'info'" (click)="setLevelFilter('info')">
+        <button class="level-tab lvl-info" [class.active]="activeLevel() === 'info'"
+          [attr.aria-pressed]="activeLevel() === 'info'" (click)="setLevelFilter('info')">
           <mat-icon>info</mat-icon> Info
         </button>
         <button class="level-tab lvl-debug" [class.active]="activeLevel() === 'debug'"
+          [attr.aria-pressed]="activeLevel() === 'debug'"
           (click)="setLevelFilter('debug')">
           <mat-icon>bug_report</mat-icon> Debug
         </button>
         <button class="level-tab lvl-unknown" [class.active]="activeLevel() === 'unknown'"
+          [attr.aria-pressed]="activeLevel() === 'unknown'"
           (click)="setLevelFilter('unknown')">
           <mat-icon>help_outline</mat-icon> Unknown
         </button>
@@ -101,7 +110,9 @@
       <div class="logs-rows-container">
         @for (log of filteredLogs(); track log.id) {
         <div class="log-row-container">
-          <div class="log-row" [class.row-expanded]="log.expanded" [class.row-error]="log.level === 'error'"
+          <div class="log-row" role="button" tabindex="0" [attr.aria-expanded]="!!log.expanded"
+            (keydown)="onLogRowKeydown($event, log)"
+            [class.row-expanded]="log.expanded" [class.row-error]="log.level === 'error'"
             [class.row-warn]="log.level === 'warn'" [class.row-info]="log.level === 'info'"
             [class.row-debug]="log.level === 'debug'" (click)="toggleExpand(log)">
             <div class="td td-level">

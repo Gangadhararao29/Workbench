@@ -35,6 +35,24 @@ import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 import { copyWithKeySignal } from '../../../shared/browser-utils';
 
+type TimestampTab = 'convert' | 'timezones' | 'math' | 'business';
+
+function isTimestampTab(value: unknown): value is TimestampTab {
+  return value === 'convert' || value === 'timezones' || value === 'math' || value === 'business';
+}
+
+function isTimestampInputUnit(value: unknown): value is TimestampInputUnit {
+  return (
+    value === 'auto' ||
+    value === 'seconds' ||
+    value === 'milliseconds' ||
+    value === 'microseconds' ||
+    value === 'nanoseconds' ||
+    value === 'iso' ||
+    value === 'relative'
+  );
+}
+
 @Component({
   selector: 'app-timestamp-converter',
   standalone: true,
@@ -50,7 +68,7 @@ export class TimestampConverter implements OnInit, OnDestroy {
   private toolState: ToolState | null = null;
 
   // Tabs: 'convert' | 'timezones' | 'math' | 'business'
-  activeTab = signal<'convert' | 'timezones' | 'math' | 'business'>('convert');
+  activeTab = signal<TimestampTab>('convert');
 
   // Live Ticker State
   liveNow = signal<Date>(new Date());
@@ -147,8 +165,9 @@ export class TimestampConverter implements OnInit, OnDestroy {
     });
   });
 
-  mathOutputs = computed(() => {
-    return formatAllTimestampOutputs(this.mathCalculatedDate());
+  mathOutputs = computed<FormattedTimestampOutputs | null>(() => {
+    const date = this.mathCalculatedDate();
+    return Number.isFinite(date.getTime()) ? formatAllTimestampOutputs(date) : null;
   });
 
   // Date Diff Output
@@ -287,47 +306,62 @@ export class TimestampConverter implements OnInit, OnDestroy {
   }
 
   private restoreToolState(state: ToolStateSnapshot): void {
-    this.input.set(state.input['timestamp']);
-    this.timezoneQuery.set(state.input['timezoneQuery']);
-    this.adjYear.set(state.input['adjYear']);
-    this.adjMonth.set(state.input['adjMonth']);
-    this.adjDay.set(state.input['adjDay']);
-    this.adjHour.set(state.input['adjHour']);
-    this.adjMinute.set(state.input['adjMinute']);
-    this.adjSecond.set(state.input['adjSecond']);
-    this.mathYears.set(state.input['mathYears']);
-    this.mathMonths.set(state.input['mathMonths']);
-    this.mathDays.set(state.input['mathDays']);
-    this.mathHours.set(state.input['mathHours']);
-    this.mathMinutes.set(state.input['mathMinutes']);
-    this.mathSeconds.set(state.input['mathSeconds']);
-    this.diffDateA.set(state.input['diffDateA']);
-    this.diffDateB.set(state.input['diffDateB']);
-    this.businessStart.set(state.input['businessStart'] ?? '2026-01-05T09:00:00Z');
-    this.businessEnd.set(state.input['businessEnd'] ?? '2026-01-16T17:30:00Z');
-    this.businessHolidays.set(
-      Array.isArray(state.input['businessHolidays']) ? state.input['businessHolidays'] : [],
-    );
+    const input = state.input;
+    const options = state.options;
+    this.input.set(this.restoredString(input['timestamp'], this.input()));
+    this.timezoneQuery.set(this.restoredString(input['timezoneQuery'], this.timezoneQuery()));
+    this.adjYear.set(this.restoredNumber(input['adjYear'], this.adjYear(), 1, 9999));
+    this.adjMonth.set(this.restoredNumber(input['adjMonth'], this.adjMonth(), 1, 12));
+    this.adjDay.set(this.restoredNumber(input['adjDay'], this.adjDay(), 1, 31));
+    this.adjHour.set(this.restoredNumber(input['adjHour'], this.adjHour(), 0, 23));
+    this.adjMinute.set(this.restoredNumber(input['adjMinute'], this.adjMinute(), 0, 59));
+    this.adjSecond.set(this.restoredNumber(input['adjSecond'], this.adjSecond(), 0, 59));
+    this.mathYears.set(this.restoredNumber(input['mathYears'], this.mathYears(), 0));
+    this.mathMonths.set(this.restoredNumber(input['mathMonths'], this.mathMonths(), 0));
+    this.mathDays.set(this.restoredNumber(input['mathDays'], this.mathDays(), 0));
+    this.mathHours.set(this.restoredNumber(input['mathHours'], this.mathHours(), 0));
+    this.mathMinutes.set(this.restoredNumber(input['mathMinutes'], this.mathMinutes(), 0));
+    this.mathSeconds.set(this.restoredNumber(input['mathSeconds'], this.mathSeconds(), 0));
+    this.diffDateA.set(this.restoredString(input['diffDateA'], this.diffDateA()));
+    this.diffDateB.set(this.restoredString(input['diffDateB'], this.diffDateB()));
+    this.businessStart.set(this.restoredString(input['businessStart'], this.businessStart()));
+    this.businessEnd.set(this.restoredString(input['businessEnd'], this.businessEnd()));
+    const holidays = Array.isArray(input['businessHolidays'])
+      ? input['businessHolidays']
+          .filter((date): date is string => typeof date === 'string')
+          .map((date) => normalizeHolidayDateKey(date))
+          .filter((date): date is string => date !== null)
+      : [];
+    this.businessHolidays.set(Array.from(new Set(holidays)).sort());
     const restoredTab = state.options['activeTab'];
-    this.activeTab.set(
-      restoredTab === 'convert' ||
-        restoredTab === 'timezones' ||
-        restoredTab === 'math' ||
-        restoredTab === 'business'
-        ? restoredTab
-        : 'convert',
-    );
-    this.unit.set(state.options['unit']);
-    this.adjusterMode.set(state.options['adjusterMode']);
-    this.mathOp.set(state.options['mathOp']);
-    this.tickerRunning.set(state.options['tickerRunning']);
+    this.activeTab.set(isTimestampTab(restoredTab) ? restoredTab : 'convert');
+    const restoredUnit = options['unit'];
+    this.unit.set(isTimestampInputUnit(restoredUnit) ? restoredUnit : 'auto');
+    this.adjusterMode.set(options['adjusterMode'] === 'utc' ? 'utc' : 'local');
+    this.mathOp.set(options['mathOp'] === 'subtract' ? 'subtract' : 'add');
+    this.tickerRunning.set(typeof options['tickerRunning'] === 'boolean' ? options['tickerRunning'] : true);
+  }
+
+  private restoredString(value: unknown, fallback: string): string {
+    return typeof value === 'string' ? value : fallback;
+  }
+
+  private restoredNumber(
+    value: unknown,
+    fallback: number,
+    min = Number.NEGATIVE_INFINITY,
+    max = Number.POSITIVE_INFINITY,
+  ): number {
+    return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
+      ? value
+      : fallback;
   }
 
   ngOnDestroy() {
     this.stopTicker();
   }
 
-  setTab(tab: 'convert' | 'timezones' | 'math' | 'business') {
+  setTab(tab: TimestampTab) {
     this.activeTab.set(tab);
   }
 
@@ -450,35 +484,32 @@ export class TimestampConverter implements OnInit, OnDestroy {
   }
 
   applyAdjuster() {
-    try {
-      let d: Date;
-      if (this.adjusterMode() === 'utc') {
-        const utcMs = Date.UTC(
-          this.adjYear(),
-          this.adjMonth() - 1,
-          this.adjDay(),
-          this.adjHour(),
-          this.adjMinute(),
-          this.adjSecond(),
-        );
-        d = new Date(utcMs);
-        if (this.adjYear() < 100) d.setUTCFullYear(this.adjYear());
-      } else {
-        d = new Date(
-          this.adjYear(),
-          this.adjMonth() - 1,
-          this.adjDay(),
-          this.adjHour(),
-          this.adjMinute(),
-          this.adjSecond(),
-        );
-        if (this.adjYear() < 100) d.setFullYear(this.adjYear());
-      }
-      if (!Number.isNaN(d.getTime())) {
-        this.input.set(Math.floor(d.getTime() / 1000).toString());
-      }
-    } catch {
-      // ignore
+    let d: Date;
+    if (this.adjusterMode() === 'utc') {
+      const utcMs = Date.UTC(
+        this.adjYear(),
+        this.adjMonth() - 1,
+        this.adjDay(),
+        this.adjHour(),
+        this.adjMinute(),
+        this.adjSecond(),
+      );
+      d = new Date(utcMs);
+      if (this.adjYear() < 100) d.setUTCFullYear(this.adjYear());
+    } else {
+      d = new Date(
+        this.adjYear(),
+        this.adjMonth() - 1,
+        this.adjDay(),
+        this.adjHour(),
+        this.adjMinute(),
+        this.adjSecond(),
+      );
+      if (this.adjYear() < 100) d.setFullYear(this.adjYear());
+    }
+
+    if (!Number.isNaN(d.getTime())) {
+      this.input.set(Math.floor(d.getTime() / 1000).toString());
     }
   }
 

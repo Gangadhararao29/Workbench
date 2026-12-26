@@ -44,6 +44,54 @@ describe('General tool state restoration', () => {
     fixture.destroy();
   });
 
+  it('normalizes malformed restored timestamp state', () => {
+    const instance = instanceService.open('timestamp-converter');
+    instanceService.updateState(instance.id, {
+      input: {
+        timestamp: 42,
+        timezoneQuery: {},
+        mathYears: Number.NaN,
+        diffDateA: null,
+        businessHolidays: [null, '2025-02-30', '2025-02-28', '2025-02-28'],
+      },
+      options: {
+        activeTab: 'unknown',
+        unit: 'invalid',
+        adjusterMode: 'invalid',
+        mathOp: 'invalid',
+        tickerRunning: 'yes',
+      },
+    });
+
+    const fixture = createFixture(TimestampConverter, instance.id);
+    const component = fixture.componentInstance;
+    expect(typeof component.input()).toBe('string');
+    expect(component.timezoneQuery()).toBe('');
+    expect(component.mathYears()).toBe(0);
+    expect(component.diffDateA()).toBe('now');
+    expect(component.businessHolidays()).toEqual(['2025-02-28']);
+    expect(component.activeTab()).toBe('convert');
+    expect(component.unit()).toBe('auto');
+    expect(component.adjusterMode()).toBe('local');
+    expect(component.mathOp()).toBe('add');
+    expect(component.tickerRunning()).toBe(true);
+    fixture.destroy();
+  });
+
+  it('shows an error instead of formatting a date outside the supported range', () => {
+    const instance = instanceService.open('timestamp-converter');
+    const fixture = createFixture(TimestampConverter, instance.id);
+    const component = fixture.componentInstance;
+
+    component.setTab('math');
+    component.mathYears.set(Number.MAX_VALUE);
+    fixture.detectChanges();
+
+    expect(component.mathOutputs()).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('outside the supported timestamp range');
+    fixture.destroy();
+  });
+
   it('restores regex pattern and test cases, then saves edits', () => {
     const instance = instanceService.open('regex-tester');
     instanceService.updateState(instance.id, {
@@ -59,7 +107,7 @@ describe('General tool state restoration', () => {
     expect(instanceService.getState(instance.id)?.input['replacement']).toBe('id-$1');
   });
 
-  it('restores terminal category, command, and parameter values', () => {
+  it('restores terminal category and command without restoring parameter values', () => {
     const instance = instanceService.open('terminal');
     instanceService.updateState(instance.id, {
       input: {
@@ -74,11 +122,13 @@ describe('General tool state restoration', () => {
     const component = fixture.componentInstance;
     expect(component.activeCategory()).toBe('docker');
     expect(component.selectedCommand()?.name).toBe('Run Container');
-    expect(component.paramValues()['hostPort']).toBe('9000');
-    expect(component.generatedCommand()).toContain('nginx:alpine');
+    expect(component.paramValues()['hostPort']).toBe('8080');
+    expect(component.generatedCommand()).toContain('nginx:latest');
+    expect(instanceService.getState(instance.id)?.input['paramValues']).toEqual({});
+    expect(instanceService.getState(instance.id)?.output['command']).toBe('');
   });
 
-  it('restores log source and filters, then saves edited log text', () => {
+  it('does not restore or persist log source text, while preserving log filters', () => {
     const instance = instanceService.open('log-viewer');
     instanceService.updateState(instance.id, {
       input: { rawLogs: '2025-01-01T00:00:00Z [ERROR] restored failure' },
@@ -87,12 +137,12 @@ describe('General tool state restoration', () => {
 
     const fixture = createFixture(LogViewer, instance.id);
     const component = fixture.componentInstance;
-    expect(component.rawLogs).toContain('restored failure');
+    expect(component.rawLogs).toBe('');
     expect(component.activeLevel()).toBe('error');
     expect(component.searchQuery()).toBe('failure');
     expect(component.selectedFormat()).toBe('plaintext');
     component.loadRawLogs('new log line');
-    expect(instanceService.getState(instance.id)?.input['rawLogs']).toBe('new log line');
+    expect(instanceService.getState(instance.id)?.input['rawLogs']).toBe('');
   });
 
   it('restores script definition and execution result', () => {

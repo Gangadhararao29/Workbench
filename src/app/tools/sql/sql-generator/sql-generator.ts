@@ -160,8 +160,10 @@ export class SqlGenerator implements OnInit, OnDestroy {
     this.guardCondition.set(state.options['guardCondition']);
     this.includeNolock.set(state.options['includeNolock']);
     this.includePagination.set(state.options['includePagination']);
-    this.pageSize.set(state.options['pageSize']);
-    this.offsetValue.set(state.options['offsetValue']);
+    const pageSize = Number(state.options['pageSize']);
+    this.pageSize.set(Number.isFinite(pageSize) && pageSize >= 1 ? Math.floor(pageSize) : 20);
+    const offset = Number(state.options['offsetValue']);
+    this.offsetValue.set(Number.isFinite(offset) && offset >= 0 ? Math.floor(offset) : 0);
     this.includeOrderBy.set(state.options['includeOrderBy']);
     this.useSquareBrackets.set(state.options['useSquareBrackets']);
     this.softDeleteColumn.set(state.options['softDeleteColumn']);
@@ -180,9 +182,9 @@ export class SqlGenerator implements OnInit, OnDestroy {
     this.activeInputTab.set(tab);
     // Re-sync the column matrix from whichever input the user is switching to,
     // so SELECT/INSERT/UPDATE/etc. reflect @param (DDL) vs real values (SSMS).
-    if (tab === 'ddl' && this.ddlInput().trim()) {
+    if (tab === 'ddl') {
       this.parseDdl();
-    } else if (tab === 'ssms' && this.ssmsInput().trim()) {
+    } else {
       this.onSsmsInputChange(this.ssmsInput());
     }
   }
@@ -216,6 +218,9 @@ export class SqlGenerator implements OnInit, OnDestroy {
     const ddl = this.ddlInput().trim();
     if (!ddl) {
       this.ddlDiagnostics.set([]);
+      this.columns.set([]);
+      this.tableName.set('');
+      this.tableSchema.set('dbo');
       return;
     }
 
@@ -229,6 +234,8 @@ export class SqlGenerator implements OnInit, OnDestroy {
     const table = parsed.tables[0];
     if (!table) {
       this.columns.set([]);
+      this.tableName.set('');
+      this.tableSchema.set('dbo');
       return;
     }
 
@@ -279,7 +286,7 @@ export class SqlGenerator implements OnInit, OnDestroy {
       val = val.slice(1, -1).trim();
     }
     if (/^N?'.*'$/i.test(val)) {
-      val = val.replace(/^N?'|'$/gi, '');
+      val = val.replace(/^N?'|'$/gi, '').replace(/''/g, "'");
     }
     return val;
   }
@@ -425,6 +432,30 @@ export class SqlGenerator implements OnInit, OnDestroy {
     );
   }
 
+  private tsqlParameterName(column: SqlColumn): string {
+    const columns = this.columns();
+    let names = this.tsqlParameterNames.get(columns);
+    if (!names) {
+      names = new Map<SqlColumn, string>();
+      const used = new Set<string>();
+      for (const col of columns) {
+        const safeName = col.name.replace(/[^A-Za-z0-9_]/g, '_').slice(0, 120) || 'param';
+        const base = `@${/^[A-Za-z_]/.test(safeName) ? safeName : `_${safeName}`}`;
+        let candidate = base;
+        let suffix = 2;
+        while (used.has(candidate.toLowerCase())) {
+          candidate = `${base}_${suffix++}`;
+        }
+        used.add(candidate.toLowerCase());
+        names.set(col, candidate);
+      }
+      this.tsqlParameterNames.set(columns, names);
+    }
+    return names.get(column) ?? '@param';
+  }
+
+  private readonly tsqlParameterNames = new WeakMap<SqlColumn[], Map<SqlColumn, string>>();
+
   // ==========================================
   // FORMATTING & IDENTIFIER HELPERS
   // ==========================================
@@ -451,7 +482,7 @@ export class SqlGenerator implements OnInit, OnDestroy {
   }
 
   private formatSqlLiteral(val: string | undefined, type: string): string {
-    if (val === undefined || val === null || val === '') return 'NULL';
+    if (val === undefined || val === null) return 'NULL';
     const trimmed = val.trim();
     if (trimmed.toUpperCase() === 'NULL') return 'NULL';
 
@@ -462,27 +493,32 @@ export class SqlGenerator implements OnInit, OnDestroy {
       lowerType === 'smallint' ||
       lowerType === 'tinyint'
     ) {
+      if (!trimmed) return 'NULL';
       return /^-?\d+$/.test(trimmed) ? trimmed : '0';
     }
     if (
       lowerType.includes('decimal') ||
       lowerType.includes('numeric') ||
       lowerType.includes('float') ||
+      lowerType.includes('real') ||
       lowerType.includes('money')
     ) {
-      return /^-?\d+(\.\d+)?$/.test(trimmed) ? trimmed : '0.00';
+      if (!trimmed) return 'NULL';
+      const isNumeric = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(trimmed);
+      return isNumeric && Number.isFinite(Number(trimmed)) ? trimmed : '0.00';
     }
     if (lowerType === 'bit' || lowerType === 'bool' || lowerType === 'boolean') {
+      if (!trimmed) return 'NULL';
       if (trimmed.toLowerCase() === 'true' || trimmed === '1')
         return this.dialect() === 'postgres' ? 'TRUE' : '1';
       if (trimmed.toLowerCase() === 'false' || trimmed === '0')
         return this.dialect() === 'postgres' ? 'FALSE' : '0';
-      return trimmed;
+      return this.dialect() === 'postgres' ? 'FALSE' : '0';
     }
 
     const escaped = this.dialect() === 'mysql'
-      ? trimmed.replace(/\\/g, '\\\\').replace(/'/g, "''")
-      : trimmed.replace(/'/g, "''");
+      ? val.replace(/\\/g, '\\\\').replace(/'/g, "''")
+      : val.replace(/'/g, "''");
     return `'${escaped}'`;
   }
 
@@ -500,7 +536,7 @@ export class SqlGenerator implements OnInit, OnDestroy {
       const idx = paramIndex ?? Math.max(this.columns().findIndex((column) => column.name === c.name) + 1, 1);
       return `$${idx}`;
     }
-    return this.dialect() === 'mysql' || this.dialect() === 'sqlite' ? '?' : `@${c.name}`;
+    return this.dialect() === 'mysql' || this.dialect() === 'sqlite' ? '?' : this.tsqlParameterName(c);
   }
 
   private createParamCounter(): (c: SqlColumn) => string {
@@ -601,7 +637,7 @@ export class SqlGenerator implements OnInit, OnDestroy {
   }
 
   private variableDeclarations(cols: SqlColumn[]): string {
-    if (!this.declareVarsAtTop() || this.activeInputTab() !== 'ddl' || this.dialect() !== 'tsql') {
+    if (!this.declareVarsAtTop() || this.isSsmsRowsActive() || this.dialect() !== 'tsql') {
       return '';
     }
     const uniqueCols = Array.from(new Map(cols.map((col) => [col.name, col])).values());
@@ -613,7 +649,7 @@ export class SqlGenerator implements OnInit, OnDestroy {
       uniqueCols
         .map((col) => {
           const sample = this.formatSqlLiteral(col.sampleValue, col.type);
-          return `DECLARE @${col.name} ${col.fullType} = ${sample};`;
+          return `DECLARE ${this.tsqlParameterName(col)} ${col.fullType} = ${sample};`;
         })
         .join('\n') +
       '\n\n'
@@ -655,12 +691,15 @@ export class SqlGenerator implements OnInit, OnDestroy {
    *  Updates the column matrix from headers and first data row. */
   onSsmsInputChange(value: string) {
     this.ssmsInput.set(value);
+    this.activeInputTab.set('ssms');
     const firstLine = value.trim().split(/\r?\n/)[0] || '';
     const isTabSep = firstLine.includes('\t');
     const isCommaSep = this.parseDelimitedRow(firstLine, ',').length > 1;
-    if (!isTabSep && !isCommaSep) return;
+    if (!isTabSep && !isCommaSep) {
+      this.columns.set([]);
+      return;
+    }
 
-    this.activeInputTab.set('ssms');
     const separator = isTabSep ? '\t' : ',';
     const headers = this.parseDelimitedRow(firstLine, separator)
       .map((h) =>
@@ -684,7 +723,8 @@ export class SqlGenerator implements OnInit, OnDestroy {
       const type = this.inferTypeFromValue(sampleVal, h);
       const fullType = this.typeToFullType(type);
       const isPk = i === 0 || /^id$|_id$/i.test(h);
-      const resolvedSample = sampleVal || this.generateSampleValue(h, type, undefined);
+      const resolvedSample =
+        i < sampleRow.length ? sampleVal : this.generateSampleValue(h, type, undefined);
       return {
         name: h,
         type,
@@ -781,6 +821,9 @@ export class SqlGenerator implements OnInit, OnDestroy {
   // 1. SELECT QUERY
   selectSql = computed(() => {
     const cols = this.columns();
+    if (cols.length === 0) {
+      return '-- BLOCKED: Parse a table definition or paste a result grid before generating SQL.';
+    }
     const selCols = cols.filter((c) => c.selectedInSelect);
     const whereCols = cols.filter((c) => c.isWhereKey);
     const table = this.fullTableName;
@@ -834,6 +877,9 @@ export class SqlGenerator implements OnInit, OnDestroy {
   // 2. INSERT QUERY
   insertSql = computed(() => {
     const cols = this.columns();
+    if (cols.length === 0) {
+      return '-- BLOCKED: Parse a table definition or paste a result grid before generating SQL.';
+    }
     const insCols = cols.filter((c) => c.selectedInInsert);
     const whereCols = cols.filter((c) => c.isWhereKey);
     const table = this.fullTableName;
@@ -869,8 +915,10 @@ export class SqlGenerator implements OnInit, OnDestroy {
               )
               .join(' AND ');
             return (
-              `IF NOT EXISTS (\n    SELECT 1 FROM ${table} WHERE ${checkCondition}\n)\n` +
-              `BEGIN\n    INSERT INTO ${table} (\n    ${columnNames}\n    )\n    VALUES (\n    ${rowVals.join(', ')}\n    );\nEND`
+              `BEGIN TRANSACTION;\n` +
+              `IF NOT EXISTS (\n    SELECT 1 FROM ${table} WITH (UPDLOCK, HOLDLOCK) WHERE ${checkCondition}\n)\n` +
+              `BEGIN\n    INSERT INTO ${table} (\n    ${columnNames}\n    )\n    VALUES (\n    ${rowVals.join(', ')}\n    );\nEND\n` +
+              `COMMIT TRANSACTION;`
             );
           })
           .join('\n\n');
@@ -933,8 +981,10 @@ export class SqlGenerator implements OnInit, OnDestroy {
           .map((c) => `${this.formatIdentifier(c.name)} = ${this.valueExpr(c)}`)
           .join(' AND ');
         body =
-          `IF NOT EXISTS (\n    SELECT 1 FROM ${table} WHERE ${checkCondition}\n)\n` +
+          `BEGIN TRANSACTION;\n` +
+          `IF NOT EXISTS (\n    SELECT 1 FROM ${table} WITH (UPDLOCK, HOLDLOCK) WHERE ${checkCondition}\n)\n` +
           `BEGIN\n    INSERT INTO ${table} (\n    ${columnNames}\n    )\n    VALUES (\n    ${values}\n    );\nEND`;
+        body += '\nCOMMIT TRANSACTION;';
       }
     }
 
@@ -1136,7 +1186,7 @@ export class SqlGenerator implements OnInit, OnDestroy {
             )
             .join(', ');
           return (
-            `MERGE INTO ${table} AS Target\n` +
+            `MERGE INTO ${table} WITH (HOLDLOCK) AS Target\n` +
             `USING (SELECT ${sourceSelect}) AS Source\n` +
             `ON (${onCondition})\n` +
             matchedClause +
@@ -1155,7 +1205,7 @@ export class SqlGenerator implements OnInit, OnDestroy {
         return this.chunkArray(rowTuples, 1000)
           .map(
             (chunk) =>
-              `MERGE INTO ${table} AS Target\n` +
+              `MERGE INTO ${table} WITH (HOLDLOCK) AS Target\n` +
               `USING (\n    VALUES\n${chunk.join(',\n')}\n) AS Source (${sourceColNames})\n` +
               `ON (${onCondition})\n` +
               matchedClause +
@@ -1191,7 +1241,8 @@ export class SqlGenerator implements OnInit, OnDestroy {
             ? `    UPDATE ${table}\n    SET\n${setClauses}\n    WHERE ${checkCondition};\n`
             : `    -- No update columns selected.\n`;
           return (
-            `IF EXISTS (\n    SELECT 1 FROM ${table} WHERE ${checkCondition}\n)\n` +
+            `BEGIN TRANSACTION;\n` +
+            `IF EXISTS (\n    SELECT 1 FROM ${table} WITH (UPDLOCK, HOLDLOCK) WHERE ${checkCondition}\n)\n` +
             `BEGIN\n` +
             updateBranch +
             `END\n` +
@@ -1199,7 +1250,8 @@ export class SqlGenerator implements OnInit, OnDestroy {
             `BEGIN\n` +
             `    INSERT INTO ${table} (${insNames})\n` +
             `    VALUES (${insValues});\n` +
-            `END`
+            `END\n` +
+            `COMMIT TRANSACTION;`
           );
         })
         .join('\n\n');
@@ -1258,7 +1310,7 @@ export class SqlGenerator implements OnInit, OnDestroy {
         ? `WHEN MATCHED THEN\n    UPDATE SET\n${setClauses}\n`
         : '';
       const mergeBody =
-        `MERGE INTO ${table} AS Target\n` +
+        `MERGE INTO ${table} WITH (HOLDLOCK) AS Target\n` +
         `USING (SELECT ${sourceSelect}) AS Source\n` +
         `ON (${onCondition})\n` +
         matchedClause +
@@ -1285,7 +1337,8 @@ export class SqlGenerator implements OnInit, OnDestroy {
     const insValues = insCols.map((c) => this.valueExpr(c)).join(', ');
 
     const ifExistsBody =
-      `IF EXISTS (\n    SELECT 1 FROM ${table} WHERE ${checkCondition}\n)\n` +
+      `BEGIN TRANSACTION;\n` +
+      `IF EXISTS (\n    SELECT 1 FROM ${table} WITH (UPDLOCK, HOLDLOCK) WHERE ${checkCondition}\n)\n` +
       `BEGIN\n` +
       `    UPDATE ${table}\n` +
       `    SET\n${setClauses}\n` +
@@ -1295,7 +1348,8 @@ export class SqlGenerator implements OnInit, OnDestroy {
       `BEGIN\n` +
       `    INSERT INTO ${table} (${insNames})\n` +
       `    VALUES (${insValues});\n` +
-      `END`;
+      `END\n` +
+      `COMMIT TRANSACTION;`;
 
     return varDecls + ifExistsBody;
   });

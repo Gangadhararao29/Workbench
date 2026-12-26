@@ -7,12 +7,14 @@
     <div class="workspace-left">
 
       <!-- Input Switch Tabs -->
-      <div class="input-tabs">
-        <button class="tab-btn" [class.active]="activeInputTab() === 'ddl'" (click)="setInputTab('ddl')">
+      <div class="input-tabs" role="group" aria-label="SQL input mode">
+        <button type="button" class="tab-btn" [class.active]="activeInputTab() === 'ddl'"
+          [attr.aria-pressed]="activeInputTab() === 'ddl'" (click)="setInputTab('ddl')">
           <mat-icon>table_chart</mat-icon>
           <span>CREATE TABLE DDL</span>
         </button>
-        <button class="tab-btn" [class.active]="activeInputTab() === 'ssms'" (click)="setInputTab('ssms')">
+        <button type="button" class="tab-btn" [class.active]="activeInputTab() === 'ssms'"
+          [attr.aria-pressed]="activeInputTab() === 'ssms'" (click)="setInputTab('ssms')">
           <mat-icon>content_paste_go</mat-icon>
           <span>SSMS Grid Paste</span>
           @if (parsedSsmsData().rows.length > 0) {
@@ -70,7 +72,8 @@
             below</span>
         </div>
         <div class="textarea-wrap">
-          <textarea class="ssms-textarea" [ngModel]="ssmsInput()" (ngModelChange)="onSsmsInputChange($event)"
+          <textarea class="ssms-textarea" aria-label="SQL Server result grid data"
+            [ngModel]="ssmsInput()" (ngModelChange)="onSsmsInputChange($event)"
             placeholder="Paste SSMS grid results here (e.g. Id&#9;Username&#9;Email...)" rows="7"></textarea>
         </div>
         <div class="ssms-status-bar">
@@ -121,28 +124,32 @@
                 <th class="th-check" matTooltip="Include column in SELECT queries">
                   <div class="th-check-wrap">
                     <span>SELECT</span>
-                    <input type="checkbox" [checked]="allSelectedInSelect()"
+                    <input type="checkbox" aria-label="Select all columns for SELECT"
+                      [checked]="allSelectedInSelect()"
                       (change)="toggleAllSelect($any($event.target).checked)" />
                   </div>
                 </th>
                 <th class="th-check" matTooltip="Include column in INSERT statements">
                   <div class="th-check-wrap">
                     <span>INSERT</span>
-                    <input type="checkbox" [checked]="allSelectedInInsert()"
+                    <input type="checkbox" aria-label="Select all columns for INSERT"
+                      [checked]="allSelectedInInsert()"
                       (change)="toggleAllInsert($any($event.target).checked)" />
                   </div>
                 </th>
                 <th class="th-check" matTooltip="Include column in UPDATE SET clauses">
                   <div class="th-check-wrap">
                     <span>UPDATE</span>
-                    <input type="checkbox" [checked]="allSelectedInUpdate()"
+                    <input type="checkbox" aria-label="Select all columns for UPDATE"
+                      [checked]="allSelectedInUpdate()"
                       (change)="toggleAllUpdate($any($event.target).checked)" />
                   </div>
                 </th>
                 <th class="th-check" matTooltip="Include column in WHERE / Match conditions">
                   <div class="th-check-wrap">
                     <span>WHERE</span>
-                    <input type="checkbox" [checked]="allSelectedInWhere()"
+                    <input type="checkbox" aria-label="Select all columns for WHERE matching"
+                      [checked]="allSelectedInWhere()"
                       (change)="toggleAllWhere($any($event.target).checked)" />
                   </div>
                 </th>
@@ -176,31 +183,36 @@
 
                 <!-- SELECT Checkbox -->
                 <td class="td-check">
-                  <input type="checkbox" [checked]="col.selectedInSelect"
+                  <input type="checkbox" [attr.aria-label]="'Include ' + col.name + ' in SELECT queries'"
+                    [checked]="col.selectedInSelect"
                     (change)="updateColumnValue(i, 'selectedInSelect', $any($event.target).checked)" />
                 </td>
 
                 <!-- INSERT Checkbox -->
                 <td class="td-check">
-                  <input type="checkbox" [checked]="col.selectedInInsert"
+                  <input type="checkbox" [attr.aria-label]="'Include ' + col.name + ' in INSERT statements'"
+                    [checked]="col.selectedInInsert"
                     (change)="updateColumnValue(i, 'selectedInInsert', $any($event.target).checked)" />
                 </td>
 
                 <!-- UPDATE Checkbox -->
                 <td class="td-check">
-                  <input type="checkbox" [checked]="col.selectedInUpdate"
+                  <input type="checkbox" [attr.aria-label]="'Include ' + col.name + ' in UPDATE statements'"
+                    [checked]="col.selectedInUpdate"
                     (change)="updateColumnValue(i, 'selectedInUpdate', $any($event.target).checked)" />
                 </td>
 
                 <!-- WHERE Checkbox -->
                 <td class="td-check">
-                  <input type="checkbox" [checked]="col.isWhereKey"
+                  <input type="checkbox" [attr.aria-label]="'Use ' + col.name + ' as a WHERE key'"
+                    [checked]="col.isWhereKey"
                     (change)="updateColumnValue(i, 'isWhereKey', $any($event.target).checked)" />
                 </td>
 
                 <!-- Sample Value Input -->
                 <td class="td-sample">
-                  <input type="text" class="sample-input" [value]="col.sampleValue || ''"
+                  <input type="text" class="sample-input" [attr.aria-label]="'Sample value for ' + col.name"
+                    [value]="col.sampleValue || ''"
                     (input)="updateColumnValue(i, 'sampleValue', $any($event.target).value)" placeholder="value..." />
                 </td>
               </tr>
@@ -228,7 +240,8 @@
           <div class="option-card" [class.active]="declareVarsAtTop()"
             (click)="declareVarsAtTop.set(!declareVarsAtTop())">
             <div class="option-check">
-              <input type="checkbox" [checked]="declareVarsAtTop()" (click)="$event.stopPropagation()"
+              <input type="checkbox" aria-label="Declare variables at the top"
+                [checked]="declareVarsAtTop()" (click)="$event.stopPropagation()"
                 (change)="declareVarsAtTop.set($any($event.target).checked)" />
             </div>
             <div class="option-info">
@@ -240,7 +253,8 @@
           <!-- NOLOCK Hint -->
           <div class="option-card" [class.active]="includeNolock()" (click)="includeNolock.set(!includeNolock())">
             <div class="option-check">
-              <input type="checkbox" [checked]="includeNolock()" (click)="$event.stopPropagation()"
+              <input type="checkbox" aria-label="Include the NOLOCK hint"
+                [checked]="includeNolock()" (click)="$event.stopPropagation()"
                 (change)="includeNolock.set($any($event.target).checked)" />
             </div>
             <div class="option-info">
@@ -265,7 +279,8 @@
           <!-- ORDER BY -->
           <div class="option-card" [class.active]="includeOrderBy()" (click)="includeOrderBy.set(!includeOrderBy())">
             <div class="option-check">
-              <input type="checkbox" [checked]="includeOrderBy()" (click)="$event.stopPropagation()"
+              <input type="checkbox" aria-label="Include ORDER BY"
+                [checked]="includeOrderBy()" (click)="$event.stopPropagation()"
                 (change)="includeOrderBy.set($any($event.target).checked)" />
             </div>
             <div class="option-info">
@@ -278,7 +293,8 @@
           <div class="option-card" [class.active]="useSquareBrackets()"
             (click)="useSquareBrackets.set(!useSquareBrackets())">
             <div class="option-check">
-              <input type="checkbox" [checked]="useSquareBrackets()" (click)="$event.stopPropagation()"
+              <input type="checkbox" aria-label="Enclose identifiers in dialect-specific quotes"
+                [checked]="useSquareBrackets()" (click)="$event.stopPropagation()"
                 (change)="useSquareBrackets.set($any($event.target).checked)" />
             </div>
             <div class="option-info">
@@ -291,7 +307,8 @@
           <div class="option-card" [class.active]="includePagination()"
             (click)="includePagination.set(!includePagination())">
             <div class="option-check">
-              <input type="checkbox" [checked]="includePagination()" (click)="$event.stopPropagation()"
+              <input type="checkbox" aria-label="Enable pagination"
+                [checked]="includePagination()" (click)="$event.stopPropagation()"
                 (change)="includePagination.set($any($event.target).checked)" />
             </div>
             <div class="option-info">
@@ -312,7 +329,8 @@
           <div class="option-card" [class.active]="enableSoftDelete()"
             (click)="enableSoftDelete.set(!enableSoftDelete())">
             <div class="option-check">
-              <input type="checkbox" [checked]="enableSoftDelete()" (click)="$event.stopPropagation()"
+              <input type="checkbox" aria-label="Enable soft delete"
+                [checked]="enableSoftDelete()" (click)="$event.stopPropagation()"
                 (change)="enableSoftDelete.set($any($event.target).checked)" />
             </div>
             <div class="option-info">
@@ -329,20 +347,25 @@
 
       <!-- Output Tabs -->
       <div class="output-nav-bar">
-        <div class="output-tabs">
-          <button class="out-tab" [class.active]="activeOutputTab() === 'select'" (click)="setOutputTab('select')">
+        <div class="output-tabs" role="group" aria-label="Generated query type">
+          <button type="button" class="out-tab" [class.active]="activeOutputTab() === 'select'"
+            [attr.aria-pressed]="activeOutputTab() === 'select'" (click)="setOutputTab('select')">
             <mat-icon>search</mat-icon> SELECT
           </button>
-          <button class="out-tab" [class.active]="activeOutputTab() === 'insert'" (click)="setOutputTab('insert')">
+          <button type="button" class="out-tab" [class.active]="activeOutputTab() === 'insert'"
+            [attr.aria-pressed]="activeOutputTab() === 'insert'" (click)="setOutputTab('insert')">
             <mat-icon>add_circle_outline</mat-icon> INSERT
           </button>
-          <button class="out-tab" [class.active]="activeOutputTab() === 'update'" (click)="setOutputTab('update')">
+          <button type="button" class="out-tab" [class.active]="activeOutputTab() === 'update'"
+            [attr.aria-pressed]="activeOutputTab() === 'update'" (click)="setOutputTab('update')">
             <mat-icon>edit_note</mat-icon> UPDATE
           </button>
-          <button class="out-tab" [class.active]="activeOutputTab() === 'delete'" (click)="setOutputTab('delete')">
+          <button type="button" class="out-tab" [class.active]="activeOutputTab() === 'delete'"
+            [attr.aria-pressed]="activeOutputTab() === 'delete'" (click)="setOutputTab('delete')">
             <mat-icon>delete_outline</mat-icon> DELETE
           </button>
-          <button class="out-tab" [class.active]="activeOutputTab() === 'upsert'" (click)="setOutputTab('upsert')">
+          <button type="button" class="out-tab" [class.active]="activeOutputTab() === 'upsert'"
+            [attr.aria-pressed]="activeOutputTab() === 'upsert'" (click)="setOutputTab('upsert')">
             <mat-icon>merge_type</mat-icon> UPSERT / MERGE
           </button>
         </div>
@@ -350,12 +373,15 @@
 
       <!-- Output Toolbar: [Format Pills] [Dialect] [Copy] -->
       <div class="out-toolbar">
-        <div class="format-pill-group">
-          <button class="format-pill" [class.active]="outputFormat() === 'formatted'"
+        <div class="format-pill-group" role="group" aria-label="SQL output format">
+          <button type="button" class="format-pill" [class.active]="outputFormat() === 'formatted'"
+            [attr.aria-pressed]="outputFormat() === 'formatted'"
             (click)="setOutputFormat('formatted')">Formatted</button>
-          <button class="format-pill" [class.active]="outputFormat() === 'compact'"
+          <button type="button" class="format-pill" [class.active]="outputFormat() === 'compact'"
+            [attr.aria-pressed]="outputFormat() === 'compact'"
             (click)="setOutputFormat('compact')">Compact</button>
-          <button class="format-pill" [class.active]="outputFormat() === 'minified'"
+          <button type="button" class="format-pill" [class.active]="outputFormat() === 'minified'"
+            [attr.aria-pressed]="outputFormat() === 'minified'"
             (click)="setOutputFormat('minified')">Minified</button>
         </div>
 

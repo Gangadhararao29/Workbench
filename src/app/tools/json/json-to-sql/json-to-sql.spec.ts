@@ -64,7 +64,7 @@ describe('JsonToSql', () => {
     component.updateColumnFlag(1, 'selectedInSet', false);
 
     const sql = component.generatedSql();
-    expect(sql).toContain("SET [role] = 'Admin', [status] = 'Active'");
+    expect(sql).toContain("SET [role] = N'Admin', [status] = N'Active'");
     expect(sql).toContain('WHERE [tenantId] = 10 AND [userId] = 1');
     expect(sql).toContain('WHERE [tenantId] = 10 AND [userId] = 2');
 

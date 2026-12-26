@@ -1,4 +1,4 @@
-import { Component, Input, Injector, OnInit, computed, effect, signal, untracked } from '@angular/core';
+import { Component, Input, Injector, OnDestroy, OnInit, computed, effect, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -16,7 +16,7 @@ import { ToolState } from '../../../core/tool/tool-state';
   templateUrl: './csharp-to-typescript.html',
   styleUrls: ['./csharp-to-typescript.css']
 })
-export class CsharpToTypescript implements OnInit {
+export class CsharpToTypescript implements OnInit, OnDestroy {
   @Input({ required: true }) instanceId!: string;
 
   input = signal(`public class UserDto
@@ -66,12 +66,17 @@ export class CsharpToTypescript implements OnInit {
     );
   }
 
+  ngOnDestroy(): void {
+    this.runId++;
+  }
+
   onInputChange(value: string) {
     this.input.set(value);
     this.format();
   }
 
   clear() {
+    this.runId++;
     this.input.set('');
     this.result.set('');
     this.error.set('');
@@ -82,6 +87,7 @@ export class CsharpToTypescript implements OnInit {
   }
 
   async format() {
+    const currentRun = ++this.runId;
     const raw = this.input().trim();
     if (!raw) {
       this.result.set('');
@@ -89,20 +95,23 @@ export class CsharpToTypescript implements OnInit {
       return;
     }
 
-    const currentRun = ++this.runId;
     try {
       const result = await convertCsharpToTypescript(raw, this.options());
       if (currentRun !== this.runId) return;
 
       if (!result.trim()) {
+        this.result.set('');
         this.error.set('No C# classes, records, or enums found.');
         return;
       }
 
       this.error.set('');
-      this.result.set(await formatTypescript(result));
+      const formatted = await formatTypescript(result);
+      if (currentRun !== this.runId) return;
+      this.result.set(formatted);
     } catch (error) {
       if (currentRun !== this.runId) return;
+      this.result.set('');
       this.error.set((error as Error).message);
     }
   }

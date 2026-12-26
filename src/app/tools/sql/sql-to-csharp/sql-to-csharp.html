@@ -15,7 +15,7 @@
       </button>
     </div>
     <div class="format-actions">
-      <button matButton="filled" (click)="convert()">
+      <button type="button" matButton="filled" (click)="convert()">
         <mat-icon>auto_fix_high</mat-icon>
         <span>Generate C#</span>
       </button>
@@ -23,7 +23,7 @@
   </div>
 
   @if (errorMessage()) {
-    <div class="error-banner">
+    <div class="error-banner" role="alert">
       <mat-icon>error_outline</mat-icon>
       <span>{{ errorMessage() }}</span>
     </div>

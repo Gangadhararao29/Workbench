@@ -1,4 +1,4 @@
-import { Component, Injector, Input, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, Injector, Input, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +8,8 @@ import { copyWithSignal } from '../../../shared/browser-utils';
 import { decodeBase64Utf8, encodeBase64Utf8 } from '../../../core/engines/encoding-hash-engine';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
+
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 @Component({
   selector: 'app-base64-codec',
@@ -21,6 +23,7 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
             type="button"
             class="direction-btn"
             [class.active]="action() === 'encode'"
+            [attr.aria-pressed]="action() === 'encode'"
             (click)="setAction('encode')"
             matTooltip="Encode UTF-8 text into Base64"
           >
@@ -42,6 +45,7 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
             type="button"
             class="direction-btn"
             [class.active]="action() === 'decode'"
+            [attr.aria-pressed]="action() === 'decode'"
             (click)="setAction('decode')"
             matTooltip="Decode Base64 back into UTF-8 text"
           >
@@ -65,11 +69,14 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
           >
         }
 
-        <label class="file-btn">
+        <label class="file-btn" for="base64-file-input">
           <mat-icon>attach_file</mat-icon>
           <span>Load File → Base64</span>
-          <input type="file" hidden (change)="onFileSelected($event)" />
+          <input id="base64-file-input" class="file-input" type="file" (change)="onFileSelected($event)" />
         </label>
+        @if (fileError()) {
+          <span class="err-msg" role="alert">{{ fileError() }}</span>
+        }
       </div>
 
       <div class="b64-grid">
@@ -80,8 +87,9 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
           <textarea
             class="b64-textarea"
             [ngModel]="inputText()"
-            (ngModelChange)="inputText.set($event)"
+            (ngModelChange)="setInputText($event)"
             rows="10"
+            aria-label="Base64 input"
           ></textarea>
         </div>
         <div class="pane">
@@ -98,9 +106,10 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
               <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
             </button>
           </div>
-          <textarea class="b64-textarea" [value]="result().output" readonly rows="10"></textarea>
+          <textarea class="b64-textarea" [value]="result().output" readonly rows="10"
+            aria-label="Base64 output"></textarea>
           @if (result().error) {
-            <div class="err-msg">{{ result().error }}</div>
+            <div class="err-msg" role="alert">{{ result().error }}</div>
           }
         </div>
       </div>
@@ -130,6 +139,7 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
         cursor: pointer;
       }
       .file-btn {
+        position: relative;
         display: inline-flex;
         align-items: center;
         gap: 6px;
@@ -151,6 +161,14 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
       .file-btn:focus-within {
         border-color: var(--mat-sys-primary);
         box-shadow: 0 0 0 1px var(--mat-sys-primary);
+      }
+      .file-input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
       .file-btn mat-icon {
         font-size: 16px;
@@ -216,7 +234,7 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
     `,
   ],
 })
-export class Base64Codec implements OnInit {
+export class Base64Codec implements OnInit, OnDestroy {
   @Input({ required: true }) instanceId!: string;
   private readonly instanceService = inject(InstanceService);
   private readonly injector = inject(Injector);
@@ -227,9 +245,19 @@ export class Base64Codec implements OnInit {
   urlSafe = signal(false);
   omitPadding = signal(false);
   copied = signal(false);
+  fileError = signal('');
+  private fileOutputBase64 = signal<string | null>(null);
+  private activeFileReader: FileReader | null = null;
 
   result = computed(() => {
     const raw = this.inputText();
+    const fileOutput = this.fileOutputBase64();
+    if (fileOutput !== null && this.action() === 'encode') {
+      let output = fileOutput;
+      if (this.urlSafe()) output = output.replace(/\+/g, '-').replace(/\//g, '_');
+      if (this.omitPadding()) output = output.replace(/=+$/, '');
+      return { output, error: '' };
+    }
     if (!raw) return { output: '', error: '' };
     try {
       const output =
@@ -251,6 +279,12 @@ export class Base64Codec implements OnInit {
     );
   }
 
+  ngOnDestroy(): void {
+    const reader = this.activeFileReader;
+    this.activeFileReader = null;
+    reader?.abort();
+  }
+
   private readState(): ToolStateSnapshot {
     return {
       input: { inputText: this.inputText() },
@@ -260,25 +294,59 @@ export class Base64Codec implements OnInit {
   }
 
   private restoreState(s: ToolStateSnapshot): void {
-    this.inputText.set(s.input['inputText'] ?? '');
-    this.action.set(s.options['action'] ?? 'encode');
-    this.urlSafe.set(Boolean(s.options['urlSafe']));
-    this.omitPadding.set(Boolean(s.options['omitPadding']));
+    this.inputText.set(typeof s.input['inputText'] === 'string' ? s.input['inputText'] : '');
+    this.action.set(s.options['action'] === 'decode' ? 'decode' : 'encode');
+    this.urlSafe.set(s.options['urlSafe'] === true);
+    this.omitPadding.set(s.options['omitPadding'] === true);
   }
 
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
-      const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
-      this.action.set('decode');
-      this.inputText.set(base64);
-    };
-    reader.readAsDataURL(file);
+
+    const previousReader = this.activeFileReader;
+    this.activeFileReader = null;
+    previousReader?.abort();
+    this.fileError.set('');
+    this.fileOutputBase64.set(null);
     input.value = '';
+    if (file.size > MAX_FILE_BYTES) {
+      this.fileError.set('Choose a file that is 10 MB or smaller.');
+      return;
+    }
+
+    const reader = new FileReader();
+    this.activeFileReader = reader;
+    reader.onload = () => {
+      if (this.activeFileReader !== reader) return;
+      const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+      const separator = dataUrl.indexOf(',');
+      if (separator < 0) {
+        this.fileError.set('Could not encode the selected file.');
+        this.activeFileReader = null;
+        return;
+      }
+      const base64 = dataUrl.slice(separator + 1);
+      this.action.set('encode');
+      this.inputText.set('');
+      this.fileOutputBase64.set(base64);
+      this.activeFileReader = null;
+      this.toolState?.save(this.readState());
+    };
+    reader.onerror = () => {
+      if (this.activeFileReader !== reader) return;
+      this.fileError.set('Could not read the selected file.');
+      this.activeFileReader = null;
+    };
+    try {
+      reader.readAsDataURL(file);
+    } catch {
+      if (this.activeFileReader === reader) {
+        this.fileError.set('Could not read the selected file.');
+        this.activeFileReader = null;
+      }
+    }
   }
 
   setAction(next: 'encode' | 'decode'): void {
@@ -287,7 +355,14 @@ export class Base64Codec implements OnInit {
     if (out) {
       this.inputText.set(out);
     }
+    this.fileOutputBase64.set(null);
     this.action.set(next);
+  }
+
+  setInputText(value: string): void {
+    this.fileOutputBase64.set(null);
+    this.fileError.set('');
+    this.inputText.set(value);
   }
 
   swap(): void {

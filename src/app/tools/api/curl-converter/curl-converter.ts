@@ -20,6 +20,9 @@ import {
   parseCurlCommand
 } from '../../../core/engines/curl-engine';
 
+const DEFAULT_CURL_COMMAND = `curl -X GET "https://localhost:5001/api/users?status=active" \\
+  -H "Accept: application/json"`;
+
 @Component({
   selector: 'app-curl-converter',
   standalone: true,
@@ -31,9 +34,7 @@ export class CurlConverter implements OnInit {
   @Input({ required: true }) instanceId!: string;
   private toolState: ToolState | null = null;
 
-  input = signal(`curl -X GET "https://localhost:5001/api/users?status=active" \\
-  -H "Authorization: Bearer sample_jwt_token" \\
-  -H "Accept: application/json"`);
+  input = signal(DEFAULT_CURL_COMMAND);
 
   selectedTech = signal<TechnologyId>('csharp');
   selectedType = signal<string>('httpclient');
@@ -71,18 +72,19 @@ export class CurlConverter implements OnInit {
 
   private readToolState(): ToolStateSnapshot {
     return {
-      input: { document: this.input() },
-      output: { document: this.result(), errorMessage: this.errorMessage() },
+      input: { document: '' },
+      output: { document: '', errorMessage: '' },
       options: { technology: this.selectedTech(), type: this.selectedType() },
     };
   }
 
   private restoreToolState(state: ToolStateSnapshot): void {
-    this.input.set(state.input['document']);
+    this.input.set(DEFAULT_CURL_COMMAND);
     this.selectedTech.set(state.options['technology']);
     this.selectedType.set(state.options['type']);
-    this.result.set(state.output['document'] ?? '');
-    this.errorMessage.set(state.output['errorMessage'] ?? '');
+    this.result.set('');
+    this.errorMessage.set('');
+    this.parsedRequest.set(null);
   }
 
   onInputChange(val: string): void {

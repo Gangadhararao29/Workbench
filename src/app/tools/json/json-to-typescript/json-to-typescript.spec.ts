@@ -35,4 +35,13 @@ describe('JsonToTypescript', () => {
     await component.convert();
     expect(component.result()).toContain('Invalid JSON:');
   });
+
+  it('does not apply a conversion result after its input has changed', async () => {
+    component.onInputChange('{"stale":true}');
+    const conversion = component.convert();
+    component.onInputChange('{"current":true}');
+    await conversion;
+
+    expect(component.result()).toBe('');
+  });
 });

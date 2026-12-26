@@ -37,6 +37,33 @@ describe('SqlGenerator', () => {
     expect(component.columns()[2].sampleValue).toBe('Hello World');
   });
 
+  it('restores a numeric pagination offset from tool defaults', () => {
+    expect(component.offsetValue()).toBe(0);
+    expect(component.pageSize()).toBe(20);
+  });
+
+  it('preserves escaped quotes in SQL string defaults', () => {
+    component.ddlInput.set(
+      `CREATE TABLE dbo.Users (
+        Id INT NOT NULL PRIMARY KEY,
+        Name NVARCHAR(100) NOT NULL DEFAULT N'O''Reilly'
+      );`,
+    );
+    component.parseDdl();
+
+    expect(component.columns()[1].sampleValue).toBe("O'Reilly");
+    expect(component.insertSql()).toContain("'O''Reilly'");
+  });
+
+  it('preserves empty and whitespace-only text values from a single pasted row', () => {
+    component.onSsmsInputChange('Id\tName\tNotes\n1\t" Ada "\t');
+
+    const generated = component.insertSql();
+
+    expect(generated).toContain("' Ada '");
+    expect(generated).toContain("''");
+  });
+
   it('blocks UPDATE and DELETE when no WHERE key is selected', () => {
     parseTestDdl();
     component.toggleAllWhere(false);
@@ -74,6 +101,58 @@ describe('SqlGenerator', () => {
     component.pageSize.set(0);
     component.offsetValue.set(-2);
     expect(component.selectSql()).toContain('LIMIT 1 OFFSET 0');
+  });
+
+  it('blocks stale SELECT output after clearing or invalidating the active schema input', () => {
+    parseTestDdl();
+    component.ddlInput.set('');
+    component.parseDdl();
+
+    expect(component.columns()).toEqual([]);
+    expect(component.tableName()).toBe('');
+    expect(component.selectSql()).toContain('BLOCKED');
+
+    component.ddlInput.set(ddl);
+    component.parseDdl();
+    component.onSsmsInputChange('not a result grid');
+
+    expect(component.columns()).toEqual([]);
+    expect(component.selectSql()).toContain('BLOCKED');
+  });
+
+  it('sanitizes T-SQL parameter names derived from quoted identifiers', () => {
+    component.ddlInput.set(
+      'CREATE TABLE dbo.Users ([Id; DROP TABLE dbo.Users;--] INT NOT NULL PRIMARY KEY);',
+    );
+    component.parseDdl();
+
+    const generated = component.selectSql();
+
+    expect(generated).not.toContain('DECLARE @Id; DROP');
+    expect(generated).toMatch(/DECLARE @[A-Za-z_][A-Za-z0-9_]* INT =/);
+  });
+
+  it('does not emit invalid Boolean grid values as executable SQL', () => {
+    component.onSsmsInputChange('Id\tIsActive\n1\ttrue\n2\t0); DROP TABLE Users;--');
+
+    const generated = component.insertSql();
+
+    expect(generated).toContain('(1),\n    (0)');
+    expect(generated).not.toContain('DROP TABLE');
+  });
+
+  it('uses range locks and a transaction for T-SQL upserts and guarded inserts', () => {
+    parseTestDdl();
+    component.guardCondition.set('if_exists_else');
+
+    expect(component.upsertSql()).toContain('WITH (UPDLOCK, HOLDLOCK)');
+    expect(component.upsertSql()).toContain('BEGIN TRANSACTION;');
+    expect(component.upsertSql()).toContain('COMMIT TRANSACTION;');
+
+    component.guardCondition.set('if_not_exists');
+    expect(component.insertSql()).toContain('WITH (UPDLOCK, HOLDLOCK)');
+    expect(component.insertSql()).toContain('BEGIN TRANSACTION;');
+    expect(component.insertSql()).toContain('COMMIT TRANSACTION;');
   });
 
   it('generates guarded INSERT syntax for each supported dialect', () => {

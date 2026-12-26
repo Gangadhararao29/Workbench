@@ -46,17 +46,20 @@
 
   <!-- 2. Main Navigation Tabs -->
   <div class="timestamp-nav-bar">
-    <button type="button" class="nav-tab-btn" [class.active]="activeTab() === 'convert'" (click)="setTab('convert')">
+    <button type="button" class="nav-tab-btn" [class.active]="activeTab() === 'convert'"
+      [attr.aria-pressed]="activeTab() === 'convert'" (click)="setTab('convert')">
       <mat-icon>schedule</mat-icon> Converter & Inspector
     </button>
     <button type="button" class="nav-tab-btn" [class.active]="activeTab() === 'timezones'"
-      (click)="setTab('timezones')">
+      [attr.aria-pressed]="activeTab() === 'timezones'" (click)="setTab('timezones')">
       <mat-icon>public</mat-icon> World Timezones
     </button>
-    <button type="button" class="nav-tab-btn" [class.active]="activeTab() === 'math'" (click)="setTab('math')">
+    <button type="button" class="nav-tab-btn" [class.active]="activeTab() === 'math'"
+      [attr.aria-pressed]="activeTab() === 'math'" (click)="setTab('math')">
       <mat-icon>calculate</mat-icon> Date Math & Diff
     </button>
-    <button type="button" class="nav-tab-btn" [class.active]="activeTab() === 'business'" (click)="setTab('business')">
+    <button type="button" class="nav-tab-btn" [class.active]="activeTab() === 'business'"
+      [attr.aria-pressed]="activeTab() === 'business'" (click)="setTab('business')">
       <mat-icon>date_range</mat-icon> Business Days &amp; Span
     </button>
   </div>
@@ -129,10 +132,12 @@
         </div>
         <div class="adjuster-mode-toggle">
           <button type="button" class="adjuster-mode-btn" [class.active]="adjusterMode() === 'local'"
+            [attr.aria-pressed]="adjusterMode() === 'local'"
             (click)="setAdjusterMode('local')">
             Local Time
           </button>
           <button type="button" class="adjuster-mode-btn" [class.active]="adjusterMode() === 'utc'"
+            [attr.aria-pressed]="adjusterMode() === 'utc'"
             (click)="setAdjusterMode('utc')">
             UTC (Zulu)
           </button>
@@ -140,33 +145,33 @@
       </div>
       <div class="adjuster-fields-grid">
         <div class="adjust-field">
-          <label>Year ({{ adjusterMode() | uppercase }})</label>
-          <input type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" [ngModel]="yearDraft()"
+          <label for="adjust-year">Year ({{ adjusterMode() | uppercase }})</label>
+          <input id="adjust-year" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" [ngModel]="yearDraft()"
             (ngModelChange)="onYearDraftChange($event)" (blur)="commitYearDraft()" />
         </div>
         <div class="adjust-field">
-          <label>Month (1-12)</label>
-          <input type="number" min="1" max="12" [ngModel]="adjMonth()"
+          <label for="adjust-month">Month (1-12)</label>
+          <input id="adjust-month" type="number" min="1" max="12" [ngModel]="adjMonth()"
             (ngModelChange)="adjMonth.set($event); applyAdjuster()" />
         </div>
         <div class="adjust-field">
-          <label>Day (1-31)</label>
-          <input type="number" min="1" max="31" [ngModel]="adjDay()"
+          <label for="adjust-day">Day (1-31)</label>
+          <input id="adjust-day" type="number" min="1" max="31" [ngModel]="adjDay()"
             (ngModelChange)="adjDay.set($event); applyAdjuster()" />
         </div>
         <div class="adjust-field">
-          <label>Hour (0-23)</label>
-          <input type="number" min="0" max="23" [ngModel]="adjHour()"
+          <label for="adjust-hour">Hour (0-23)</label>
+          <input id="adjust-hour" type="number" min="0" max="23" [ngModel]="adjHour()"
             (ngModelChange)="adjHour.set($event); applyAdjuster()" />
         </div>
         <div class="adjust-field">
-          <label>Minute (0-59)</label>
-          <input type="number" min="0" max="59" [ngModel]="adjMinute()"
+          <label for="adjust-minute">Minute (0-59)</label>
+          <input id="adjust-minute" type="number" min="0" max="59" [ngModel]="adjMinute()"
             (ngModelChange)="adjMinute.set($event); applyAdjuster()" />
         </div>
         <div class="adjust-field">
-          <label>Second (0-59)</label>
-          <input type="number" min="0" max="59" [ngModel]="adjSecond()"
+          <label for="adjust-second">Second (0-59)</label>
+          <input id="adjust-second" type="number" min="0" max="59" [ngModel]="adjSecond()"
             (ngModelChange)="adjSecond.set($event); applyAdjuster()" />
         </div>
       </div>
@@ -400,10 +405,12 @@
 
       <div class="math-controls-row">
         <div class="math-op-selector">
-          <button type="button" class="op-btn" [class.active]="mathOp() === 'add'" (click)="mathOp.set('add')">
+          <button type="button" class="op-btn" [class.active]="mathOp() === 'add'"
+            [attr.aria-pressed]="mathOp() === 'add'" (click)="mathOp.set('add')">
             <mat-icon>add</mat-icon> Add (+)
           </button>
           <button type="button" class="op-btn" [class.active]="mathOp() === 'subtract'"
+            [attr.aria-pressed]="mathOp() === 'subtract'"
             (click)="mathOp.set('subtract')">
             <mat-icon>remove</mat-icon> Subtract (-)
           </button>
@@ -411,49 +418,56 @@
 
         <div class="math-inputs-grid">
           <div class="math-field">
-            <label>Years</label>
-            <input type="number" min="0" [ngModel]="mathYears()" (ngModelChange)="mathYears.set($event)" />
+            <label for="math-years">Years</label>
+            <input id="math-years" type="number" min="0" [ngModel]="mathYears()" (ngModelChange)="mathYears.set($event)" />
           </div>
           <div class="math-field">
-            <label>Months</label>
-            <input type="number" min="0" [ngModel]="mathMonths()" (ngModelChange)="mathMonths.set($event)" />
+            <label for="math-months">Months</label>
+            <input id="math-months" type="number" min="0" [ngModel]="mathMonths()" (ngModelChange)="mathMonths.set($event)" />
           </div>
           <div class="math-field">
-            <label>Days</label>
-            <input type="number" min="0" [ngModel]="mathDays()" (ngModelChange)="mathDays.set($event)" />
+            <label for="math-days">Days</label>
+            <input id="math-days" type="number" min="0" [ngModel]="mathDays()" (ngModelChange)="mathDays.set($event)" />
           </div>
           <div class="math-field">
-            <label>Hours</label>
-            <input type="number" min="0" [ngModel]="mathHours()" (ngModelChange)="mathHours.set($event)" />
+            <label for="math-hours">Hours</label>
+            <input id="math-hours" type="number" min="0" [ngModel]="mathHours()" (ngModelChange)="mathHours.set($event)" />
           </div>
           <div class="math-field">
-            <label>Minutes</label>
-            <input type="number" min="0" [ngModel]="mathMinutes()" (ngModelChange)="mathMinutes.set($event)" />
+            <label for="math-minutes">Minutes</label>
+            <input id="math-minutes" type="number" min="0" [ngModel]="mathMinutes()" (ngModelChange)="mathMinutes.set($event)" />
           </div>
           <div class="math-field">
-            <label>Seconds</label>
-            <input type="number" min="0" [ngModel]="mathSeconds()" (ngModelChange)="mathSeconds.set($event)" />
+            <label for="math-seconds">Seconds</label>
+            <input id="math-seconds" type="number" min="0" [ngModel]="mathSeconds()" (ngModelChange)="mathSeconds.set($event)" />
           </div>
         </div>
       </div>
 
+      @if (mathOutputs(); as mathOut) {
       <div class="math-result-box">
         <div class="math-result-left">
           <span class="math-result-label">Resulting Date & Timestamp:</span>
           <div class="math-result-values">
-            <span class="math-date-val">{{ mathOutputs().localString }}</span>
+            <span class="math-date-val">{{ mathOut.localString }}</span>
             <div class="math-code-tags">
-              <code class="tag-epoch">Unix: {{ mathOutputs().unixSeconds }}</code>
-              <code class="tag-iso">ISO: {{ mathOutputs().isoUtc }}</code>
+              <code class="tag-epoch">Unix: {{ mathOut.unixSeconds }}</code>
+              <code class="tag-iso">ISO: {{ mathOut.isoUtc }}</code>
             </div>
           </div>
         </div>
         <button type="button" matButton="outlined" class="btn-use-math"
-          (click)="input.set(mathOutputs().unixSeconds); setTab('convert')"
+          (click)="input.set(mathOut.unixSeconds); setTab('convert')"
           matTooltip="Load this result into main converter">
           <mat-icon>input</mat-icon> Load in Converter
         </button>
       </div>
+      } @else {
+      <div class="error-banner" role="alert">
+        <mat-icon>error_outline</mat-icon>
+        <span>The resulting date is outside the supported timestamp range.</span>
+      </div>
+      }
     </div>
 
     <!-- Section 2: Date Difference Calculator -->

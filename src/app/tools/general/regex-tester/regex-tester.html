@@ -21,7 +21,7 @@
           <input
             id="regex-pattern"
             [ngModel]="pattern()"
-            (ngModelChange)="pattern.set($event)"
+            (ngModelChange)="setPattern($event)"
             class="text-input regex-code-input"
             placeholder="e.g. (?<prefix>user|admin)-(?<id>\d+)" />
           <span class="regex-delimiter">/</span>
@@ -33,7 +33,7 @@
         <input
           id="regex-flags"
           [ngModel]="flags()"
-          (ngModelChange)="flags.set($event)"
+          (ngModelChange)="setFlags($event)"
           class="text-input flags-input"
           placeholder="g, i, m, s, u" />
       </div>
@@ -44,7 +44,7 @@
       <input
         id="regex-replacement"
         [ngModel]="replacement()"
-        (ngModelChange)="replacement.set($event)"
+        (ngModelChange)="setReplacement($event)"
         class="text-input"
         placeholder="e.g. account-$<id> or $1" />
     </div>
@@ -55,6 +55,9 @@
         <span>{{ regexError() }}</span>
       </div>
     }
+    @if (evaluationError()) {
+      <div class="regex-error-banner" role="alert">{{ evaluationError() }}</div>
+    }
   </div>
 
   <!-- Test Cases Header -->
@@ -62,6 +65,9 @@
     <div class="header-title-group">
       <span class="config-title">Test Cases <span class="count-badge">{{ testCases().length }}</span></span>
       <span class="header-hint">Live evaluation with match highlights</span>
+      @if (isEvaluating()) {
+        <span class="header-hint" role="status" aria-live="polite">Evaluating...</span>
+      }
     </div>
     <button matButton="filled" type="button" class="btn-add-test" (click)="addTestCase()">
       <mat-icon>add</mat-icon>

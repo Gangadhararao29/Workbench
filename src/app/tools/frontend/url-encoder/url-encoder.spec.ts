@@ -45,4 +45,15 @@ describe('UrlEncoder', () => {
     expect(component.action()).toBe('decode');
     expect(component.inputText()).toBe('hello%20world%26a%3D1');
   });
+
+  it('exposes conversion direction and pane names to assistive technology', () => {
+    fixture.detectChanges();
+    const buttons = fixture.nativeElement.querySelectorAll(
+      '.direction-btn',
+    ) as NodeListOf<HTMLButtonElement>;
+
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+    expect(fixture.nativeElement.querySelector('[aria-label="URL encoder input"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[aria-label="URL encoder output"]')).not.toBeNull();
+  });
 });

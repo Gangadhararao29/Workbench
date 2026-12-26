@@ -21,6 +21,7 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
             type="button"
             class="direction-btn"
             [class.active]="action() === 'escape'"
+            [attr.aria-pressed]="action() === 'escape'"
             (click)="setAction('escape')"
             matTooltip="Escape HTML characters into entities"
           >
@@ -42,6 +43,7 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
             type="button"
             class="direction-btn"
             [class.active]="action() === 'unescape'"
+            [attr.aria-pressed]="action() === 'unescape'"
             (click)="setAction('unescape')"
             matTooltip="Unescape HTML entities back into HTML"
           >
@@ -69,6 +71,7 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
             [ngModel]="inputText()"
             (ngModelChange)="inputText.set($event)"
             rows="10"
+            aria-label="HTML escape input"
           ></textarea>
         </div>
         <div class="pane">
@@ -85,7 +88,8 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
               <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
             </button>
           </div>
-          <textarea class="html-textarea" [value]="outputText()" readonly rows="10"></textarea>
+          <textarea class="html-textarea" [value]="outputText()" readonly rows="10"
+            aria-label="HTML escape output"></textarea>
         </div>
       </div>
     </div>
@@ -201,9 +205,9 @@ export class HtmlEscape implements OnInit {
   }
 
   private restoreState(s: ToolStateSnapshot): void {
-    this.inputText.set(s.input['inputText'] ?? '');
-    this.action.set(s.options['action'] ?? 'escape');
-    this.includeSpaces.set(Boolean(s.options['includeSpaces']));
+    this.inputText.set(typeof s.input['inputText'] === 'string' ? s.input['inputText'] : '');
+    this.action.set(s.options['action'] === 'unescape' ? 'unescape' : 'escape');
+    this.includeSpaces.set(s.options['includeSpaces'] === true);
   }
 
   setAction(next: 'escape' | 'unescape'): void {

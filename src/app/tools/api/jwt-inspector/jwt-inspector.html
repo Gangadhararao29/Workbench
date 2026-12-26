@@ -57,7 +57,7 @@
     <div class="status-row">
       <div class="status-badge" [class.status-expired]="token.expired || token.notYetValid"
         [class.status-valid]="!token.expired && !token.notYetValid && token.status === 'Not expired'">
-        <mat-icon>{{ token.expired || token.notYetValid ? 'timer_off' : 'check_circle' }}</mat-icon>
+        <mat-icon>{{ token.status === 'Invalid expiration claim' ? 'warning' : token.expired || token.notYetValid ? 'timer_off' : 'check_circle' }}</mat-icon>
         <strong>{{ token.status }}</strong>
       </div>
       <span class="expiry-text">Alg: <strong>{{ token.algorithm }}</strong></span>
@@ -130,8 +130,8 @@
 
       <div class="field grow">
         <label>Signing Secret Key</label>
-        <input type="text" [ngModel]="buildSecret()" (ngModelChange)="buildSecret.set($event)" class="text-input"
-          placeholder="Enter secret key string..." />
+        <input type="password" autocomplete="off" [ngModel]="buildSecret()" (ngModelChange)="buildSecret.set($event)"
+          class="text-input" placeholder="Enter secret key string..." />
       </div>
     </div>
 
@@ -208,8 +208,9 @@
 
     <div class="field">
       <label>Secret Key (HMAC HS256 / HS384 / HS512)</label>
-      <input type="text" [ngModel]="verifySecretInput()" (ngModelChange)="verifySecretInput.set($event)"
-        class="text-input" placeholder="Enter the secret key used to sign this token..." />
+      <input type="password" autocomplete="off" [ngModel]="verifySecretInput()"
+        (ngModelChange)="verifySecretInput.set($event)" class="text-input"
+        placeholder="Enter the secret key used to sign this token..." />
     </div>
 
     <div class="action-row format-actions">

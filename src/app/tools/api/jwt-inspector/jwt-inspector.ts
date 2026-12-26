@@ -90,30 +90,30 @@ export class JwtInspector implements OnInit {
   private readToolState(): ToolStateSnapshot {
     return {
       input: {
-        inspectToken: this.inspectInput(),
+        inspectToken: '',
         buildAlgorithm: this.buildAlgorithm(),
-        buildSecret: this.buildSecret(),
-        buildPayload: this.buildPayload(),
-        verifyTokenInput: this.verifyTokenInput(),
-        verifySecretInput: this.verifySecretInput(),
-        compareTokenA: this.compareTokenA(),
-        compareTokenB: this.compareTokenB(),
+        buildSecret: '',
+        buildPayload: '',
+        verifyTokenInput: '',
+        verifySecretInput: '',
+        compareTokenA: '',
+        compareTokenB: '',
       },
-      output: { builtToken: this.builtToken() },
+      output: { builtToken: '' },
       options: { activeTab: this.activeTab() },
     };
   }
 
   private restoreToolState(state: ToolStateSnapshot): void {
-    this.inspectInput.set(state.input['inspectToken']);
+    this.inspectInput.set('');
     this.buildAlgorithm.set(state.input['buildAlgorithm']);
-    this.buildSecret.set(state.input['buildSecret']);
-    this.buildPayload.set(state.input['buildPayload']);
-    this.verifyTokenInput.set(state.input['verifyTokenInput']);
-    this.verifySecretInput.set(state.input['verifySecretInput']);
-    this.compareTokenA.set(state.input['compareTokenA']);
-    this.compareTokenB.set(state.input['compareTokenB']);
-    this.builtToken.set(state.output['builtToken'] ?? '');
+    this.buildSecret.set('');
+    this.buildPayload.set('');
+    this.verifyTokenInput.set('');
+    this.verifySecretInput.set('');
+    this.compareTokenA.set('');
+    this.compareTokenB.set('');
+    this.builtToken.set('');
     this.activeTab.set(state.options['activeTab']);
   }
 

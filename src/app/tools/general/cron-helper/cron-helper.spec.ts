@@ -37,4 +37,14 @@ describe('CronHelper', () => {
     expect(component.evaluation().valid).toBe(true);
     expect(component.evaluation().fields.length).toBe(6);
   });
+
+  it('exposes format selection and expression errors accessibly', () => {
+    component.expression.set('invalid');
+    fixture.detectChanges();
+
+    const buttons = fixture.nativeElement.querySelectorAll('.seg-btn') as NodeListOf<HTMLButtonElement>;
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+    expect(fixture.nativeElement.querySelector('[aria-label="Cron expression"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+  });
 });

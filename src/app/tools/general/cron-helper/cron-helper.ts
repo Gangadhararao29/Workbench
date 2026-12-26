@@ -23,10 +23,12 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
       <div class="cron-card">
         <div class="cron-top">
           <div class="seg-group">
-            <button type="button" class="seg-btn" [class.active]="format() === 'unix5'" (click)="setFormat('unix5')">
+            <button type="button" class="seg-btn" [class.active]="format() === 'unix5'"
+              [attr.aria-pressed]="format() === 'unix5'" (click)="setFormat('unix5')">
               5-Field UNIX (min hour dom mon dow)
             </button>
-            <button type="button" class="seg-btn" [class.active]="format() === 'quartz6'" (click)="setFormat('quartz6')">
+            <button type="button" class="seg-btn" [class.active]="format() === 'quartz6'"
+              [attr.aria-pressed]="format() === 'quartz6'" (click)="setFormat('quartz6')">
               6-Field NCrontab / Quartz (+ seconds)
             </button>
           </div>
@@ -45,6 +47,7 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
             [ngModel]="expression()"
             (ngModelChange)="expression.set($event)"
             placeholder="*/15 * * * *"
+            aria-label="Cron expression"
             spellcheck="false"
           />
           <button type="button" matButton="outlined" class="btn-copy btn-copy--lg" [class.copied]="copied()" (click)="copyExpr()">
@@ -62,7 +65,7 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
       </div>
 
       @if (!evaluation().valid) {
-        <div class="err-box">{{ evaluation().error }}</div>
+        <div class="err-box" role="alert">{{ evaluation().error }}</div>
       } @else {
         <div class="cron-grid">
           <div class="cron-card">
@@ -169,9 +172,12 @@ export class CronHelper implements OnInit {
   }
 
   private restoreState(s: ToolStateSnapshot): void {
-    this.expression.set(s.input['expression'] ?? '*/15 * * * *');
-    this.format.set((s.options['format'] as CronFormat) ?? 'unix5');
-    this.timeZone.set(s.options['timeZone'] ?? 'UTC');
+    this.expression.set(
+      typeof s.input['expression'] === 'string' ? s.input['expression'] : '*/15 * * * *',
+    );
+    this.format.set(s.options['format'] === 'quartz6' ? 'quartz6' : 'unix5');
+    const timeZone = s.options['timeZone'];
+    this.timeZone.set(this.timeZones.includes(timeZone) ? timeZone : 'UTC');
   }
 
   setFormat(fmt: CronFormat): void {

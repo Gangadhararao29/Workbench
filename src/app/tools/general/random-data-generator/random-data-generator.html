@@ -19,6 +19,10 @@
       </button>
     </div>
 
+    @if (generationError()) {
+      <div class="error-banner" role="alert">{{ generationError() }}</div>
+    }
+
     <div class="rdg-actions">
       <button type="button" matButton="filled" (click)="regenerate()">
         <mat-icon>casino</mat-icon> Generate

@@ -68,6 +68,7 @@ export class RandomDataGenerator implements OnInit {
   useSymbols = signal(false);
 
   output = signal('');
+  generationError = signal('');
   copied = signal(false);
 
   ngOnInit(): void {
@@ -99,16 +100,24 @@ export class RandomDataGenerator implements OnInit {
 
   private restoreState(s: ToolStateSnapshot): void {
     if (Array.isArray(s.input['fields'])) this.fields.set(s.input['fields']);
-    this.tableName.set(s.input['tableName'] ?? 'Users');
-    this.rowCount.set(s.input['rowCount'] ?? 10);
-    this.mode.set(s.options['mode'] ?? 'dataset');
-    this.outputFormat.set((s.options['outputFormat'] as RandomOutputFormat) ?? 'json');
-    this.tokenLength.set(s.options['tokenLength'] ?? 24);
-    this.tokenCount.set(s.options['tokenCount'] ?? 10);
-    this.useUpper.set(s.options['useUpper'] ?? true);
-    this.useLower.set(s.options['useLower'] ?? true);
-    this.useDigits.set(s.options['useDigits'] ?? true);
-    this.useSymbols.set(s.options['useSymbols'] ?? false);
+    this.tableName.set(typeof s.input['tableName'] === 'string' ? s.input['tableName'] : 'Users');
+    this.rowCount.set(this.clampNumber(s.input['rowCount'], 10, 1, 500));
+    this.mode.set(s.options['mode'] === 'tokens' ? 'tokens' : 'dataset');
+    const outputFormat = s.options['outputFormat'];
+    this.outputFormat.set(
+      outputFormat === 'csv' || outputFormat === 'sql' ? outputFormat : 'json',
+    );
+    this.tokenLength.set(this.clampNumber(s.options['tokenLength'], 24, 4, 256));
+    this.tokenCount.set(this.clampNumber(s.options['tokenCount'], 10, 1, 100));
+    this.useUpper.set(s.options['useUpper'] !== false);
+    this.useLower.set(s.options['useLower'] !== false);
+    this.useDigits.set(s.options['useDigits'] !== false);
+    this.useSymbols.set(s.options['useSymbols'] === true);
+  }
+
+  private clampNumber(value: unknown, fallback: number, min: number, max: number): number {
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.max(min, Math.min(Math.trunc(number), max)) : fallback;
   }
 
   addField(): void {
@@ -124,26 +133,37 @@ export class RandomDataGenerator implements OnInit {
   }
 
   regenerate(): void {
-    if (this.mode() === 'dataset') {
-      this.output.set(
-        generateSampleDataset(
-          this.fields(),
-          this.rowCount(),
-          this.outputFormat(),
-          this.tableName() || 'SampleRecords',
-        ),
+    this.generationError.set('');
+    try {
+      if (this.mode() === 'dataset') {
+        this.output.set(
+          generateSampleDataset(
+            this.fields(),
+            this.rowCount(),
+            this.outputFormat(),
+            this.tableName() || 'SampleRecords',
+          ),
+        );
+      } else {
+        const count = this.clampNumber(this.tokenCount(), 10, 1, 100);
+        const length = this.clampNumber(this.tokenLength(), 24, 4, 256);
+        this.tokenCount.set(count);
+        this.tokenLength.set(length);
+        const lines = Array.from({ length: count }, () =>
+          generateRandomString(length, {
+            upper: this.useUpper(),
+            lower: this.useLower(),
+            digits: this.useDigits(),
+            symbols: this.useSymbols(),
+          }),
+        );
+        this.output.set(lines.join('\n'));
+      }
+    } catch (error) {
+      this.output.set('');
+      this.generationError.set(
+        error instanceof Error ? error.message : 'Could not generate the requested data.',
       );
-    } else {
-      const count = Math.max(1, Math.min(this.tokenCount(), 100));
-      const lines = Array.from({ length: count }, () =>
-        generateRandomString(this.tokenLength(), {
-          upper: this.useUpper(),
-          lower: this.useLower(),
-          digits: this.useDigits(),
-          symbols: this.useSymbols(),
-        }),
-      );
-      this.output.set(lines.join('\n'));
     }
   }
 

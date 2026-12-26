@@ -83,6 +83,21 @@ describe('TerminalTool', () => {
     expect(instanceService.getState(instance.id)?.options['favorites']).toContain('git-status');
   });
 
+  it('does not persist customized command arguments or generated commands', () => {
+    const instance = instanceService.open('terminal');
+    const fixture: ComponentFixture<TerminalTool> = TestBed.createComponent(TerminalTool);
+    fixture.componentRef.setInput('instanceId', instance.id);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    component.updateParam('repoUrl', 'https://user:secret@example.com/repo.git');
+    fixture.detectChanges();
+
+    expect(component.generatedCommand()).toContain('secret');
+    expect(instanceService.getState(instance.id)?.input['paramValues']).toEqual({});
+    expect(instanceService.getState(instance.id)?.output['command']).toBe('');
+  });
+
   it('formats stash syntax and optional blank parameters cleanly', () => {
     const stashApply = TERMINAL_COMMANDS.find((c) => c.id === 'git-stash-apply')!;
     expect(formatCommandTemplate(stashApply, { stashIndex: '2' })).toBe(

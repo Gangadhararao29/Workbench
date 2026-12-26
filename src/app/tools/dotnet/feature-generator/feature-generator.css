@@ -39,6 +39,13 @@
   border: 1px solid var(--mat-sys-outline-variant);
 }
 
+.fg-error {
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--mat-sys-on-error-container);
+  background: var(--mat-sys-error-container);
+}
+
 .fg-inputs {
   display: flex;
   align-items: flex-end;

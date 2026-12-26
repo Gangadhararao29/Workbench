@@ -199,23 +199,48 @@ export class GuidGenerator implements OnInit, DoCheck, OnDestroy {
   }
 
   private restoreToolState(state: ToolStateSnapshot): void {
-    this.count = Number(state.input['count']) || 5;
-    this.rawGuids = Array.isArray(state.input['rawGuids']) ? [...state.input['rawGuids']] : [];
+    const restoredCount = Math.trunc(Number(state.input['count']));
+    this.count = Number.isFinite(restoredCount) && restoredCount > 0 ? Math.min(1000, restoredCount) : 5;
+    const restoredRawGuids = state.input['rawGuids'];
+    const restoredGuids = Array.isArray(restoredRawGuids)
+      ? restoredRawGuids.flatMap((value) => {
+          if (typeof value !== 'string') return [];
+          const parsed = parseGuid(value);
+          return parsed.isValid ? [parsed.canonical] : [];
+        })
+      : [];
+    const hasInvalidRestoredGuids =
+      restoredRawGuids !== undefined &&
+      (!Array.isArray(restoredRawGuids) || restoredGuids.length !== restoredRawGuids.length);
+    this.rawGuids = restoredGuids;
     this.convertInput.set(typeof state.input['convertInput'] === 'string' ? state.input['convertInput'] : '');
 
     this.activeTab.set(state.options['activeTab'] === 'convert' ? 'convert' : 'generate');
-    this.version = (state.options['version'] as GuidVersion) ?? 'v4';
-    this.casing = (state.options['casing'] as GuidCasing) ?? 'lower';
-    this.format = (state.options['format'] as GuidFormat) ?? 'plain';
-    this.hyphens = state.options['hyphens'] ?? true;
-    this.wrapper = (state.options['wrapper'] as GuidWrapper) ?? 'none';
+    this.version =
+      this.versionOptions.find((option) => option.value === state.options['version'])?.value ?? 'v4';
+    this.casing = state.options['casing'] === 'upper' ? 'upper' : 'lower';
+    this.format =
+      this.formatOptions.find((option) => option.value === state.options['format'])?.value ?? 'plain';
+    this.hyphens = state.options['hyphens'] !== false;
+    this.wrapper =
+      this.wrapperOptions.find((option) => option.value === state.options['wrapper'])?.value ?? 'none';
 
-    this.convertFormat.set((state.options['convertFormat'] as GuidFormat) ?? 'sql');
-    this.convertCasing.set((state.options['convertCasing'] as GuidCasing) ?? 'lower');
-    this.convertHyphens.set(state.options['convertHyphens'] ?? true);
-    this.convertWrapper.set((state.options['convertWrapper'] as GuidWrapper) ?? 'none');
+    this.convertFormat.set(
+      this.formatOptions.find((option) => option.value === state.options['convertFormat'])?.value ??
+        'sql',
+    );
+    this.convertCasing.set(state.options['convertCasing'] === 'upper' ? 'upper' : 'lower');
+    this.convertHyphens.set(state.options['convertHyphens'] !== false);
+    this.convertWrapper.set(
+      this.wrapperOptions.find((option) => option.value === state.options['convertWrapper'])?.value ??
+        'none',
+    );
 
-    this.result.set(state.output['result'] ?? '');
+    this.result.set(
+      !hasInvalidRestoredGuids && typeof state.output['result'] === 'string'
+        ? state.output['result']
+        : '',
+    );
   }
 
   setTab(tab: GuidToolTab): void {

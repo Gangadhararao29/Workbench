@@ -89,6 +89,76 @@ describe('HttpRequestBuilder', () => {
     expect(component.authApiKeyLocation).toBe('query');
   });
 
+  it('excludes authentication values from automatically saved tool state', async () => {
+    component.url = 'https://api.example.com/users?access_token=query-secret&filter=active';
+    component.params = [
+      { key: 'access_token', value: 'query-secret', enabled: true },
+      { key: 'filter', value: 'active', enabled: true },
+    ];
+    component.headers = [
+      { key: 'Authorization', value: 'Bearer header-secret', enabled: true },
+      { key: 'X-API-Key', value: 'header-api-secret', enabled: true },
+      { key: 'Accept', value: 'application/json', enabled: true },
+    ];
+    component.authType = 'bearer';
+    component.authToken = 'auth-secret';
+    component.authUsername = 'private-user';
+    component.authPassword = 'password-secret';
+    component.authApiKeyValue = 'api-key-secret';
+    component.curlImportInput = 'curl -H "Authorization: Bearer imported-secret"';
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const savedInput = instanceService.activeInstance()?.state.input;
+    expect(savedInput?.['url']).toBe('https://api.example.com/users?access_token=&filter=active');
+    expect(savedInput?.['params']).toEqual([
+      { key: 'access_token', value: '', enabled: true },
+      { key: 'filter', value: 'active', enabled: true },
+    ]);
+    expect(savedInput?.['headers']).toEqual([
+      { key: 'Authorization', value: '', enabled: true },
+      { key: 'X-API-Key', value: '', enabled: true },
+      { key: 'Accept', value: 'application/json', enabled: true },
+    ]);
+    expect(savedInput?.['authToken']).toBe('');
+    expect(savedInput?.['authUsername']).toBe('');
+    expect(savedInput?.['authPassword']).toBe('');
+    expect(savedInput?.['authApiKeyValue']).toBe('');
+    expect(savedInput?.['curlImportInput']).toBe('');
+    expect(component.authToken).toBe('auth-secret');
+  });
+
+  it('redacts credential values from older automatically saved tool state on restore', async () => {
+    const instanceId = component.instanceId;
+    fixture.destroy();
+    instanceService.updateState(instanceId, {
+      input: {
+        authToken: 'legacy-auth-token',
+        authPassword: 'legacy-password',
+        authApiKeyValue: 'legacy-api-key',
+        headers: [{ key: 'Authorization', value: 'Bearer legacy-header-token', enabled: true }],
+        params: [{ key: 'client_secret', value: 'legacy-query-secret', enabled: true }],
+      },
+    });
+
+    fixture = TestBed.createComponent(HttpRequestBuilder);
+    component = fixture.componentInstance;
+    component.instanceId = instanceId;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const savedInput = instanceService.activeInstance()?.state.input;
+    expect(component.authToken).toBe('');
+    expect(component.authPassword).toBe('');
+    expect(component.authApiKeyValue).toBe('');
+    expect(component.headers[0].value).toBe('');
+    expect(component.params[0].value).toBe('');
+    expect(savedInput?.['authToken']).toBe('');
+    expect(savedInput?.['authPassword']).toBe('');
+    expect(savedInput?.['authApiKeyValue']).toBe('');
+  });
+
   it('surfaces cURL import parse errors and restores auth and form-data from valid cURL', () => {
     component.curlImportInput = 'curl "unclosed';
     component.importCurl();

@@ -208,7 +208,7 @@ export class JsonToCsv implements OnInit {
           delimiter,
           includeHeader: cfg['includeHeader'] ?? true,
           flattenNested: cfg['flattenNested'] ?? true,
-          escapeFormulaInjection: Boolean(cfg['escapeFormula']),
+          escapeFormulaInjection: cfg['escapeFormula'] !== false,
         });
         this.rowCount.set(res.rowCount);
         this.toolState()?.updateOutput({ document: res.csv, errorMessage: '' });

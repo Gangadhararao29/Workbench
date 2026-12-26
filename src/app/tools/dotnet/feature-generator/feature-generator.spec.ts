@@ -85,5 +85,15 @@ describe('FeatureGenerator', () => {
     expect(component.architectureStyle()).toBe('minimal-api');
     expect(component.files().some((f) => f.fileName === 'OrderEndpoints.cs')).toBe(true);
   });
+
+  it('surfaces invalid restored property types instead of emitting unsafe source', () => {
+    component.properties.set([{ name: 'Name', type: 'string; public string Injected' }]);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain(
+      'Unsupported C# type',
+    );
+    expect(component.files()).toEqual([]);
+  });
 });
 

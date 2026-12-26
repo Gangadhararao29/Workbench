@@ -25,4 +25,20 @@ describe('SQL Search state', () => {
       'Find a table or column',
     ]);
   });
+
+  it('rejects duplicate snippet titles without case sensitivity', () => {
+    const instance = instanceService.open('sql-search');
+    const fixture = TestBed.createComponent(SqlSearch);
+    fixture.componentRef.setInput('instanceId', instance.id);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    component.openAddForm();
+    component.formTitle = 'find a TABLE or column';
+    component.formSql = 'SELECT 1;';
+    component.submitSnippet();
+
+    expect(component.formError).toBe('A snippet with this title already exists.');
+    expect(component.userSnippets()).toEqual([]);
+  });
 });

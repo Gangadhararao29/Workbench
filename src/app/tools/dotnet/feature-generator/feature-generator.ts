@@ -14,6 +14,7 @@ import {
   generateFeatureFiles,
   formatFeatureBundle,
   type ArchitectureStyle,
+  FeatureGeneratorValidationError,
   type FeatureGeneratorOptions,
   type FeatureProperty,
   type GeneratedFile,
@@ -139,9 +140,21 @@ export class FeatureGenerator implements OnInit {
     frontendFramework: this.frontendFramework(),
   }));
 
-  readonly files = computed<GeneratedFile[]>(() =>
-    generateFeatureFiles(this.feature(), this.namespace(), this.options()),
-  );
+  readonly generation = computed(() => {
+    try {
+      return {
+        files: generateFeatureFiles(this.feature(), this.namespace(), this.options()),
+        error: '',
+      };
+    } catch (error) {
+      if (error instanceof FeatureGeneratorValidationError) {
+        return { files: [] as GeneratedFile[], error: error.message };
+      }
+      throw error;
+    }
+  });
+  readonly files = computed<GeneratedFile[]>(() => this.generation().files);
+  readonly generationError = computed(() => this.generation().error);
 
   readonly folderGroups = computed<FolderGroup[]>(() => {
     const map = new Map<string, GeneratedFile[]>();
@@ -165,7 +178,9 @@ export class FeatureGenerator implements OnInit {
     return all.find((f) => (f.path || f.fileName) === selected) ?? all[0];
   });
 
-  readonly result = computed(() => formatFeatureBundle(this.files()));
+  readonly result = computed(
+    () => this.generationError() || formatFeatureBundle(this.files()),
+  );
 
   ngOnInit(): void {
     const toolState = new ToolState(this.instanceService, this.instanceId, 'feature-generator');

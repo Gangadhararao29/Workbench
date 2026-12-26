@@ -30,7 +30,7 @@ const PATTERNS: Pattern[] = [
   { title: 'Find rows missing required values', description: 'Check nullable or required business columns for empty values.', database: 'SQL Server / PostgreSQL / MySQL', category: 'Data quality', tags: 'null empty required missing validation data quality', sql: 'SELECT *\nFROM Customers\nWHERE Email IS NULL\n   OR NULLIF(LTRIM(RTRIM(Email)), N\'\') IS NULL;' },
   { title: 'Latest record per group', description: 'Return the newest row for each customer or other partition.', database: 'SQL Server / PostgreSQL', category: 'Window functions', tags: 'latest newest row per group customer row_number window', sql: 'WITH ranked AS (\n    SELECT\n        o.*,\n        ROW_NUMBER() OVER (PARTITION BY CustomerId ORDER BY CreatedAt DESC, Id DESC) AS row_number\n    FROM Orders AS o\n)\nSELECT *\nFROM ranked\nWHERE row_number = 1;' },
   { title: 'Find missing records', description: 'Find parent rows without matching children.', database: 'SQL Server / PostgreSQL / MySQL', category: 'Data quality', tags: 'missing no children anti join left join not exists', sql: 'SELECT c.*\nFROM Customers AS c\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM Orders AS o\n    WHERE o.CustomerId = c.Id\n);' },
-  { title: 'Safe upsert with existing key', description: 'Update a matching row or insert a new row inside a transaction.', database: 'SQL Server', category: 'Write operations', tags: 'upsert insert update merge transaction concurrency', sql: 'SET XACT_ABORT ON;\nBEGIN TRANSACTION;\n\nUPDATE Users\nSET DisplayName = @DisplayName\nWHERE Id = @Id;\n\nIF @@ROWCOUNT = 0\n    INSERT INTO Users (Id, DisplayName)\n    VALUES (@Id, @DisplayName);\n\nCOMMIT TRANSACTION;' },
+  { title: 'Safe upsert with existing key', description: 'Update a matching row or insert a new row inside a transaction, locking the key range to prevent concurrent duplicate inserts.', database: 'SQL Server', category: 'Write operations', tags: 'upsert insert update merge transaction concurrency', sql: 'SET XACT_ABORT ON;\nBEGIN TRANSACTION;\n\nUPDATE Users WITH (UPDLOCK, HOLDLOCK)\nSET DisplayName = @DisplayName\nWHERE Id = @Id;\n\nIF @@ROWCOUNT = 0\n    INSERT INTO Users (Id, DisplayName)\n    VALUES (@Id, @DisplayName);\n\nCOMMIT TRANSACTION;' },
   { title: 'Find active locks', description: 'Inspect current requests, blocking sessions, and wait information.', database: 'SQL Server', category: 'Diagnostics', tags: 'blocking locks blocked sessions wait deadlock troubleshooting', sql: 'SELECT\n    blocking_session_id,\n    session_id,\n    wait_type,\n    wait_time,\n    wait_resource,\n    status,\n    command,\n    text AS sql_text\nFROM sys.dm_exec_requests\nCROSS APPLY sys.dm_exec_sql_text(sql_handle)\nWHERE blocking_session_id <> 0\nORDER BY wait_time DESC;' },
   { title: 'Foreign keys without supporting indexes', description: 'Find foreign-key columns that may need an index for joins and deletes.', database: 'SQL Server', category: 'Indexes', tags: 'foreign key index performance join delete missing index', sql: 'SELECT\n    schema_name(t.schema_id) AS schema_name,\n    t.name AS table_name,\n    c.name AS foreign_key_column,\n    fk.name AS foreign_key_name\nFROM sys.foreign_key_columns AS fkc\nJOIN sys.foreign_keys AS fk ON fk.object_id = fkc.constraint_object_id\nJOIN sys.tables AS t ON t.object_id = fkc.parent_object_id\nJOIN sys.columns AS c ON c.object_id = fkc.parent_object_id AND c.column_id = fkc.parent_column_id\nWHERE NOT EXISTS (\n    SELECT 1\n    FROM sys.index_columns AS ic\n    WHERE ic.object_id = fkc.parent_object_id\n      AND ic.column_id = fkc.parent_column_id\n      AND ic.key_ordinal = 1\n);' }
 ];
@@ -165,6 +165,11 @@ export class SqlSearch implements OnInit {
     }
     if (!sql) {
       this.formError = 'Please enter SQL query code.';
+      return;
+    }
+    const normalizedTitle = title.toLowerCase();
+    if (this.allPatterns().some((pattern) => pattern.title.trim().toLowerCase() === normalizedTitle)) {
+      this.formError = 'A snippet with this title already exists.';
       return;
     }
 

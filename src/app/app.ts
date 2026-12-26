@@ -122,6 +122,12 @@ export class App {
         }
       }
     });
+
+    effect(() => {
+      if (!this.canOpenRightPanel() && this.instanceService.rightDrawerOpened()) {
+        untracked(() => this.instanceService.setRightDrawer(false));
+      }
+    });
   }
 
   private syncRouteState(url: string): void {

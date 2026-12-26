@@ -70,6 +70,12 @@
   border-color: var(--mat-sys-primary);
 }
 
+.parse-error {
+  margin-top: 8px;
+  color: var(--mat-sys-error);
+  font-size: 0.82rem;
+}
+
 .format-select-field label {
   color: var(--mat-sys-on-surface-variant);
   font-size: 11.5px;

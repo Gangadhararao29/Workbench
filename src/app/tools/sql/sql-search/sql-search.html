@@ -3,6 +3,7 @@
 		<div class="search-input-wrapper">
 			<mat-icon class="search-icon">search</mat-icon>
 			<input [ngModel]="query()" (ngModelChange)="onQueryChange($event)"
+				aria-label="Search SQL snippets"
 				placeholder="Search indexes, column usage, foreign keys, reference data, or SQL keywords..." />
 			@if (query()) {
 			<button type="button" class="btn-clear-search" (click)="onQueryChange('')" aria-label="Clear search">
@@ -64,7 +65,7 @@
 		</div>
 
 		@if (formError) {
-		<div class="form-error-msg">
+		<div class="form-error-msg" role="alert">
 			<mat-icon>error_outline</mat-icon> {{ formError }}
 		</div>
 		}
@@ -89,11 +90,13 @@
 				<div class="card-top-actions">
 					<button type="button" class="star-btn" [class.starred]="isFavorite(pattern.title)"
 						(click)="toggleFavorite(pattern.title, $event)"
+						[attr.aria-label]="isFavorite(pattern.title) ? 'Remove favorite' : 'Add to favorites'"
 						[matTooltip]="isFavorite(pattern.title) ? 'Remove favorite' : 'Add to favorites'">
 						<mat-icon>{{ isFavorite(pattern.title) ? 'star' : 'star_border' }}</mat-icon>
 					</button>
 					@if (pattern.isCustom) {
 					<button type="button" class="delete-btn" (click)="deleteSnippet(pattern.title, $event)"
+						aria-label="Delete custom snippet"
 						matTooltip="Delete custom snippet">
 						<mat-icon>delete_outline</mat-icon>
 					</button>

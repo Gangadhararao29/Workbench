@@ -79,4 +79,22 @@ describe('GuidGenerator component', () => {
       '00000000-0000-0000-0000-000000000002'.toUpperCase(),
     ]);
   });
+
+  it('discards invalid restored GUIDs instead of reformatting them as generated code', () => {
+    const instanceId = component.instanceId;
+    fixture.destroy();
+    instanceService.updateState(instanceId, {
+      input: { rawGuids: ['"); Dangerous(); Guid.Parse("'] },
+      output: { result: 'untrusted prior output' },
+    });
+
+    fixture = TestBed.createComponent(GuidGenerator);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('instanceId', instanceId);
+    fixture.detectChanges();
+
+    expect(component.rawGuids).toHaveLength(5);
+    expect(component.rawGuids.every((guid) => /^[0-9a-f-]{36}$/i.test(guid))).toBe(true);
+    expect(component.result()).not.toContain('Dangerous');
+  });
 });

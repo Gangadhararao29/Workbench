@@ -1,4 +1,4 @@
-import { Component, Injector, Input, OnInit, signal, computed } from '@angular/core';
+import { Component, Injector, Input, OnDestroy, OnInit, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -17,6 +17,19 @@ export type LogFormat =
   | 'iis' // IIS / W3C extended log format (#Fields: header + space-delimited rows)
   | 'sql-server' // SQL Server ERRORLOG format
   | 'plaintext'; // anything else with a leading ISO timestamp
+
+const MAX_LOG_CHARACTERS = 1_000_000;
+const MAX_LOG_LINES = 10_000;
+const DEFAULT_SAMPLE_LOGS = `{"timestamp":"2026-08-23T10:14:22.123Z","level":"INFO","message":"User login successful","userId":"user_890","ip":"192.168.1.45"}
+{"timestamp":"2026-08-23T10:14:25.456Z","level":"WARN","message":"Slow database query detected","durationMs":820,"sql":"SELECT * FROM users WHERE status = 'active'"}
+{"timestamp":"2026-08-23T10:14:30.987Z","level":"ERROR","message":"Failed to process payment","transactionId":"tx_9921","error":"Declined by gateway","code":503}
+{"@t":"2026-08-23T10:14:33.201Z","@l":"Information","@m":"Cache warmed for tenant 4471"}
+{"severity":"ERROR","message":"Container OOMKilled","resource":{"type":"gce_instance"},"timestamp":"2026-08-23T10:14:34.500Z"}
+{"timestamp":"2026-08-23T10:14:35.002Z","level":"DEBUG","message":"Caching user profile session key","key":"session:user_890","ttl":3600}
+2026-08-23T10:15:00.111Z [ERROR] IIS Express - Connection aborted unexpectedly by remote host.
+fail: MyApp.Services.PaymentService[3]
+      System.Exception: Declined by gateway
+         at MyApp.Services.PaymentService.Charge() in /src/PaymentService.cs:line 42`;
 
 interface LogEntry {
   id: string;
@@ -121,22 +134,15 @@ function makeEntry(partial: Partial<LogEntry> & { rawLine: string }): LogEntry {
   templateUrl: './log-viewer.html',
   styleUrls: ['./log-viewer.css'],
 })
-export class LogViewer implements OnInit {
+export class LogViewer implements OnInit, OnDestroy {
   @Input({ required: true }) instanceId!: string;
   private toolState: ToolState | null = null;
+  private parseTimer: ReturnType<typeof setTimeout> | null = null;
 
-  rawLogs = `{"timestamp":"2026-08-23T10:14:22.123Z","level":"INFO","message":"User login successful","userId":"user_890","ip":"192.168.1.45"}
-{"timestamp":"2026-08-23T10:14:25.456Z","level":"WARN","message":"Slow database query detected","durationMs":820,"sql":"SELECT * FROM users WHERE status = 'active'"}
-{"timestamp":"2026-08-23T10:14:30.987Z","level":"ERROR","message":"Failed to process payment","transactionId":"tx_9921","error":"Declined by gateway","code":503}
-{"@t":"2026-08-23T10:14:33.201Z","@l":"Information","@m":"Cache warmed for tenant 4471"}
-{"severity":"ERROR","message":"Container OOMKilled","resource":{"type":"gce_instance"},"timestamp":"2026-08-23T10:14:34.500Z"}
-{"timestamp":"2026-08-23T10:14:35.002Z","level":"DEBUG","message":"Caching user profile session key","key":"session:user_890","ttl":3600}
-2026-08-23T10:15:00.111Z [ERROR] IIS Express - Connection aborted unexpectedly by remote host.
-fail: MyApp.Services.PaymentService[3]
-      System.Exception: Declined by gateway
-         at MyApp.Services.PaymentService.Charge() in /src/PaymentService.cs:line 42`;
+  rawLogs = DEFAULT_SAMPLE_LOGS;
 
   parsedLogs = signal<LogEntry[]>([]);
+  parseError = signal('');
   activeLevel = signal<LevelFilter>('all');
   searchQuery = signal('');
   selectedFormat = signal<LogFormat>('auto');
@@ -165,7 +171,7 @@ fail: MyApp.Services.PaymentService[3]
 
   private readToolState(): ToolStateSnapshot {
     return {
-      input: { rawLogs: this.rawLogs },
+      input: { rawLogs: '' },
       output: {},
       options: {
         activeLevel: this.activeLevel(),
@@ -176,10 +182,29 @@ fail: MyApp.Services.PaymentService[3]
   }
 
   private restoreToolState(state: ToolStateSnapshot): void {
-    this.rawLogs = state.input['rawLogs'];
-    this.activeLevel.set(state.options['activeLevel']);
-    this.searchQuery.set(state.options['searchQuery']);
-    this.selectedFormat.set(state.options['selectedFormat']);
+    this.rawLogs =
+      typeof state.input['rawLogs'] === 'string' ? '' : DEFAULT_SAMPLE_LOGS;
+    const level = state.options['activeLevel'];
+    this.activeLevel.set(
+      level === 'error' ||
+        level === 'warn' ||
+        level === 'info' ||
+        level === 'debug' ||
+        level === 'unknown'
+        ? level
+        : 'all',
+    );
+    this.searchQuery.set(
+      typeof state.options['searchQuery'] === 'string' ? state.options['searchQuery'] : '',
+    );
+    const format = state.options['selectedFormat'];
+    this.selectedFormat.set(
+      this.formatOptions.find((option) => option.value === format)?.value ?? 'auto',
+    );
+  }
+
+  ngOnDestroy(): void {
+    if (this.parseTimer) clearTimeout(this.parseTimer);
   }
 
   setFormat(format: LogFormat) {
@@ -193,16 +218,49 @@ fail: MyApp.Services.PaymentService[3]
 
   loadRawLogs(text: string) {
     this.rawLogs = text;
-    this.parseLogs();
+    if (text.length > MAX_LOG_CHARACTERS) {
+      if (this.parseTimer) {
+        clearTimeout(this.parseTimer);
+        this.parseTimer = null;
+      }
+      this.parseError.set('Log input exceeds the 1,000,000-character parsing limit.');
+      this.parsedLogs.set([]);
+      this.detectedFormat.set(null);
+    } else {
+      this.parseError.set('');
+      this.parsedLogs.set([]);
+      this.detectedFormat.set(null);
+      if (this.parseTimer) clearTimeout(this.parseTimer);
+      this.parseTimer = setTimeout(() => {
+        this.parseTimer = null;
+        this.parseLogs();
+      }, 200);
+    }
     this.toolState?.save(this.readToolState());
   }
 
   parseLogs() {
-    const lines = this.rawLogs.split('\n');
+    if (this.parseTimer) {
+      clearTimeout(this.parseTimer);
+      this.parseTimer = null;
+    }
+    if (this.rawLogs.length > MAX_LOG_CHARACTERS) {
+      this.parseError.set('Log input exceeds the 1,000,000-character parsing limit.');
+      this.parsedLogs.set([]);
+      this.detectedFormat.set(null);
+      return;
+    }
+    this.parseError.set('');
+    const lines = this.rawLogs.split('\n', MAX_LOG_LINES + 1);
+    const wasLineLimited = lines.length > MAX_LOG_LINES;
+    if (wasLineLimited) lines.length = MAX_LOG_LINES;
     const nonEmpty = lines.map((l) => l.trim()).filter(Boolean);
     if (nonEmpty.length === 0) {
       this.parsedLogs.set([]);
       this.detectedFormat.set(null);
+      if (wasLineLimited) {
+        this.parseError.set('Only the first 10,000 log lines were parsed.');
+      }
       return;
     }
 
@@ -231,6 +289,9 @@ fail: MyApp.Services.PaymentService[3]
     }
 
     this.parsedLogs.set(entries);
+    if (wasLineLimited) {
+      this.parseError.set('Only the first 10,000 log lines were parsed.');
+    }
   }
 
   // Samples the first handful of non-empty lines and picks whichever
@@ -513,8 +574,19 @@ fail: MyApp.Services.PaymentService[3]
     );
   }
 
+  onLogRowKeydown(event: KeyboardEvent, entry: LogEntry): void {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    this.toggleExpand(entry);
+  }
+
   clearLogs() {
+    if (this.parseTimer) {
+      clearTimeout(this.parseTimer);
+      this.parseTimer = null;
+    }
     this.rawLogs = '';
+    this.parseError.set('');
     this.parsedLogs.set([]);
     this.searchQuery.set('');
     this.activeLevel.set('all');

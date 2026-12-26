@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CurlConverter } from './curl-converter';
+import { InstanceService } from '../../../core/tool/tool-instance';
 
 describe('CurlConverter Component', () => {
   let component: CurlConverter;
@@ -10,9 +11,13 @@ describe('CurlConverter Component', () => {
       imports: [CurlConverter],
     }).compileComponents();
 
+    const instanceService = TestBed.inject(InstanceService);
+    await instanceService.ready;
+    const instance = instanceService.open('curl-converter');
     fixture = TestBed.createComponent(CurlConverter);
     component = fixture.componentInstance;
-    component.instanceId = 'test-curl-1';
+    component.instanceId = instance.id;
+    fixture.detectChanges();
     await fixture.whenStable();
   });
 
@@ -70,5 +75,20 @@ describe('CurlConverter Component', () => {
     expect(component.input()).toBe('');
     expect(component.result()).toBe('');
     expect(component.parsedRequest()).toBeNull();
+  });
+
+  it('does not persist imported credentials or generated authenticated code', async () => {
+    const authCurl =
+      'curl -X GET "https://api.example.com/users?access_token=query-secret" -H "Authorization: Bearer imported-secret"';
+    component.onInputChange(authCurl);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const savedState = TestBed.inject(InstanceService).activeInstance()?.state;
+    expect(component.input()).toBe(authCurl);
+    expect(component.result()).toContain('imported-secret');
+    expect(savedState?.input['document']).toBe('');
+    expect(savedState?.output['document']).toBe('');
+    expect(savedState?.output['errorMessage']).toBe('');
   });
 });

@@ -300,6 +300,11 @@ describe('App navigation with RouteReuseStrategy', () => {
     await router.navigate(['/tools', 'guid-generator']);
     await fixture.whenStable();
     fixture.detectChanges();
+    for (let attempt = 0; attempt < 5 && instanceService.rightDrawerOpened(); attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
 
     expect(instanceService.activeInstance()?.toolType).toBe('guid-generator');
     expect(instanceService.rightDrawerOpened()).toBe(false);

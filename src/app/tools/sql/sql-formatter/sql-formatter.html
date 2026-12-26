@@ -36,7 +36,9 @@
 
     <div class="format-actions">
       <button
+        type="button"
         [matButton]="mode() === 'minified' ? 'filled' : 'outlined'"
+        [attr.aria-pressed]="mode() === 'minified'"
         (click)="minify()"
         matTooltip="Remove all whitespace"
       >
@@ -44,7 +46,9 @@
         <span>Minify</span>
       </button>
       <button
+        type="button"
         [matButton]="mode() === 'compact' ? 'filled' : 'outlined'"
+        [attr.aria-pressed]="mode() === 'compact'"
         (click)="compact()"
         matTooltip="Single-line per clause"
       >
@@ -52,7 +56,9 @@
         <span>Compact</span>
       </button>
       <button
+        type="button"
         [matButton]="mode() === 'pretty' ? 'filled' : 'outlined'"
+        [attr.aria-pressed]="mode() === 'pretty'"
         (click)="format()"
         matTooltip="Pretty-print SQL"
       >

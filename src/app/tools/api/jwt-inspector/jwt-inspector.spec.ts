@@ -49,4 +49,59 @@ describe('JwtInspector', () => {
     expect(component.verificationResult()?.valid).toBe(true);
     expect(component.verificationResult()?.payload?.['role']).toBe('tester');
   });
+
+  it('does not restore or persist JWT tokens, payloads, or signing secrets', async () => {
+    component.inspectInput.set('private.jwt.token');
+    component.buildSecret.set('signing-secret');
+    component.buildPayload.set('{"email":"private@example.com"}');
+    component.verifyTokenInput.set('verify.jwt.token');
+    component.verifySecretInput.set('verification-secret');
+    component.compareTokenA.set('compare-a.jwt.token');
+    component.compareTokenB.set('compare-b.jwt.token');
+    component.builtToken.set('generated.jwt.token');
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const savedState = instanceService.activeInstance()?.state;
+    expect(savedState?.input).toMatchObject({
+      inspectToken: '',
+      buildSecret: '',
+      buildPayload: '',
+      verifyTokenInput: '',
+      verifySecretInput: '',
+      compareTokenA: '',
+      compareTokenB: '',
+    });
+    expect(savedState?.output['builtToken']).toBe('');
+
+    const instanceId = component.instanceId;
+    fixture.destroy();
+    instanceService.updateState(instanceId, {
+      input: {
+        inspectToken: 'old.jwt.token',
+        buildSecret: 'old-secret',
+        buildPayload: '{"token":"old"}',
+        verifyTokenInput: 'old.verify.token',
+        verifySecretInput: 'old-verify-secret',
+        compareTokenA: 'old-a.jwt.token',
+        compareTokenB: 'old-b.jwt.token',
+      },
+      output: { builtToken: 'old.signed.token' },
+    });
+    fixture = TestBed.createComponent(JwtInspector);
+    component = fixture.componentInstance;
+    component.instanceId = instanceId;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.inspectInput()).toBe('');
+    expect(component.buildSecret()).toBe('');
+    expect(component.buildPayload()).toBe('');
+    expect(component.verifyTokenInput()).toBe('');
+    expect(component.verifySecretInput()).toBe('');
+    expect(component.compareTokenA()).toBe('');
+    expect(component.compareTokenB()).toBe('');
+    expect(component.builtToken()).toBe('');
+  });
 });

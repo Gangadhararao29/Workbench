@@ -14,6 +14,7 @@ import {
   locateJsonError,
   safeJsonParse,
 } from '../../../core/engines/json-engine';
+import { segmentsToJsonPath } from '../../../core/engines/json-path-engine';
 
 export interface JsonTreeNode {
   key: string;
@@ -52,17 +53,23 @@ export class JsonFormatter implements OnInit, OnDestroy {
     const text = this.result() || this.input();
     if (!text.trim()) return null;
     const parsed = safeJsonParse(text);
-    return parsed.valid ? parsed.data : null;
+    return parsed.valid ? { value: parsed.data } : null;
   });
 
   visibleTreeNodes = computed<JsonTreeNode[]>(() => {
     const root = this.parsedTreeRoot();
-    if (root === null || root === undefined) return [];
+    if (!root) return [];
     const nodes: JsonTreeNode[] = [];
     const expanded = this.expandedPaths();
     const MAX_RENDERED_NODES = 800;
 
-    const visit = (val: unknown, key: string, path: string, depth: number) => {
+    const visit = (
+      val: unknown,
+      key: string,
+      path: string,
+      pathSegments: (string | number)[],
+      depth: number,
+    ) => {
       if (nodes.length >= MAX_RENDERED_NODES) return;
       const isArr = Array.isArray(val);
       const isObj = val !== null && typeof val === 'object' && !isArr;
@@ -74,16 +81,17 @@ export class JsonFormatter implements OnInit, OnDestroy {
             ? 'null'
             : (typeof val as 'string' | 'number' | 'boolean');
 
-      const childEntries: Array<[string, unknown]> = isArr
-        ? (val as unknown[]).map((v, idx) => [`[${idx}]`, v])
+      const objectKeys = isObj ? Object.keys(val as Record<string, unknown>) : null;
+      const childCount = isArr
+        ? (val as unknown[]).length
         : isObj
-          ? Object.entries(val as Record<string, unknown>)
-          : [];
+          ? (objectKeys?.length ?? 0)
+          : 0;
 
       const preview = isArr
-        ? `Array(${childEntries.length})`
+        ? `Array(${childCount})`
         : isObj
-          ? `{${childEntries.length} keys}`
+          ? `{${childCount} keys}`
           : JSON.stringify(val);
 
       nodes.push({
@@ -91,24 +99,30 @@ export class JsonFormatter implements OnInit, OnDestroy {
         path,
         type,
         preview,
-        childCount: childEntries.length,
+        childCount,
         depth,
         value: val,
       });
 
       if ((isArr || isObj) && expanded.has(path)) {
-        for (const [childKey, childVal] of childEntries) {
-          const childPath = isArr
-            ? `${path}${childKey}`
-            : /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(childKey)
-              ? `${path}.${childKey}`
-              : `${path}['${childKey}']`;
-          visit(childVal, childKey, childPath, depth + 1);
+        if (isArr) {
+          const items = val as unknown[];
+          for (let i = 0; i < items.length && nodes.length < MAX_RENDERED_NODES; i++) {
+            const childSegments = [...pathSegments, i];
+            visit(items[i], `[${i}]`, segmentsToJsonPath(childSegments), childSegments, depth + 1);
+          }
+        } else {
+          const record = val as Record<string, unknown>;
+          for (const childKey of objectKeys ?? []) {
+            if (nodes.length >= MAX_RENDERED_NODES) break;
+            const childSegments = [...pathSegments, childKey];
+            visit(record[childKey], childKey, segmentsToJsonPath(childSegments), childSegments, depth + 1);
+          }
         }
       }
     };
 
-    visit(root, '$', '$', 0);
+    visit(root.value, '$', '$', [], 0);
     return nodes;
   });
 
@@ -154,16 +168,14 @@ export class JsonFormatter implements OnInit, OnDestroy {
   }
 
   expandAllTopLevel(): void {
-    const root = this.parsedTreeRoot();
+    const root = this.parsedTreeRoot()?.value;
     const next = new Set<string>(['$']);
     if (Array.isArray(root)) {
-      root.slice(0, 50).forEach((_, i) => next.add(`$[${i}]`));
+      root.slice(0, 50).forEach((_, i) => next.add(segmentsToJsonPath([i])));
     } else if (root && typeof root === 'object') {
       Object.keys(root as Record<string, unknown>)
         .slice(0, 50)
-        .forEach((k) => {
-          next.add(/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k) ? `$.${k}` : `$['${k}']`);
-        });
+        .forEach((key) => next.add(segmentsToJsonPath([key])));
     }
     this.expandedPaths.set(next);
   }

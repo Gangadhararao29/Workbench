@@ -45,4 +45,15 @@ describe('HtmlEscape', () => {
     expect(component.action()).toBe('unescape');
     expect(component.inputText()).toBe('&lt;div class=&quot;a&quot;&gt;Tom &amp; Jerry&lt;/div&gt;');
   });
+
+  it('exposes conversion direction and pane names to assistive technology', () => {
+    fixture.detectChanges();
+    const buttons = fixture.nativeElement.querySelectorAll(
+      '.direction-btn',
+    ) as NodeListOf<HTMLButtonElement>;
+
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+    expect(fixture.nativeElement.querySelector('[aria-label="HTML escape input"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[aria-label="HTML escape output"]')).not.toBeNull();
+  });
 });

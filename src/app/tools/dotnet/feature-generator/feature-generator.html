@@ -13,7 +13,8 @@
     </div>
 
     <div class="fg-actions">
-      <button type="button" matButton="outlined" (click)="showConfigDrawer.set(!showConfigDrawer())">
+      <button type="button" matButton="outlined" aria-controls="feature-property-panel"
+        [attr.aria-expanded]="showConfigDrawer()" (click)="showConfigDrawer.set(!showConfigDrawer())">
         <mat-icon>category</mat-icon>
         <span>{{ showConfigDrawer() ? 'Hide Entity Properties' : 'Entity Properties' }}</span>
       </button>
@@ -24,9 +25,13 @@
     </div>
   </div>
 
+  @if (generationError()) {
+    <div class="fg-error" role="alert">{{ generationError() }}</div>
+  }
+
   <!-- Collapsible Entity Properties Panel -->
   @if (showConfigDrawer()) {
-    <div class="fg-config-panel">
+    <div id="feature-property-panel" class="fg-config-panel">
       <div class="fg-props-section">
         <div class="fg-props-head">
           <span>Entity Properties</span>
@@ -35,14 +40,17 @@
         <div class="fg-props-list">
           @for (p of properties(); track $index; let i = $index) {
             <div class="fg-prop-row">
-              <input class="fg-input" [ngModel]="p.name" (ngModelChange)="updateProperty(i, { name: $event })" placeholder="PropertyName" />
-              <select class="fg-input" [ngModel]="p.type" (ngModelChange)="updateProperty(i, { type: $event })">
+              <input class="fg-input" [ngModel]="p.name" (ngModelChange)="updateProperty(i, { name: $event })"
+                [attr.aria-label]="'Property name ' + (i + 1)" placeholder="PropertyName" />
+              <select class="fg-input" [ngModel]="p.type" (ngModelChange)="updateProperty(i, { type: $event })"
+                [attr.aria-label]="'Property type ' + (i + 1)">
                 @for (t of csharpTypes; track t) {
                   <option [value]="t">{{ t }}</option>
                 }
               </select>
               <label class="fg-check"><input type="checkbox" [ngModel]="p.required !== false" (ngModelChange)="updateProperty(i, { required: $event })" /> Required</label>
-              <button type="button" class="fg-del-btn" (click)="removeProperty(i)" aria-label="Remove property">
+              <button type="button" class="fg-del-btn" (click)="removeProperty(i)"
+                [attr.aria-label]="'Remove ' + p.name">
                 <mat-icon>delete_outline</mat-icon>
               </button>
             </div>

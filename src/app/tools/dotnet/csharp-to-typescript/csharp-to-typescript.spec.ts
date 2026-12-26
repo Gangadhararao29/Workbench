@@ -38,9 +38,21 @@ describe('CsharpToTypescript', () => {
   });
 
   it('should display error message on empty or invalid input', async () => {
+    component.result.set('old output');
     component.input.set('invalid input without class');
     await component.format();
     expect(component.error()).toContain('No C# classes, records, or enums found.');
+    expect(component.result()).toBe('');
+  });
+
+  it('does not restore conversion output after the input is cleared', async () => {
+    component.input.set('public class Pending {}');
+    const pending = component.format();
+    component.clear();
+    await pending;
+
+    expect(component.result()).toBe('');
+    expect(component.error()).toBe('');
   });
 
   it('should clear input, result, and error', () => {

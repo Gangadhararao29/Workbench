@@ -24,10 +24,9 @@ describe('EfMigrations', () => {
 
   it('should create and generate add migration command on init', () => {
     expect(component).toBeTruthy();
-    component.ngOnInit();
-    expect(component.result()).toContain('dotnet ef migrations add AddCustomerAddressAndIndexes');
-    expect(component.result()).toContain('-p "src/Infrastructure"');
-    expect(component.result()).toContain('-s "src/WebApi"');
+    expect(component.result()).toContain("dotnet ef migrations add 'AddCustomerAddressAndIndexes'");
+    expect(component.result()).toContain("-p 'src/Infrastructure'");
+    expect(component.result()).toContain("-s 'src/WebApi'");
   });
 
   it('renders generated commands as plain text without the resizable code editor', () => {
@@ -43,34 +42,53 @@ describe('EfMigrations', () => {
     );
   });
 
+  it('exposes selected command and CLI mode states to assistive technology', () => {
+    const actionButtons = fixture.nativeElement.querySelectorAll(
+      '.action-tab',
+    ) as NodeListOf<HTMLButtonElement>;
+    expect(actionButtons[0].getAttribute('aria-pressed')).toBe('true');
+
+    component.setAction('update');
+    component.setMode('pmc');
+    fixture.detectChanges();
+
+    expect(actionButtons[0].getAttribute('aria-pressed')).toBe('false');
+    expect(actionButtons[1].getAttribute('aria-pressed')).toBe('true');
+    expect(
+      (fixture.nativeElement.querySelector('.mode-btn.active') as HTMLButtonElement).getAttribute(
+        'aria-pressed',
+      ),
+    ).toBe('true');
+  });
+
   it('should generate dotnet ef database update and script commands with proper ranges', () => {
     component.setAction('update');
     component.targetMigration = '20260901_Initial';
     component.generate();
-    expect(component.result()).toContain('dotnet ef database update 20260901_Initial');
+    expect(component.result()).toContain("dotnet ef database update '20260901_Initial'");
 
     component.setAction('script');
     component.fromMigration = '';
     component.toMigration = 'AddOrders';
     component.generate();
-    expect(component.result()).toContain('dotnet ef migrations script 0 AddOrders');
+    expect(component.result()).toContain("dotnet ef migrations script 0 'AddOrders'");
 
     component.fromMigration = 'Initial';
     component.toMigration = 'AddOrders';
     component.generate();
-    expect(component.result()).toContain('dotnet ef migrations script Initial AddOrders');
+    expect(component.result()).toContain("dotnet ef migrations script 'Initial' 'AddOrders'");
   });
 
   it('should switch to PMC mode and generate PowerShell cmdlet syntax', () => {
     component.setMode('pmc');
     component.setAction('add');
-    expect(component.result()).toContain('Add-Migration AddCustomerAddressAndIndexes');
-    expect(component.result()).toContain('-Project "src/Infrastructure"');
+    expect(component.result()).toContain("Add-Migration 'AddCustomerAddressAndIndexes'");
+    expect(component.result()).toContain("-Project 'src/Infrastructure'");
 
     component.setAction('update');
     component.targetMigration = 'TargetStep';
     component.generate();
-    expect(component.result()).toContain('Update-Database -TargetMigration "TargetStep"');
+    expect(component.result()).toContain("Update-Database -TargetMigration 'TargetStep'");
 
     component.setAction('scaffold');
     component.force = true;
@@ -80,7 +98,6 @@ describe('EfMigrations', () => {
   });
 
   it('should sync project options with ToolState', () => {
-    component.ngOnInit();
     component.project = 'src/Data';
     component.startupProject = 'src/Api';
     component.contextName = 'MainDbContext';
@@ -123,5 +140,40 @@ describe('EfMigrations', () => {
     component.generate();
     expect(component.result()).toContain('dotnet ef dbcontext scaffold');
     expect(component.result()).toContain('--no-build');
+  });
+
+  it('keeps connection strings and generated command output out of saved tool state', () => {
+    const connectionString = 'Server=db.example;Database=app;User Id=admin;Password=do-not-save';
+    component.connectionString = connectionString;
+    component.setAction('update');
+
+    expect(component.result()).toContain(`--connection '${connectionString}'`);
+    const savedState = instanceService.getState(component.instanceId);
+    expect(savedState?.input['connectionString']).not.toBe(connectionString);
+    expect(savedState?.output['document']).toBe('');
+  });
+
+  it('quotes user-provided command arguments as PowerShell literals', () => {
+    component.project = "src/$(throw 'x')/O'Brien";
+    component.migrationName = "Add 'users'";
+    component.generate();
+
+    expect(component.result()).toContain("-p 'src/$(throw ''x'')/O''Brien'");
+    expect(component.result()).toContain("migrations add 'Add ''users'''");
+
+    component.migrationName = 'Add\n# ignored';
+    component.generate();
+    expect(component.result()).toContain("migrations add 'Add # ignored'");
+    expect(component.executableCommands()).not.toContain('\n# ignored');
+  });
+
+  it('quotes bundle paths and omits an empty optional bundle connection string', () => {
+    component.setAction('bundle');
+    component.bundleOutputFile = 'C:\\tools\\ef bundle.exe';
+    component.connectionString = '';
+    component.generate();
+
+    expect(component.result()).toContain("& 'C:\\tools\\ef bundle.exe'");
+    expect(component.result()).not.toContain('--connection');
   });
 });

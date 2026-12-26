@@ -320,9 +320,9 @@ export class TerminalTool implements OnInit {
       input: {
         searchQuery: this.searchQuery(),
         selectedCommandName: this.selectedCommand()?.name ?? null,
-        paramValues: this.paramValues(),
+        paramValues: {},
       },
-      output: { command: this.generatedCommand() },
+      output: { command: '' },
       options: {
         activeCategory: this.activeCategory(),
         activeLevel: this.activeLevel(),
@@ -359,9 +359,7 @@ export class TerminalTool implements OnInit {
       ) ?? null;
     this.selectedCommand.set(command);
     this.paramValues.set(
-      state.input['paramValues'] && typeof state.input['paramValues'] === 'object'
-        ? (state.input['paramValues'] as Record<string, string>)
-        : {},
+      Object.fromEntries((command?.params ?? []).map((param) => [param.key, param.default])),
     );
   }
 }

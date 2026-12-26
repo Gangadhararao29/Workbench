@@ -25,6 +25,7 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
             type="button"
             class="direction-btn"
             [class.active]="action() === 'encode'"
+            [attr.aria-pressed]="action() === 'encode'"
             (click)="setAction('encode')"
             matTooltip="Encode text into URL-safe format"
           >
@@ -46,6 +47,7 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
             type="button"
             class="direction-btn"
             [class.active]="action() === 'decode'"
+            [attr.aria-pressed]="action() === 'decode'"
             (click)="setAction('decode')"
             matTooltip="Decode percent-encoded URL back into text"
           >
@@ -83,6 +85,7 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
             (ngModelChange)="inputText.set($event)"
             rows="10"
             placeholder="Enter URL or text..."
+            aria-label="URL encoder input"
           ></textarea>
         </div>
         <div class="pane">
@@ -99,9 +102,10 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
               <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
             </button>
           </div>
-          <textarea class="enc-textarea" [value]="result().output" readonly rows="10"></textarea>
+          <textarea class="enc-textarea" [value]="result().output" readonly rows="10"
+            aria-label="URL encoder output"></textarea>
           @if (result().error) {
-            <div class="err-msg">{{ result().error }}</div>
+            <div class="err-msg" role="alert">{{ result().error }}</div>
           }
         </div>
       </div>
@@ -236,10 +240,11 @@ export class UrlEncoder implements OnInit {
   }
 
   private restoreState(s: ToolStateSnapshot): void {
-    this.inputText.set(s.input['inputText'] ?? '');
-    this.action.set(s.options['action'] ?? 'encode');
-    this.mode.set((s.options['mode'] as UrlEncodeMode) ?? 'component');
-    this.lineByLine.set(Boolean(s.options['lineByLine']));
+    this.inputText.set(typeof s.input['inputText'] === 'string' ? s.input['inputText'] : '');
+    this.action.set(s.options['action'] === 'decode' ? 'decode' : 'encode');
+    const mode = s.options['mode'];
+    this.mode.set(mode === 'uri' || mode === 'form' ? mode : 'component');
+    this.lineByLine.set(s.options['lineByLine'] === true);
   }
 
   setAction(next: 'encode' | 'decode'): void {

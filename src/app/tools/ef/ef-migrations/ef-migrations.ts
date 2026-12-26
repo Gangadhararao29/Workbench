@@ -13,6 +13,10 @@ import { defaultToolStateFor } from '../../../core/tool/tool-state-defaults';
 type CliAction = 'add' | 'update' | 'script' | 'remove' | 'scaffold' | 'bundle';
 type CliMode = 'dotnet' | 'pmc';
 
+const DEFAULT_CONNECTION_STRING =
+  defaultToolStateFor('ef-migrations')?.input['connectionString'] ??
+  'Server=localhost;Database=AppDb;Trusted_Connection=True;TrustServerCertificate=True;';
+
 @Component({
   selector: 'app-ef-migrations',
   standalone: true,
@@ -49,8 +53,7 @@ export class EfMigrations implements OnInit {
   startupProject = 'src/WebApi';
   contextName = 'AppDbContext';
   outputDir = 'Data/Migrations';
-  connectionString =
-    'Server=localhost;Database=AppDb;Trusted_Connection=True;TrustServerCertificate=True;';
+  connectionString = DEFAULT_CONNECTION_STRING;
   provider = 'Microsoft.EntityFrameworkCore.SqlServer';
   runtime = 'linux-x64';
   scriptOutputFile = 'migrations.sql';
@@ -114,12 +117,12 @@ export class EfMigrations implements OnInit {
         fromMigration: this.fromMigration,
         toMigration: this.toMigration,
         outputDir: this.outputDir,
-        connectionString: this.connectionString,
+        connectionString: DEFAULT_CONNECTION_STRING,
         runtime: this.runtime,
         scriptOutputFile: this.scriptOutputFile,
         bundleOutputFile: this.bundleOutputFile,
       },
-      output: { document: this.result() },
+      output: { document: '' },
       options: {
         ...this.options(),
         project: this.project,
@@ -143,7 +146,10 @@ export class EfMigrations implements OnInit {
     this.fromMigration = state.input['fromMigration'] ?? '';
     this.toMigration = state.input['toMigration'] ?? '';
     this.outputDir = state.input['outputDir'] ?? this.outputDir;
-    this.connectionString = state.input['connectionString'] ?? this.connectionString;
+    this.connectionString =
+      typeof state.input['connectionString'] === 'string'
+        ? state.input['connectionString']
+        : DEFAULT_CONNECTION_STRING;
     this.runtime = state.input['runtime'] ?? this.runtime;
     this.scriptOutputFile = state.input['scriptOutputFile'] ?? this.scriptOutputFile;
     this.bundleOutputFile = state.input['bundleOutputFile'] ?? this.bundleOutputFile;
@@ -191,9 +197,23 @@ export class EfMigrations implements OnInit {
     return line.trimStart().startsWith('#');
   }
 
+  private quotePowerShell(value: string): string {
+    const singleLine = value.replace(/[\r\n\u0085\u2028\u2029]/g, ' ');
+    return `'${singleLine.replace(/'/g, "''")}'`;
+  }
+
+  private safeCommentText(value: string): string {
+    return value.replace(/[\r\n\u0085\u2028\u2029]/g, ' ');
+  }
+
+  private bundleExecutablePath(): string {
+    const path = this.bundleOutputFile.trim() || 'efbundle';
+    return /^(?:[A-Za-z]:[\\/]|\\\\|\/|\.{1,2}[\\/])/.test(path) ? path : `./${path}`;
+  }
+
   generate(): void {
     const snapshot = untracked(() => this.readToolState());
-    const signature = JSON.stringify([snapshot.input, snapshot.options]);
+    const signature = JSON.stringify([snapshot.input, snapshot.options, this.connectionString]);
     if (signature === this.lastGenerationSignature) return;
     this.lastGenerationSignature = signature;
 
@@ -208,18 +228,27 @@ export class EfMigrations implements OnInit {
   }
 
   private dotnetFlags(includeNoBuild = true, includeContext = true): string {
-    const p = this.project.trim() ? `-p "${this.project.trim()}"` : '';
-    const s = this.startupProject.trim() ? `-s "${this.startupProject.trim()}"` : '';
-    const c = includeContext && this.contextName.trim() ? `-c ${this.contextName.trim()}` : '';
+    const p = this.project.trim() ? `-p ${this.quotePowerShell(this.project.trim())}` : '';
+    const s = this.startupProject.trim() ? `-s ${this.quotePowerShell(this.startupProject.trim())}` : '';
+    const c =
+      includeContext && this.contextName.trim()
+        ? `-c ${this.quotePowerShell(this.contextName.trim())}`
+        : '';
     const nb = includeNoBuild && this.noBuild ? '--no-build' : '';
     const v = this.verbose ? '-v' : '';
     return [p, s, c, nb, v].filter(Boolean).join(' ');
   }
 
   private pmcFlags(): string {
-    const p = this.project.trim() ? `-Project "${this.project.trim()}"` : '';
-    const s = this.startupProject.trim() ? `-StartupProject "${this.startupProject.trim()}"` : '';
-    const c = this.contextName.trim() ? `-Context "${this.contextName.trim()}"` : '';
+    const p = this.project.trim()
+      ? `-Project ${this.quotePowerShell(this.project.trim())}`
+      : '';
+    const s = this.startupProject.trim()
+      ? `-StartupProject ${this.quotePowerShell(this.startupProject.trim())}`
+      : '';
+    const c = this.contextName.trim()
+      ? `-Context ${this.quotePowerShell(this.contextName.trim())}`
+      : '';
     const v = this.verbose ? '-Verbose' : '';
     return [p, s, c, v].filter(Boolean).join(' ');
   }
@@ -229,8 +258,10 @@ export class EfMigrations implements OnInit {
 
     switch (action) {
       case 'add': {
-        const name = this.migrationName.trim() || 'InitialMigration';
-        const o = this.outputDir.trim() ? `-o "${this.outputDir.trim()}"` : '';
+        const name = this.quotePowerShell(this.migrationName.trim() || 'InitialMigration');
+        const o = this.outputDir.trim()
+          ? `-o ${this.quotePowerShell(this.outputDir.trim())}`
+          : '';
         return [
           '# Add a new migration',
           `dotnet ef migrations add ${name} ${[common, o].filter(Boolean).join(' ')}`.trim(),
@@ -242,26 +273,38 @@ export class EfMigrations implements OnInit {
       case 'update': {
         const target = this.targetMigration.trim();
         const conn = this.connectionString.trim()
-          ? `--connection "${this.connectionString.trim()}"`
+          ? `--connection ${this.quotePowerShell(this.connectionString.trim())}`
           : '';
         const lines = [
           '# Update database to the latest (or specific) migration',
-          `dotnet ef database update ${target ? target + ' ' : ''}${[common, conn].filter(Boolean).join(' ')}`.trim(),
+          `dotnet ef database update ${target ? `${this.quotePowerShell(target)} ` : ''}${[common, conn].filter(Boolean).join(' ')}`.trim(),
           '',
           '# Useful Rollback Tips:',
           `# Rollback to initial empty DB: dotnet ef database update 0 ${common}`.trim(),
         ];
         if (target) {
-          lines.push(`# Rollback to target '${target}': dotnet ef database update ${target} ${common}`.trim());
+          const commentTarget = this.safeCommentText(target);
+          lines.push(
+            `# Rollback to target '${commentTarget}': dotnet ef database update ${this.quotePowerShell(target)} ${common}`.trim(),
+          );
         }
         return lines;
       }
       case 'script': {
-        const out = this.scriptOutputFile.trim() ? `-o "${this.scriptOutputFile.trim()}"` : '';
+        const out = this.scriptOutputFile.trim()
+          ? `-o ${this.quotePowerShell(this.scriptOutputFile.trim())}`
+          : '';
         const idemp = this.idempotent ? '--idempotent' : '';
         const from = this.fromMigration.trim();
         const to = this.toMigration.trim();
-        const range = from && to ? `${from} ${to}` : from ? from : to ? `0 ${to}` : '';
+        const range =
+          from && to
+            ? `${this.quotePowerShell(from)} ${this.quotePowerShell(to)}`
+            : from
+              ? this.quotePowerShell(from)
+              : to
+                ? `0 ${this.quotePowerShell(to)}`
+                : '';
         return [
           '# Generate idempotent SQL deployment script for CI/CD or DBA review',
           `dotnet ef migrations script ${range ? range + ' ' : ''}${[idemp, out, common].filter(Boolean).join(' ')}`.trim(),
@@ -275,26 +318,37 @@ export class EfMigrations implements OnInit {
         ];
       }
       case 'scaffold': {
-        const conn = `"${this.connectionString.trim() || 'Server=localhost;Database=AppDb;'}"`;
+        const conn = this.quotePowerShell(
+          this.connectionString.trim() || 'Server=localhost;Database=AppDb;',
+        );
         const prov = this.provider.trim() || 'Microsoft.EntityFrameworkCore.SqlServer';
-        const o = this.outputDir.trim() ? `-o "${this.outputDir.trim()}"` : '-o Models';
+        const o = this.outputDir.trim()
+          ? `-o ${this.quotePowerShell(this.outputDir.trim())}`
+          : `-o ${this.quotePowerShell('Models')}`;
         const da = this.useDataAnnotations ? '--data-annotations' : '';
         const f = this.force ? '--force' : '';
         return [
           '# Reverse Engineer (Scaffold) entities & DbContext from existing database',
-          `dotnet ef dbcontext scaffold ${conn} ${prov} ${[o, this.dotnetFlags(true, true), da, f].filter(Boolean).join(' ')}`.trim(),
+          `dotnet ef dbcontext scaffold ${conn} ${this.quotePowerShell(prov)} ${[o, this.dotnetFlags(true, true), da, f].filter(Boolean).join(' ')}`.trim(),
         ];
       }
       case 'bundle': {
-        const out = this.bundleOutputFile.trim() ? `-o "${this.bundleOutputFile.trim()}"` : '';
-        const r = this.runtime.trim() ? `-r ${this.runtime.trim()}` : '';
+        const out = this.bundleOutputFile.trim()
+          ? `-o ${this.quotePowerShell(this.bundleOutputFile.trim())}`
+          : '';
+        const r = this.runtime.trim()
+          ? `-r ${this.quotePowerShell(this.runtime.trim())}`
+          : '';
         const f = this.force ? '--force' : '';
+        const connection = this.connectionString.trim()
+          ? ` --connection ${this.quotePowerShell(this.connectionString.trim())}`
+          : '';
         return [
           '# Create a self-contained migration executable bundle (for container startup / pipelines)',
           `dotnet ef migrations bundle ${[out, r, f, common].filter(Boolean).join(' ')}`.trim(),
           '',
           '# Run the generated bundle against target database:',
-          `./${this.bundleOutputFile.trim() || 'efbundle'} --connection "${this.connectionString.trim()}"`,
+          `& ${this.quotePowerShell(this.bundleExecutablePath())}${connection}`,
         ];
       }
     }
@@ -305,8 +359,10 @@ export class EfMigrations implements OnInit {
 
     switch (action) {
       case 'add': {
-        const name = this.migrationName.trim() || 'InitialMigration';
-        const o = this.outputDir.trim() ? `-OutputDir "${this.outputDir.trim()}"` : '';
+        const name = this.quotePowerShell(this.migrationName.trim() || 'InitialMigration');
+        const o = this.outputDir.trim()
+          ? `-OutputDir ${this.quotePowerShell(this.outputDir.trim())}`
+          : '';
         return [
           '# Package Manager Console (PMC) - Add Migration',
           `Add-Migration ${name} ${[common, o].filter(Boolean).join(' ')}`.trim(),
@@ -315,18 +371,24 @@ export class EfMigrations implements OnInit {
       case 'update': {
         const target = this.targetMigration.trim();
         const conn = this.connectionString.trim()
-          ? `-Connection "${this.connectionString.trim()}"`
+          ? `-Connection ${this.quotePowerShell(this.connectionString.trim())}`
           : '';
         return [
           '# Package Manager Console (PMC) - Update Database',
-          `Update-Database ${target ? '-TargetMigration "' + target + '" ' : ''}${[common, conn].filter(Boolean).join(' ')}`.trim(),
+          `Update-Database ${target ? `-TargetMigration ${this.quotePowerShell(target)} ` : ''}${[common, conn].filter(Boolean).join(' ')}`.trim(),
         ];
       }
       case 'script': {
-        const out = this.scriptOutputFile.trim() ? `-Output "${this.scriptOutputFile.trim()}"` : '';
+        const out = this.scriptOutputFile.trim()
+          ? `-Output ${this.quotePowerShell(this.scriptOutputFile.trim())}`
+          : '';
         const idemp = this.idempotent ? '-Idempotent' : '';
-        const from = this.fromMigration.trim() ? `-From "${this.fromMigration.trim()}"` : '';
-        const to = this.toMigration.trim() ? `-To "${this.toMigration.trim()}"` : '';
+        const from = this.fromMigration.trim()
+          ? `-From ${this.quotePowerShell(this.fromMigration.trim())}`
+          : '';
+        const to = this.toMigration.trim()
+          ? `-To ${this.quotePowerShell(this.toMigration.trim())}`
+          : '';
         return [
           '# Package Manager Console (PMC) - Script Migration',
           `Script-Migration ${[from, to, idemp, out, common].filter(Boolean).join(' ')}`.trim(),
@@ -340,9 +402,15 @@ export class EfMigrations implements OnInit {
         ];
       }
       case 'scaffold': {
-        const conn = `"${this.connectionString.trim() || 'Server=localhost;Database=AppDb;'}"`;
-        const prov = `"${this.provider.trim() || 'Microsoft.EntityFrameworkCore.SqlServer'}"`;
-        const o = this.outputDir.trim() ? `-OutputDir "${this.outputDir.trim()}"` : '-OutputDir "Models"';
+        const conn = this.quotePowerShell(
+          this.connectionString.trim() || 'Server=localhost;Database=AppDb;',
+        );
+        const prov = this.quotePowerShell(
+          this.provider.trim() || 'Microsoft.EntityFrameworkCore.SqlServer',
+        );
+        const o = this.outputDir.trim()
+          ? `-OutputDir ${this.quotePowerShell(this.outputDir.trim())}`
+          : `-OutputDir ${this.quotePowerShell('Models')}`;
         const da = this.useDataAnnotations ? '-DataAnnotations' : '';
         const f = this.force ? '-Force' : '';
         return [
@@ -351,8 +419,12 @@ export class EfMigrations implements OnInit {
         ];
       }
       case 'bundle': {
-        const out = this.bundleOutputFile.trim() ? `-o "${this.bundleOutputFile.trim()}"` : '';
-        const r = this.runtime.trim() ? `-r ${this.runtime.trim()}` : '';
+        const out = this.bundleOutputFile.trim()
+          ? `-o ${this.quotePowerShell(this.bundleOutputFile.trim())}`
+          : '';
+        const r = this.runtime.trim()
+          ? `-r ${this.quotePowerShell(this.runtime.trim())}`
+          : '';
         const f = this.force ? '--force' : '';
         return [
           '# Note: Migration bundles are created via the dotnet CLI tool:',

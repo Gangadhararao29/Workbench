@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, computed, signal } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, computed, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -18,9 +18,11 @@ const DEFAULT_STATE = defaultToolStateFor('json-to-typescript')!;
   templateUrl: './json-to-typescript.html',
   styleUrls: ['./json-to-typescript.css']
 })
-export class JsonToTypescript implements OnInit {
+export class JsonToTypescript implements OnInit, OnDestroy {
   @Input({ required: true }) instanceId!: string;
   private toolState = signal<ToolState | null>(null);
+  private conversionSeq = 0;
+  private destroyed = false;
   input = computed(() => this.toolState()?.state().input['document'] ?? DEFAULT_STATE.input['document']);
   result = computed(() => this.toolState()?.state().output['document'] ?? '');
   copied = signal(false);
@@ -34,18 +36,27 @@ export class JsonToTypescript implements OnInit {
     this.toolState.set(new ToolState(this.instanceService, this.instanceId));
   }
 
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.conversionSeq++;
+  }
+
   options = computed(() => this.toolState()?.state().options ?? DEFAULT_STATE.options);
 
   onInputChange(value: string): void {
+    this.conversionSeq++;
     this.toolState()?.updateInput({ document: value });
   }
 
   async convert() {
+    const seq = ++this.conversionSeq;
     try {
       const raw = this.input().trim();
       const value: unknown = JSON.parse(raw);
       if (!value || typeof value !== 'object') {
-        this.toolState()?.updateOutput({ document: 'The root JSON value must be an object or array.' });
+        if (!this.destroyed && seq === this.conversionSeq) {
+          this.toolState()?.updateOutput({ document: 'The root JSON value must be an object or array.' });
+        }
         return;
       }
       const output = await convertJsonToTypescript(
@@ -53,9 +64,13 @@ export class JsonToTypescript implements OnInit {
         raw,
         this.options()['outputType'] === 'type',
       );
-      this.toolState()?.updateOutput({ document: output });
+      if (!this.destroyed && seq === this.conversionSeq) {
+        this.toolState()?.updateOutput({ document: output });
+      }
     } catch (error) {
-      this.toolState()?.updateOutput({ document: `Invalid JSON: ${(error as Error).message}` });
+      if (!this.destroyed && seq === this.conversionSeq) {
+        this.toolState()?.updateOutput({ document: `Invalid JSON: ${(error as Error).message}` });
+      }
     }
   }
 }
