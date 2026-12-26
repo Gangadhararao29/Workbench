@@ -121,7 +121,58 @@
 .sd-five { background: #22c55e; --dx: 36px; --dy: -13px; }
 .sd-six { background: #f43f5e; --dx: 44px; --dy: 8px; }
 
-/* ── Stationary gulal bowls ────────────────────────────────────────────── */
+/* ── Stationary gulal bowls & joyful Holi characters ───────────────────── */
+
+.holi-balloon {
+  position: absolute;
+  top: 5px;
+  width: 9px;
+  height: 11px;
+  border-radius: 50% 50% 45% 45%;
+  opacity: calc(0.75 * var(--holi-opacity));
+  box-shadow: inset -2px -2px 3px rgba(0, 0, 0, 0.14);
+}
+
+.hb-one { left: 26%; background: #ec4899; }
+.hb-two { left: 48%; top: 3px; width: 8px; height: 10px; background: #06b6d4; }
+.hb-three { left: 66%; background: #facc15; }
+
+.holi-character {
+  position: absolute;
+  bottom: 0;
+  height: 32px;
+  display: block;
+  opacity: var(--holi-opacity);
+}
+
+.holi-character svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.holi-dancer-left { left: 19.5%; width: 30px; }
+.holi-dhol-drummer { left: 37%; width: 40px; }
+.holi-dancer-right { right: 33%; width: 30px; }
+
+.dancer-dhoti { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 0.4; }
+.dancer-kurta-cyan { fill: #06b6d4; stroke: #0e7490; stroke-width: 0.4; }
+.dancer-kurta-gold { fill: #f59e0b; stroke: #b45309; stroke-width: 0.4; }
+.dancer-saree-purple { fill: #8b5cf6; stroke: #facc15; stroke-width: 0.45; }
+.dancer-blouse-pink { fill: #ec4899; }
+.dancer-skin { fill: #f5cba7; stroke: #b45309; stroke-width: 0.3; }
+.dancer-turban-gold { fill: #facc15; stroke: #b45309; stroke-width: 0.35; }
+.dancer-turban-pink { fill: #ec4899; stroke: #9d174d; stroke-width: 0.35; }
+.dancer-hair { fill: #0f172a; }
+.dancer-arm { fill: none; stroke: #f5cba7; stroke-width: 2; stroke-linecap: round; }
+.dancer-puff-pink { fill: rgba(236, 72, 153, 0.52); }
+.dancer-puff-gold { fill: rgba(250, 204, 21, 0.58); }
+.dhol-body { fill: #92400e; stroke: #78350f; stroke-width: 0.5; }
+.dhol-head { fill: #fef9c3; stroke: #b45309; stroke-width: 0.5; }
+.dhol-rope { stroke: #facc15; stroke-width: 0.7; }
+.dhol-stick { stroke: #451a03; stroke-width: 1; stroke-linecap: round; }
+.dhol-wave { fill: none; stroke: #ec4899; stroke-width: 0.9; stroke-linecap: round; opacity: 0; }
 
 .holi-prop {
   position: absolute;
@@ -165,6 +216,69 @@
   .sd-four { animation-delay: -0.9s; }
   .sd-five { animation-delay: -1.2s; }
   .sd-six { animation-delay: -1.5s; }
+
+  .holi-balloon {
+    animation: holi-balloon-bob 3.2s ease-in-out infinite alternate;
+  }
+
+  .hb-two { animation-delay: -1.1s; }
+  .hb-three { animation-delay: -2.2s; }
+
+  .dancer-body {
+    transform-origin: 15px 30px;
+    animation: holi-dance-bounce 1.2s ease-in-out infinite alternate;
+  }
+
+  .holi-dancer-right .dancer-body {
+    animation-delay: -0.6s;
+  }
+
+  .dancer-puff-pink,
+  .dancer-puff-gold {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: holi-puff-pulse 2.2s ease-out infinite;
+  }
+
+  .dancer-puff-gold { animation-delay: -1.1s; }
+
+  .drummer-body {
+    transform-origin: 16px 30px;
+    animation: holi-dhol-groove 0.9s ease-in-out infinite alternate;
+  }
+
+  .dhol-wave {
+    animation: holi-dhol-wave 1.1s ease-out infinite;
+  }
+
+  .dw-two { animation-delay: -0.45s; }
+}
+
+@keyframes holi-balloon-bob {
+  from { transform: translateY(0) rotate(-3deg); }
+  to { transform: translateY(-4px) rotate(3deg); }
+}
+
+@keyframes holi-dance-bounce {
+  from { transform: translateY(0) rotate(-2deg); }
+  to { transform: translateY(-2.5px) rotate(2deg); }
+}
+
+@keyframes holi-puff-pulse {
+  0% { transform: scale(0.5); opacity: 0; }
+  35% { opacity: 0.72; }
+  100% { transform: scale(1.65); opacity: 0; }
+}
+
+@keyframes holi-dhol-groove {
+  from { transform: translateY(0); }
+  to { transform: translateY(-1.8px); }
+}
+
+@keyframes holi-dhol-wave {
+  0% { opacity: 0; transform: translateX(-2px); }
+  35% { opacity: 0.85; }
+  100% { opacity: 0; transform: translateX(4px); }
 }
 
 @keyframes holi-pichkari-glide {
@@ -226,8 +340,15 @@
   }
 }
 
+@media (max-width: 900px) {
+  .holi-dancer-left,
+  .holi-dancer-right { display: none; }
+}
+
 @media (max-width: 640px) {
   .holi-bowls-right,
+  .holi-character,
+  .holi-balloon,
   .spray-dot:nth-of-type(even) {
     display: none;
   }

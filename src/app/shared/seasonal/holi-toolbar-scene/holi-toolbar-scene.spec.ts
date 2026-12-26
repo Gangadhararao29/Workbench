@@ -35,6 +35,11 @@ describe('HoliToolbarScene', () => {
     expect(element.querySelectorAll('.spray-cloud')).toHaveLength(3);
     expect(element.querySelectorAll('.spray-dot')).toHaveLength(6);
     expect(element.querySelectorAll('[data-decoration="gulal-bowls"]')).toHaveLength(2);
+    expect(element.querySelectorAll('[data-decoration="holi-balloon"]')).toHaveLength(3);
+    expect(element.querySelector('[data-decoration="dhol-drummer"]')).toBeTruthy();
+    expect(element.querySelector('[data-decoration="holi-dancer-left"]')).toBeTruthy();
+    expect(element.querySelector('[data-decoration="holi-dancer-right"]')).toBeTruthy();
+    expect(element.textContent?.trim()).toBe('');
   });
 
   it('applies light and heavy intensity classes', () => {

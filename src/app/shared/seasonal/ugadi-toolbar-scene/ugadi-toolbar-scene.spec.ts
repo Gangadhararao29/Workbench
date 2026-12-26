@@ -25,7 +25,7 @@ describe('UgadiToolbarScene', () => {
     fixture.detectChanges();
   });
 
-  it('renders the mango-leaf toran, golden flowers, gliding elephant and bullock cart with trailing petals, and pachadi pot', () => {
+  it('renders the mango-leaf toran, golden flowers, moving yedulla bandi with human driver, village motifs, and pachadi pot without text', () => {
     const element = fixture.nativeElement as HTMLElement;
     const row = element.querySelector('.toolbar-ugadi-row');
     expect(row).toBeTruthy();
@@ -34,14 +34,20 @@ describe('UgadiToolbarScene', () => {
     expect(element.querySelectorAll('.toran-leaf').length).toBeGreaterThanOrEqual(12);
     expect(element.querySelectorAll('.toran-flower').length).toBeGreaterThan(0);
     expect(element.querySelector('.ugadi-procession')).toBeTruthy();
-    expect(element.querySelector('[data-decoration="elephant"]')).toBeTruthy();
+    expect(element.querySelector('[data-decoration="elephant"]')).toBeNull();
     expect(element.querySelector('[data-decoration="bullcart"]')).toBeTruthy();
+    expect(element.querySelector('[data-decoration="cart-driver"]')).toBeTruthy();
     expect(element.querySelector('.cart-wheel')).toBeTruthy();
     expect(element.querySelectorAll('.trail-petal')).toHaveLength(4);
     expect(element.querySelectorAll('.ugadi-falling-petal').length).toBeGreaterThan(0);
     expect(element.querySelector('[data-decoration="kalash"]')).toBeTruthy();
+    expect(element.querySelector('[data-decoration="ugadi-tree"]')).toBeTruthy();
+    expect(element.querySelector('[data-decoration="panchanga-purohit"]')).toBeTruthy();
+    expect(element.querySelector('[data-decoration="ugadi-muggu-artist"]')).toBeTruthy();
+    expect(element.querySelectorAll('[data-decoration="koel-bird"]')).toHaveLength(2);
     expect(element.querySelector('[data-decoration="pachadi"]')).toBeTruthy();
     expect(element.querySelector('.ugadi-greeting')).toBeNull();
+    expect(element.textContent?.trim()).toBe('');
   });
 
   it('applies light and heavy intensity classes', () => {

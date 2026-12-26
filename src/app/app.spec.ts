@@ -171,9 +171,7 @@ describe('App', () => {
     expect(compiled.querySelector('[data-landmark="sydney-opera"]')).toBeTruthy();
     expect(compiled.querySelector('[data-landmark="celebration-ship"]')).toBeTruthy();
     expect(compiled.querySelectorAll('.ny-toolbar-firework').length).toBe(3);
-    expect(compiled.querySelector('.ny-year-accent')?.textContent?.trim()).toBe(
-      String(getNewYearCelebrationYear()),
-    );
+    expect(compiled.querySelector('.ny-year-accent')).toBeNull();
 
     component.appData.setSeasonalEffectsEnabled(false);
     fixture.detectChanges();

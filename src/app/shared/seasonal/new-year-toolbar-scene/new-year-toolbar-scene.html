@@ -9,6 +9,9 @@
     <!-- Subtle midnight horizon glow -->
     <div class="ny-toolbar-sky-glow"></div>
 
+    <!-- Shooting star streaking softly across the midnight sky -->
+    <span class="ny-shooting-star" data-decoration="shooting-star"></span>
+
     <!-- Small golden and silver stars -->
     @for (star of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track star) {
       <span class="ny-toolbar-star" [style.--star]="star"></span>
@@ -217,9 +220,6 @@
         <circle cx="13" cy="14.2" r="0.45" class="clock-hand-dot" />
       </svg>
     </span>
-
-    <!-- Tasteful glowing year accent -->
-    <span class="ny-year-accent">{{ celebrationYear() }}</span>
 
     <!-- Eiffel Tower (Paris): illuminated lattice silhouette with sparkling lights -->
     <span class="ny-landmark ny-landmark-eiffel" data-landmark="eiffel-tower">

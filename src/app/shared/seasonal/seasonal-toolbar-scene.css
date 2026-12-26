@@ -272,6 +272,38 @@
   opacity: 0.45;
 }
 
+.header-snowman {
+  position: absolute;
+  left: 34%;
+  bottom: 1px;
+  width: 30px;
+  height: 32px;
+  display: block;
+  opacity: var(--winter-opacity, 0.94);
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.2));
+}
+
+.header-snowman svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.snowman-body { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 0.6; }
+.snowman-coal { fill: #1e293b; }
+.snowman-arm { fill: none; stroke: #78350f; stroke-width: 1.4; stroke-linecap: round; }
+.snowman-scarf { fill: #dc2626; }
+.snowman-scarf-tail { fill: none; stroke: #dc2626; stroke-width: 2; stroke-linecap: round; }
+.snowman-nose { fill: #f97316; }
+.snowman-hat { fill: #1e293b; }
+
+@media (max-width: 640px) {
+  .header-snowman {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .toolbar-spark {
     animation: toolbar-sparkle 3.8s ease-in-out infinite;
@@ -310,6 +342,26 @@
   .rudolph-glow {
     animation: rudolph-pulse 1.4s ease-in-out infinite;
   }
+
+  .snowman-arm-left {
+    transform-origin: 11px 16px;
+    animation: snowman-wave-left 1.8s ease-in-out infinite alternate;
+  }
+
+  .snowman-arm-right {
+    transform-origin: 21px 16px;
+    animation: snowman-wave-right 1.8s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes snowman-wave-left {
+  from { transform: rotate(-10deg); }
+  to { transform: rotate(12deg); }
+}
+
+@keyframes snowman-wave-right {
+  from { transform: rotate(10deg); }
+  to { transform: rotate(-12deg); }
 }
 
 @keyframes header-sleigh-glide {

@@ -9,6 +9,18 @@
     <!-- Subtle spring horizon atmosphere -->
     <div class="ugadi-spring-wash"></div>
 
+    <!-- Flying spring Koel (cuckoo) birds gliding softly across the sky -->
+    <span class="ugadi-koel koel-one" data-decoration="koel-bird">
+      <svg viewBox="0 0 24 12" focusable="false">
+        <path d="M2 7 Q7 2 12 6 Q17 2 22 7" class="koel-wing" />
+      </svg>
+    </span>
+    <span class="ugadi-koel koel-two" data-decoration="koel-bird">
+      <svg viewBox="0 0 24 12" focusable="false">
+        <path d="M2 7 Q7 2 12 6 Q17 2 22 7" class="koel-wing" />
+      </svg>
+    </span>
+
     <!-- Braided twine cord along the top of the toran -->
     <svg
       class="ugadi-toran-cord"
@@ -73,82 +85,85 @@
       ></span>
     }
 
-    <!-- Gliding Ugadi festive procession: decorated elephant & bullock cart with trailing petals -->
+    <!-- Moving Yedulla Bandi (decorated bullock cart with human driver) & trailing petals -->
     <div class="ugadi-procession" data-decoration="ugadi-procession">
       <span class="trail-petal tp-one"></span>
       <span class="trail-petal tp-two"></span>
       <span class="trail-petal tp-three"></span>
       <span class="trail-petal tp-four"></span>
 
-      <!-- Decorated bullock cart (eddla bandi) -->
       <span class="ugadi-bullcart" data-decoration="bullcart">
-        <svg viewBox="0 0 96 34" focusable="false">
-          <!-- Curved festive canopy -->
-          <path d="M8 21 C10 7 34 7 36 21 Z" class="cart-canopy" />
-          <path d="M11 19 Q22 10 33 19" class="cart-canopy-trim" />
-          <!-- Mango leaf & marigold garland on canopy -->
-          <circle cx="14" cy="18.5" r="1.3" class="flower-petal" />
-          <circle cx="22" cy="16.5" r="1.3" class="flower-center" />
-          <circle cx="30" cy="18.5" r="1.3" class="flower-petal" />
-          <!-- Wooden cart bed & yoke -->
-          <rect x="6" y="21" width="32" height="3.2" rx="0.8" class="cart-wood" />
-          <line x1="38" y1="22.5" x2="66" y2="17" class="cart-wood-stroke" />
+        <svg viewBox="0 0 116 36" focusable="false">
+          <!-- Curved festive canopy (open in front so driver is clearly visible) -->
+          <path d="M8 22 C10 8 34 8 36 22 Z" class="cart-canopy" />
+          <path d="M11 20 Q22 11 33 20" class="cart-canopy-trim" />
+          <!-- Mango leaf & marigold garland along canopy -->
+          <circle cx="14" cy="19.5" r="1.3" class="flower-petal" />
+          <circle cx="22" cy="17.5" r="1.3" class="flower-center" />
+          <circle cx="30" cy="19.5" r="1.3" class="flower-petal" />
+
+          <!-- Human driver seated at the front of the cart holding the reins -->
+          <g class="cart-driver" data-decoration="cart-driver">
+            <!-- White dhoti & folded legs -->
+            <path d="M37 22 H46 V24.5 H37 Z" class="driver-dhoti" />
+            <!-- Festive saffron kurta -->
+            <path d="M38.5 14.5 H44.5 L45.5 22.2 H37.5 Z" class="driver-kurta" />
+            <!-- Arm reaching forward holding the reins -->
+            <path d="M44 16.5 L50.5 18.2" class="driver-arm" />
+            <!-- Head, traditional Telugu turban (peta) & red tilak -->
+            <circle cx="41.5" cy="11.2" r="2.7" class="driver-skin" />
+            <path d="M38.6 10.2 C39.4 6.8 43.8 6.8 44.4 10.2 Z" class="driver-turban" />
+            <path d="M38.8 10 Q41.5 8.8 44.2 10" class="kalash-gold-stripe" />
+            <circle cx="43.1" cy="10.8" r="0.5" class="tilak-dot" />
+          </g>
+
+          <!-- Reins connecting driver's hand to bullock yoke & nose ring -->
+          <path d="M50.5 18.2 Q68 20.8 92 17.8" class="driver-reins" />
+
+          <!-- Wooden cart bed, side rail & yoke pole -->
+          <rect x="6" y="22" width="42" height="3.2" rx="0.8" class="cart-wood" />
+          <rect x="8" y="20.4" width="38" height="1.6" rx="0.4" class="cart-wood-light" />
+          <line x1="48" y1="23.5" x2="82" y2="18.2" class="cart-wood-stroke" />
+
           <!-- Rotating wooden spoke wheel -->
           <g class="cart-wheel">
-            <circle cx="22" cy="26.5" r="6" class="wheel-rim" />
-            <line x1="22" y1="20.5" x2="22" y2="32.5" class="wheel-spoke" />
-            <line x1="16" y1="26.5" x2="28" y2="26.5" class="wheel-spoke" />
-            <line x1="17.8" y1="22.3" x2="26.2" y2="30.7" class="wheel-spoke" />
-            <line x1="26.2" y1="22.3" x2="17.8" y2="30.7" class="wheel-spoke" />
-            <circle cx="22" cy="26.5" r="1.4" class="wheel-hub" />
+            <circle cx="24" cy="27.5" r="6.2" class="wheel-rim" />
+            <line x1="24" y1="21.3" x2="24" y2="33.7" class="wheel-spoke" />
+            <line x1="17.8" y1="27.5" x2="30.2" y2="27.5" class="wheel-spoke" />
+            <line x1="19.6" y1="23.1" x2="28.4" y2="31.9" class="wheel-spoke" />
+            <line x1="28.4" y1="23.1" x2="19.6" y2="31.9" class="wheel-spoke" />
+            <circle cx="24" cy="27.5" r="1.4" class="wheel-hub" />
           </g>
-          <!-- Bull pulling the cart -->
-          <path d="M56 22 L54 31 M62 22 L63 31 M75 22 L76 31 M80 21 L83 31" class="bull-leg" />
-          <ellipse cx="68" cy="19.5" rx="13" ry="6.2" class="bull-coat" />
-          <!-- Hump & head -->
-          <path d="M72 14 C74 10 78 10 80 14 Z" class="bull-coat" />
-          <path d="M78 14.5 L86 12.5 L89 17.5 L81 20.5 Z" class="bull-coat" />
-          <!-- Painted curved horns with gold tips -->
-          <path d="M81 12.5 C83 7 87 5 90 7" class="bull-horn" />
-          <circle cx="90" cy="7" r="1.1" class="flower-petal" />
-          <!-- Festive cloth on bull -->
-          <path d="M58 16 C65 14 72 14 77 16.5 L75.5 22.5 C70 24 64 24 59 22 Z" class="festive-cloth-red" />
-          <path d="M59 21.8 Q67.5 23.8 75.5 22" class="kalash-gold-stripe" />
-          <!-- Neck bell -->
-          <circle cx="79.5" cy="20.2" r="1.1" class="flower-petal" />
-        </svg>
-      </span>
 
-      <!-- Decorated temple elephant leading the procession -->
-      <span class="ugadi-elephant" data-decoration="elephant">
-        <svg viewBox="0 0 54 34" focusable="false">
-          <!-- Tail -->
-          <path d="M11 19 Q6 21 7 26" class="elephant-skin-stroke" />
-          <!-- Legs -->
-          <path d="M16 22 L15 31 M22 22 L22 31 M30 22 L31 31 M36 21 L38 31" class="elephant-leg" />
-          <!-- Body -->
-          <ellipse cx="26" cy="18.5" rx="13.5" ry="7.8" class="elephant-skin" />
-          <!-- Head -->
-          <circle cx="39" cy="14" r="6.2" class="elephant-skin" />
-          <!-- Swaying ear -->
-          <ellipse cx="35.5" cy="14.5" rx="3.4" ry="4.6" class="elephant-ear" />
-          <!-- Raised playful trunk & tusk -->
-          <path d="M44 15 Q49 16 49 11 Q49 8 46.5 9" class="elephant-trunk" />
-          <path d="M43 17 Q46 18 47 16" class="elephant-tusk" />
-          <!-- Silk festive caparison (jool) -->
-          <path d="M16 12.5 C23 10.5 31 11 35 14 L34 23 C28 24.5 22 24.5 17 22.5 Z" class="festive-cloth-purple" />
-          <path d="M17 21.8 Q25.5 23.8 34 22.2" class="kalash-gold-stripe" />
-          <circle cx="25.5" cy="17.5" r="1.4" class="flower-petal" />
-          <!-- Forehead gold ornament & red tilak -->
-          <path d="M39 9.5 L42.5 12" class="kalash-gold-stripe" />
-          <circle cx="42" cy="11.2" r="0.9" class="tilak-dot" />
+          <!-- Decorated Ongole bullock pulling the cart -->
+          <g class="bullock-puller">
+            <path d="M62 21 Q57 23 58 28" class="bull-tail" />
+            <path d="M70 23 L68 32.5 M76 23 L77 32.5" class="bull-leg bull-leg-back" />
+            <path d="M89 23 L90 32.5 M94 22 L97 32.5" class="bull-leg bull-leg-front" />
+            <ellipse cx="82" cy="20.5" rx="13.5" ry="6.4" class="bull-coat" />
+            <!-- Hump & head -->
+            <path d="M86 14.8 C88 10.6 92 10.6 94 14.8 Z" class="bull-coat" />
+            <path d="M92 15.2 L101 13 L104 18.2 L95 21.2 Z" class="bull-coat" />
+            <!-- Painted curved horns with golden tips -->
+            <path d="M95 13.2 C97 7.6 101 5.4 104 7.4" class="bull-horn" />
+            <circle cx="104" cy="7.4" r="1.2" class="flower-petal" />
+            <path d="M98 12.6 C100.5 7.4 104.5 6 107 8.4" class="bull-horn" />
+            <circle cx="107" cy="8.4" r="1.2" class="flower-petal" />
+            <!-- Festive ceremonial joolu cloth on bullock -->
+            <path d="M72 16.8 C79 14.6 86 14.8 91 17.2 L89.5 23.4 C84 25 78 25 73 22.8 Z" class="festive-cloth-red" />
+            <path d="M73 22.6 Q81.5 24.6 89.5 22.8" class="kalash-gold-stripe" />
+            <!-- Neck bell & forehead tilak -->
+            <circle cx="93.5" cy="21" r="1.2" class="flower-petal" />
+            <circle cx="100.5" cy="14.8" r="0.7" class="tilak-dot" />
+          </g>
         </svg>
       </span>
     </div>
 
-    <!-- Stationary decorated brass kalash (left edge) -->
+    <!-- Stationary decorated brass kalash with gentle aura (left edge) -->
     <span class="ugadi-prop ugadi-kalash" data-decoration="kalash">
       <svg viewBox="0 0 28 32" focusable="false">
+        <circle cx="14" cy="18" r="10.5" class="kalash-aura" />
         <path
           d="M14 11 Q6 5 3 11 M14 11 Q22 5 25 11 M14 9 Q10 2 14 2 Q18 2 14 9"
           class="kalash-leaf"
@@ -160,14 +175,91 @@
       </svg>
     </span>
 
-    <!-- Ugadi pachadi pot tucked quietly at the right edge -->
+    <!-- Blossoming neem & mango tree with gentle sway -->
+    <span class="ugadi-prop ugadi-tree" data-decoration="ugadi-tree">
+      <svg viewBox="0 0 40 36" focusable="false">
+        <rect x="17.5" y="19" width="5" height="16" rx="1" class="ugadi-trunk" />
+        <g class="ugadi-canopy">
+          <circle cx="20" cy="13.5" r="10" class="ugadi-leaf-dark" />
+          <circle cx="12" cy="16" r="7" class="ugadi-leaf-mid" />
+          <circle cx="28" cy="16" r="7" class="ugadi-leaf-mid" />
+          <circle cx="20" cy="9.5" r="6.2" class="ugadi-leaf-bright" />
+          <!-- White neem blossoms -->
+          <circle cx="14" cy="12" r="1.1" class="neem-blossom" />
+          <circle cx="24" cy="10.5" r="1.1" class="neem-blossom" />
+          <circle cx="19" cy="15.5" r="1" class="neem-blossom" />
+          <circle cx="27" cy="15" r="1" class="neem-blossom" />
+          <!-- Raw green mangoes -->
+          <ellipse cx="13" cy="17.5" rx="1.7" ry="2.2" class="mango-fruit" />
+          <ellipse cx="26" cy="18" rx="1.7" ry="2.2" class="mango-fruit" />
+        </g>
+      </svg>
+    </span>
+
+    <!-- Panchanga Shravanam: seated Purohit reading a palm-leaf scroll with brass lamp -->
+    <span class="ugadi-prop ugadi-purohit" data-decoration="panchanga-purohit">
+      <svg viewBox="0 0 38 30" focusable="false">
+        <!-- Small brass oil lamp beside the Purohit -->
+        <circle cx="6" cy="19.5" r="3.4" class="kalash-aura" />
+        <path d="M6 16.5 Q7.8 19.2 6 21.5 Q4.2 19.2 6 16.5 Z" class="flower-petal" />
+        <path d="M3 22 H9 Q8 26.5 6 26.5 Q4 26.5 3 22 Z" class="kalash-pot" />
+        <!-- Seated mat -->
+        <ellipse cx="22" cy="27.5" rx="11" ry="2" class="purohit-mat" />
+        <!-- Traditional dhoti & angavastram -->
+        <path d="M14 27 C15 21 29 21 30 27 Z" class="purohit-dhoti" />
+        <path d="M17.5 16.5 H26.5 L28 23 H16 Z" class="purohit-skin" />
+        <path d="M17.5 16.5 L26.5 22.5" class="purohit-shawl" />
+        <!-- Head, hair tuft & tilak -->
+        <g class="purohit-head">
+          <circle cx="22" cy="12" r="3.3" class="purohit-skin" />
+          <path d="M19 10.8 C20.5 8.5 24 8.5 25 11" class="purohit-hair" />
+          <circle cx="25.2" cy="9.6" r="1.1" class="purohit-hair" />
+          <circle cx="20.4" cy="11.6" r="0.6" class="tilak-dot" />
+        </g>
+        <!-- Hands holding palm-leaf Panchangam scroll (pictorial, no text) -->
+        <g class="purohit-scroll">
+          <rect x="13" y="18.2" width="11" height="4.2" rx="0.8" class="scroll-leaf" />
+          <line x1="14.5" y1="19.6" x2="22.5" y2="19.6" class="scroll-line" />
+          <line x1="14.5" y1="21.1" x2="21" y2="21.1" class="scroll-line" />
+        </g>
+      </svg>
+    </span>
+
+    <!-- Ugadi Muggu artist: woman in Telugu silk saree drawing floral muggu -->
+    <span class="ugadi-prop ugadi-muggu-artist" data-decoration="ugadi-muggu-artist">
+      <svg viewBox="0 0 54 32" focusable="false">
+        <ellipse cx="20" cy="27.2" rx="14" ry="3.8" class="ugadi-muggu-ring" />
+        <path d="M10 27.2 Q20 21.2 30 27.2 Q20 33.2 10 27.2 Z" class="ugadi-muggu-petal" />
+        <circle cx="20" cy="27.2" r="1.5" class="flower-center" />
+        <circle cx="13" cy="27.2" r="0.8" class="neem-blossom" />
+        <circle cx="27" cy="27.2" r="0.8" class="neem-blossom" />
+        <!-- Falling rice-flour muggu dots -->
+        <circle cx="29.5" cy="21" r="0.8" class="muggu-dot-fall mdf-one" />
+        <circle cx="28.5" cy="23.5" r="0.7" class="muggu-dot-fall mdf-two" />
+        <!-- Kneeling woman in festive green & gold Telugu saree -->
+        <g class="ugadi-artist-body">
+          <path d="M34 28 C35 22 40 18 46 19 C50 20 51 25 49 28 Z" class="ugadi-saree" />
+          <path d="M34 27.5 Q41.5 26 49 27.5" class="kalash-gold-stripe" />
+          <path d="M36 19 C37 14.5 42.5 13.5 44.5 17.5 L40 20 Z" class="ugadi-blouse" />
+          <path d="M37 16 L31 19.5" class="purohit-skin-stroke" />
+          <circle cx="38.5" cy="11.5" r="2.8" class="purohit-skin" />
+          <circle cx="42.6" cy="11.6" r="1.6" class="purohit-hair" />
+          <path d="M41.4 10.1 Q42.8 9.6 43.8 11" class="neem-blossom-stroke" />
+          <circle cx="36.2" cy="11" r="0.55" class="tilak-dot" />
+        </g>
+      </svg>
+    </span>
+
+    <!-- Ugadi pachadi pot with gentle rising aroma wisps -->
     <span class="ugadi-prop ugadi-pachadi" data-decoration="pachadi">
-      <svg viewBox="0 0 30 28" focusable="false">
-        <ellipse cx="15" cy="19" rx="9.5" ry="6.2" class="pachadi-pot" />
-        <ellipse cx="15" cy="13.5" rx="7.2" ry="2.1" class="kalash-rim" />
-        <circle cx="12" cy="13" r="1.3" class="neem-blossom" />
-        <circle cx="17" cy="12.6" r="1.2" class="mango-chunk" />
-        <circle cx="14.5" cy="11.8" r="1.1" class="neem-blossom" />
+      <svg viewBox="0 0 30 30" focusable="false">
+        <path d="M11 10 Q10 6 12 3" class="aroma-wisp aw-one" />
+        <path d="M16 10 Q15 6 17 2.5" class="aroma-wisp aw-two" />
+        <ellipse cx="15" cy="21" rx="9.5" ry="6.2" class="pachadi-pot" />
+        <ellipse cx="15" cy="15.5" rx="7.2" ry="2.1" class="kalash-rim" />
+        <circle cx="12" cy="15" r="1.3" class="neem-blossom" />
+        <circle cx="17" cy="14.6" r="1.2" class="mango-chunk" />
+        <circle cx="14.5" cy="13.8" r="1.1" class="neem-blossom" />
       </svg>
     </span>
   </div>

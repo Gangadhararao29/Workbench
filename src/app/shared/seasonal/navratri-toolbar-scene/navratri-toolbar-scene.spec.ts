@@ -36,7 +36,9 @@ describe('NavratriToolbarScene', () => {
     expect(element.querySelector('[data-decoration="sweets-thali"]')).toBeTruthy();
     expect(element.querySelector('[data-decoration="flower-bowl"]')).toBeTruthy();
     expect(element.querySelectorAll('[data-decoration="deepa"]')).toHaveLength(4);
+    expect(element.querySelector('[data-decoration="dandiya-dancers"]')).toBeTruthy();
     expect(element.querySelectorAll('.navratri-petal').length).toBeGreaterThan(0);
+    expect(element.textContent?.trim()).toBe('');
   });
 
   it('applies light and heavy intensity classes', () => {

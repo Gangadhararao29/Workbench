@@ -81,6 +81,34 @@
       </svg>
     </span>
 
+    <!-- Joyful Garba / Dandiya dancers swinging colorful sticks -->
+    <span class="navratri-dancers" data-decoration="dandiya-dancers">
+      <svg viewBox="0 0 60 34" focusable="false">
+        <!-- Crossed dandiya sticks -->
+        <g class="dandiya-sticks">
+          <line x1="25" y1="12" x2="35" y2="21" class="dandiya-stick-gold" />
+          <line x1="35" y1="12" x2="25" y2="21" class="dandiya-stick-pink" />
+        </g>
+        <!-- Left dancer in chaniya choli -->
+        <g class="garba-dancer-left">
+          <path d="M10 31 L14 19 H20 L24 31 Z" class="garba-skirt-crimson" />
+          <path d="M11 30.2 Q17 31.6 23 30.2" class="gold-trim" />
+          <path d="M14 13 H20 L20.5 19 H13.5 Z" class="garba-blouse-gold" />
+          <circle cx="17" cy="9.5" r="2.6" class="devi-skin" />
+          <path d="M14.4 8.6 C15 6 19 6 19.6 8.6" class="devi-hair" />
+          <path d="M19.5 15.5 L26 17" class="devi-arm" />
+        </g>
+        <!-- Right dancer in festive kurta & turban -->
+        <g class="garba-dancer-right">
+          <path d="M39 22 L37 31 H40 L42 25 L44 31 H47 L45 22 Z" class="garba-dhoti" />
+          <path d="M39 13 H45 L46 22.5 H38 Z" class="garba-kurta-purple" />
+          <circle cx="42" cy="9.5" r="2.6" class="devi-skin" />
+          <path d="M39.2 8.2 C40 5.4 44 5.4 44.8 8.2 Z" class="garba-turban-gold" />
+          <path d="M39 15.5 L34 17" class="devi-arm" />
+        </g>
+      </svg>
+    </span>
+
     <!-- Glowing deepas (oil lamps) pulled cleanly inward -->
     @for (pos of [25, 42, 57, 67]; track pos) {
       <span class="navratri-deepa" [style.left.%]="pos" data-decoration="deepa">

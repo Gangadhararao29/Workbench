@@ -43,6 +43,8 @@ describe('SeasonalToolbarScene', () => {
 
     const row = fixture.nativeElement.querySelector('.toolbar-winter-row') as HTMLElement | null;
     expect(row).toBeTruthy();
+    expect(row?.querySelector('[data-decoration="snowman"]')).toBeTruthy();
+    expect(row?.textContent?.trim()).toBe('');
     expect(row?.classList.contains('paused')).toBe(false);
 
     component.documentVisible.set(false);
