@@ -269,68 +269,66 @@
 
 /* ── Animations ────────────────────────────────────────────────────────── */
 
-@media (prefers-reduced-motion: no-preference) {
-  .diwali-firework {
-    animation: diwali-fw-burst 3.6s ease-out infinite;
-  }
-
-  .diwali-rocket {
-    animation: diwali-rocket-launch 3.6s ease-in infinite;
-  }
-
-  .rocket-right { animation-delay: -1.8s; }
-
-  .anaar-fountain {
-    transform-origin: 29px 24px;
-    animation: anaar-sparkle 0.5s ease-in-out infinite alternate;
-  }
-
-  .fw-coral { animation-delay: -1.2s; }
-  .fw-teal { animation-delay: -2.4s; }
-
-  .led-bulb {
-    animation: diwali-led-twinkle 2.1s ease-in-out infinite alternate;
-  }
-
-  .led-coral { animation-delay: -0.4s; }
-  .led-teal { animation-delay: -0.8s; }
-  .led-violet { animation-delay: -1.2s; }
-  .led-emerald { animation-delay: -1.6s; }
-
-  .pole-halo,
-  .deepa-halo,
-  .deepa-flame {
-    transform-origin: center;
-    transform-box: fill-box;
-    animation: diwali-flame-glow 1.3s ease-in-out infinite alternate;
-  }
-
-  .diwali-kandil {
-    transform-origin: 50% 0%;
-    animation: kandil-sway 3.6s ease-in-out infinite alternate;
-  }
-
-  .kandil-right { animation-delay: -1.8s; }
-
-  /* Boochakram glides left to right with pause before repeating */
-  .boochakram-runner {
-    animation: boochakram-glide 18s linear infinite;
-  }
-
-  .bc-spiral {
-    transform-origin: 13px 13px;
-    animation: boochakram-spin 0.45s linear infinite;
-  }
-
-  .boochakram-spark {
-    animation: boochakram-spark-trail 0.9s ease-out infinite;
-  }
-
-  .sp-two { animation-delay: -0.18s; }
-  .sp-three { animation-delay: -0.36s; }
-  .sp-four { animation-delay: -0.54s; }
-  .sp-five { animation-delay: -0.72s; }
+.diwali-firework {
+  animation: diwali-fw-burst 3.6s ease-out infinite;
 }
+
+.diwali-rocket {
+  animation: diwali-rocket-launch 3.6s ease-in infinite;
+}
+
+.rocket-right { animation-delay: -1.8s; }
+
+.anaar-fountain {
+  transform-origin: 29px 24px;
+  animation: anaar-sparkle 0.5s ease-in-out infinite alternate;
+}
+
+.fw-coral { animation-delay: -1.2s; }
+.fw-teal { animation-delay: -2.4s; }
+
+.led-bulb {
+  animation: diwali-led-twinkle 2.1s ease-in-out infinite alternate;
+}
+
+.led-coral { animation-delay: -0.4s; }
+.led-teal { animation-delay: -0.8s; }
+.led-violet { animation-delay: -1.2s; }
+.led-emerald { animation-delay: -1.6s; }
+
+.pole-halo,
+.deepa-halo,
+.deepa-flame {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: diwali-flame-glow 1.3s ease-in-out infinite alternate;
+}
+
+.diwali-kandil {
+  transform-origin: 50% 0%;
+  animation: kandil-sway 3.6s ease-in-out infinite alternate;
+}
+
+.kandil-right { animation-delay: -1.8s; }
+
+/* Boochakram glides left to right with pause before repeating */
+.boochakram-runner {
+  animation: boochakram-glide 18s linear infinite;
+}
+
+.bc-spiral {
+  transform-origin: 13px 13px;
+  animation: boochakram-spin 0.45s linear infinite;
+}
+
+.boochakram-spark {
+  animation: boochakram-spark-trail 0.9s ease-out infinite;
+}
+
+.sp-two { animation-delay: -0.18s; }
+.sp-three { animation-delay: -0.36s; }
+.sp-four { animation-delay: -0.54s; }
+.sp-five { animation-delay: -0.72s; }
 
 @keyframes diwali-fw-burst {
   0% { opacity: 0; transform: scale(0.2); }
@@ -393,15 +391,5 @@
   .diwali-kandil.kandil-right,
   .diwali-firework.fw-teal {
     display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .toolbar-diwali-row * {
-    animation: none !important;
-  }
-
-  .boochakram-runner {
-    transform: translate3d(32vw, 0, 0);
   }
 }

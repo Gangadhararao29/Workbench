@@ -63,18 +63,16 @@
     0 0 10px color-mix(in srgb, var(--p-color) 65%, transparent);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .festival-particle {
-    animation: festival-drift var(--p-duration) linear infinite;
-    animation-delay: var(--p-delay);
-  }
+.festival-particle {
+  animation: festival-drift var(--p-duration) linear infinite;
+  animation-delay: var(--p-delay);
+}
 
-  .particle-spark {
-    animation:
-      festival-rise var(--p-duration) ease-out infinite,
-      festival-twinkle 2.2s ease-in-out infinite alternate;
-    animation-delay: var(--p-delay), calc(var(--p-delay) * 0.5);
-  }
+.particle-spark {
+  animation:
+    festival-rise var(--p-duration) ease-out infinite,
+    festival-twinkle 2.2s ease-in-out infinite alternate;
+  animation-delay: var(--p-delay), calc(var(--p-delay) * 0.5);
 }
 
 @keyframes festival-drift {
@@ -125,12 +123,6 @@
 
 @media (max-width: 640px) {
   .festival-overlay .festival-particle:nth-child(n + 18) {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :host {
     display: none;
   }
 }

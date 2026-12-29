@@ -120,16 +120,14 @@
   will-change: transform, opacity;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .kite {
-    animation: kite-drift var(--kite-duration) ease-in-out infinite alternate;
-    animation-delay: var(--kite-delay);
-  }
+.kite {
+  animation: kite-drift var(--kite-duration) ease-in-out infinite alternate;
+  animation-delay: var(--kite-delay);
+}
 
-  .festive-particle {
-    animation: festive-particle-float var(--particle-duration) ease-in-out infinite;
-    animation-delay: var(--particle-delay);
-  }
+.festive-particle {
+  animation: festive-particle-float var(--particle-duration) ease-in-out infinite;
+  animation-delay: var(--particle-delay);
 }
 
 @keyframes kite-drift {
@@ -188,12 +186,5 @@
   .kite {
     width: calc(var(--kite-size) * 0.82);
     height: calc(var(--kite-size) * 1.23);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kite,
-  .festive-particle {
-    animation: none;
   }
 }

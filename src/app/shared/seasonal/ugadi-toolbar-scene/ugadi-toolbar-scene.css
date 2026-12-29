@@ -300,102 +300,100 @@
 
 /* ── Animations ────────────────────────────────────────────────────────── */
 
-@media (prefers-reduced-motion: no-preference) {
-  .toolbar-ugadi-row:not(.intensity-light) .toran-leaf,
-  .toolbar-ugadi-row:not(.intensity-light) .toran-flower {
-    animation: ugadi-breeze-sway var(--sway-duration, 4s) ease-in-out infinite alternate;
-    animation-delay: var(--sway-delay, 0s);
-  }
-
-  .toolbar-ugadi-row:not(.intensity-light) .ugadi-falling-petal {
-    animation: ugadi-petal-fall var(--petal-duration, 8s) linear infinite;
-    animation-delay: var(--petal-delay, 0s);
-  }
-
-  /* Smooth left-to-right glide with gentle pause before repeating (last ~16%) */
-  .ugadi-procession {
-    animation: ugadi-procession-glide 28s linear infinite;
-  }
-
-  .cart-wheel {
-    transform-origin: 24px 27.5px;
-    animation: wheel-spin 2.2s linear infinite;
-  }
-
-  .cart-driver {
-    transform-origin: 41.5px 22px;
-    animation: driver-gentle-sway 1.4s ease-in-out infinite alternate;
-  }
-
-  .bull-leg-front {
-    transform-origin: 92px 23px;
-    animation: bull-step-a 0.9s ease-in-out infinite alternate;
-  }
-
-  .bull-leg-back {
-    transform-origin: 73px 23px;
-    animation: bull-step-b 0.9s ease-in-out infinite alternate;
-  }
-
-  .ugadi-bullcart {
-    animation: procession-gentle-bob 1.9s ease-in-out -0.6s infinite alternate;
-  }
-
-  .trail-petal {
-    animation: procession-petal-trail 1.8s ease-out infinite;
-  }
-
-  .tp-two { animation-delay: -0.45s; }
-  .tp-three { animation-delay: -0.9s; }
-  .tp-four { animation-delay: -1.35s; }
-
-  .koel-one {
-    animation: ugadi-koel-glide 24s linear infinite;
-  }
-
-  .koel-two {
-    animation: ugadi-koel-glide 26s linear -0.8s infinite;
-  }
-
-  .koel-wing {
-    transform-origin: center;
-    transform-box: fill-box;
-    animation: koel-flap 0.9s ease-in-out infinite alternate;
-  }
-
-  .ugadi-canopy {
-    transform-origin: 20px 20px;
-    animation: ugadi-canopy-sway 4.4s ease-in-out infinite alternate;
-  }
-
-  .kalash-aura {
-    transform-origin: center;
-    transform-box: fill-box;
-    animation: ugadi-aura-pulse 2.8s ease-in-out infinite alternate;
-  }
-
-  .purohit-head {
-    transform-origin: 22px 15px;
-    animation: purohit-nod 3.4s ease-in-out infinite alternate;
-  }
-
-  .ugadi-artist-body {
-    transform-origin: 40px 26px;
-    animation: ugadi-artist-sway 2.8s ease-in-out infinite alternate;
-  }
-
-  .muggu-dot-fall {
-    animation: muggu-sprinkle 1.8s ease-in infinite;
-  }
-
-  .mdf-two { animation-delay: -0.9s; }
-
-  .aroma-wisp {
-    animation: pachadi-aroma 3.2s ease-out infinite;
-  }
-
-  .aw-two { animation-delay: -1.6s; }
+.toolbar-ugadi-row:not(.intensity-light) .toran-leaf,
+.toolbar-ugadi-row:not(.intensity-light) .toran-flower {
+  animation: ugadi-breeze-sway var(--sway-duration, 4s) ease-in-out infinite alternate;
+  animation-delay: var(--sway-delay, 0s);
 }
+
+.toolbar-ugadi-row:not(.intensity-light) .ugadi-falling-petal {
+  animation: ugadi-petal-fall var(--petal-duration, 8s) linear infinite;
+  animation-delay: var(--petal-delay, 0s);
+}
+
+/* Smooth left-to-right glide with gentle pause before repeating (last ~16%) */
+.ugadi-procession {
+  animation: ugadi-procession-glide 28s linear infinite;
+}
+
+.cart-wheel {
+  transform-origin: 24px 27.5px;
+  animation: wheel-spin 2.2s linear infinite;
+}
+
+.cart-driver {
+  transform-origin: 41.5px 22px;
+  animation: driver-gentle-sway 1.4s ease-in-out infinite alternate;
+}
+
+.bull-leg-front {
+  transform-origin: 92px 23px;
+  animation: bull-step-a 0.9s ease-in-out infinite alternate;
+}
+
+.bull-leg-back {
+  transform-origin: 73px 23px;
+  animation: bull-step-b 0.9s ease-in-out infinite alternate;
+}
+
+.ugadi-bullcart {
+  animation: procession-gentle-bob 1.9s ease-in-out -0.6s infinite alternate;
+}
+
+.trail-petal {
+  animation: procession-petal-trail 1.8s ease-out infinite;
+}
+
+.tp-two { animation-delay: -0.45s; }
+.tp-three { animation-delay: -0.9s; }
+.tp-four { animation-delay: -1.35s; }
+
+.koel-one {
+  animation: ugadi-koel-glide 24s linear infinite;
+}
+
+.koel-two {
+  animation: ugadi-koel-glide 26s linear -0.8s infinite;
+}
+
+.koel-wing {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: koel-flap 0.9s ease-in-out infinite alternate;
+}
+
+.ugadi-canopy {
+  transform-origin: 20px 20px;
+  animation: ugadi-canopy-sway 4.4s ease-in-out infinite alternate;
+}
+
+.kalash-aura {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: ugadi-aura-pulse 2.8s ease-in-out infinite alternate;
+}
+
+.purohit-head {
+  transform-origin: 22px 15px;
+  animation: purohit-nod 3.4s ease-in-out infinite alternate;
+}
+
+.ugadi-artist-body {
+  transform-origin: 40px 26px;
+  animation: ugadi-artist-sway 2.8s ease-in-out infinite alternate;
+}
+
+.muggu-dot-fall {
+  animation: muggu-sprinkle 1.8s ease-in infinite;
+}
+
+.mdf-two { animation-delay: -0.9s; }
+
+.aroma-wisp {
+  animation: pachadi-aroma 3.2s ease-out infinite;
+}
+
+.aw-two { animation-delay: -1.6s; }
 
 @keyframes ugadi-koel-glide {
   0% { transform: translate3d(-10vw, 0, 0); opacity: 0; }
@@ -536,15 +534,5 @@
   .ugadi-koel,
   .ugadi-falling-petal {
     display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .toolbar-ugadi-row * {
-    animation: none !important;
-  }
-
-  .ugadi-procession {
-    transform: translate3d(20vw, 0, 0);
   }
 }

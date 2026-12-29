@@ -201,34 +201,32 @@
 
 /* ── Animations ────────────────────────────────────────────────────────── */
 
-@media (prefers-reduced-motion: no-preference) {
-  .toolbar-ganesh-row:not(.intensity-light) .ganesh-radham-procession {
-    animation: ganesh-radham-glide 32s linear infinite;
-  }
+.toolbar-ganesh-row:not(.intensity-light) .ganesh-radham-procession {
+  animation: ganesh-radham-glide 32s linear infinite;
+}
 
-  .toolbar-ganesh-row:not(.intensity-light) .wheel-left {
-    transform-origin: 22px 28.8px;
-    animation: wheel-spin 2.2s linear infinite;
-  }
+.toolbar-ganesh-row:not(.intensity-light) .wheel-left {
+  transform-origin: 22px 28.8px;
+  animation: wheel-spin 2.2s linear infinite;
+}
 
-  .toolbar-ganesh-row:not(.intensity-light) .wheel-right {
-    transform-origin: 58px 28.8px;
-    animation: wheel-spin 2.2s linear infinite;
-  }
+.toolbar-ganesh-row:not(.intensity-light) .wheel-right {
+  transform-origin: 58px 28.8px;
+  animation: wheel-spin 2.2s linear infinite;
+}
 
-  .toolbar-ganesh-row:not(.intensity-light) .mooshika-puller {
-    animation: mooshika-trot 0.7s ease-in-out infinite alternate;
-  }
+.toolbar-ganesh-row:not(.intensity-light) .mooshika-puller {
+  animation: mooshika-trot 0.7s ease-in-out infinite alternate;
+}
 
-  .toolbar-ganesh-row:not(.intensity-light) .elephant-ear {
-    transform-origin: 30px 11px;
-    animation: ear-flap 2.4s ease-in-out infinite alternate;
-  }
+.toolbar-ganesh-row:not(.intensity-light) .elephant-ear {
+  transform-origin: 30px 11px;
+  animation: ear-flap 2.4s ease-in-out infinite alternate;
+}
 
-  .toolbar-ganesh-row:not(.intensity-light) .ganesh-petal {
-    animation: ganesh-petal-fall var(--petal-duration, 8s) linear infinite;
-    animation-delay: var(--petal-delay, 0s);
-  }
+.toolbar-ganesh-row:not(.intensity-light) .ganesh-petal {
+  animation: ganesh-petal-fall var(--petal-duration, 8s) linear infinite;
+  animation-delay: var(--petal-delay, 0s);
 }
 
 @keyframes ganesh-radham-glide {
@@ -281,15 +279,5 @@
   .ganesh-radham-procession {
     transform: translate3d(20vw, 0, 0) scale(0.88);
     transform-origin: left bottom;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .toolbar-ganesh-row * {
-    animation: none !important;
-  }
-
-  .ganesh-radham-procession {
-    transform: translate3d(34vw, 0, 0);
   }
 }

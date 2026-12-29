@@ -533,63 +533,61 @@
   stroke-width: 0.6;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .ny-bulb {
-    animation: ny-bulb-twinkle 2.4s ease-in-out infinite alternate;
-  }
+.ny-bulb {
+  animation: ny-bulb-twinkle 2.4s ease-in-out infinite alternate;
+}
 
-  .ny-bulb-teal { animation-delay: -0.8s; }
-  .ny-bulb-coral { animation-delay: -1.6s; }
+.ny-bulb-teal { animation-delay: -0.8s; }
+.ny-bulb-coral { animation-delay: -1.6s; }
 
-  .lamp-halo {
-    animation: ny-lamp-glow 3.2s ease-in-out infinite alternate;
-  }
-  .ny-toolbar-star {
-    animation: ny-tb-star-twinkle 4.2s ease-in-out infinite;
-    animation-delay: calc(var(--star) * -0.45s);
-  }
+.lamp-halo {
+  animation: ny-lamp-glow 3.2s ease-in-out infinite alternate;
+}
+.ny-toolbar-star {
+  animation: ny-tb-star-twinkle 4.2s ease-in-out infinite;
+  animation-delay: calc(var(--star) * -0.45s);
+}
 
-  .ny-crystal-ball {
-    animation: ny-ball-drop 9s ease-in-out infinite;
-  }
+.ny-crystal-ball {
+  animation: ny-ball-drop 9s ease-in-out infinite;
+}
 
-  .eiffel-sparkle {
-    animation: ny-eiffel-twinkle 3.2s ease-in-out infinite;
-  }
+.eiffel-sparkle {
+  animation: ny-eiffel-twinkle 3.2s ease-in-out infinite;
+}
 
-  .es-2 { animation-delay: -0.7s; }
-  .es-3 { animation-delay: -1.4s; }
-  .es-4 { animation-delay: -2.1s; }
-  .es-5 { animation-delay: -2.8s; }
+.es-2 { animation-delay: -0.7s; }
+.es-3 { animation-delay: -1.4s; }
+.es-4 { animation-delay: -2.1s; }
+.es-5 { animation-delay: -2.8s; }
 
-  .ny-landmark-ship {
-    will-change: transform;
-    animation: ny-ship-cruise 30s linear infinite;
-  }
+.ny-landmark-ship {
+  will-change: transform;
+  animation: ny-ship-cruise 30s linear infinite;
+}
 
-  .ny-shooting-star {
-    animation: ny-shooting-star-streak 11s ease-in-out -3s infinite;
-  }
+.ny-shooting-star {
+  animation: ny-shooting-star-streak 11s ease-in-out -3s infinite;
+}
 
-  .water-reflection {
-    animation: ny-water-shimmer 4.4s ease-in-out infinite;
-  }
+.water-reflection {
+  animation: ny-water-shimmer 4.4s ease-in-out infinite;
+}
 
-  .wr-bridge { animation-delay: -1.1s; }
-  .wr-opera { animation-delay: -2.2s; }
-  .wr-ship { animation-delay: -3.3s; }
+.wr-bridge { animation-delay: -1.1s; }
+.wr-opera { animation-delay: -2.2s; }
+.wr-ship { animation-delay: -3.3s; }
 
-  .fw-one {
-    animation: ny-tb-fw-bloom 6.8s ease-out infinite;
-  }
+.fw-one {
+  animation: ny-tb-fw-bloom 6.8s ease-out infinite;
+}
 
-  .fw-two {
-    animation: ny-tb-fw-bloom 7.6s ease-out -2.4s infinite;
-  }
+.fw-two {
+  animation: ny-tb-fw-bloom 7.6s ease-out -2.4s infinite;
+}
 
-  .fw-three {
-    animation: ny-tb-fw-bloom 8.4s ease-out -4.8s infinite;
-  }
+.fw-three {
+  animation: ny-tb-fw-bloom 8.4s ease-out -4.8s infinite;
 }
 
 @keyframes ny-tb-star-twinkle {
@@ -794,15 +792,4 @@
 @keyframes ny-lamp-glow {
   0% { opacity: 0.55; transform: scale(0.92); transform-origin: center; transform-box: fill-box; }
   100% { opacity: 1; transform: scale(1.12); transform-origin: center; transform-box: fill-box; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .toolbar-new-year-row * {
-    animation: none !important;
-  }
-
-  .ny-toolbar-firework {
-    opacity: calc(0.55 * var(--tb-ny-opacity));
-    transform: scale(0.9);
-  }
 }

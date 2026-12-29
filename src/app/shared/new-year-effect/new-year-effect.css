@@ -144,21 +144,19 @@
   transform: translate3d(0, 0, 0) rotate(45deg);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .midnight-star {
-    animation: ny-star-twinkle var(--star-duration) ease-in-out infinite;
-    animation-delay: var(--star-delay);
-  }
+.midnight-star {
+  animation: ny-star-twinkle var(--star-duration) ease-in-out infinite;
+  animation-delay: var(--star-delay);
+}
 
-  .firework-burst {
-    animation: ny-firework-bloom var(--fw-duration) cubic-bezier(0.22, 1, 0.36, 1) infinite;
-    animation-delay: var(--fw-delay);
-  }
+.firework-burst {
+  animation: ny-firework-bloom var(--fw-duration) cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation-delay: var(--fw-delay);
+}
 
-  .confetti-piece {
-    animation: ny-confetti-fall var(--cf-duration) linear infinite;
-    animation-delay: var(--cf-delay);
-  }
+.confetti-piece {
+  animation: ny-confetti-fall var(--cf-duration) linear infinite;
+  animation-delay: var(--cf-delay);
 }
 
 @keyframes ny-firework-bloom {
@@ -315,23 +313,5 @@
   .firework-burst {
     width: calc(var(--fw-size) * 0.78);
     height: calc(var(--fw-size) * 0.78);
-  }
-}
-
-/* Respect reduced motion by retaining static decorations with animations disabled */
-@media (prefers-reduced-motion: reduce) {
-  .firework-burst,
-  .midnight-star,
-  .confetti-piece {
-    animation: none;
-  }
-
-  .confetti-piece {
-    display: none;
-  }
-
-  .firework-burst {
-    opacity: calc(var(--fw-opacity) * var(--ny-opacity-scale) * 0.45);
-    transform: translate(-50%, -50%) scale(0.9);
   }
 }

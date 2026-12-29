@@ -602,74 +602,72 @@
 
 /* ── Animations ────────────────────────────────────────────────────────── */
 
-@media (prefers-reduced-motion: no-preference) {
-  .sun-halo {
-    animation: sun-glow 4.6s ease-in-out infinite alternate;
-  }
+.sun-halo {
+  animation: sun-glow 4.6s ease-in-out infinite alternate;
+}
 
-  .gangireddu-parade {
-    animation: gangireddu-stroll 48s linear infinite;
-  }
+.gangireddu-parade {
+  animation: gangireddu-stroll 48s linear infinite;
+}
 
-  .gangireddu-bull {
-    animation: bull-bob 2.2s ease-in-out infinite;
-  }
+.gangireddu-bull {
+  animation: bull-bob 2.2s ease-in-out infinite;
+}
 
-  .wave-one {
-    animation: trumpet-pulse 1.5s ease-out infinite;
-  }
+.wave-one {
+  animation: trumpet-pulse 1.5s ease-out infinite;
+}
 
-  .wave-two {
-    animation: trumpet-pulse 1.5s ease-out 0.35s infinite;
-  }
+.wave-two {
+  animation: trumpet-pulse 1.5s ease-out 0.35s infinite;
+}
 
-  .sprinkle-one {
-    animation: muggu-dot-fall 1.8s ease-in infinite;
-  }
+.sprinkle-one {
+  animation: muggu-dot-fall 1.8s ease-in infinite;
+}
 
-  .sprinkle-two {
-    animation: muggu-dot-fall 1.8s ease-in -0.9s infinite;
-  }
+.sprinkle-two {
+  animation: muggu-dot-fall 1.8s ease-in -0.9s infinite;
+}
 
-  .flame-outer {
-    animation: flame-flicker 1.2s ease-in-out infinite alternate;
-  }
+.flame-outer {
+  animation: flame-flicker 1.2s ease-in-out infinite alternate;
+}
 
-  .flame-mid {
-    animation: flame-flicker 0.9s ease-in-out -0.3s infinite alternate;
-  }
+.flame-mid {
+  animation: flame-flicker 0.9s ease-in-out -0.3s infinite alternate;
+}
 
-  .flame-core {
-    animation: flame-flicker 0.7s ease-in-out -0.5s infinite alternate;
-  }
+.flame-core {
+  animation: flame-flicker 0.7s ease-in-out -0.5s infinite alternate;
+}
 
-  .ember-one {
-    animation: ember-rise 2.4s ease-out infinite;
-  }
+.ember-one {
+  animation: ember-rise 2.4s ease-out infinite;
+}
 
-  .ember-two {
-    animation: ember-rise 2.9s ease-out -0.9s infinite;
-  }
+.ember-two {
+  animation: ember-rise 2.9s ease-out -0.9s infinite;
+}
 
-  .ember-three {
-    animation: ember-rise 2.2s ease-out -1.5s infinite;
-  }
+.ember-three {
+  animation: ember-rise 2.2s ease-out -1.5s infinite;
+}
 
-  .rooster-left {
-    animation: rooster-strut 2.8s ease-in-out infinite;
-  }
+.rooster-left {
+  animation: rooster-strut 2.8s ease-in-out infinite;
+}
 
-  .rooster-right {
-    animation: rooster-strut-flip 2.8s ease-in-out -1.2s infinite;
-  }
+.rooster-right {
+  animation: rooster-strut-flip 2.8s ease-in-out -1.2s infinite;
+}
 
-  .toolbar-kite-left {
-    animation: toolbar-kite-bob 4.8s ease-in-out infinite;
-  }
+.toolbar-kite-left {
+  animation: toolbar-kite-bob 4.8s ease-in-out infinite;
+}
 
-  .toolbar-kite-right {
-    animation: toolbar-kite-bob 5.6s ease-in-out -1.8s infinite;
-  }
+.toolbar-kite-right {
+  animation: toolbar-kite-bob 5.6s ease-in-out -1.8s infinite;
 }
 
 @keyframes sun-glow {
@@ -838,15 +836,5 @@
     right: 26%;
     width: 46px;
     height: 26px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .toolbar-sankranti-row * {
-    animation: none !important;
-  }
-
-  .gangireddu-parade {
-    transform: translate3d(32vw, 0, 0);
   }
 }
