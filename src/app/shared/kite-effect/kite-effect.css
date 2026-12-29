@@ -188,3 +188,8 @@
     height: calc(var(--kite-size) * 1.23);
   }
 }
+
+:host-context(.seasonal-animations-disabled) .kite,
+:host-context(.seasonal-animations-disabled) .festive-particle {
+  animation: none;
+}

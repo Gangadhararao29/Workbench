@@ -793,3 +793,12 @@
   0% { opacity: 0.55; transform: scale(0.92); transform-origin: center; transform-box: fill-box; }
   100% { opacity: 1; transform: scale(1.12); transform-origin: center; transform-box: fill-box; }
 }
+
+:host-context(.seasonal-animations-disabled) .toolbar-new-year-row * {
+  animation: none !important;
+}
+
+:host-context(.seasonal-animations-disabled) .ny-toolbar-firework {
+  opacity: calc(0.55 * var(--tb-ny-opacity));
+  transform: scale(0.9);
+}

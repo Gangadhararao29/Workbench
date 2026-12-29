@@ -281,3 +281,11 @@
     transform-origin: left bottom;
   }
 }
+
+:host-context(.seasonal-animations-disabled) .toolbar-ganesh-row * {
+  animation: none !important;
+}
+
+:host-context(.seasonal-animations-disabled) .ganesh-radham-procession {
+  transform: translate3d(34vw, 0, 0);
+}

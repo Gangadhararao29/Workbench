@@ -103,6 +103,13 @@ export class HomeOptionsPanel implements OnInit {
     return formatBytes(Math.max(0, Math.round(bytes)));
   }
 
+  storageSharePercent(partBytes: number, totalBytes: number): number {
+    if (!Number.isFinite(partBytes) || !Number.isFinite(totalBytes) || totalBytes <= 0 || partBytes <= 0) {
+      return 0;
+    }
+    return Math.min(100, Math.max(0, (partBytes / totalBytes) * 100));
+  }
+
   clearStatus(): void {
     this.status.set(null);
   }

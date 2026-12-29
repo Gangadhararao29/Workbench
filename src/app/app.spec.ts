@@ -173,6 +173,11 @@ describe('App', () => {
     expect(compiled.querySelectorAll('.ny-toolbar-firework').length).toBe(3);
     expect(compiled.querySelector('.ny-year-accent')).toBeNull();
 
+    component.appData.setSeasonalAnimationsEnabled(false);
+    fixture.detectChanges();
+    expect(compiled.querySelector('.app-shell.seasonal-animations-disabled')).toBeTruthy();
+    expect(compiled.querySelector('.toolbar-new-year-row')).toBeTruthy();
+
     component.appData.setSeasonalEffectsEnabled(false);
     fixture.detectChanges();
     expect(compiled.querySelector('.toolbar-new-year-row')).toBeNull();

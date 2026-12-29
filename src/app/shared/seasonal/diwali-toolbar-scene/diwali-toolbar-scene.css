@@ -393,3 +393,11 @@
     display: none;
   }
 }
+
+:host-context(.seasonal-animations-disabled) .toolbar-diwali-row * {
+  animation: none !important;
+}
+
+:host-context(.seasonal-animations-disabled) .boochakram-runner {
+  transform: translate3d(32vw, 0, 0);
+}

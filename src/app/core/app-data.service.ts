@@ -38,6 +38,7 @@ export const EXTERNAL_FAVORITES_STORAGE_KEY = 'workbench_fav_external_tools';
 export const LOCAL_FEEDBACK_STORAGE_KEY = 'workbench_local_feedback';
 export const DISMISSED_BANNERS_STORAGE_KEY = 'workbench.dismissed-banners';
 export const SEASONAL_ENABLED_STORAGE_KEY = 'workbench.seasonal.enabled';
+export const SEASONAL_ANIMATIONS_STORAGE_KEY = 'workbench.seasonal.animations';
 export const SEASONAL_INTENSITY_STORAGE_KEY = 'workbench.seasonal.intensity';
 export const SEASONAL_THEME_STORAGE_KEY = 'workbench.seasonal.theme';
 /** @deprecated Legacy Christmas storage keys migrated automatically on hydration. */
@@ -218,6 +219,7 @@ export class AppDataService {
 
   private favoritesDirtyBeforeHydration = false;
   private seasonalEnabledDirtyBeforeHydration = false;
+  private seasonalAnimationsDirtyBeforeHydration = false;
   private seasonalIntensityDirtyBeforeHydration = false;
   private seasonalThemeDirtyBeforeHydration = false;
   private seasonalDateTimer: ReturnType<typeof setTimeout> | null = null;
@@ -248,6 +250,9 @@ export class AppDataService {
   );
   readonly seasonalEffectsEnabled = signal<boolean>(
     this.readInitialSeasonalEnabled(),
+  );
+  readonly seasonalAnimationsEnabled = signal<boolean>(
+    this.readInitialSeasonalAnimationsEnabled(),
   );
   readonly seasonalEffectIntensity = signal<SeasonalEffectIntensity>(
     this.readInitialSeasonalIntensity(),
@@ -442,6 +447,11 @@ export class AppDataService {
     return true;
   }
 
+  private readInitialSeasonalAnimationsEnabled(): boolean {
+    const current = this.storage.get<unknown>(SEASONAL_ANIMATIONS_STORAGE_KEY, null);
+    return typeof current === 'boolean' ? current : true;
+  }
+
   private readInitialSeasonalIntensity(): SeasonalEffectIntensity {
     const current = this.storage.get<unknown>(SEASONAL_INTENSITY_STORAGE_KEY, null);
     if (this.isValidSeasonalIntensity(current)) return current;
@@ -467,12 +477,14 @@ export class AppDataService {
     try {
       const [
         storedEnabled,
+        storedAnimations,
         storedIntensity,
         storedTheme,
         legacyEnabled,
         legacyIntensity,
       ] = await Promise.all([
         this.storage.getAsync<unknown>(SEASONAL_ENABLED_STORAGE_KEY, null, 'settings'),
+        this.storage.getAsync<unknown>(SEASONAL_ANIMATIONS_STORAGE_KEY, null, 'settings'),
         this.storage.getAsync<unknown>(SEASONAL_INTENSITY_STORAGE_KEY, null, 'settings'),
         this.storage.getAsync<unknown>(SEASONAL_THEME_STORAGE_KEY, null, 'settings'),
         this.storage.getAsync<unknown>(SNOWFALL_ENABLED_STORAGE_KEY, null, 'settings'),
@@ -486,6 +498,10 @@ export class AppDataService {
           this.seasonalEffectsEnabled.set(legacyEnabled);
           await this.storage.setAsync(SEASONAL_ENABLED_STORAGE_KEY, legacyEnabled, 'settings');
         }
+      }
+
+      if (!this.seasonalAnimationsDirtyBeforeHydration && typeof storedAnimations === 'boolean') {
+        this.seasonalAnimationsEnabled.set(storedAnimations);
       }
 
       if (!this.seasonalIntensityDirtyBeforeHydration) {
@@ -515,6 +531,12 @@ export class AppDataService {
     this.seasonalEnabledDirtyBeforeHydration = true;
     this.seasonalEffectsEnabled.set(enabled);
     this.storage.set(SEASONAL_ENABLED_STORAGE_KEY, enabled, 'settings');
+  }
+
+  setSeasonalAnimationsEnabled(enabled: boolean): void {
+    this.seasonalAnimationsDirtyBeforeHydration = true;
+    this.seasonalAnimationsEnabled.set(enabled);
+    this.storage.set(SEASONAL_ANIMATIONS_STORAGE_KEY, enabled, 'settings');
   }
 
   setSeasonalEffectIntensity(intensity: SeasonalEffectIntensity): void {
@@ -1032,6 +1054,11 @@ export class AppDataService {
             ? (persisted.settings[SNOWFALL_ENABLED_STORAGE_KEY] as boolean)
             : true;
 
+      const restoredAnimations =
+        typeof persisted.settings[SEASONAL_ANIMATIONS_STORAGE_KEY] === 'boolean'
+          ? (persisted.settings[SEASONAL_ANIMATIONS_STORAGE_KEY] as boolean)
+          : true;
+
       const storedIntensity = persisted.settings[SEASONAL_INTENSITY_STORAGE_KEY];
       const legacyIntensity = persisted.settings[SNOWFALL_INTENSITY_STORAGE_KEY];
       const restoredIntensity: SeasonalEffectIntensity = this.isValidSeasonalIntensity(
@@ -1046,9 +1073,11 @@ export class AppDataService {
         isSeasonalThemePreference(restoredTheme) ? restoredTheme : 'automatic';
 
       this.seasonalEnabledDirtyBeforeHydration = true;
+      this.seasonalAnimationsDirtyBeforeHydration = true;
       this.seasonalIntensityDirtyBeforeHydration = true;
       this.seasonalThemeDirtyBeforeHydration = true;
       this.seasonalEffectsEnabled.set(restoredEnabled);
+      this.seasonalAnimationsEnabled.set(restoredAnimations);
       this.seasonalEffectIntensity.set(restoredIntensity);
       this.seasonalThemePreference.set(restoredThemePreference);
       this.refreshActiveSeasonalTheme();
@@ -1083,6 +1112,7 @@ export class AppDataService {
   async resetLocalPreferencesAsync(): Promise<void> {
     await this.trackOperation('reset-preferences', async () => {
       this.seasonalEnabledDirtyBeforeHydration = true;
+      this.seasonalAnimationsDirtyBeforeHydration = true;
       this.seasonalIntensityDirtyBeforeHydration = true;
       this.seasonalThemeDirtyBeforeHydration = true;
       this.favoritesDirtyBeforeHydration = true;
@@ -1090,6 +1120,7 @@ export class AppDataService {
       await Promise.all([
         this.storage.deleteAsync(FAVORITE_TOOLS_KEY, 'settings'),
         this.storage.deleteAsync(SEASONAL_ENABLED_STORAGE_KEY, 'settings'),
+        this.storage.deleteAsync(SEASONAL_ANIMATIONS_STORAGE_KEY, 'settings'),
         this.storage.deleteAsync(SEASONAL_INTENSITY_STORAGE_KEY, 'settings'),
         this.storage.deleteAsync(SEASONAL_THEME_STORAGE_KEY, 'settings'),
         this.storage.deleteAsync(SNOWFALL_ENABLED_STORAGE_KEY, 'settings'),
@@ -1097,6 +1128,7 @@ export class AppDataService {
       ]);
       this.resetThemePreference();
       this.seasonalEffectsEnabled.set(true);
+      this.seasonalAnimationsEnabled.set(true);
       this.seasonalEffectIntensity.set('normal');
       this.seasonalThemePreference.set('automatic');
       this.refreshActiveSeasonalTheme();
@@ -1115,6 +1147,7 @@ export class AppDataService {
   async resetAppDataAsync(): Promise<void> {
     await this.trackOperation('reset-app-data', async () => {
       this.seasonalEnabledDirtyBeforeHydration = true;
+      this.seasonalAnimationsDirtyBeforeHydration = true;
       this.seasonalIntensityDirtyBeforeHydration = true;
       this.seasonalThemeDirtyBeforeHydration = true;
       this.favoritesDirtyBeforeHydration = true;
@@ -1123,6 +1156,7 @@ export class AppDataService {
       await this.storage.clearAllAsync();
       this.instanceService.resetAll();
       this.seasonalEffectsEnabled.set(true);
+      this.seasonalAnimationsEnabled.set(true);
       this.seasonalEffectIntensity.set('normal');
       this.seasonalThemePreference.set('automatic');
       this.refreshActiveSeasonalTheme();

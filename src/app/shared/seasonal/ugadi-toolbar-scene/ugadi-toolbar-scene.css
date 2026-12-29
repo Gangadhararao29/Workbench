@@ -536,3 +536,11 @@
     display: none;
   }
 }
+
+:host-context(.seasonal-animations-disabled) .toolbar-ugadi-row * {
+  animation: none !important;
+}
+
+:host-context(.seasonal-animations-disabled) .ugadi-procession {
+  transform: translate3d(20vw, 0, 0);
+}

@@ -315,3 +315,18 @@
     height: calc(var(--fw-size) * 0.78);
   }
 }
+
+:host-context(.seasonal-animations-disabled) .firework-burst,
+:host-context(.seasonal-animations-disabled) .midnight-star,
+:host-context(.seasonal-animations-disabled) .confetti-piece {
+  animation: none;
+}
+
+:host-context(.seasonal-animations-disabled) .confetti-piece {
+  display: none;
+}
+
+:host-context(.seasonal-animations-disabled) .firework-burst {
+  opacity: calc(var(--fw-opacity) * var(--ny-opacity-scale) * 0.45);
+  transform: translate(-50%, -50%) scale(0.9);
+}

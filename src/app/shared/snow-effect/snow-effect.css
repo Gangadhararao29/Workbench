@@ -151,3 +151,7 @@
     display: none;
   }
 }
+
+:host-context(.seasonal-animations-disabled) {
+  display: none;
+}

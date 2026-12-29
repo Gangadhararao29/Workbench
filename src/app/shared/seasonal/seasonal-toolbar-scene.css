@@ -452,3 +452,11 @@
     transform-origin: left bottom;
   }
 }
+
+:host-context(.seasonal-animations-disabled) .toolbar-winter-row * {
+  animation: none !important;
+}
+
+:host-context(.seasonal-animations-disabled) .header-sleigh {
+  transform: translate3d(24vw, 0, 0);
+}

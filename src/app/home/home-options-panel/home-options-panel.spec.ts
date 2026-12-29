@@ -365,4 +365,24 @@ describe('HomeOptionsPanel', () => {
     enabledFixture.detectChanges();
     expect(appData.seasonalThemePreference()).toBe('automatic');
   });
+
+  it('toggles seasonal animations and disables the control when seasonal effects are off', () => {
+    const animToggle = fixture.nativeElement.querySelector(
+      'button[aria-labelledby="seasonal-animations-toggle-label"]',
+    ) as HTMLButtonElement;
+    expect(animToggle).toBeTruthy();
+    expect(animToggle.getAttribute('role')).toBe('switch');
+    expect(appData.seasonalAnimationsEnabled()).toBe(true);
+    expect(animToggle.getAttribute('aria-checked')).toBe('true');
+    expect(animToggle.disabled).toBe(false);
+
+    animToggle.click();
+    fixture.detectChanges();
+    expect(appData.seasonalAnimationsEnabled()).toBe(false);
+    expect(animToggle.getAttribute('aria-checked')).toBe('false');
+
+    appData.setSeasonalEffectsEnabled(false);
+    fixture.detectChanges();
+    expect(animToggle.disabled).toBe(true);
+  });
 });

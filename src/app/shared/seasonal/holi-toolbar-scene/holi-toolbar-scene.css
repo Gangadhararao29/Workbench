@@ -351,3 +351,11 @@
     display: none;
   }
 }
+
+:host-context(.seasonal-animations-disabled) .toolbar-holi-row * {
+  animation: none !important;
+}
+
+:host-context(.seasonal-animations-disabled) .holi-pichkari-runner {
+  transform: translate3d(28vw, 0, 0);
+}

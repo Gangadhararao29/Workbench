@@ -838,3 +838,11 @@
     height: 26px;
   }
 }
+
+:host-context(.seasonal-animations-disabled) .toolbar-sankranti-row * {
+  animation: none !important;
+}
+
+:host-context(.seasonal-animations-disabled) .gangireddu-parade {
+  transform: translate3d(32vw, 0, 0);
+}

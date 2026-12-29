@@ -1,6 +1,7 @@
 <div
   class="app-shell"
   [class.seasonal-disabled]="!appData.seasonalEffectsEnabled()"
+  [class.seasonal-animations-disabled]="!appData.seasonalAnimationsEnabled()"
   [class.seasonal-light]="appData.seasonalEffectIntensity() === 'light'"
   [class.seasonal-heavy]="appData.seasonalEffectIntensity() === 'heavy'"
 >

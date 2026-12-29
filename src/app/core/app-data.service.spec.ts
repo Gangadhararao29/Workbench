@@ -7,6 +7,7 @@ import {
   EXTERNAL_FAVORITES_STORAGE_KEY,
   FAVORITE_TOOLS_KEY,
   LOCAL_FEEDBACK_STORAGE_KEY,
+  SEASONAL_ANIMATIONS_STORAGE_KEY,
   SEASONAL_ENABLED_STORAGE_KEY,
   SEASONAL_INTENSITY_STORAGE_KEY,
   SEASONAL_THEME_STORAGE_KEY,
@@ -182,6 +183,7 @@ describe('AppDataService', () => {
         data: {
           settings: {
             [SEASONAL_ENABLED_STORAGE_KEY]: false,
+            [SEASONAL_ANIMATIONS_STORAGE_KEY]: false,
             [SEASONAL_INTENSITY_STORAGE_KEY]: 'heavy',
             [SEASONAL_THEME_STORAGE_KEY]: 'christmas',
           },
@@ -193,6 +195,7 @@ describe('AppDataService', () => {
     await service.restoreBackupAsync(parsed);
 
     expect(service.seasonalEffectsEnabled()).toBe(false);
+    expect(service.seasonalAnimationsEnabled()).toBe(false);
     expect(service.seasonalEffectIntensity()).toBe('heavy');
     expect(service.seasonalThemePreference()).toBe('christmas');
     expect(service.activeSeasonalTheme().id).toBe('christmas');
@@ -216,6 +219,7 @@ describe('AppDataService', () => {
     await service.restoreBackupAsync(legacyBackup);
 
     expect(service.seasonalEffectsEnabled()).toBe(true);
+    expect(service.seasonalAnimationsEnabled()).toBe(true);
     expect(service.seasonalEffectIntensity()).toBe('light');
   });
 
@@ -226,6 +230,7 @@ describe('AppDataService', () => {
 
     service.toggleFavoriteTool('json-formatter');
     service.setSeasonalEffectsEnabled(false);
+    service.setSeasonalAnimationsEnabled(false);
     service.setSeasonalEffectIntensity('heavy');
     service.setSeasonalThemePreference('sankranti');
     localStorage.setItem(THEME_STORAGE_KEY, 'dark');
@@ -240,6 +245,7 @@ describe('AppDataService', () => {
     expect(localStorage.getItem(DISMISSED_BANNERS_STORAGE_KEY)).toBeNull();
     expect(service.favoriteTools()).toEqual([]);
     expect(service.seasonalEffectsEnabled()).toBe(true);
+    expect(service.seasonalAnimationsEnabled()).toBe(true);
     expect(service.seasonalEffectIntensity()).toBe('normal');
     expect(service.seasonalThemePreference()).toBe('automatic');
     expect(service.openTabsCount()).toBe(1);
@@ -267,6 +273,7 @@ describe('AppDataService', () => {
     instanceService.close(closed.id);
     service.toggleFavoriteTool('json-formatter');
     service.setSeasonalEffectsEnabled(false);
+    service.setSeasonalAnimationsEnabled(false);
     service.setSeasonalEffectIntensity('light');
     service.setSeasonalThemePreference('none');
     localStorage.setItem(THEME_STORAGE_KEY, 'dark');
@@ -285,6 +292,7 @@ describe('AppDataService', () => {
     expect(service.closedTabsCount()).toBe(0);
     expect(service.favoriteTools()).toEqual([]);
     expect(service.seasonalEffectsEnabled()).toBe(true);
+    expect(service.seasonalAnimationsEnabled()).toBe(true);
     expect(service.seasonalEffectIntensity()).toBe('normal');
     expect(service.seasonalThemePreference()).toBe('automatic');
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();

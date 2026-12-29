@@ -1,5 +1,8 @@
 <div class="panel-header wb-drawer-header">
-  <div class="wb-panel-title">Home Options</div>
+  <div class="header-title-row">
+    <mat-icon class="header-title-icon" aria-hidden="true">tune</mat-icon>
+    <div class="wb-panel-title">Home Options</div>
+  </div>
 </div>
 
 <div class="home-options-body">
@@ -39,7 +42,7 @@
       <h2 id="section-backup-heading" class="section-title">Backup &amp; restore</h2>
       <span class="section-badge">IndexedDB</span>
     </div>
-    <p class="section-hint">All saved tool tabs, states, and favorites.</p>
+    <p class="section-hint">Export or restore all saved tool tabs, states, and favorites.</p>
     <div class="storage-summary" aria-label="Stored app data summary">
       <span>{{ appData.openTabsCount() }} open</span>
       <span aria-hidden="true">·</span>
@@ -90,7 +93,10 @@
     </div>
 
     @if (appData.archivedTabs().length === 0) {
-      <div class="section-empty">No recently closed tabs.</div>
+      <div class="section-empty">
+        <mat-icon class="empty-icon" aria-hidden="true">history</mat-icon>
+        <span>No recently closed tabs.</span>
+      </div>
     } @else {
       <ul class="closed-tabs-list">
         @for (tab of appData.archivedTabs(); track tab.id) {
@@ -101,7 +107,9 @@
               (click)="reopenTab(tab.id)"
               [attr.aria-label]="'Reopen ' + tab.label"
             >
-              <mat-icon class="closed-tab-icon" aria-hidden="true">history</mat-icon>
+              <span class="closed-tab-icon-wrap" aria-hidden="true">
+                <mat-icon class="closed-tab-icon">history</mat-icon>
+              </span>
               <span class="closed-tab-copy">
                 <span class="closed-tab-label">{{ tab.label }}</span>
                 <span class="closed-tab-meta">
@@ -137,7 +145,9 @@
         [disabled]="busy()"
         (click)="promptResetPreferences()"
       >
-        <mat-icon class="action-card-icon" aria-hidden="true">tune</mat-icon>
+        <span class="action-card-icon-wrap" aria-hidden="true">
+          <mat-icon class="action-card-icon">tune</mat-icon>
+        </span>
         <span class="action-card-copy">
           <span class="action-card-title">Reset local preferences</span>
           <span class="action-card-desc">Theme, seasonal theme, favorites and bookmarks</span>
@@ -150,7 +160,9 @@
         [disabled]="busy() || appData.closedTabsCount() === 0"
         (click)="promptClearClosedTabs()"
       >
-        <mat-icon class="action-card-icon" aria-hidden="true">delete_sweep</mat-icon>
+        <span class="action-card-icon-wrap" aria-hidden="true">
+          <mat-icon class="action-card-icon">delete_sweep</mat-icon>
+        </span>
         <span class="action-card-copy">
           <span class="action-card-title">Clear recently closed tabs</span>
           <span class="action-card-desc">
@@ -170,10 +182,12 @@
         [disabled]="busy()"
         (click)="promptResetAppData()"
       >
-        <mat-icon class="action-card-icon" aria-hidden="true">delete_forever</mat-icon>
+        <span class="action-card-icon-wrap" aria-hidden="true">
+          <mat-icon class="action-card-icon">delete_forever</mat-icon>
+        </span>
         <span class="action-card-copy">
           <span class="action-card-title">Reset app data</span>
-          <span class="action-card-desc"> Clear all data and restore defaults </span>
+          <span class="action-card-desc">Clear all data and restore defaults</span>
         </span>
       </button>
     </div>
@@ -185,7 +199,7 @@
       <h2 id="section-storage-heading" class="section-title">Storage</h2>
       <button
         type="button"
-        class="inline-clear-btn storage-refresh-btn"
+        class="inline-action-btn storage-refresh-btn"
         [disabled]="busy() || storageLoading()"
         (click)="refreshStorageUsage()"
         aria-label="Refresh storage sizes"
@@ -196,109 +210,165 @@
       </button>
     </div>
 
-    <dl class="storage-metrics" [attr.aria-busy]="storageLoading()">
-      <div class="storage-metric-row">
-        <dt class="storage-metric-label">App size</dt>
-        <dd class="storage-metric-value">
-          @if (storageUsage(); as usage) {
-            {{ formatSize(usage.appSizeBytes) }}
-          } @else {
-            Calculating…
-          }
-        </dd>
-      </div>
-      <div class="storage-metric-row">
-        <dt class="storage-metric-label">User data</dt>
-        <dd class="storage-metric-value">
-          @if (storageUsage(); as usage) {
-            {{ formatSize(usage.userDataBytes) }}
-          } @else {
-            Calculating…
-          }
-        </dd>
-      </div>
-      <div class="storage-metric-row storage-metric-total">
-        <dt class="storage-metric-label">Total size</dt>
-        <dd class="storage-metric-value">
-          @if (storageUsage(); as usage) {
-            {{ formatSize(usage.totalSizeBytes) }}
-          } @else {
-            Calculating…
-          }
-        </dd>
-      </div>
-    </dl>
+    <div class="storage-card" [attr.aria-busy]="storageLoading()">
+      @if (storageUsage(); as usage) {
+        <div class="storage-bar" aria-hidden="true">
+          <span
+            class="storage-bar-segment storage-bar-app"
+            [style.width.%]="storageSharePercent(usage.appSizeBytes, usage.totalSizeBytes)"
+          ></span>
+          <span
+            class="storage-bar-segment storage-bar-user"
+            [style.width.%]="storageSharePercent(usage.userDataBytes, usage.totalSizeBytes)"
+          ></span>
+        </div>
+      } @else {
+        <div class="storage-bar storage-bar-loading" aria-hidden="true"></div>
+      }
+
+      <dl class="storage-metrics">
+        <div class="storage-metric-row">
+          <dt class="storage-metric-label">
+            <span class="storage-dot storage-dot-app" aria-hidden="true"></span>
+            App size
+          </dt>
+          <dd class="storage-metric-value">
+            @if (storageUsage(); as usage) {
+              {{ formatSize(usage.appSizeBytes) }}
+            } @else {
+              Calculating…
+            }
+          </dd>
+        </div>
+        <div class="storage-metric-row">
+          <dt class="storage-metric-label">
+            <span class="storage-dot storage-dot-user" aria-hidden="true"></span>
+            User data
+          </dt>
+          <dd class="storage-metric-value">
+            @if (storageUsage(); as usage) {
+              {{ formatSize(usage.userDataBytes) }}
+            } @else {
+              Calculating…
+            }
+          </dd>
+        </div>
+        <div class="storage-metric-row storage-metric-total">
+          <dt class="storage-metric-label">Total size</dt>
+          <dd class="storage-metric-value">
+            @if (storageUsage(); as usage) {
+              {{ formatSize(usage.totalSizeBytes) }}
+            } @else {
+              Calculating…
+            }
+          </dd>
+        </div>
+      </dl>
+    </div>
   </section>
 
-  <!-- Seasonal overlays -->
-  <section class="options-section" aria-labelledby="section-snowfall-heading">
+  <!-- Seasonal theming -->
+  <section class="options-section" aria-labelledby="section-seasonal-heading">
     <div class="section-header">
-      <h2 id="section-snowfall-heading" class="section-title">
+      <h2 id="section-seasonal-heading" class="section-title">
         {{ appData.activeSeasonalTheme().label }}
       </h2>
-      <span class="section-badge">{{ appData.activeSeasonalTheme().badge }}</span>
+      <span class="section-badge section-badge-accent">{{ appData.activeSeasonalTheme().badge }}</span>
     </div>
     <p class="section-hint">{{ appData.activeSeasonalTheme().description }}</p>
+
     @if (showSeasonalThemeSwitcher) {
-      <div class="density-label-row">
-        <span class="density-label">Preview theme</span>
-        <span class="density-status">{{ appData.seasonalThemePreference() | titlecase }}</span>
-      </div>
-      <div
-        class="seasonal-theme-switch"
-        role="group"
-        aria-label="Seasonal theme preview switcher"
-      >
-        @for (option of seasonalThemeOptions; track option.value) {
-          <button
-            type="button"
-            [class.active]="appData.seasonalThemePreference() === option.value"
-            [attr.aria-pressed]="appData.seasonalThemePreference() === option.value"
-            (click)="appData.setSeasonalThemePreference(option.value)"
-          >
-            {{ option.label }}
-          </button>
-        }
+      <div class="density-block">
+        <div class="density-label-row">
+          <span class="density-label">Preview theme</span>
+          <span class="density-status">{{ appData.seasonalThemePreference() | titlecase }}</span>
+        </div>
+        <div
+          class="seasonal-theme-switch"
+          role="group"
+          aria-label="Seasonal theme preview switcher"
+        >
+          @for (option of seasonalThemeOptions; track option.value) {
+            <button
+              type="button"
+              [class.active]="appData.seasonalThemePreference() === option.value"
+              [attr.aria-pressed]="appData.seasonalThemePreference() === option.value"
+              (click)="appData.setSeasonalThemePreference(option.value)"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
       </div>
     }
-    <div class="snowfall-setting-row">
-      <span id="snowfall-toggle-label" class="snowfall-setting-label">
-        {{ appData.activeSeasonalTheme().toggleLabel }}
-      </span>
-      <button
-        type="button"
-        class="snowfall-toggle"
-        [class.active]="appData.seasonalEffectsEnabled()"
-        aria-labelledby="snowfall-toggle-label"
-        [attr.aria-pressed]="appData.seasonalEffectsEnabled()"
-        (click)="appData.setSeasonalEffectsEnabled(!appData.seasonalEffectsEnabled())"
-      >
-        <span class="snowfall-toggle-thumb" aria-hidden="true"></span>
-      </button>
-    </div>
-    <div class="density-label-row">
-      <span class="density-label">Effect density</span>
-      <span class="density-status">
-        {{ appData.seasonalEffectIntensity() | titlecase }}
-      </span>
-    </div>
-    <div
-      class="intensity-switch"
-      role="group"
-      [attr.aria-label]="appData.activeSeasonalTheme().intensityLabel"
-      [attr.aria-disabled]="!appData.seasonalEffectsEnabled()"
-    >
-      @for (intensity of ['light', 'normal', 'heavy']; track intensity) {
+
+    <div class="seasonal-controls-group">
+      <div class="setting-row">
+        <div class="setting-copy">
+          <span id="seasonal-theme-toggle-label" class="setting-label">
+            {{ appData.activeSeasonalTheme().toggleLabel }}
+          </span>
+        </div>
         <button
           type="button"
-          [disabled]="!appData.seasonalEffectsEnabled()"
-          [class.active]="appData.seasonalEffectIntensity() === intensity"
-          [attr.aria-pressed]="appData.seasonalEffectIntensity() === intensity"
-          (click)="appData.setSeasonalEffectIntensity($any(intensity))"
+          role="switch"
+          class="toggle-switch"
+          [class.active]="appData.seasonalEffectsEnabled()"
+          aria-labelledby="seasonal-theme-toggle-label"
+          [attr.aria-checked]="appData.seasonalEffectsEnabled()"
+          (click)="appData.setSeasonalEffectsEnabled(!appData.seasonalEffectsEnabled())"
         >
-          {{ intensity | titlecase }}
+          <span class="toggle-thumb" aria-hidden="true"></span>
         </button>
-      }
+      </div>
+
+      <div class="setting-row" [class.is-disabled]="!appData.seasonalEffectsEnabled()">
+        <div class="setting-copy">
+          <span id="seasonal-animations-toggle-label" class="setting-label">
+            Enable animations
+          </span>
+          <span class="setting-hint">Keep decorations still when off</span>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          class="toggle-switch"
+          [class.active]="appData.seasonalAnimationsEnabled()"
+          [disabled]="!appData.seasonalEffectsEnabled()"
+          aria-labelledby="seasonal-animations-toggle-label"
+          [attr.aria-checked]="appData.seasonalAnimationsEnabled()"
+          (click)="appData.setSeasonalAnimationsEnabled(!appData.seasonalAnimationsEnabled())"
+        >
+          <span class="toggle-thumb" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="density-block" [class.is-disabled]="!appData.seasonalEffectsEnabled()">
+        <div class="density-label-row">
+          <span class="density-label">Effect density</span>
+          <span class="density-status">
+            {{ appData.seasonalEffectIntensity() | titlecase }}
+          </span>
+        </div>
+        <div
+          class="intensity-switch"
+          role="group"
+          [attr.aria-label]="appData.activeSeasonalTheme().intensityLabel"
+          [attr.aria-disabled]="!appData.seasonalEffectsEnabled()"
+        >
+          @for (intensity of ['light', 'normal', 'heavy']; track intensity) {
+            <button
+              type="button"
+              [disabled]="!appData.seasonalEffectsEnabled()"
+              [class.active]="appData.seasonalEffectIntensity() === intensity"
+              [attr.aria-pressed]="appData.seasonalEffectIntensity() === intensity"
+              (click)="appData.setSeasonalEffectIntensity($any(intensity))"
+            >
+              {{ intensity | titlecase }}
+            </button>
+          }
+        </div>
+      </div>
     </div>
   </section>
 </div>
@@ -306,6 +376,7 @@
 <dialog
   #confirmDialog
   class="confirm-dialog"
+  closedby="closerequest"
   aria-labelledby="confirm-dialog-title"
   aria-describedby="confirm-dialog-desc"
   (close)="onDialogClose()"
@@ -313,8 +384,19 @@
 >
   @if (pendingDialog(); as dialog) {
     <div class="confirm-dialog-body">
-      <h1 id="confirm-dialog-title" class="confirm-dialog-title">{{ dialog.title }}</h1>
-      <p id="confirm-dialog-desc" class="confirm-dialog-message">{{ dialog.message }}</p>
+      <div class="confirm-dialog-header">
+        <span
+          class="confirm-dialog-icon-wrap"
+          [class.is-danger]="dialog.destructive"
+          aria-hidden="true"
+        >
+          <mat-icon>{{ dialog.destructive ? 'warning_amber' : 'info_outline' }}</mat-icon>
+        </span>
+        <div class="confirm-dialog-copy">
+          <h1 id="confirm-dialog-title" class="confirm-dialog-title">{{ dialog.title }}</h1>
+          <p id="confirm-dialog-desc" class="confirm-dialog-message">{{ dialog.message }}</p>
+        </div>
+      </div>
 
       @if (dialog.details.length > 0) {
         <ul class="confirm-dialog-details">

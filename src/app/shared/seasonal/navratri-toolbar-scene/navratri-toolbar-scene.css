@@ -320,3 +320,11 @@
     transform-origin: left bottom;
   }
 }
+
+:host-context(.seasonal-animations-disabled) .toolbar-navratri-row * {
+  animation: none !important;
+}
+
+:host-context(.seasonal-animations-disabled) .durga-tiger-procession {
+  transform: translate3d(34vw, 0, 0);
+}
