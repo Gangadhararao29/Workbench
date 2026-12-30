@@ -24,6 +24,13 @@ export interface RecentToolItem {
   groupIcon: string;
 }
 
+export interface HistoryTabItem {
+  tab: ToolInstance;
+  toolName: string;
+  categoryLabel: string;
+  categoryIcon: string;
+}
+
 @Component({
   selector: 'app-home',
   standalone: true,
@@ -65,13 +72,26 @@ export class Home {
   readonly openTabs = this.instanceService.instances;
   readonly archivedTabs = this.appData.archivedTabs;
 
+  readonly openTabItems = computed<HistoryTabItem[]>(() =>
+    [...this.openTabs()]
+      .reverse()
+      .sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+      .map((tab) => this.toHistoryTabItem(tab)),
+  );
+
+  readonly archivedTabItems = computed<HistoryTabItem[]>(() =>
+    this.archivedTabs().map((tab) => this.toHistoryTabItem(tab)),
+  );
+
   recentTools = computed<RecentToolItem[]>(() => {
+    const openToolTypes = new Set(this.openTabs().map((tab) => tab.toolType));
     const seen = new Set<string>();
     const items: RecentToolItem[] = [];
 
     for (const toolType of this.appData.recentTools()) {
+      if (openToolTypes.has(toolType) || seen.has(toolType)) continue;
       const def = findToolDefinition(toolType);
-      if (!def || seen.has(toolType)) continue;
+      if (!def) continue;
       seen.add(toolType);
       items.push({
         tool: def.tool,
@@ -120,6 +140,16 @@ export class Home {
     this.appData.clearRecentlyClosedTabs();
   }
 
+  private toHistoryTabItem(tab: ToolInstance): HistoryTabItem {
+    const def = findToolDefinition(tab.toolType);
+    return {
+      tab,
+      toolName: def?.tool.label ?? tab.label,
+      categoryLabel: def?.group.label ?? 'Tool',
+      categoryIcon: def?.group.icon ?? 'apps',
+    };
+  }
+
   toolCategoryLabel(toolType: string): string {
     return findToolDefinition(toolType)?.group.label ?? 'Tool';
   }
@@ -129,8 +159,12 @@ export class Home {
   }
 
   formatClosedTime(closedAt?: number): string {
-    if (!closedAt) return 'Closed';
-    const diffMs = Date.now() - closedAt;
+    return this.formatRelativeTime(closedAt, 'Closed');
+  }
+
+  formatRelativeTime(timestamp?: number, fallback = ''): string {
+    if (!timestamp) return fallback;
+    const diffMs = Math.max(0, Date.now() - timestamp);
     if (diffMs < 60_000) return 'Just now';
     const mins = Math.floor(diffMs / 60_000);
     if (mins < 60) return `${mins}m ago`;

@@ -1198,6 +1198,7 @@ export class AppDataService {
       this.seasonalThemePreference.set('automatic');
       this.refreshActiveSeasonalTheme();
       this.favoriteTools.set([]);
+      this.recentTools.set([]);
       try {
         if (typeof localStorage !== 'undefined') {
           localStorage.removeItem(THEME_STORAGE_KEY);
@@ -1205,6 +1206,7 @@ export class AppDataService {
           localStorage.removeItem(EXTERNAL_FAVORITES_STORAGE_KEY);
           localStorage.removeItem(LOCAL_FEEDBACK_STORAGE_KEY);
           localStorage.removeItem(DISMISSED_BANNERS_STORAGE_KEY);
+          localStorage.removeItem(RECENT_TOOLS_KEY);
         }
       } catch {
         // Ignore storage access failures.

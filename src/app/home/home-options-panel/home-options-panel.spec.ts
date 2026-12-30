@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppDataService, THEME_STORAGE_KEY } from '../../core/app-data.service';
+import { AppDataService, RECENT_TOOLS_KEY, THEME_STORAGE_KEY } from '../../core/app-data.service';
 import { ToolInstanceService } from '../../core/tool/tool-instance';
 import { WorkspaceStorage } from '../../core/workspace-storage';
 import { HomeOptionsPanel } from './home-options-panel';
@@ -177,6 +177,7 @@ describe('HomeOptionsPanel', () => {
     const closed = instanceService.open('sql-formatter', 'sql');
     instanceService.close(closed.id);
     appData.toggleFavoriteTool('json-formatter');
+    appData.recordRecentTool('curl-converter');
     localStorage.setItem(THEME_STORAGE_KEY, 'dark');
     fixture.detectChanges();
 
@@ -186,6 +187,8 @@ describe('HomeOptionsPanel', () => {
     expect(appData.openTabsCount()).toBe(0);
     expect(appData.closedTabsCount()).toBe(0);
     expect(appData.favoriteTools()).toEqual([]);
+    expect(appData.recentTools()).toEqual([]);
+    expect(localStorage.getItem(RECENT_TOOLS_KEY)).toBeNull();
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
     expect(component.status()?.message).toContain('All app data and local preferences have been reset.');
   });

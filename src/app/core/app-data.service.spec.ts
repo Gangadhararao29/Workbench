@@ -7,6 +7,7 @@ import {
   EXTERNAL_FAVORITES_STORAGE_KEY,
   FAVORITE_TOOLS_KEY,
   LOCAL_FEEDBACK_STORAGE_KEY,
+  RECENT_TOOLS_KEY,
   SEASONAL_ANIMATIONS_STORAGE_KEY,
   SEASONAL_ENABLED_STORAGE_KEY,
   SEASONAL_INTENSITY_STORAGE_KEY,
@@ -229,6 +230,7 @@ describe('AppDataService', () => {
     instanceService.close(closed.id);
 
     service.toggleFavoriteTool('json-formatter');
+    service.recordRecentTool('curl-converter');
     service.setSeasonalEffectsEnabled(false);
     service.setSeasonalAnimationsEnabled(false);
     service.setSeasonalEffectIntensity('heavy');
@@ -243,7 +245,9 @@ describe('AppDataService', () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(EXTERNAL_FAVORITES_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(DISMISSED_BANNERS_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(RECENT_TOOLS_KEY)).toBeNull();
     expect(service.favoriteTools()).toEqual([]);
+    expect(service.recentTools()).toEqual([]);
     expect(service.seasonalEffectsEnabled()).toBe(true);
     expect(service.seasonalAnimationsEnabled()).toBe(true);
     expect(service.seasonalEffectIntensity()).toBe('normal');
@@ -272,6 +276,7 @@ describe('AppDataService', () => {
     const closed = instanceService.open('sql-formatter', 'sql');
     instanceService.close(closed.id);
     service.toggleFavoriteTool('json-formatter');
+    service.recordRecentTool('curl-converter');
     service.setSeasonalEffectsEnabled(false);
     service.setSeasonalAnimationsEnabled(false);
     service.setSeasonalEffectIntensity('light');
@@ -291,6 +296,7 @@ describe('AppDataService', () => {
     expect(service.openTabsCount()).toBe(0);
     expect(service.closedTabsCount()).toBe(0);
     expect(service.favoriteTools()).toEqual([]);
+    expect(service.recentTools()).toEqual([]);
     expect(service.seasonalEffectsEnabled()).toBe(true);
     expect(service.seasonalAnimationsEnabled()).toBe(true);
     expect(service.seasonalEffectIntensity()).toBe('normal');
@@ -299,6 +305,7 @@ describe('AppDataService', () => {
     expect(localStorage.getItem(EXTERNAL_FAVORITES_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(LOCAL_FEEDBACK_STORAGE_KEY)).toBeNull();
     expect(localStorage.getItem(DISMISSED_BANNERS_STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem(RECENT_TOOLS_KEY)).toBeNull();
   });
 
   it('persists seasonal preferences and migrates legacy snowfall keys on hydration', async () => {
