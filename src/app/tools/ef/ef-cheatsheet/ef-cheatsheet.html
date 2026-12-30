@@ -69,7 +69,7 @@
             }
 
             <div class="code-box-wrapper">
-              <pre class="ef-code">{{ pattern.code }}</pre>
+              <pre class="ef-code" appHighlightedCode [code]="pattern.code" language="csharp"></pre>
               <button
                 type="button"
                 class="btn-copy btn-copy--sm btn-copy--overlay"

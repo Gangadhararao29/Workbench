@@ -18,6 +18,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { BrowserLimitationBanner } from '../../../shared/browser-limitation-banner/browser-limitation-banner';
+import { HighlightedCode } from '../../../shared/highlighted-code/highlighted-code';
 import { copyWithKeySignal, copyWithSignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
@@ -39,7 +40,7 @@ const VALID_CATEGORIES = new Set<TerminalCategoryFilter>([
 @Component({
   selector: 'app-terminal-tool',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, BrowserLimitationBanner],
+  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, BrowserLimitationBanner, HighlightedCode],
   templateUrl: './terminal.html',
   styleUrls: ['./terminal.css'],
 })

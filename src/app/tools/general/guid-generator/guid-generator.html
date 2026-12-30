@@ -251,7 +251,7 @@
           </div>
         </div>
 
-        <pre class="guid-result-pre" tabindex="0" aria-label="Generated GUIDs output">{{ result() }}</pre>
+        <pre class="guid-result-pre" tabindex="0" aria-label="Generated GUIDs output" appHighlightedCode [code]="result()" [language]="highlightLanguageFor(format)"></pre>
       </section>
     </div>
   }
@@ -519,7 +519,7 @@
             </div>
           </div>
 
-          <pre class="guid-result-pre" tabindex="0" aria-label="Batch converted GUIDs">{{ batchConvertedOutput() }}</pre>
+          <pre class="guid-result-pre" tabindex="0" aria-label="Batch converted GUIDs" appHighlightedCode [code]="batchConvertedOutput()" [language]="highlightLanguageFor(convertFormat())"></pre>
         </section>
       } @else if (singleInvalidInspection(); as invalid) {
         <div class="error-banner" role="alert">

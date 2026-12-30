@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { BrowserLimitationBanner } from '../../../shared/browser-limitation-banner/browser-limitation-banner';
+import { HighlightedCode } from '../../../shared/highlighted-code/highlighted-code';
 import { copyWithSignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
@@ -27,6 +28,7 @@ const DEFAULT_CONNECTION_STRING =
     MatTooltipModule,
     MatSlideToggleModule,
     BrowserLimitationBanner,
+    HighlightedCode,
   ],
   templateUrl: './ef-migrations.html',
   styleUrls: ['./ef-migrations.css'],

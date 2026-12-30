@@ -190,7 +190,7 @@
           </button>
         </div>
       </div>
-      <pre class="command-output" aria-label="Generated migration command" tabindex="0">@for (line of commandOutputLines(); track $index) {<span class="command-line" [class.command-comment]="isCommentLine(line)" [class.command-executable]="line.trim().length > 0 && !isCommentLine(line)">{{ line }}</span>}</pre>
+      <pre class="command-output" aria-label="Generated migration command" tabindex="0">@for (line of commandOutputLines(); track $index) {<span class="command-line" [class.command-comment]="isCommentLine(line)" [class.command-executable]="line.trim().length > 0 && !isCommentLine(line)" appHighlightedCode [code]="line" language="powershell"></span>}</pre>
     </div>
   </div>
 </div>

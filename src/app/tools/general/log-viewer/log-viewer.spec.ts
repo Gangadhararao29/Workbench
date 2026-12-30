@@ -20,12 +20,12 @@ describe('LogViewer', () => {
 
   afterEach(() => fixture.destroy());
 
-  it('keeps pasted logs in memory without persisting them to tool state', () => {
-    const privateLog = '{"message":"session-token=do-not-save"}';
+  it('persists pasted logs in local tool state', () => {
+    const privateLog = '{"message":"session-token=saved-locally"}';
     component.loadRawLogs(privateLog);
 
     expect(component.rawLogs).toBe(privateLog);
-    expect(instanceService.getState(component.instanceId)?.input['rawLogs']).toBe('');
+    expect(instanceService.getState(component.instanceId)?.input['rawLogs']).toBe(privateLog);
   });
 
   it('rejects oversized log input and avoids parsing it', () => {

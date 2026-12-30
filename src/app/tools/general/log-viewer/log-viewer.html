@@ -130,7 +130,7 @@
             <div class="details-top">
               <span>Parsed Properties</span>
             </div>
-            <pre class="metadata-code">{{ formatMetadata(log.metadata) }}</pre>
+            <pre class="metadata-code" appHighlightedCode [code]="formatMetadata(log.metadata)" language="json"></pre>
           </div>
           }
         </div>

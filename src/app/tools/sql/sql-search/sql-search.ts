@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { HighlightedCode } from '../../../shared/highlighted-code/highlighted-code';
 import { copyWithKeySignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
@@ -38,7 +39,7 @@ const PATTERNS: Pattern[] = [
 @Component({
   selector: 'app-sql-search',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, HighlightedCode],
   templateUrl: './sql-search.html',
   styleUrls: ['./sql-search.css']
 })

@@ -111,6 +111,7 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
       maxComputationTime: 2500,
       lineNumbers: this.lineNumbers,
       automaticLayout: true,
+      contextmenu: false,
       minimap: { enabled: false },
       stickyScroll: { enabled: typeof Worker !== 'undefined' },
       fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",

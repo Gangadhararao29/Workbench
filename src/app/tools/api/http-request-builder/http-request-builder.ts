@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { HighlightedCode } from '../../../shared/highlighted-code/highlighted-code';
 import { BrowserLimitationBanner } from '../../../shared/browser-limitation-banner/browser-limitation-banner';
 import {
   copyWithSignal,
@@ -97,7 +98,7 @@ const DEFAULT_ENVIRONMENTS: HttpEnvironment[] = [
 @Component({
   selector: 'app-http-request-builder',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor, BrowserLimitationBanner],
+  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor, HighlightedCode, BrowserLimitationBanner],
   templateUrl: './http-request-builder.html',
   styleUrls: ['./http-request-builder.css']
 })

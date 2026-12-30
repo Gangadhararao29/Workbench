@@ -2327,3 +2327,41 @@ html.dark-theme .wb-tool-bar {
     gap: 16px;
   }
 }
+
+/* ── Syntax highlighting tokens (Monaco Monarch, light & dark adaptive) ──── */
+.wb-tok-comment {
+  color: light-dark(#008000, #6a9955);
+  font-style: italic;
+}
+
+.wb-tok-keyword {
+  color: light-dark(#0000ff, #569cd6);
+}
+
+.wb-tok-string {
+  color: light-dark(#a31515, #ce9178);
+}
+
+.wb-tok-number {
+  color: light-dark(#098658, #b5cea8);
+}
+
+.wb-tok-type {
+  color: light-dark(#267f99, #4ec9b0);
+}
+
+.wb-tok-attr {
+  color: light-dark(#0451a5, #9cdcfe);
+}
+
+.wb-tok-variable {
+  color: light-dark(#001080, #9cdcfe);
+}
+
+.wb-tok-function {
+  color: light-dark(#795e26, #dcdcaa);
+}
+
+.wb-tok-operator {
+  color: light-dark(#3b3b3b, #d4d4d4);
+}

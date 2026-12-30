@@ -112,6 +112,7 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
       wordWrap: this.wordWrap,
       lineNumbers: this.lineNumbers,
       automaticLayout: true,
+      contextmenu: false,
       minimap: { enabled: false },
       stickyScroll: { enabled: typeof Worker !== 'undefined' },
       fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
