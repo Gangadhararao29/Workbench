@@ -168,10 +168,11 @@ describe('App', () => {
     expect(instanceService.rightDrawerOpened()).toBe(false);
   });
 
-  it('places tool search inside the tools sidebar rather than the top toolbar', () => {
+  it('uses the unified quick-jump search trigger in the toolbar instead of inline search inputs', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.app-toolbar .search-input')).toBeNull();
-    expect(compiled.querySelector('app-tool-sidebar .sidebar-search-input')).toBeTruthy();
+    expect(compiled.querySelector('app-tool-sidebar .sidebar-search-input')).toBeNull();
+    expect(compiled.querySelector('.app-toolbar .palette-trigger')).toBeTruthy();
   });
 
   it('displays active tool category, name, and description in the toolbar and clears it on goHome', () => {
@@ -180,12 +181,12 @@ describe('App', () => {
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.tool-header-title')?.textContent?.trim()).toBe('JSON - Formatter');
-    expect(compiled.querySelector('.tool-header-subtitle')?.textContent?.trim()).toBe(
-      'Format, validate, and inspect JSON.',
-    );
+    const toolHeader = compiled.querySelector('.toolbar-tool-header');
+    expect(toolHeader).toBeTruthy();
+    expect(toolHeader?.querySelector('.breadcrumb-category')?.textContent?.trim()).toBe('JSON');
+    expect(toolHeader?.querySelector('.tool-header-title')?.textContent?.trim()).toBe('Formatter');
+    expect(toolHeader?.getAttribute('title')).toBe('Format, validate, and inspect JSON.');
     expect(compiled.querySelector('.app-shell.seasonal-disabled')).toBeNull();
-    expect(compiled.querySelector('.toolbar-tool-header')).toBeTruthy();
 
     (compiled.querySelector('.toolbar-brand') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -207,17 +208,13 @@ describe('App', () => {
     expect(compiled.querySelector('app-options-panel')).toBeNull();
   });
 
-  it('renders text labels on toolbar control buttons and a single theme icon button', () => {
+  it('renders accessible icon-only toolbar control buttons and a single theme icon button', () => {
     const compiled = fixture.nativeElement as HTMLElement;
-    const toolbarText = compiled.querySelector('.app-toolbar')?.textContent ?? '';
+    const controls = compiled.querySelectorAll('.toolbar-nav .toolbar-btn-icon');
+    const labels = Array.from(controls).map((btn) => btn.getAttribute('aria-label') ?? '');
 
-    if (component.isCompact()) {
-      expect(toolbarText).toContain('Tools');
-      expect(toolbarText).toContain('Options');
-    } else {
-      expect(toolbarText).toMatch(/Hide tools|Show tools/);
-      expect(toolbarText).toMatch(/Hide options|Show options/);
-    }
+    expect(labels.some((label) => /Hide tools panel|Show tools panel/.test(label))).toBe(true);
+    expect(labels.some((label) => /Hide options panel|Show options panel/.test(label))).toBe(true);
     expect(compiled.querySelectorAll('.theme-picker-trigger')).toHaveLength(1);
     expect(compiled.querySelector('.theme-quick-toggle')).toBeNull();
   });
@@ -274,18 +271,20 @@ describe('App', () => {
     expect(compiled.querySelector('.toolbar-new-year-row')).toBeNull();
   });
 
-  it('adapts toolbar labels and drawer behavior in a compact viewport', () => {
+  it('adapts toolbar icons and drawer behavior in a compact viewport', () => {
     component.isCompact.set(true);
     component.leftDrawerOpened.set(false);
     instanceService.setRightDrawer(false);
     fixture.detectChanges();
 
     const compiled = fixture.nativeElement as HTMLElement;
+    const icons = Array.from(compiled.querySelectorAll('.toolbar-nav .toolbar-btn-icon mat-icon')).map(
+      (icon) => icon.textContent?.trim(),
+    );
     const navText = compiled.querySelector('.toolbar-nav')?.textContent ?? '';
 
-    expect(navText).toContain('Tools');
+    expect(icons).toEqual(['apps', 'tune']);
     expect(navText).not.toContain('Home');
-    expect(navText).toContain('Options');
     expect(component.leftDrawer.mode).toBe('over');
     expect(component.rightDrawer.mode).toBe('over');
   });

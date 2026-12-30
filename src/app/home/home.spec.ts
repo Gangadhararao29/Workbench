@@ -10,6 +10,10 @@ describe('Home', () => {
   let router: Router;
 
   beforeEach(async () => {
+    try {
+      window?.localStorage?.clear();
+    } catch {}
+
     await TestBed.configureTestingModule({
       imports: [Home],
       providers: [
@@ -27,6 +31,12 @@ describe('Home', () => {
     component = fixture.componentInstance;
     fixture.detectChanges();
     await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    try {
+      window?.localStorage?.clear();
+    } catch {}
   });
 
   it('should create', () => {
