@@ -340,9 +340,10 @@
     <div class="request-card" [class.request-card--pinned]="requestCollapsed()">
       @if (requestCollapsed()) {
         <button
+          #expandRequestBtn
           type="button"
           class="wb-pinned-tab"
-          (click)="requestCollapsed.set(false)"
+          (click)="expandRequest()"
           aria-label="Expand Request"
           aria-expanded="false"
           [matTooltip]="getPinnedRequestTooltip()"
@@ -358,9 +359,10 @@
           <span class="card-title">Request</span>
         </div>
         <button
+          #minimizeRequestBtn
           type="button"
           class="wb-ghost-btn wb-ghost-btn--sm wb-ghost-btn--icon"
-          (click)="requestCollapsed.set(true)"
+          (click)="minimizeRequest()"
           aria-label="Minimize Request"
           aria-expanded="true"
           matTooltip="Minimize request to side tab"

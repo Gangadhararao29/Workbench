@@ -92,6 +92,23 @@ describe('HttpRequestBuilder', () => {
     expect(host.querySelector('.wb-pinned-tab')).toBeNull();
   });
 
+  it('counts only enabled non-empty params and headers in the pinned Request tooltip', () => {
+    component.method = 'POST';
+    component.params = [
+      { key: '', value: 'ignored', enabled: true },
+      { key: 'disabled', value: '1', enabled: false },
+      { key: 'page', value: '2', enabled: true },
+    ];
+    component.headers = [
+      { key: '   ', value: 'blank', enabled: true },
+      { key: 'X-Off', value: '1', enabled: false },
+      { key: 'Accept', value: 'application/json', enabled: true },
+      { key: 'X-Trace', value: 'abc', enabled: true },
+    ];
+
+    expect(component.getPinnedRequestTooltip()).toBe('Expand Request (POST · 1 param · 2 headers)');
+  });
+
   it('saves and restores full authentication credentials and resets on unauthenticated request', () => {
     component.authType = 'bearer';
     component.authToken = 'secret-jwt-token';

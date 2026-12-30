@@ -1,4 +1,4 @@
-import { Component, DoCheck, Input, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, DoCheck, ElementRef, Input, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -104,6 +104,8 @@ const DEFAULT_ENVIRONMENTS: HttpEnvironment[] = [
 })
 export class HttpRequestBuilder implements OnInit, DoCheck, OnDestroy {
   @Input({ required: true }) instanceId!: string;
+  @ViewChild('minimizeRequestBtn') minimizeRequestBtn?: ElementRef<HTMLButtonElement>;
+  @ViewChild('expandRequestBtn') expandRequestBtn?: ElementRef<HTMLButtonElement>;
   private toolState: ToolState | null = null;
   private stateFingerprint = '';
   private activeAbortController: AbortController | null = null;
@@ -615,13 +617,25 @@ export class HttpRequestBuilder implements OnInit, DoCheck, OnDestroy {
     this.formFields = [{ key: '', value: '', enabled: true }];
   }
 
+  minimizeRequest(): void {
+    this.requestCollapsed.set(true);
+    setTimeout(() => this.expandRequestBtn?.nativeElement?.focus(), 0);
+  }
+
+  expandRequest(): void {
+    this.requestCollapsed.set(false);
+    setTimeout(() => this.minimizeRequestBtn?.nativeElement?.focus(), 0);
+  }
+
   getPinnedRequestTooltip(): string {
     const parts: string[] = [this.method];
-    if (this.params.length > 0) {
-      parts.push(`${this.params.length} ${this.params.length === 1 ? 'param' : 'params'}`);
+    const activeParams = this.params.filter((p) => p.enabled && p.key.trim().length > 0).length;
+    const activeHeaders = this.headers.filter((h) => h.enabled && h.key.trim().length > 0).length;
+    if (activeParams > 0) {
+      parts.push(`${activeParams} ${activeParams === 1 ? 'param' : 'params'}`);
     }
-    if (this.headers.length > 0) {
-      parts.push(`${this.headers.length} ${this.headers.length === 1 ? 'header' : 'headers'}`);
+    if (activeHeaders > 0) {
+      parts.push(`${activeHeaders} ${activeHeaders === 1 ? 'header' : 'headers'}`);
     }
     return `Expand Request (${parts.join(' · ')})`;
   }

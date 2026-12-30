@@ -96,10 +96,11 @@
     >
       @if (inputCollapsed()) {
         <button
+          #expandInputBtn
           type="button"
           class="wb-pinned-tab"
           [class.wb-pinned-tab--error]="status().startsWith('Invalid')"
-          (click)="inputCollapsed.set(false)"
+          (click)="expandInput()"
           aria-label="Expand JSON input"
           aria-expanded="false"
           [matTooltip]="pinnedInputTooltip()"
@@ -133,9 +134,10 @@
             <span>Clear</span>
           </button>
           <button
+            #minimizeInputBtn
             type="button"
             class="wb-ghost-btn wb-ghost-btn--sm wb-ghost-btn--icon"
-            (click)="inputCollapsed.set(true)"
+            (click)="minimizeInput()"
             aria-label="Minimize JSON input"
             aria-expanded="true"
             matTooltip="Minimize input to side tab"
@@ -219,7 +221,7 @@
                 <button
                   type="button"
                   class="wb-ghost-btn wb-ghost-btn--sm wb-ghost-btn--bordered"
-                  (click)="inputCollapsed.set(false)"
+                  (click)="expandInput()"
                 >
                   <mat-icon aria-hidden="true">chevron_right</mat-icon>
                   <span>Open input</span>
