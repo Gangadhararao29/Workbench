@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_HIGHLIGHT_CHARS,
+  getCachedHighlightTokens,
+  highlightCodeWithMonaco,
   mapMonacoTokenType,
   splitLinesForHighlight,
   tokensFromMonacoLines,
@@ -47,5 +50,17 @@ describe('code-highlight-engine', () => {
     expect(result[5]).toEqual({ text: ';', cls: 'wb-tok-operator' });
     expect(result[6]).toEqual({ text: '\n', cls: '' });
     expect(result[7]).toEqual({ text: '// hi', cls: 'wb-tok-comment' });
+  });
+
+  it('strips token classes from whitespace-only slices', () => {
+    const line = '   ';
+    const result = tokensFromMonacoLines([line], [[{ offset: 0, type: 'string.cs' }]]);
+    expect(result).toEqual([{ text: '   ', cls: '' }]);
+  });
+
+  it('falls back to plain text without loading Monaco when input exceeds MAX_HIGHLIGHT_CHARS', async () => {
+    const oversized = 'a'.repeat(MAX_HIGHLIGHT_CHARS + 1);
+    expect(getCachedHighlightTokens(oversized, 'json')).toEqual([{ text: oversized, cls: '' }]);
+    expect(await highlightCodeWithMonaco(oversized, 'json')).toEqual([{ text: oversized, cls: '' }]);
   });
 });
