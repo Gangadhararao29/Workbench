@@ -34,6 +34,7 @@ export class ShortcutsDialog implements OnChanges {
   @Input() open = false;
   @Output() closed = new EventEmitter<void>();
 
+  @ViewChild('dialogEl') dialogEl?: ElementRef<HTMLElement>;
   @ViewChild('closeBtn') closeBtn?: ElementRef<HTMLButtonElement>;
 
   readonly isMac = isMacPlatform();
@@ -72,11 +73,57 @@ export class ShortcutsDialog implements OnChanges {
     }
   }
 
-  @HostListener('document:keydown.escape', ['$event'])
-  onEscape(event: Event): void {
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent): void {
     if (!this.open) return;
-    event.preventDefault();
-    this.close();
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.close();
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      this.trapFocus(event);
+    }
+  }
+
+  private trapFocus(event: KeyboardEvent): void {
+    const dialog = this.dialogEl?.nativeElement;
+    if (!dialog) return;
+
+    const focusable = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => {
+      if (el.hidden || el.getAttribute('aria-hidden') === 'true') return false;
+      const style = typeof getComputedStyle === 'function' ? getComputedStyle(el) : null;
+      return !style || (style.display !== 'none' && style.visibility !== 'hidden');
+    });
+
+    if (focusable.length === 0) {
+      event.preventDefault();
+      return;
+    }
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement as HTMLElement | null;
+
+    if (!active || !dialog.contains(active)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+      return;
+    }
+
+    if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   onBackdropClick(event: MouseEvent): void {

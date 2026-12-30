@@ -252,6 +252,19 @@ export class CommandPalette implements OnChanges {
       return;
     }
 
+    if (
+      event.key === '?' &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      this.query().length === 0
+    ) {
+      event.preventDefault();
+      this.close();
+      this.openShortcutsRequested.emit();
+      return;
+    }
+
     const total = this.items().length;
     if (total === 0) return;
 
@@ -266,6 +279,14 @@ export class CommandPalette implements OnChanges {
       this.activeIndex.set(prev);
       this.scrollActiveIntoView(prev);
     } else if (event.key === 'Enter') {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        target !== this.searchInput?.nativeElement &&
+        target.closest('button, a, [role="button"]')
+      ) {
+        return;
+      }
       event.preventDefault();
       const current = this.items()[this.activeIndex()];
       current?.execute();

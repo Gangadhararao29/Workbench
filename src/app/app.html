@@ -38,11 +38,11 @@
         type="button"
         class="palette-trigger"
         (click)="openPalette()"
-        [attr.aria-label]="'Search tools and actions (' + (isMac ? 'Cmd' : 'Ctrl') + '+K)'"
+        [attr.aria-label]="'Search tools and actions (' + shortcuts.palette + ')'"
       >
         <mat-icon class="palette-trigger-icon" aria-hidden="true">search</mat-icon>
         <span class="palette-trigger-text">Quick jump...</span>
-        <kbd class="wb-kbd palette-trigger-kbd">{{ isMac ? '⌘K' : 'Ctrl K' }}</kbd>
+        <kbd class="wb-kbd palette-trigger-kbd">{{ shortcuts.palette }}</kbd>
       </button>
     </div>
 
