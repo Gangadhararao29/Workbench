@@ -15,7 +15,6 @@ import { parseCurlCommand } from '../../../core/engines/curl-engine';
 import { formatJson } from '../../../core/engines/json-engine';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
-import { redactSensitiveEntries, redactSensitiveUrl } from '../../../core/tool/sensitive-state';
 import { WorkspaceStorage } from '../../../core/workspace-storage';
 import { ActiveOperationsService } from '../../../core/active-operations.service';
 
@@ -316,17 +315,17 @@ export class HttpRequestBuilder implements OnInit, DoCheck, OnDestroy {
     return structuredClone({
       input: {
         method: this.method,
-        url: redactSensitiveUrl(this.url),
-        params: redactSensitiveEntries<KeyValueItem>(this.params),
-        headers: redactSensitiveEntries<KeyValueItem>(this.headers),
-        authToken: '',
-        authUsername: '',
-        authPassword: '',
+        url: this.url,
+        params: this.params,
+        headers: this.headers,
+        authToken: this.authToken,
+        authUsername: this.authUsername,
+        authPassword: this.authPassword,
         authApiKeyName: this.authApiKeyName,
-        authApiKeyValue: '',
+        authApiKeyValue: this.authApiKeyValue,
         bodyContent: this.bodyContent,
         formFields: this.formFields,
-        curlImportInput: '',
+        curlImportInput: this.curlImportInput,
       },
       output: {
         hasResponse: this.hasResponse(),
@@ -360,18 +359,18 @@ export class HttpRequestBuilder implements OnInit, DoCheck, OnDestroy {
     const options = state.options;
     this.method = input['method'];
     this.url = input['url'];
-    this.params = redactSensitiveEntries<KeyValueItem>(input['params']);
-    this.headers = redactSensitiveEntries<KeyValueItem>(input['headers']);
-    this.authToken = '';
-    this.authUsername = '';
-    this.authPassword = '';
+    this.params = Array.isArray(input['params']) ? structuredClone(input['params']) : [];
+    this.headers = Array.isArray(input['headers']) ? structuredClone(input['headers']) : [];
+    this.authToken = input['authToken'] ?? '';
+    this.authUsername = input['authUsername'] ?? '';
+    this.authPassword = input['authPassword'] ?? '';
     this.authApiKeyName = input['authApiKeyName'] ?? 'X-API-Key';
-    this.authApiKeyValue = '';
+    this.authApiKeyValue = input['authApiKeyValue'] ?? '';
     this.bodyContent = input['bodyContent'] ?? '';
     this.formFields = Array.isArray(input['formFields']) && input['formFields'].length > 0
       ? structuredClone(input['formFields'])
       : [{ key: '', value: '', enabled: true }];
-    this.curlImportInput = '';
+    this.curlImportInput = input['curlImportInput'] ?? '';
     this.activeRequestTab = options['activeRequestTab'] ?? 'params';
     this.activeResponseTab = options['activeResponseTab'] ?? 'body';
     this.authType = options['authType'] ?? 'none';

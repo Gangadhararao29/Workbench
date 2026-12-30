@@ -77,7 +77,7 @@ describe('CurlConverter Component', () => {
     expect(component.parsedRequest()).toBeNull();
   });
 
-  it('does not persist imported credentials or generated authenticated code', async () => {
+  it('persists imported cURL commands and generated code in local tool state', async () => {
     const authCurl =
       'curl -X GET "https://api.example.com/users?access_token=query-secret" -H "Authorization: Bearer imported-secret"';
     component.onInputChange(authCurl);
@@ -87,8 +87,7 @@ describe('CurlConverter Component', () => {
     const savedState = TestBed.inject(InstanceService).activeInstance()?.state;
     expect(component.input()).toBe(authCurl);
     expect(component.result()).toContain('imported-secret');
-    expect(savedState?.input['document']).toBe('');
-    expect(savedState?.output['document']).toBe('');
-    expect(savedState?.output['errorMessage']).toBe('');
+    expect(savedState?.input['document']).toBe(authCurl);
+    expect(savedState?.output['document']).toContain('imported-secret');
   });
 });

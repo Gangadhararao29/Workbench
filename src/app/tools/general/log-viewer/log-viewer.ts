@@ -171,7 +171,7 @@ export class LogViewer implements OnInit, OnDestroy {
 
   private readToolState(): ToolStateSnapshot {
     return {
-      input: { rawLogs: '' },
+      input: { rawLogs: this.rawLogs },
       output: {},
       options: {
         activeLevel: this.activeLevel(),
@@ -183,7 +183,9 @@ export class LogViewer implements OnInit, OnDestroy {
 
   private restoreToolState(state: ToolStateSnapshot): void {
     this.rawLogs =
-      typeof state.input['rawLogs'] === 'string' ? '' : DEFAULT_SAMPLE_LOGS;
+      typeof state.input['rawLogs'] === 'string' && state.input['rawLogs'].length > 0
+        ? state.input['rawLogs']
+        : DEFAULT_SAMPLE_LOGS;
     const level = state.options['activeLevel'];
     this.activeLevel.set(
       level === 'error' ||

@@ -50,7 +50,7 @@ describe('JwtInspector', () => {
     expect(component.verificationResult()?.payload?.['role']).toBe('tester');
   });
 
-  it('does not restore or persist JWT tokens, payloads, or signing secrets', async () => {
+  it('persists and restores JWT tokens, payloads, and signing secrets in tool state', async () => {
     component.inspectInput.set('private.jwt.token');
     component.buildSecret.set('signing-secret');
     component.buildPayload.set('{"email":"private@example.com"}');
@@ -65,43 +65,31 @@ describe('JwtInspector', () => {
 
     const savedState = instanceService.activeInstance()?.state;
     expect(savedState?.input).toMatchObject({
-      inspectToken: '',
-      buildSecret: '',
-      buildPayload: '',
-      verifyTokenInput: '',
-      verifySecretInput: '',
-      compareTokenA: '',
-      compareTokenB: '',
+      inspectToken: 'private.jwt.token',
+      buildSecret: 'signing-secret',
+      buildPayload: '{"email":"private@example.com"}',
+      verifyTokenInput: 'verify.jwt.token',
+      verifySecretInput: 'verification-secret',
+      compareTokenA: 'compare-a.jwt.token',
+      compareTokenB: 'compare-b.jwt.token',
     });
-    expect(savedState?.output['builtToken']).toBe('');
+    expect(savedState?.output['builtToken']).toBe('generated.jwt.token');
 
     const instanceId = component.instanceId;
     fixture.destroy();
-    instanceService.updateState(instanceId, {
-      input: {
-        inspectToken: 'old.jwt.token',
-        buildSecret: 'old-secret',
-        buildPayload: '{"token":"old"}',
-        verifyTokenInput: 'old.verify.token',
-        verifySecretInput: 'old-verify-secret',
-        compareTokenA: 'old-a.jwt.token',
-        compareTokenB: 'old-b.jwt.token',
-      },
-      output: { builtToken: 'old.signed.token' },
-    });
     fixture = TestBed.createComponent(JwtInspector);
     component = fixture.componentInstance;
     component.instanceId = instanceId;
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(component.inspectInput()).toBe('');
-    expect(component.buildSecret()).toBe('');
-    expect(component.buildPayload()).toBe('');
-    expect(component.verifyTokenInput()).toBe('');
-    expect(component.verifySecretInput()).toBe('');
-    expect(component.compareTokenA()).toBe('');
-    expect(component.compareTokenB()).toBe('');
-    expect(component.builtToken()).toBe('');
+    expect(component.inspectInput()).toBe('private.jwt.token');
+    expect(component.buildSecret()).toBe('signing-secret');
+    expect(component.buildPayload()).toBe('{"email":"private@example.com"}');
+    expect(component.verifyTokenInput()).toBe('verify.jwt.token');
+    expect(component.verifySecretInput()).toBe('verification-secret');
+    expect(component.compareTokenA()).toBe('compare-a.jwt.token');
+    expect(component.compareTokenB()).toBe('compare-b.jwt.token');
+    expect(component.builtToken()).toBe('generated.jwt.token');
   });
 });

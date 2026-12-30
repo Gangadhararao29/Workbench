@@ -34,12 +34,12 @@ describe('HashGenerator', () => {
     expect(shaRow?.value).toBe('BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD');
   });
 
-  it('does not persist the HMAC secret key in tool state', async () => {
+  it('persists the HMAC secret key in local tool state', async () => {
     component.hmacKey.set('private-hmac-key');
     fixture.detectChanges();
     await fixture.whenStable();
 
-    expect(instanceService.activeInstance()?.state.input['hmacKey']).toBe('');
+    expect(instanceService.activeInstance()?.state.input['hmacKey']).toBe('private-hmac-key');
     expect(component.hmacKey()).toBe('private-hmac-key');
   });
 });

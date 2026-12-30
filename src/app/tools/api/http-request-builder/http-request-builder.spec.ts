@@ -89,7 +89,7 @@ describe('HttpRequestBuilder', () => {
     expect(component.authApiKeyLocation).toBe('query');
   });
 
-  it('excludes authentication values from automatically saved tool state', async () => {
+  it('persists authentication values in local tool state', async () => {
     component.url = 'https://api.example.com/users?access_token=query-secret&filter=active';
     component.params = [
       { key: 'access_token', value: 'query-secret', enabled: true },
@@ -111,34 +111,33 @@ describe('HttpRequestBuilder', () => {
     await fixture.whenStable();
 
     const savedInput = instanceService.activeInstance()?.state.input;
-    expect(savedInput?.['url']).toBe('https://api.example.com/users?access_token=&filter=active');
+    expect(savedInput?.['url']).toBe('https://api.example.com/users?access_token=query-secret&filter=active');
     expect(savedInput?.['params']).toEqual([
-      { key: 'access_token', value: '', enabled: true },
+      { key: 'access_token', value: 'query-secret', enabled: true },
       { key: 'filter', value: 'active', enabled: true },
     ]);
     expect(savedInput?.['headers']).toEqual([
-      { key: 'Authorization', value: '', enabled: true },
-      { key: 'X-API-Key', value: '', enabled: true },
+      { key: 'Authorization', value: 'Bearer header-secret', enabled: true },
+      { key: 'X-API-Key', value: 'header-api-secret', enabled: true },
       { key: 'Accept', value: 'application/json', enabled: true },
     ]);
-    expect(savedInput?.['authToken']).toBe('');
-    expect(savedInput?.['authUsername']).toBe('');
-    expect(savedInput?.['authPassword']).toBe('');
-    expect(savedInput?.['authApiKeyValue']).toBe('');
-    expect(savedInput?.['curlImportInput']).toBe('');
-    expect(component.authToken).toBe('auth-secret');
+    expect(savedInput?.['authToken']).toBe('auth-secret');
+    expect(savedInput?.['authUsername']).toBe('private-user');
+    expect(savedInput?.['authPassword']).toBe('password-secret');
+    expect(savedInput?.['authApiKeyValue']).toBe('api-key-secret');
+    expect(savedInput?.['curlImportInput']).toBe('curl -H "Authorization: Bearer imported-secret"');
   });
 
-  it('redacts credential values from older automatically saved tool state on restore', async () => {
+  it('restores saved credential values from local tool state', async () => {
     const instanceId = component.instanceId;
     fixture.destroy();
     instanceService.updateState(instanceId, {
       input: {
-        authToken: 'legacy-auth-token',
-        authPassword: 'legacy-password',
-        authApiKeyValue: 'legacy-api-key',
-        headers: [{ key: 'Authorization', value: 'Bearer legacy-header-token', enabled: true }],
-        params: [{ key: 'client_secret', value: 'legacy-query-secret', enabled: true }],
+        authToken: 'saved-auth-token',
+        authPassword: 'saved-password',
+        authApiKeyValue: 'saved-api-key',
+        headers: [{ key: 'Authorization', value: 'Bearer saved-header-token', enabled: true }],
+        params: [{ key: 'client_secret', value: 'saved-query-secret', enabled: true }],
       },
     });
 
@@ -148,15 +147,11 @@ describe('HttpRequestBuilder', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const savedInput = instanceService.activeInstance()?.state.input;
-    expect(component.authToken).toBe('');
-    expect(component.authPassword).toBe('');
-    expect(component.authApiKeyValue).toBe('');
-    expect(component.headers[0].value).toBe('');
-    expect(component.params[0].value).toBe('');
-    expect(savedInput?.['authToken']).toBe('');
-    expect(savedInput?.['authPassword']).toBe('');
-    expect(savedInput?.['authApiKeyValue']).toBe('');
+    expect(component.authToken).toBe('saved-auth-token');
+    expect(component.authPassword).toBe('saved-password');
+    expect(component.authApiKeyValue).toBe('saved-api-key');
+    expect(component.headers[0].value).toBe('Bearer saved-header-token');
+    expect(component.params[0].value).toBe('saved-query-secret');
   });
 
   it('surfaces cURL import parse errors and restores auth and form-data from valid cURL', () => {

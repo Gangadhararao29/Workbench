@@ -72,18 +72,22 @@ export class CurlConverter implements OnInit {
 
   private readToolState(): ToolStateSnapshot {
     return {
-      input: { document: '' },
-      output: { document: '', errorMessage: '' },
+      input: { document: this.input() },
+      output: { document: this.result(), errorMessage: this.errorMessage() },
       options: { technology: this.selectedTech(), type: this.selectedType() },
     };
   }
 
   private restoreToolState(state: ToolStateSnapshot): void {
-    this.input.set(DEFAULT_CURL_COMMAND);
+    this.input.set(
+      typeof state.input['document'] === 'string' && state.input['document'].length > 0
+        ? state.input['document']
+        : DEFAULT_CURL_COMMAND,
+    );
     this.selectedTech.set(state.options['technology']);
     this.selectedType.set(state.options['type']);
-    this.result.set('');
-    this.errorMessage.set('');
+    this.result.set(state.output['document'] ?? '');
+    this.errorMessage.set(state.output['errorMessage'] ?? '');
     this.parsedRequest.set(null);
   }
 

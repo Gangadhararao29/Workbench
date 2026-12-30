@@ -46,14 +46,15 @@ export class JwtInspector implements OnInit {
   // --- TAB 2: BUILDER ---
   buildAlgorithm = signal('HS256');
   buildSecret = signal('');
-  buildPayload = signal(`{
+  private readonly defaultBuildPayload = `{
   "sub": "1234567890",
   "name": "Jane Developer",
   "email": "jane@example.com",
   "role": "admin",
   "iat": ${Math.floor(Date.now() / 1000)},
   "exp": ${Math.floor(Date.now() / 1000) + 3600}
-}`);
+}`;
+  buildPayload = signal(this.defaultBuildPayload);
   builtToken = signal('');
   buildError = signal('');
   isBuilding = signal(false);
@@ -85,36 +86,39 @@ export class JwtInspector implements OnInit {
       this.injector,
     );
     this.inspect();
+    if (this.compareTokenA().trim() || this.compareTokenB().trim()) {
+      this.compare();
+    }
   }
 
   private readToolState(): ToolStateSnapshot {
     return {
       input: {
-        inspectToken: '',
+        inspectToken: this.inspectInput(),
         buildAlgorithm: this.buildAlgorithm(),
-        buildSecret: '',
-        buildPayload: '',
-        verifyTokenInput: '',
-        verifySecretInput: '',
-        compareTokenA: '',
-        compareTokenB: '',
+        buildSecret: this.buildSecret(),
+        buildPayload: this.buildPayload(),
+        verifyTokenInput: this.verifyTokenInput(),
+        verifySecretInput: this.verifySecretInput(),
+        compareTokenA: this.compareTokenA(),
+        compareTokenB: this.compareTokenB(),
       },
-      output: { builtToken: '' },
+      output: { builtToken: this.builtToken() },
       options: { activeTab: this.activeTab() },
     };
   }
 
   private restoreToolState(state: ToolStateSnapshot): void {
-    this.inspectInput.set('');
-    this.buildAlgorithm.set(state.input['buildAlgorithm']);
-    this.buildSecret.set('');
-    this.buildPayload.set('');
-    this.verifyTokenInput.set('');
-    this.verifySecretInput.set('');
-    this.compareTokenA.set('');
-    this.compareTokenB.set('');
-    this.builtToken.set('');
-    this.activeTab.set(state.options['activeTab']);
+    this.inspectInput.set(state.input['inspectToken'] ?? '');
+    this.buildAlgorithm.set(state.input['buildAlgorithm'] || 'HS256');
+    this.buildSecret.set(state.input['buildSecret'] ?? '');
+    this.buildPayload.set(state.input['buildPayload'] || this.defaultBuildPayload);
+    this.verifyTokenInput.set(state.input['verifyTokenInput'] ?? '');
+    this.verifySecretInput.set(state.input['verifySecretInput'] ?? '');
+    this.compareTokenA.set(state.input['compareTokenA'] ?? '');
+    this.compareTokenB.set(state.input['compareTokenB'] ?? '');
+    this.builtToken.set(state.output['builtToken'] ?? '');
+    this.activeTab.set(state.options['activeTab'] || 'inspect');
   }
 
   setTab(tab: 'inspect' | 'build' | 'verify' | 'compare') {

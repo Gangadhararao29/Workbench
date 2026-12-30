@@ -107,7 +107,7 @@ describe('General tool state restoration', () => {
     expect(instanceService.getState(instance.id)?.input['replacement']).toBe('id-$1');
   });
 
-  it('restores terminal category and command without restoring parameter values', () => {
+  it('restores terminal category, command, and parameter values', () => {
     const instance = instanceService.open('terminal');
     instanceService.updateState(instance.id, {
       input: {
@@ -122,13 +122,13 @@ describe('General tool state restoration', () => {
     const component = fixture.componentInstance;
     expect(component.activeCategory()).toBe('docker');
     expect(component.selectedCommand()?.name).toBe('Run Container');
-    expect(component.paramValues()['hostPort']).toBe('8080');
-    expect(component.generatedCommand()).toContain('nginx:latest');
-    expect(instanceService.getState(instance.id)?.input['paramValues']).toEqual({});
-    expect(instanceService.getState(instance.id)?.output['command']).toBe('');
+    expect(component.paramValues()['hostPort']).toBe('9000');
+    expect(component.generatedCommand()).toContain('nginx:alpine');
+    expect(instanceService.getState(instance.id)?.input['paramValues']?.['hostPort']).toBe('9000');
+    expect(instanceService.getState(instance.id)?.output['command']).toContain('nginx:alpine');
   });
 
-  it('does not restore or persist log source text, while preserving log filters', () => {
+  it('restores and persists log source text and log filters', () => {
     const instance = instanceService.open('log-viewer');
     instanceService.updateState(instance.id, {
       input: { rawLogs: '2025-01-01T00:00:00Z [ERROR] restored failure' },
@@ -137,12 +137,12 @@ describe('General tool state restoration', () => {
 
     const fixture = createFixture(LogViewer, instance.id);
     const component = fixture.componentInstance;
-    expect(component.rawLogs).toBe('');
+    expect(component.rawLogs).toBe('2025-01-01T00:00:00Z [ERROR] restored failure');
     expect(component.activeLevel()).toBe('error');
     expect(component.searchQuery()).toBe('failure');
     expect(component.selectedFormat()).toBe('plaintext');
     component.loadRawLogs('new log line');
-    expect(instanceService.getState(instance.id)?.input['rawLogs']).toBe('');
+    expect(instanceService.getState(instance.id)?.input['rawLogs']).toBe('new log line');
   });
 
   it('restores script definition and execution result', () => {
