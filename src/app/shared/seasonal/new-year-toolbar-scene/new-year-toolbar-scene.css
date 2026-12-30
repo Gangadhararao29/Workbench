@@ -162,7 +162,7 @@
 
 /* Times Square (New York) */
 .ny-landmark-times-square {
-  left: 16%;
+  left: 10%;
   width: 26px;
   height: 33px;
 }
@@ -190,7 +190,7 @@
 
 /* Big Ben / Elizabeth Tower (London) */
 .ny-landmark-big-ben {
-  left: 25.5%;
+  left: 16.5%;
   width: 24px;
   height: 33px;
 }
@@ -217,7 +217,7 @@
 
 /* Eiffel Tower (Paris) */
 .ny-landmark-eiffel {
-  left: 47%;
+  left: 24.5%;
   width: 29px;
   height: 33px;
 }
@@ -390,19 +390,19 @@
 }
 
 .fw-one {
-  left: 69%;
+  left: 74%;
   bottom: 12px;
 }
 
 .fw-two {
-  left: 51%;
+  left: 30%;
   width: 22px;
   height: 22px;
   bottom: 13px;
 }
 
 .fw-three {
-  left: 21%;
+  left: 13.5%;
   width: 20px;
   height: 20px;
   bottom: 13px;
@@ -512,9 +512,9 @@
   will-change: transform, opacity;
 }
 
-.ny-lamp-left { left: 10.5%; }
-.ny-lamp-center { left: 57%; }
-.ny-lamp-right { left: 76%; }
+.ny-lamp-left { left: 7.5%; }
+.ny-lamp-center { left: 34%; }
+.ny-lamp-right { left: 78%; }
 
 .lamp-pole,
 .lamp-base {

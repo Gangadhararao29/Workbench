@@ -88,20 +88,20 @@
 .ornament-cyan { fill: #5bc0de; }
 
 .tree-one {
-  left: 16%;
+  left: 9%;
   width: 22px;
   height: 29px;
 }
 
 .tree-two {
-  left: 72%;
+  left: 78%;
   width: 17px;
   height: 22px;
   bottom: 3px;
 }
 
 .tree-three {
-  left: 74.2%;
+  left: 81%;
   width: 23px;
   height: 30px;
 }
@@ -250,11 +250,11 @@
 }
 
 .bells-left {
-  left: 29%;
+  left: 17%;
 }
 
 .bells-right {
-  left: 60%;
+  left: 33%;
 }
 
 .holly-leaf { fill: #15803d; stroke: #14532d; stroke-width: 0.5; }
@@ -274,7 +274,7 @@
 
 .header-snowman {
   position: absolute;
-  left: 34%;
+  left: 24%;
   bottom: 1px;
   width: 30px;
   height: 32px;

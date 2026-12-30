@@ -127,6 +127,10 @@
   }
 }
 
+:host-context(.on-tool-page) {
+  opacity: 0.32;
+}
+
 :host-context(.seasonal-animations-disabled) {
   display: none;
 }

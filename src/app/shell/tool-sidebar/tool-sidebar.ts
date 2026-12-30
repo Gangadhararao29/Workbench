@@ -33,6 +33,7 @@ import {
 })
 export class ToolSidebar implements OnInit, OnDestroy {
   @Input() searchQuery = '';
+  @Input() showSearch = false;
   @Input() hasOpenTools = false;
   @Input() activeToolType?: string;
   @Output() searchQueryChange = new EventEmitter<string>();

@@ -71,8 +71,8 @@
   opacity: calc(0.92 * var(--ganesh-opacity));
 }
 
-.tree-left { left: 16%; }
-.tree-right { right: 26.5%; }
+.tree-left { left: 9%; }
+.tree-right { right: 18%; }
 
 .tree-trunk { fill: #78350f; }
 .tree-leaf-dark { fill: #166534; }
@@ -94,11 +94,11 @@
 }
 
 .elephant-left {
-  left: 20.5%;
+  left: 14%;
 }
 
 .elephant-right {
-  right: 31%;
+  left: 31%;
   transform: scaleX(-1);
 }
 

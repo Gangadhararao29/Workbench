@@ -316,6 +316,10 @@
   }
 }
 
+:host-context(.on-tool-page) {
+  opacity: 0.32;
+}
+
 :host-context(.seasonal-animations-disabled) .firework-burst,
 :host-context(.seasonal-animations-disabled) .midnight-star,
 :host-context(.seasonal-animations-disabled) .confetti-piece {

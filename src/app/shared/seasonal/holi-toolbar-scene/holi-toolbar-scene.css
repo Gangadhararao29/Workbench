@@ -133,9 +133,9 @@
   box-shadow: inset -2px -2px 3px rgba(0, 0, 0, 0.14);
 }
 
-.hb-one { left: 26%; background: #ec4899; }
-.hb-two { left: 48%; top: 3px; width: 8px; height: 10px; background: #06b6d4; }
-.hb-three { left: 66%; background: #facc15; }
+.hb-one { left: 17%; background: #ec4899; }
+.hb-two { left: 27%; top: 3px; width: 8px; height: 10px; background: #06b6d4; }
+.hb-three { left: 35%; background: #facc15; }
 
 .holi-character {
   position: absolute;
@@ -152,9 +152,9 @@
   overflow: visible;
 }
 
-.holi-dancer-left { left: 19.5%; width: 30px; }
-.holi-dhol-drummer { left: 37%; width: 40px; }
-.holi-dancer-right { right: 33%; width: 30px; }
+.holi-dancer-left { left: 13%; width: 30px; }
+.holi-dhol-drummer { left: 22%; width: 40px; }
+.holi-dancer-right { left: 32%; width: 30px; }
 
 .dancer-dhoti { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 0.4; }
 .dancer-kurta-cyan { fill: #06b6d4; stroke: #0e7490; stroke-width: 0.4; }
@@ -183,8 +183,8 @@
   opacity: var(--holi-opacity);
 }
 
-.holi-bowls-left { left: 14%; }
-.holi-bowls-right { right: 27%; }
+.holi-bowls-left { left: 7.5%; }
+.holi-bowls-right { right: 18%; }
 
 .brass-bowl { fill: #eab308; stroke: #92400e; stroke-width: 0.5; }
 
