@@ -1763,9 +1763,6 @@ select.tool-select--with-icon,
   height: 100%;
   background: var(--mat-sys-surface-container-low);
   color: var(--mat-sys-on-surface);
-  border: 1px solid var(--wb-border-subtle);
-  border-radius: var(--wb-radius-lg);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--mat-sys-shadow) 6%, transparent);
   overflow: hidden;
   box-sizing: border-box;
 }
@@ -1776,8 +1773,8 @@ select.tool-select--with-icon,
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
-  min-height: 52px;
-  padding: 8px 16px;
+  min-height: 46px;
+  padding: 6px 12px;
   flex-shrink: 0;
   flex-wrap: wrap;
   background: var(--mat-sys-surface-container);
@@ -2063,15 +2060,15 @@ select.wb-control-select,
   white-space: pre-wrap;
 }
 
-/* Padded Material 3 pane grid (side-by-side default, or stacked modifier) */
+/* Compact padded Material 3 pane grid (side-by-side default, or stacked modifier) */
 .wb-split {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   flex: 1 1 0;
   min-width: 0;
   min-height: 0;
-  gap: 12px;
-  padding: 12px;
+  gap: 8px;
+  padding: 8px;
   box-sizing: border-box;
   overflow: hidden;
   background: var(--mat-sys-surface-container-low);
@@ -2116,12 +2113,22 @@ select.wb-control-select,
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 40px;
-  padding: 4px 12px 4px 14px;
+  min-height: 36px;
+  padding: 3px 10px 3px 12px;
   flex-shrink: 0;
   background: var(--mat-sys-surface-container);
   border-bottom: 1px solid var(--wb-border-subtle);
   box-sizing: border-box;
+}
+
+html.dark-theme .wb-pane-header {
+  background: var(--mat-sys-surface-container-high);
+  border-bottom-color: var(--wb-border-strong);
+}
+
+html.dark-theme .wb-tool-bar {
+  background: var(--mat-sys-surface-container-low);
+  border-bottom-color: var(--wb-border-strong);
 }
 
 .wb-pane-title {
@@ -2224,12 +2231,12 @@ select.wb-control-select,
   }
 
   .wb-split {
-    padding: 10px;
-    gap: 10px;
+    padding: 6px;
+    gap: 6px;
   }
 
   .wb-tool-bar {
-    padding: 8px 12px;
+    padding: 6px 8px;
   }
 }
 
