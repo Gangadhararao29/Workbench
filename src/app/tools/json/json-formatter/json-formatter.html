@@ -88,8 +88,31 @@
     </div>
   }
 
-  <div class="wb-split">
-    <section class="wb-pane" aria-label="JSON input">
+  <div class="wb-split" [class.wb-split--input-collapsed]="inputCollapsed()">
+    <section
+      class="wb-pane"
+      [class.wb-pane--pinned]="inputCollapsed()"
+      aria-label="JSON input"
+    >
+      @if (inputCollapsed()) {
+        <button
+          type="button"
+          class="wb-pinned-tab"
+          [class.wb-pinned-tab--error]="status().startsWith('Invalid')"
+          (click)="inputCollapsed.set(false)"
+          aria-label="Expand JSON input"
+          aria-expanded="false"
+          [matTooltip]="pinnedInputTooltip()"
+          matTooltipPosition="right"
+        >
+          <mat-icon class="wb-pinned-tab-icon" aria-hidden="true">chevron_right</mat-icon>
+          <span class="wb-pinned-tab-label">JSON input</span>
+          @if (status().startsWith('Invalid')) {
+            <span class="wb-pinned-tab-dot" aria-label="Invalid JSON"></span>
+          }
+        </button>
+      }
+
       <header class="wb-pane-header">
         <span class="wb-pane-title">JSON input</span>
         <div class="wb-pane-right">
@@ -108,6 +131,16 @@
           >
             <mat-icon aria-hidden="true">clear_all</mat-icon>
             <span>Clear</span>
+          </button>
+          <button
+            type="button"
+            class="wb-ghost-btn wb-ghost-btn--sm wb-ghost-btn--icon"
+            (click)="inputCollapsed.set(true)"
+            aria-label="Minimize JSON input"
+            aria-expanded="true"
+            matTooltip="Minimize input to side tab"
+          >
+            <mat-icon aria-hidden="true">left_panel_close</mat-icon>
           </button>
         </div>
       </header>
@@ -175,9 +208,26 @@
           ></app-code-editor>
         </div>
       } @else {
-        <div class="wb-pane-body wb-pane-body--scroll tree-pane">
+        <div
+          class="wb-pane-body wb-pane-body--scroll tree-pane"
+          [style.background]="treeBackground()"
+        >
           @if (visibleTreeNodes().length === 0) {
-            <div class="tree-empty">Enter valid JSON on the left to browse keys and copy JSONPath expressions.</div>
+            <div class="tree-empty">
+              @if (inputCollapsed()) {
+                <span>Input is minimized.</span>
+                <button
+                  type="button"
+                  class="wb-ghost-btn wb-ghost-btn--sm wb-ghost-btn--bordered"
+                  (click)="inputCollapsed.set(false)"
+                >
+                  <mat-icon aria-hidden="true">chevron_right</mat-icon>
+                  <span>Open input</span>
+                </button>
+              } @else {
+                <span>Enter valid JSON on the left to browse keys and copy JSONPath expressions.</span>
+              }
+            </div>
           } @else {
             <div class="tree-rows">
               @for (node of visibleTreeNodes(); track node.path) {

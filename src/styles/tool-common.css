@@ -1984,6 +1984,12 @@ select.tool-select--with-icon,
   font-weight: 500;
 }
 
+.wb-ghost-btn--icon {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+
 .wb-control-select {
   display: inline-flex;
   align-items: center;
@@ -2223,11 +2229,119 @@ html.dark-theme .wb-tool-bar {
   }
 }
 
+/* Collapsed input rail (Visual Studio–style pinned side tab) */
+.wb-split--input-collapsed {
+  grid-template-columns: 36px minmax(0, 1fr);
+}
+
+.wb-pane--pinned {
+  background: var(--mat-sys-surface-container);
+  border-color: var(--wb-border-subtle);
+}
+
+html.dark-theme .wb-pane--pinned {
+  background: var(--mat-sys-surface-container-high);
+  border-color: var(--wb-border-strong);
+}
+
+.wb-pane--pinned .wb-pane-header,
+.wb-pane--pinned .wb-pane-body {
+  display: none;
+}
+
+.wb-pane--pinned:hover {
+  border-color: color-mix(in srgb, var(--mat-sys-primary) 55%, var(--wb-border-subtle));
+}
+
+.wb-pinned-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    background-color var(--wb-transition-fast),
+    color var(--wb-transition-fast);
+}
+
+.wb-pinned-tab:hover {
+  background: color-mix(in srgb, var(--mat-sys-primary) 8%, transparent);
+  color: var(--mat-sys-on-surface);
+}
+
+.wb-pinned-tab:focus-visible {
+  outline: var(--wb-focus-ring);
+  outline-offset: -2px;
+}
+
+.wb-pinned-tab-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.wb-pinned-tab-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  white-space: nowrap;
+  line-height: 1;
+}
+
+.wb-pinned-tab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--mat-sys-error);
+  flex-shrink: 0;
+}
+
+.wb-pinned-tab--error {
+  color: var(--mat-sys-error);
+}
+
 @media (max-width: 900px) {
-  .wb-split:not(.wb-split--stacked):not(.wb-split--stacked-input-compact) {
+  .wb-split:not(.wb-split--stacked):not(.wb-split--stacked-input-compact):not(.wb-split--input-collapsed) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(220px, 1fr) minmax(220px, 1fr);
     overflow-y: auto;
+  }
+
+  .wb-split.wb-split--input-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 36px minmax(0, 1fr);
+    overflow-y: auto;
+  }
+
+  .wb-pinned-tab {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+  }
+
+  .wb-pinned-tab-icon {
+    transform: rotate(90deg);
+  }
+
+  .wb-pinned-tab-label {
+    writing-mode: horizontal-tb;
+    transform: none;
+  }
+
+  .wb-pinned-tab-dot {
+    margin-left: auto;
   }
 
   .wb-split {

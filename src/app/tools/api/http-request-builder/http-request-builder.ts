@@ -127,6 +127,7 @@ export class HttpRequestBuilder implements OnInit, DoCheck, OnDestroy {
   // Tabs & Views
   activeRequestTab: 'params' | 'headers' | 'auth' | 'body' = 'params';
   activeResponseTab: 'body' | 'headers' | 'raw' = 'body';
+  requestCollapsed = signal(false);
 
   // Request Parameters & Headers
   params: KeyValueItem[] = [];
@@ -612,6 +613,17 @@ export class HttpRequestBuilder implements OnInit, DoCheck, OnDestroy {
   clearBody() {
     this.bodyContent = '';
     this.formFields = [{ key: '', value: '', enabled: true }];
+  }
+
+  getPinnedRequestTooltip(): string {
+    const parts: string[] = [this.method];
+    if (this.params.length > 0) {
+      parts.push(`${this.params.length} ${this.params.length === 1 ? 'param' : 'params'}`);
+    }
+    if (this.headers.length > 0) {
+      parts.push(`${this.headers.length} ${this.headers.length === 1 ? 'header' : 'headers'}`);
+    }
+    return `Expand Request (${parts.join(' · ')})`;
   }
 
   addFormField() {

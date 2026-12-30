@@ -335,13 +335,38 @@
     </div>
   }
 
-  <div class="request-response-layout">
+  <div class="request-response-layout" [class.request-collapsed]="requestCollapsed()">
     <!-- Request Details Card -->
-    <div class="request-card">
+    <div class="request-card" [class.request-card--pinned]="requestCollapsed()">
+      @if (requestCollapsed()) {
+        <button
+          type="button"
+          class="wb-pinned-tab"
+          (click)="requestCollapsed.set(false)"
+          aria-label="Expand Request"
+          aria-expanded="false"
+          [matTooltip]="getPinnedRequestTooltip()"
+          matTooltipPosition="right"
+        >
+          <mat-icon class="wb-pinned-tab-icon" aria-hidden="true">chevron_right</mat-icon>
+          <span class="wb-pinned-tab-label">Request</span>
+        </button>
+      }
+
       <div class="card-header">
         <div class="card-title-group">
           <span class="card-title">Request</span>
         </div>
+        <button
+          type="button"
+          class="wb-ghost-btn wb-ghost-btn--sm wb-ghost-btn--icon"
+          (click)="requestCollapsed.set(true)"
+          aria-label="Minimize Request"
+          aria-expanded="true"
+          matTooltip="Minimize request to side tab"
+        >
+          <mat-icon aria-hidden="true">left_panel_close</mat-icon>
+        </button>
       </div>
 
       <div class="card-tabs">

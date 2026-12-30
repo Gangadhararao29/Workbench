@@ -90,4 +90,47 @@ describe('CurlConverter Component', () => {
     expect(savedState?.input['document']).toBe(authCurl);
     expect(savedState?.output['document']).toContain('imported-secret');
   });
+
+  it('minimizes cURL input to a pinned side tab and reopens without persisting collapse state', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const splitEl = host.querySelector('.wb-split');
+    expect(splitEl?.classList.contains('curl-split')).toBe(true);
+    expect(splitEl?.classList.contains('wb-split--stacked-input-compact')).toBe(false);
+
+    const minimizeBtn = host.querySelector(
+      'button[aria-label="Minimize cURL command"]',
+    ) as HTMLButtonElement | null;
+    expect(minimizeBtn).toBeTruthy();
+
+    minimizeBtn?.click();
+    fixture.detectChanges();
+
+    expect(component.inputCollapsed()).toBe(true);
+    expect(splitEl?.classList.contains('wb-split--input-collapsed')).toBe(true);
+    expect(host.querySelector('.wb-pane--pinned')).toBeTruthy();
+    expect(host.querySelector('app-code-editor[ariaLabel="cURL command input"]')).toBeTruthy();
+
+    const savedOptions = TestBed.inject(InstanceService).activeInstance()?.state.options;
+    expect(savedOptions).not.toHaveProperty('inputCollapsed');
+
+    const expandBtn = host.querySelector(
+      'button[aria-label="Expand cURL command"]',
+    ) as HTMLButtonElement | null;
+    expect(expandBtn).toBeTruthy();
+    expandBtn?.click();
+    fixture.detectChanges();
+
+    expect(component.inputCollapsed()).toBe(false);
+    expect(host.querySelector('.wb-pinned-tab')).toBeNull();
+  });
+
+  it('shows error indicator on pinned bar when cURL input is invalid', () => {
+    component.onInputChange('curl -X GET');
+    component.inputCollapsed.set(true);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('.wb-pinned-tab--error')).toBeTruthy();
+    expect(host.querySelector('.wb-pinned-tab-dot')).toBeTruthy();
+  });
 });

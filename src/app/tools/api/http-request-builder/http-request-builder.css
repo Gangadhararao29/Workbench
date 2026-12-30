@@ -264,6 +264,20 @@
   border-bottom: 1px solid var(--wb-border-subtle);
 }
 
+.request-card--pinned {
+  background: var(--wb-surface-1);
+}
+
+.request-card--pinned .card-header,
+.request-card--pinned .card-tabs,
+.request-card--pinned .card-body {
+  display: none;
+}
+
+.request-card--pinned:hover {
+  border-color: color-mix(in srgb, var(--mat-sys-primary) 55%, var(--wb-border-subtle));
+}
+
 .card-header {
   display: flex;
   align-items: center;
@@ -511,6 +525,10 @@
     overflow: hidden;
   }
 
+  .request-response-layout.request-collapsed {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
   .request-card {
     border-right: 1px solid var(--wb-border-subtle);
     border-bottom: 0;
@@ -533,6 +551,28 @@
   .response-editor { flex: 1 1 0%; height: auto; min-height: 220px; }
   .raw-response-box { flex: 1 1 0%; max-height: none; }
   .empty-response-state, .loading-container { flex: 1 1 0%; }
+}
+
+@container http-builder (inline-size < 780px) {
+  .request-response-layout.request-collapsed {
+    grid-template-rows: 36px minmax(0, 1fr);
+  }
+
+  .request-card--pinned .wb-pinned-tab {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+  }
+
+  .request-card--pinned .wb-pinned-tab-icon {
+    transform: rotate(90deg);
+  }
+
+  .request-card--pinned .wb-pinned-tab-label {
+    writing-mode: horizontal-tb;
+    transform: none;
+  }
 }
 
 @container http-builder (inline-size < 640px) {

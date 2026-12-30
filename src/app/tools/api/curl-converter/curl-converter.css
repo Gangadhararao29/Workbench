@@ -63,3 +63,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.curl-split:not(.wb-split--input-collapsed) {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+@media (max-width: 900px) {
+  .curl-split:not(.wb-split--input-collapsed) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
