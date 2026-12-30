@@ -126,10 +126,15 @@ export function isEditableTarget(target: EventTarget | null): boolean {
   return false;
 }
 
-export function matchGlobalShortcut(event: KeyboardEvent): GlobalShortcutId | null {
+export function matchGlobalShortcut(
+  event: KeyboardEvent,
+  isMac: boolean = isMacPlatform(),
+): GlobalShortcutId | null {
   if (event.isComposing || event.repeat) return null;
 
-  const hasMod = event.metaKey || event.ctrlKey;
+  // On macOS, Ctrl+K / Ctrl+B / etc. have native readline editing semantics
+  // in text fields and editors, so bind `mod` strictly to Cmd (metaKey).
+  const hasMod = isMac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
   const key = event.key.toLowerCase();
 
   for (const def of GLOBAL_SHORTCUTS) {
