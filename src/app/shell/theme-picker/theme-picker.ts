@@ -13,6 +13,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { AppDataService } from '../../core/app-data.service';
 import { type ThemeMode, normalizeHexColor } from '../../core/engines/theme-engine';
+import { formatShortcut, isMacPlatform } from '../keyboard-shortcuts';
 
 export type ThemeColorField =
   | 'lightPrimary'
@@ -71,11 +72,18 @@ export class ThemePicker {
     () => this.computedTheme().mode === 'dark' || this.computedTheme().mode === 'auto',
   );
 
+  readonly isMac = isMacPlatform();
+  readonly toggleThemeShortcut = formatShortcut('toggleTheme', this.isMac);
+
   readonly triggerLabel = computed(() => {
     const theme = this.computedTheme();
-    if (theme.mode === 'light') return 'Theme: Light mode';
-    if (theme.mode === 'dark') return 'Theme: Dark mode';
-    return `Theme: Auto mode (${theme.resolvedMode})`;
+    const base =
+      theme.mode === 'light'
+        ? 'Theme: Light mode'
+        : theme.mode === 'dark'
+          ? 'Theme: Dark mode'
+          : `Theme: Auto mode (${theme.resolvedMode})`;
+    return `${base} (toggle: ${this.toggleThemeShortcut})`;
   });
 
   readonly lightPrimaryDraft = signal(this.computedTheme().lightPrimary);

@@ -71,7 +71,13 @@
                     <span class="palette-item-label">{{ entry.item.label }}</span>
                     <span class="palette-item-desc">{{ entry.item.description }}</span>
                   </span>
-                  @if (entry.item.meta) {
+                  @if (entry.item.shortcut?.length) {
+                    <span class="palette-item-shortcut" aria-hidden="true">
+                      @for (key of entry.item.shortcut; track $index) {
+                        <kbd class="wb-kbd">{{ key }}</kbd>
+                      }
+                    </span>
+                  } @else if (entry.item.meta) {
                     <span class="palette-item-meta">{{ entry.item.meta }}</span>
                   }
                 </button>
@@ -90,6 +96,10 @@
         <span class="palette-hint">
           <kbd class="wb-kbd">↵</kbd>
           <span>Open</span>
+        </span>
+        <span class="palette-hint">
+          <kbd class="wb-kbd">?</kbd>
+          <span>Shortcuts</span>
         </span>
         <span class="palette-hint palette-hint-right">
           <span class="tabular-nums">{{ items().length }} results</span>

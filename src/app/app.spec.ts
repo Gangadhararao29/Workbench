@@ -77,6 +77,97 @@ describe('App', () => {
     expect(component.isDark()).toBe(!initial);
   });
 
+  it('handles global keyboard shortcuts for panels, theme, home, palette, and shortcuts dialog', () => {
+    // Ctrl+K toggles command palette
+    const paletteEvent = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, cancelable: true });
+    component.onGlobalKeydown(paletteEvent);
+    expect(paletteEvent.defaultPrevented).toBe(true);
+    expect(component.paletteOpen()).toBe(true);
+
+    // Ctrl+B toggles left tools sidebar
+    const initialLeft = component.leftDrawerOpened();
+    const sidebarEvent = new KeyboardEvent('keydown', { key: 'b', ctrlKey: true, cancelable: true });
+    component.onGlobalKeydown(sidebarEvent);
+    expect(sidebarEvent.defaultPrevented).toBe(true);
+    expect(component.leftDrawerOpened()).toBe(!initialLeft);
+
+    // Ctrl+Alt+B toggles right options panel when allowed
+    const initialRight = instanceService.rightDrawerOpened();
+    const optionsEvent = new KeyboardEvent('keydown', {
+      key: 'b',
+      ctrlKey: true,
+      altKey: true,
+      cancelable: true,
+    });
+    component.onGlobalKeydown(optionsEvent);
+    expect(optionsEvent.defaultPrevented).toBe(true);
+    expect(instanceService.rightDrawerOpened()).toBe(!initialRight);
+
+    // Ctrl+Alt+D toggles dark/light theme
+    const initialDark = component.isDark();
+    const themeEvent = new KeyboardEvent('keydown', {
+      key: 'd',
+      ctrlKey: true,
+      altKey: true,
+      cancelable: true,
+    });
+    component.onGlobalKeydown(themeEvent);
+    expect(themeEvent.defaultPrevented).toBe(true);
+    expect(component.isDark()).toBe(!initialDark);
+
+    // ? opens shortcuts dialog and closes palette
+    const shortcutsEvent = new KeyboardEvent('keydown', {
+      key: '?',
+      shiftKey: true,
+      cancelable: true,
+    });
+    component.onGlobalKeydown(shortcutsEvent);
+    expect(shortcutsEvent.defaultPrevented).toBe(true);
+    expect(component.shortcutsOpen()).toBe(true);
+    expect(component.paletteOpen()).toBe(false);
+
+    // ? inside an input does not toggle shortcuts dialog
+    const input = document.createElement('input');
+    const editableEvent = new KeyboardEvent('keydown', {
+      key: '?',
+      shiftKey: true,
+      cancelable: true,
+    });
+    Object.defineProperty(editableEvent, 'target', { value: input });
+    component.onGlobalKeydown(editableEvent);
+    expect(editableEvent.defaultPrevented).toBe(false);
+    expect(component.shortcutsOpen()).toBe(true);
+
+    // Ctrl+Alt+H navigates home and closes dialogs
+    const homeEvent = new KeyboardEvent('keydown', {
+      key: 'h',
+      ctrlKey: true,
+      altKey: true,
+      cancelable: true,
+    });
+    component.onGlobalKeydown(homeEvent);
+    expect(homeEvent.defaultPrevented).toBe(true);
+    expect(component.shortcutsOpen()).toBe(false);
+    expect(router.navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('ignores Ctrl+Alt+B when the active tool has no options panel', () => {
+    instanceService.open('guid-generator', 'general');
+    component.isHomeRoute.set(false);
+    fixture.detectChanges();
+    expect(component.canOpenRightPanel()).toBe(false);
+    expect(instanceService.rightDrawerOpened()).toBe(false);
+
+    const optionsEvent = new KeyboardEvent('keydown', {
+      key: 'b',
+      ctrlKey: true,
+      altKey: true,
+      cancelable: true,
+    });
+    component.onGlobalKeydown(optionsEvent);
+    expect(instanceService.rightDrawerOpened()).toBe(false);
+  });
+
   it('places tool search inside the tools sidebar rather than the top toolbar', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.app-toolbar .search-input')).toBeNull();
