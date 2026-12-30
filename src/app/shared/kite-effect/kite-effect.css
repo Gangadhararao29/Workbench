@@ -189,6 +189,10 @@
   }
 }
 
+:host-context(.on-tool-page) {
+  opacity: 0.32;
+}
+
 :host-context(.seasonal-animations-disabled) .kite,
 :host-context(.seasonal-animations-disabled) .festive-particle {
   animation: none;

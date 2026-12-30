@@ -96,9 +96,9 @@
   overflow: visible;
 }
 
-.fw-gold { left: 26%; }
-.fw-coral { left: 48%; }
-.fw-teal { right: 34%; }
+.fw-gold { left: 16%; }
+.fw-coral { left: 27%; }
+.fw-teal { right: 20%; }
 
 .fw-rays-gold { stroke: #facc15; stroke-width: 1.3; stroke-linecap: round; }
 .fw-rays-coral { stroke: #fb7185; stroke-width: 1.3; stroke-linecap: round; }
@@ -154,8 +154,8 @@
   opacity: 0;
 }
 
-.rocket-left { left: 28%; }
-.rocket-right { right: 38%; }
+.rocket-left { left: 20%; }
+.rocket-right { left: 31%; }
 
 .diwali-rocket svg,
 .diwali-person svg {
@@ -180,8 +180,8 @@
   opacity: var(--diwali-opacity);
 }
 
-.person-left { left: 16%; }
-.person-right { right: 32%; transform: scaleX(-1); }
+.person-left { left: 9%; }
+.person-right { left: 33%; transform: scaleX(-1); }
 
 .person-dhoti { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 0.35; }
 .person-kurta-coral { fill: #e11d48; }
@@ -202,8 +202,8 @@
   opacity: var(--diwali-opacity);
 }
 
-.kandil-left { left: 17%; }
-.kandil-right { right: 28%; }
+.kandil-left { left: 12%; }
+.kandil-right { right: 18%; }
 
 .diwali-deepa {
   position: absolute;

@@ -214,8 +214,8 @@
   will-change: transform;
 }
 
-.koel-one { left: 28%; }
-.koel-two { left: 32%; top: 9px; width: 16px; height: 8px; }
+.koel-one { left: 19%; }
+.koel-two { left: 23%; top: 9px; width: 16px; height: 8px; }
 
 .koel-wing {
   fill: none;
@@ -239,31 +239,31 @@
 }
 
 .ugadi-kalash {
-  left: 11%;
+  left: 8%;
   width: 24px;
   height: 28px;
 }
 
 .ugadi-tree {
-  left: 16%;
+  left: 12%;
   width: 36px;
   height: 34px;
 }
 
 .ugadi-purohit {
-  left: 20.5%;
+  left: 16.5%;
   width: 36px;
   height: 28px;
 }
 
 .ugadi-muggu-artist {
-  right: 31%;
+  left: 28%;
   width: 50px;
   height: 30px;
 }
 
 .ugadi-pachadi {
-  right: 25%;
+  right: 18%;
   width: 26px;
   height: 26px;
 }

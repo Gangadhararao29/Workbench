@@ -96,13 +96,13 @@
   overflow: visible;
 }
 
-.prop-sweets { left: 17%; width: 38px; height: 22px; }
-.prop-flowers { right: 32%; width: 36px; height: 22px; }
+.prop-sweets { left: 9%; width: 38px; height: 22px; }
+.prop-flowers { left: 29%; width: 36px; height: 22px; }
 .navratri-deepa { width: 20px; height: 19px; transform: translateX(-50%); }
 
 .navratri-dancers {
   position: absolute;
-  left: 30%;
+  left: 19%;
   bottom: 0;
   width: 56px;
   height: 32px;

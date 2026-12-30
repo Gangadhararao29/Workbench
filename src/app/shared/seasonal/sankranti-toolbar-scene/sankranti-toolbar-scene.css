@@ -141,12 +141,12 @@
 }
 
 .toolbar-kite-left {
-  left: 19%;
+  left: 12%;
   top: 2px;
 }
 
 .toolbar-kite-right {
-  right: 32%;
+  left: 29%;
   top: 1px;
   width: 12px;
   height: 16px;
@@ -340,7 +340,7 @@
 
 .bhogi-fire {
   position: absolute;
-  left: 17%;
+  left: 10%;
   bottom: 2px;
   display: block;
   width: 30px;
@@ -404,7 +404,7 @@
 
 .roosters-pair {
   position: absolute;
-  right: 30.5%;
+  left: 33%;
   bottom: 3px;
   display: flex;
   align-items: flex-end;
@@ -546,7 +546,7 @@
 
 .village-houses {
   position: absolute;
-  left: 20%;
+  left: 14.5%;
   bottom: 2px;
   width: 64px;
   height: 32px;
@@ -556,7 +556,7 @@
 
 .farming-scene {
   position: absolute;
-  right: 27%;
+  right: 18%;
   bottom: 2px;
   width: 40px;
   height: 28px;

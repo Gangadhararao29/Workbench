@@ -1,5 +1,6 @@
 <div
   class="app-shell"
+  [class.on-tool-page]="!isHomeRoute()"
   [class.seasonal-disabled]="!appData.seasonalEffectsEnabled()"
   [class.seasonal-animations-disabled]="!appData.seasonalAnimationsEnabled()"
   [class.seasonal-light]="appData.seasonalEffectIntensity() === 'light'"

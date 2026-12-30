@@ -74,9 +74,13 @@ describe('ToolSidebar', () => {
     expect(component.filteredGroups.length).toBe(0);
   });
 
-  it('should render search input and emit searchQueryChange on input', () => {
+  it('should hide search input by default and render it when showSearch is enabled', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('.sidebar-search-input')).toBeNull();
+
+    fixture.componentRef.setInput('showSearch', true);
+    fixture.detectChanges();
     const input = compiled.querySelector('.sidebar-search-input') as HTMLInputElement;
     expect(input).toBeTruthy();
 
