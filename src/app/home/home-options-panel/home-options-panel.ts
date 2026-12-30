@@ -54,7 +54,7 @@ export class HomeOptionsPanel implements OnInit {
   readonly storageLoading = signal(false);
 
   /** Set to false to hide the manual seasonal theme switcher before deploying. */
-  readonly showSeasonalThemeSwitcher = false;
+  readonly showSeasonalThemeSwitcher = true;
   readonly seasonalThemeOptions: ReadonlyArray<{
     readonly value: SeasonalThemePreference;
     readonly label: string;

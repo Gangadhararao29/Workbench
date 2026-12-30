@@ -1,8 +1,12 @@
-import { YAML_PRESETS } from '../engines/yaml-engine';
-import { CSV_PRESETS } from '../engines/csv-engine';
-import { SAMPLE_OPENAPI_SPEC } from '../engines/openapi-engine';
-import { SAMPLE_JSON_TO_SQL } from '../engines/json-to-sql-engine';
-import { SAMPLE_SQL_TO_JSON_INPUT } from '../engines/sql-to-json-engine';
+import {
+  DEFAULT_CSV_SAMPLE_JSON,
+  DEFAULT_CSV_SAMPLE_NAME,
+  DEFAULT_YAML_SAMPLE_JSON,
+  DEFAULT_YAML_SAMPLE_NAME,
+  SAMPLE_JSON_TO_SQL,
+  SAMPLE_OPENAPI_SPEC,
+  SAMPLE_SQL_TO_JSON_INPUT,
+} from './tool-default-samples';
 import type { ToolStateSnapshot } from './tool-state';
 
 const jsonPathSample = JSON.stringify(
@@ -17,8 +21,8 @@ const jsonPathSample = JSON.stringify(
   2,
 );
 
-const yamlPreset = YAML_PRESETS.find((preset) => preset.name === 'App Config') ?? YAML_PRESETS[0];
-const csvPreset = CSV_PRESETS.find((preset) => preset.name === 'Users Directory') ?? CSV_PRESETS[0];
+const yamlPreset = { name: DEFAULT_YAML_SAMPLE_NAME, json: DEFAULT_YAML_SAMPLE_JSON };
+const csvPreset = { name: DEFAULT_CSV_SAMPLE_NAME, json: DEFAULT_CSV_SAMPLE_JSON };
 
 const defaults: Record<string, ToolStateSnapshot> = {
   'json-formatter': {

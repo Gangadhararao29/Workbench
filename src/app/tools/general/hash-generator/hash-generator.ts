@@ -25,91 +25,256 @@ interface HashRow {
   standalone: true,
   imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, BrowserLimitationBanner],
   template: `
-    <div class="tool-surface-inner">
-      <app-browser-limitation-banner
-        title="Client-Side Hashing"
-        summary="Digests are computed locally via Web Crypto API and pure JS — files and text never leave your browser. Avoid MD5/SHA-1 for passwords or security signatures."
-      />
-
-      <div class="hash-controls">
-        <div class="seg-group">
-          <button type="button" class="seg-btn" [class.active]="outputFormat() === 'hex'" (click)="setFormat('hex')">Hex</button>
-          <button type="button" class="seg-btn" [class.active]="outputFormat() === 'base64'" (click)="setFormat('base64')">Base64</button>
-        </div>
-
-        @if (outputFormat() === 'hex') {
-          <label class="hash-check">
-            <input type="checkbox" [ngModel]="uppercase()" (ngModelChange)="uppercase.set($event); recompute()" />
-            <span>Uppercase Hex</span>
-          </label>
-        }
-
-        <label class="file-btn">
-          <mat-icon>upload_file</mat-icon>
-          <span>Hash Local File{{ fileName() ? ': ' + fileName() : '' }}</span>
-          <input type="file" hidden (change)="onFileSelected($event)" />
-        </label>
-
-        @if (fileName()) {
-          <button type="button" matButton="outlined" (click)="clearFile()">Use Text Input</button>
-        }
+    <div class="wb-tool-shell">
+      <div class="hash-banner-strip">
+        <app-browser-limitation-banner
+          title="Client-Side Hashing"
+          summary="Digests are computed locally via Web Crypto API and pure JS — files and text never leave your browser. Avoid MD5/SHA-1 for passwords or security signatures."
+        />
       </div>
 
-      @if (!fileName()) {
-        <div class="hash-inputs">
-          <div class="field">
-            <label>Input Text</label>
-            <textarea class="hash-textarea" rows="5" [ngModel]="inputText()" (ngModelChange)="inputText.set($event); recompute()" placeholder="Enter text to hash..."></textarea>
-          </div>
-          <div class="field">
-            <label>Optional HMAC-SHA256 Secret Key</label>
-            <input type="password" autocomplete="off" class="hash-input" [ngModel]="hmacKey()" (ngModelChange)="hmacKey.set($event); recompute()" placeholder="Leave blank or enter secret for HMAC-SHA256" />
-          </div>
-        </div>
-      }
-
-      <div class="hash-results">
-        @for (row of hashes(); track row.algorithm) {
-          <div class="hash-row">
-            <div class="hash-meta">
-              <strong>{{ row.algorithm }}</strong>
-              @if (row.note) {
-                <span class="warn-note">{{ row.note }}</span>
-              }
-            </div>
-            <code class="hash-val">{{ row.value }}</code>
-            <button type="button" matButton="outlined" class="btn-copy btn-copy--sm" [class.copied]="copiedAlg() === row.algorithm" (click)="copyHash(row)">
-              <mat-icon aria-hidden="true">{{ copiedAlg() === row.algorithm ? 'check' : 'content_copy' }}</mat-icon>
-              <span>{{ copiedAlg() === row.algorithm ? 'Copied' : 'Copy' }}</span>
+      <div class="wb-tool-bar">
+        <div class="wb-bar-group">
+          <div class="wb-seg seg-group">
+            <button
+              type="button"
+              class="wb-seg-btn seg-btn"
+              [class.active]="outputFormat() === 'hex'"
+              [attr.aria-pressed]="outputFormat() === 'hex'"
+              (click)="setFormat('hex')"
+            >
+              Hex
+            </button>
+            <button
+              type="button"
+              class="wb-seg-btn seg-btn"
+              [class.active]="outputFormat() === 'base64'"
+              [attr.aria-pressed]="outputFormat() === 'base64'"
+              (click)="setFormat('base64')"
+            >
+              Base64
             </button>
           </div>
+
+          @if (outputFormat() === 'hex') {
+            <span class="wb-bar-divider"></span>
+            <label class="hash-check">
+              <input
+                type="checkbox"
+                [ngModel]="uppercase()"
+                (ngModelChange)="uppercase.set($event); recompute()"
+              />
+              <span>Uppercase Hex</span>
+            </label>
+          }
+        </div>
+
+        <div class="wb-bar-group">
+          <label class="wb-ghost-btn wb-ghost-btn--bordered file-btn">
+            <mat-icon aria-hidden="true">upload_file</mat-icon>
+            <span>{{ fileName() ? fileName() : 'Hash Local File' }}</span>
+            <input type="file" hidden (change)="onFileSelected($event)" />
+          </label>
+
+          @if (fileName()) {
+            <button type="button" class="wb-ghost-btn" (click)="clearFile()">Use Text</button>
+          }
+        </div>
+      </div>
+
+      <div class="wb-tool-scroll">
+        @if (!fileName()) {
+          <section class="hash-input-section">
+            <div class="hash-field">
+              <div class="hash-field-head">
+                <label for="hash-input-text">Input Text</label>
+              </div>
+              <textarea
+                id="hash-input-text"
+                class="hash-textarea"
+                rows="4"
+                [ngModel]="inputText()"
+                (ngModelChange)="inputText.set($event); recompute()"
+                placeholder="Enter text to hash..."
+                spellcheck="false"
+              ></textarea>
+            </div>
+
+            <div class="hash-hmac-row">
+              <label for="hash-hmac-key">HMAC-SHA256 Secret Key</label>
+              <input
+                id="hash-hmac-key"
+                type="password"
+                autocomplete="off"
+                class="hash-input"
+                [ngModel]="hmacKey()"
+                (ngModelChange)="hmacKey.set($event); recompute()"
+                placeholder="Optional secret for HMAC-SHA256"
+              />
+            </div>
+          </section>
         }
+
+        <section class="hash-results">
+          <div class="wb-pane-header">
+            <span class="wb-pane-title">Computed Digests</span>
+            <span class="wb-stat">{{ hashes().length }} algorithms · {{ outputFormat() }}</span>
+          </div>
+
+          @for (row of hashes(); track row.algorithm) {
+            <div class="hash-row">
+              <div class="hash-meta">
+                <strong>{{ row.algorithm }}</strong>
+                @if (row.note) {
+                  <span class="warn-note">{{ row.note }}</span>
+                }
+              </div>
+              <code class="hash-val">{{ row.value }}</code>
+              <button
+                type="button"
+                class="wb-ghost-btn wb-ghost-btn--bordered wb-ghost-btn--sm"
+                [class.copied]="copiedAlg() === row.algorithm"
+                (click)="copyHash(row)"
+              >
+                <mat-icon aria-hidden="true">{{ copiedAlg() === row.algorithm ? 'check' : 'content_copy' }}</mat-icon>
+                <span>{{ copiedAlg() === row.algorithm ? 'Copied' : 'Copy' }}</span>
+              </button>
+            </div>
+          }
+        </section>
       </div>
     </div>
   `,
   styles: [`
-    :host { display: flex; flex-direction: column; flex: 1; }
-    .hash-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 8px; background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant); }
-    .seg-group { display: inline-flex; border: 1px solid var(--mat-sys-outline-variant); border-radius: 6px; overflow: hidden; }
-    .seg-btn { border: none; background: transparent; color: var(--mat-sys-on-surface-variant); padding: 5px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
-    .seg-btn:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
-    .seg-btn.active { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
-    .hash-check { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; cursor: pointer; }
-    .file-btn { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); font-size: 0.8rem; cursor: pointer; transition: border-color 0.2s, color 0.2s, box-shadow 0.2s; }
-    .file-btn:hover { border-color: var(--mat-sys-primary); color: var(--mat-sys-primary); }
-    .file-btn:focus-within { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
-    .file-btn mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .hash-inputs { display: flex; flex-direction: column; gap: 8px; }
-    .field { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); min-width: 0; }
-    .hash-textarea, .hash-input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font-family: 'Roboto Mono', monospace; font-size: 0.84rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
-    .hash-textarea:focus, .hash-input:focus { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
-    @media (forced-colors: active) { .hash-textarea:focus-visible, .hash-input:focus-visible, .file-btn:focus-within { outline: 2px solid Highlight; } }
-    .hash-results { display: flex; flex-direction: column; gap: 8px; }
-    .hash-row { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 8px; background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant); }
-    .hash-meta { display: flex; flex-direction: column; gap: 2px; font-size: 0.82rem; }
-    .warn-note { font-size: 0.7rem; color: #d97706; }
-    .hash-val { font-family: 'Roboto Mono', monospace; font-size: 0.8rem; word-break: break-all; }
-    @media (max-width: 780px) { .hash-row { grid-template-columns: 1fr; } }
+    :host {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0;
+      min-height: 0;
+      height: 100%;
+    }
+    .hash-banner-strip {
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--wb-border-subtle);
+      flex-shrink: 0;
+    }
+    .hash-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--mat-sys-on-surface-variant);
+      cursor: pointer;
+    }
+    .hash-check input {
+      accent-color: var(--mat-sys-primary);
+    }
+    .file-btn {
+      cursor: pointer;
+    }
+    .file-btn:focus-within {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 1px;
+    }
+    .hash-input-section {
+      display: flex;
+      flex-direction: column;
+      border-bottom: 1px solid var(--wb-border-subtle);
+    }
+    .hash-field {
+      display: flex;
+      flex-direction: column;
+    }
+    .hash-field-head {
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--wb-border-subtle);
+      background: var(--mat-sys-surface-container-low);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .hash-textarea {
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 112px;
+      padding: 12px 14px;
+      border: none;
+      background: var(--mat-sys-surface);
+      color: var(--mat-sys-on-surface);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.55;
+      resize: vertical;
+      outline: none;
+    }
+    .hash-hmac-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--wb-border-subtle);
+      background: var(--mat-sys-surface-container-low);
+      flex-wrap: wrap;
+    }
+    .hash-hmac-row label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--mat-sys-on-surface-variant);
+      white-space: nowrap;
+    }
+    .hash-input {
+      flex: 1;
+      min-width: 220px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--wb-border-subtle);
+      background: var(--mat-sys-surface);
+      color: var(--mat-sys-on-surface);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      box-sizing: border-box;
+      outline: none;
+    }
+    .hash-input:focus {
+      border-color: var(--mat-sys-primary);
+    }
+    .hash-results {
+      display: flex;
+      flex-direction: column;
+    }
+    .hash-row {
+      display: grid;
+      grid-template-columns: 168px minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--wb-border-subtle);
+    }
+    .hash-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 0.82rem;
+    }
+    .warn-note {
+      font-size: 0.72rem;
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .hash-val {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--mat-sys-on-surface);
+      word-break: break-all;
+      font-variant-numeric: tabular-nums;
+    }
+    @media (forced-colors: active) {
+      .hash-textarea:focus-visible,
+      .hash-input:focus-visible { outline: 2px solid Highlight; }
+    }
+    @media (max-width: 780px) {
+      .hash-row { grid-template-columns: 1fr; gap: 6px; }
+    }
   `],
 })
 export class HashGenerator implements OnInit {

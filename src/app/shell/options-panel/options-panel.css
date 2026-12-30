@@ -38,11 +38,11 @@
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
-  min-height: 40px;
-  padding: 8px 10px;
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: 4px;
-  background: var(--mat-sys-surface-container-high);
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: var(--wb-radius-sm);
+  background: var(--mat-sys-surface-container-low);
   color: var(--mat-sys-on-surface);
   font: inherit;
 }
@@ -78,18 +78,18 @@
   box-sizing: border-box;
   width: 100%;
   max-width: 100%;
-  min-height: 38px;
-  padding: 8px 10px;
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: 4px;
-  background: var(--mat-sys-surface-container-high);
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: var(--wb-radius-sm);
+  background: var(--mat-sys-surface-container-low);
   color: var(--mat-sys-on-surface);
   font: inherit;
   font-size: 13px;
   outline: none;
   transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
+    border-color var(--wb-transition-fast),
+    background-color var(--wb-transition-fast);
 }
 
 .field input:focus {
@@ -131,15 +131,14 @@ mat-select {
 
 .options-section-title {
   margin: 0;
-  padding: 8px 10px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--mat-sys-primary);
-  background: color-mix(in srgb, var(--mat-sys-primary) 8%, var(--mat-sys-surface-container-low));
-  border-top: 1px solid var(--mat-sys-outline-variant);
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  padding: 10px 12px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--mat-sys-on-surface);
+  background: transparent;
+  border-top: 1px solid var(--wb-border-subtle);
+  border-bottom: 0;
 }
 
 .options-section-title + .field,
@@ -228,14 +227,12 @@ mat-select {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px;
+  padding: 7px 10px;
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-  color: var(--mat-sys-primary);
-  background: color-mix(in srgb, var(--mat-sys-primary) 8%, var(--mat-sys-surface-container-low));
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  font-weight: 600;
+  color: var(--mat-sys-on-surface);
+  background: var(--mat-sys-surface-container-high);
+  border-bottom: 1px solid var(--wb-border-subtle);
   box-sizing: border-box;
   width: 100%;
 }
@@ -280,7 +277,7 @@ mat-select {
 }
 
 .cheat-row .token {
-  font-family: 'Roboto Mono', 'Cascadia Code', Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 11.5px;
   font-weight: 600;
   color: var(--mat-sys-primary);
@@ -305,7 +302,7 @@ mat-select {
 }
 
 .cheat-row .desc code {
-  font-family: 'Roboto Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   color: var(--mat-sys-tertiary);
   background: color-mix(in srgb, var(--mat-sys-tertiary) 12%, transparent);

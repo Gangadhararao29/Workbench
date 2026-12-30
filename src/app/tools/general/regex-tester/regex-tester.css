@@ -5,23 +5,14 @@
   min-height: 0;
 }
 
-/* ==========================================================================
-   Config Card
-   ========================================================================== */
-
 .regex-config-card {
-  background: light-dark(var(--mat-sys-surface-container-lowest), var(--mat-sys-surface-container-low));
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 10px;
-  padding: 8px 10px;
+  background: var(--mat-sys-surface-container-low);
+  border-bottom: 1px solid var(--wb-border-subtle);
+  padding: 12px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--mat-sys-shadow) light-dark(4%, 25%), transparent);
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .pattern-header {
@@ -31,114 +22,132 @@
 }
 
 .config-title {
-  font-size: 13px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-size: 0.78rem;
+  font-weight: 600;
   color: var(--mat-sys-on-surface);
 }
 
 .count-badge {
-  padding: 0 6px;
+  color: var(--mat-sys-on-surface-variant);
+  font-weight: 500;
   margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.action-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.action-link-btn:hover {
+  color: var(--mat-sys-on-surface);
+  background: color-mix(in srgb, var(--mat-sys-on-surface) 5%, transparent);
+}
+
+.action-link-btn mat-icon {
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
 }
 
 .pattern-row {
   display: grid;
-  grid-template-columns: 1fr 140px;
-  gap: 14px;
+  grid-template-columns: 1fr 120px;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .regex-input-wrapper {
   display: flex;
   align-items: center;
-  background: light-dark(var(--mat-sys-surface-container-low), var(--mat-sys-surface-container));
-  border: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface);
+  border: 1px solid var(--wb-border-subtle);
   border-radius: 6px;
   padding: 0 10px;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--mat-sys-shadow) light-dark(3%, 20%), transparent);
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+  height: 34px;
 }
 
 .regex-input-wrapper:focus-within {
   border-color: var(--mat-sys-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mat-sys-primary) 20%, transparent);
 }
 
 .regex-delimiter {
   color: var(--mat-sys-primary);
-  font-family: Consolas, Monaco, 'Roboto Mono', monospace;
-  font-size: 16px;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
   font-weight: 700;
   user-select: none;
+}
+
+.text-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: 6px;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  outline: none;
+}
+
+.text-input:focus {
+  border-color: var(--mat-sys-primary);
 }
 
 .regex-code-input {
   border: none !important;
   background: transparent !important;
-  font-family: Consolas, Monaco, 'Roboto Mono', monospace;
+  height: 32px;
   font-weight: 600;
-  font-size: 13.5px;
   color: var(--color-info) !important;
-  outline: none !important;
-  box-shadow: none !important;
-}
-
-.regex-code-input::placeholder {
-  color: var(--mat-sys-on-surface-variant);
-  opacity: 0.7;
 }
 
 .flags-input {
-  font-family: Consolas, Monaco, 'Roboto Mono', monospace;
   font-weight: 600;
-  letter-spacing: 1.5px;
-  background: var(--mat-sys-surface-container-low);
-  border: 1px solid var(--mat-sys-outline-variant);
-  color: var(--mat-sys-on-surface);
-}
-
-.flags-input:focus {
-  border-color: var(--mat-sys-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mat-sys-primary) 20%, transparent);
-}
-
-.replacement-field .text-input {
-  background: var(--mat-sys-surface-container-low);
-  border: 1px solid var(--mat-sys-outline-variant);
-  color: var(--mat-sys-on-surface);
-}
-
-.replacement-field .text-input:focus {
-  border-color: var(--mat-sys-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mat-sys-primary) 20%, transparent);
+  letter-spacing: 1px;
 }
 
 .regex-error-banner {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px;
-  background: color-mix(in srgb, var(--mat-sys-error) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--mat-sys-error) 45%, transparent);
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--mat-sys-error) 10%, transparent);
   border-radius: 6px;
   color: var(--mat-sys-error);
-  font-size: 13px;
+  font-size: 0.8rem;
 }
 
 .regex-error-banner mat-icon {
-  font-size: 18px;
-  width: 18px;
-  height: auto;
-  color: var(--mat-sys-error);
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
   flex-shrink: 0;
 }
-
-/* ==========================================================================
-   Test Cases Header
-   ========================================================================== */
 
 .test-cases-header {
   display: flex;
@@ -146,6 +155,10 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--wb-border-subtle);
+  background: var(--mat-sys-surface);
+  flex-shrink: 0;
 }
 
 .header-title-group {
@@ -155,7 +168,7 @@
 }
 
 .header-hint {
-  font-size: 12px;
+  font-size: 0.74rem;
   color: var(--mat-sys-on-surface-variant);
 }
 
@@ -163,40 +176,31 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  --mat-button-filled-container-height: 28px;
+  --mat-button-filled-container-shape: 6px;
 }
 
 .btn-add-test mat-icon {
-  font-size: 18px;
-  width: 18px;
-  height: auto;
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
 }
-
-/* ==========================================================================
-   Test Cases List & Cards
-   ========================================================================== */
 
 .test-cases-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--mat-sys-surface);
 }
 
 .test-case-card {
-  background: light-dark(var(--mat-sys-surface-container-lowest), var(--mat-sys-surface-container-low));
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 10px;
-  padding: 8px 10px;
+  border-bottom: 1px solid var(--wb-border-subtle);
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--mat-sys-shadow) light-dark(4%, 25%), transparent);
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-.test-case-card.has-matches {
-  border-left: 4px solid var(--mat-sys-primary);
+  gap: 10px;
 }
 
 .test-case-top {
@@ -208,33 +212,29 @@
 .case-badge-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .case-number {
-  font-size: 12px;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
   color: var(--mat-sys-on-surface-variant);
 }
 
 .match-badge {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 4px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .badge-success {
-  background: var(--color-info-container);
-  color: var(--color-info);
-  border: 1px solid var(--color-info-border);
+  color: var(--mat-sys-primary);
   font-weight: 600;
 }
 
 .badge-none {
-  background: var(--mat-sys-surface-container-high);
   color: var(--mat-sys-on-surface-variant);
-  border: 1px solid var(--mat-sys-outline-variant);
 }
 
 .btn-delete-case {
@@ -243,54 +243,50 @@
   color: var(--mat-sys-on-surface-variant);
   cursor: pointer;
   padding: 4px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
-  transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
+  border-radius: 4px;
 }
 
 .btn-delete-case:hover {
-  background: color-mix(in srgb, var(--mat-sys-error) 12%, transparent);
   color: var(--mat-sys-error);
 }
 
 .btn-delete-case mat-icon {
-  font-size: 18px;
-  width: 18px;
-  height: auto;
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
 }
 
 .test-textarea {
+  box-sizing: border-box;
+  width: 100%;
   min-height: 48px;
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 1.4;
+  padding: 8px 10px;
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.5;
   resize: vertical;
   background: var(--mat-sys-surface-container-low);
-  border: 1px solid var(--mat-sys-outline-variant);
   color: var(--mat-sys-on-surface);
+  outline: none;
 }
 
 .test-textarea:focus {
   border-color: var(--mat-sys-primary);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--mat-sys-primary) 18%, transparent);
 }
 
-/* ==========================================================================
-   Highlight Output Box
-   ========================================================================== */
-
 .highlight-preview {
-  padding: 6px 8px;
+  padding: 8px 10px;
   background: var(--mat-sys-surface-container-low);
-  border: 1px solid var(--mat-sys-outline-variant);
+  border: 1px solid var(--wb-border-subtle);
   border-radius: 6px;
-  font-family: Consolas, Monaco, 'Roboto Mono', monospace;
-  font-size: 13px;
-  line-height: 1.5;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.55;
   color: var(--mat-sys-on-surface);
   white-space: pre-wrap;
   min-height: 24px;
@@ -300,66 +296,51 @@
 ::ng-deep mark.regex-match {
   background: var(--mark-bg);
   color: var(--mark-fg);
-  padding: 1px 4px;
+  padding: 0 3px;
   border-radius: 3px;
-  border: 1px solid var(--mark-border);
   border-bottom: 2px solid var(--mark-border-bottom);
-  font-weight: 700;
-  box-shadow: 0 1px 2px rgba(202, 138, 4, 0.15);
+  font-weight: 600;
 }
 
-/* ==========================================================================
-   Replacement Output Box
-   ========================================================================== */
-
 .replacement-preview {
-  padding: 6px 8px;
+  padding: 8px 10px;
   background: var(--color-success-container);
   border: 1px solid var(--color-success-border);
   border-radius: 6px;
-  font-family: Consolas, Monaco, 'Roboto Mono', monospace;
-  font-size: 13px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
   line-height: 1.5;
   color: var(--color-success);
-  font-weight: 600;
   white-space: pre-wrap;
 }
-
-/* ==========================================================================
-   Matches & Group Breakdown
-   ========================================================================== */
 
 .matches-breakdown {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 4px;
-  padding-top: 10px;
-  border-top: 1px dashed var(--mat-sys-outline-variant);
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--wb-border-subtle);
 }
 
 .breakdown-label {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--mat-sys-on-surface-variant);
 }
 
 .match-details-grid {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .match-detail-pill {
+  padding: 8px 10px;
   background: var(--mat-sys-surface-container-low);
-  border: 1px solid var(--mat-sys-outline-variant);
   border-radius: 6px;
-  padding: 8px 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .match-main-info {
@@ -367,78 +348,53 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 13px;
+  font-size: 0.78rem;
 }
 
 .match-num {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-info);
 }
 
 .match-val {
-  background: light-dark(var(--mat-sys-on-primary), var(--mat-sys-surface));
-  padding: 2px 6px;
-  border-radius: 4px;
   color: var(--mat-sys-on-surface);
-  border: 1px solid var(--mat-sys-outline-variant);
-  font-family: Consolas, Monaco, 'Roboto Mono', monospace;
+  font-family: var(--font-mono);
   font-weight: 600;
 }
 
 .match-pos {
-  font-size: 11px;
+  font-size: 0.72rem;
   color: var(--mat-sys-on-surface-variant);
-  font-family: Consolas, Monaco, 'Roboto Mono', monospace;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .group-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  font-size: 12px;
+  gap: 10px;
+  font-size: 0.75rem;
 }
 
 .group-type-label {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 0.72rem;
   color: var(--mat-sys-on-surface-variant);
 }
 
 .group-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 6px;
-  background: var(--mat-sys-on-primary);
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 4px;
   color: var(--mat-sys-on-surface);
-  font-size: 11px;
+  font-size: 0.75rem;
 }
 
 .group-tag code {
   color: var(--color-info);
-  font-family: Consolas, Monaco, 'Roboto Mono', monospace;
-  font-weight: 600;
-}
-
-.named-tag {
-  background: var(--param-header-bg);
-  border-color: color-mix(in srgb, var(--param-header-fg) 45%, transparent);
+  font-family: var(--font-mono);
 }
 
 .named-tag strong {
   color: var(--param-header-fg);
 }
-
-.named-tag code {
-  color: var(--mat-sys-on-surface);
-}
-
-/* ==========================================================================
-   Responsive Breakpoints
-   ========================================================================== */
 
 @media (max-width: 600px) {
   .pattern-row {

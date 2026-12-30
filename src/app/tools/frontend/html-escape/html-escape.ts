@@ -14,82 +14,98 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
   standalone: true,
   imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule],
   template: `
-    <div class="tool-surface-inner">
-      <div class="html-toolbar">
-        <div class="direction-toggle-group">
-          <button
-            type="button"
-            class="direction-btn"
-            [class.active]="action() === 'escape'"
-            [attr.aria-pressed]="action() === 'escape'"
-            (click)="setAction('escape')"
-            matTooltip="Escape HTML characters into entities"
-          >
-            <mat-icon>code</mat-icon>
-            <span>HTML &rarr; Escaped</span>
-          </button>
-
-          <button
-            type="button"
-            class="direction-swap-btn"
-            (click)="swap()"
-            matTooltip="Swap conversion direction and flip input/output"
-            aria-label="Swap conversion direction"
-          >
-            <mat-icon>swap_horiz</mat-icon>
-          </button>
-
-          <button
-            type="button"
-            class="direction-btn"
-            [class.active]="action() === 'unescape'"
-            [attr.aria-pressed]="action() === 'unescape'"
-            (click)="setAction('unescape')"
-            matTooltip="Unescape HTML entities back into HTML"
-          >
-            <mat-icon>html</mat-icon>
-            <span>Escaped &rarr; HTML</span>
-          </button>
-        </div>
-        @if (action() === 'escape') {
-          <label class="html-check">
-            <input
-              type="checkbox"
-              [ngModel]="includeSpaces()"
-              (ngModelChange)="includeSpaces.set($event)"
-            />
-            <span>Convert spaces to &amp;nbsp;</span>
-          </label>
-        }
-      </div>
-
-      <div class="html-grid">
-        <div class="pane">
-          <label class="pane-label">Input</label>
-          <textarea
-            class="html-textarea"
-            [ngModel]="inputText()"
-            (ngModelChange)="inputText.set($event)"
-            rows="10"
-            aria-label="HTML escape input"
-          ></textarea>
-        </div>
-        <div class="pane">
-          <div class="pane-head">
-            <label class="pane-label">Output</label>
+    <div class="wb-tool-shell">
+      <div class="wb-tool-bar">
+        <div class="wb-bar-group">
+          <div class="wb-seg" role="group" aria-label="HTML escape direction">
             <button
               type="button"
-              matButton="outlined"
-              class="btn-copy btn-copy--sm"
-              [class.copied]="copied()"
-              (click)="copyResult()"
+              class="wb-seg-btn"
+              [class.active]="action() === 'escape'"
+              [attr.aria-pressed]="action() === 'escape'"
+              (click)="setAction('escape')"
+              matTooltip="Escape HTML characters into entities"
             >
-              <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-              <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
+              <span>HTML &rarr; Escaped</span>
+            </button>
+
+            <button
+              type="button"
+              class="wb-seg-swap"
+              (click)="swap()"
+              matTooltip="Swap conversion direction and flip input/output"
+              aria-label="Swap conversion direction"
+            >
+              <mat-icon>swap_horiz</mat-icon>
+            </button>
+
+            <button
+              type="button"
+              class="wb-seg-btn"
+              [class.active]="action() === 'unescape'"
+              [attr.aria-pressed]="action() === 'unescape'"
+              (click)="setAction('unescape')"
+              matTooltip="Unescape HTML entities back into HTML"
+            >
+              <span>Escaped &rarr; HTML</span>
             </button>
           </div>
-          <textarea class="html-textarea" [value]="outputText()" readonly rows="10"
-            aria-label="HTML escape output"></textarea>
+          @if (action() === 'escape') {
+            <span class="wb-bar-divider"></span>
+            <label class="html-check">
+              <input
+                type="checkbox"
+                [ngModel]="includeSpaces()"
+                (ngModelChange)="includeSpaces.set($event)"
+              />
+              <span>Convert spaces to &amp;nbsp;</span>
+            </label>
+          }
+        </div>
+      </div>
+
+      <div class="wb-split wb-split--stacked">
+        <div class="wb-pane">
+          <div class="wb-pane-header">
+            <span class="wb-pane-title">Input</span>
+            <div class="wb-pane-right">
+              <span class="wb-stat">{{ inputText().length }} chars</span>
+            </div>
+          </div>
+          <div class="wb-pane-body">
+            <textarea
+              class="html-textarea"
+              [ngModel]="inputText()"
+              (ngModelChange)="inputText.set($event)"
+              placeholder="Paste HTML or escaped entities..."
+              aria-label="HTML escape input"
+            ></textarea>
+          </div>
+        </div>
+        <div class="wb-pane">
+          <div class="wb-pane-header">
+            <span class="wb-pane-title">Output</span>
+            <div class="wb-pane-right">
+              <span class="wb-stat">{{ outputText().length }} chars</span>
+              <button
+                type="button"
+                class="wb-ghost-btn wb-ghost-btn--sm"
+                [class.copied]="copied()"
+                (click)="copyResult()"
+              >
+                <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+                <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
+              </button>
+            </div>
+          </div>
+          <div class="wb-pane-body">
+            <textarea
+              class="html-textarea"
+              [value]="outputText()"
+              readonly
+              aria-label="HTML escape output"
+            ></textarea>
+          </div>
         </div>
       </div>
     </div>
@@ -99,72 +115,45 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
       :host {
         display: flex;
         flex-direction: column;
-        flex: 1;
-      }
-      .html-toolbar {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-        border-radius: 8px;
-        background: var(--mat-sys-surface-container);
+        flex: 1 1 0%;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
       }
       .html-check {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        font-size: 0.82rem;
-        cursor: pointer;
-      }
-      .html-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-      }
-      .pane {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        min-width: 0;
-      }
-      .pane-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .pane-label {
-        font-size: 0.8rem;
-        font-weight: 600;
+        font-size: 12px;
         color: var(--mat-sys-on-surface-variant);
+        cursor: pointer;
+        user-select: none;
+      }
+      .html-check input {
+        accent-color: var(--mat-sys-primary);
       }
       .html-textarea {
         width: 100%;
+        height: 100%;
+        min-height: 110px;
         box-sizing: border-box;
-        padding: 10px;
-        border-radius: 8px;
-        border: 1px solid var(--mat-sys-outline-variant);
-        background: var(--mat-sys-surface);
+        padding: 12px 14px;
+        border: 0;
+        background: transparent;
         color: var(--mat-sys-on-surface);
-        font-family: 'Roboto Mono', monospace;
-        font-size: 0.84rem;
-        resize: vertical;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        line-height: 1.55;
+        resize: none;
         outline: none;
-        transition:
-          border-color 0.2s,
-          box-shadow 0.2s;
       }
-      .html-textarea:focus {
-        border-color: var(--mat-sys-primary);
-        box-shadow: 0 0 0 1px var(--mat-sys-primary);
+      .html-textarea::placeholder {
+        color: var(--mat-sys-on-surface-variant);
+        opacity: 0.6;
       }
       @media (forced-colors: active) {
         .html-textarea:focus-visible {
           outline: 2px solid Highlight;
-        }
-      }
-      @media (max-width: 820px) {
-        .html-grid {
-          grid-template-columns: 1fr;
         }
       }
     `,

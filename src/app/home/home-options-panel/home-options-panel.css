@@ -39,8 +39,8 @@
 .home-options-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 6px;
+  gap: 0;
+  padding: 0 0 16px;
 }
 
 /* ── Status Banner ─────────────────────────────────────────────────────── */
@@ -119,21 +119,26 @@
   background: var(--mat-sys-surface-container-highest);
 }
 
-/* ── Section Cards ─────────────────────────────────────────────────────── */
+/* ── Hairline-Separated Drawer Sections ────────────────────────────────── */
 
 .options-section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 9px 10px;
-  border: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 85%, transparent);
-  border-radius: 10px;
-  background: var(--mat-sys-surface-container-low);
+  gap: 10px;
+  padding: 14px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--wb-border-subtle);
+  border-radius: 0;
+  background: transparent;
+}
+
+.options-section:last-child {
+  border-bottom: 0;
 }
 
 .section-header {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: nowrap;
@@ -145,11 +150,10 @@
   gap: 6px;
   min-width: 0;
   margin: 0;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
-  color: var(--mat-sys-on-surface-variant);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--mat-sys-on-surface);
 }
 
 .section-badge,
@@ -158,21 +162,21 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  padding: 2px 7px;
-  border-radius: 9999px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  padding: 0;
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
-  background: var(--mat-sys-surface-container-high);
+  background: transparent;
   color: var(--mat-sys-on-surface-variant);
-  border: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 80%, transparent);
+  border: 0;
 }
 
 .section-badge-accent {
-  background: color-mix(in srgb, var(--mat-sys-primary) 12%, var(--mat-sys-surface-container-high));
+  background: transparent;
   color: var(--mat-sys-primary);
-  border-color: color-mix(in srgb, var(--mat-sys-primary) 28%, transparent);
+  border: 0;
 }
 
 .section-hint {
@@ -189,11 +193,12 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 5px 8px;
-  border-radius: 7px;
-  background: var(--mat-sys-surface-container);
-  border: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 75%, transparent);
-  font-size: 11.5px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--mat-sys-on-surface-variant);
@@ -278,17 +283,14 @@
 
 .section-empty {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 10px 8px;
-  border-radius: 8px;
-  border: 1px dashed color-mix(in srgb, var(--mat-sys-outline-variant) 90%, transparent);
-  background: var(--mat-sys-surface-container);
-  font-size: 11.5px;
+  gap: 8px;
+  padding: 8px 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
   color: var(--mat-sys-on-surface-variant);
-  text-align: center;
 }
 
 .empty-icon {
@@ -571,11 +573,11 @@
 .storage-card {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 8px;
-  border-radius: 9px;
-  border: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 78%, transparent);
-  background: var(--mat-sys-surface-container);
+  gap: 8px;
+  padding: 2px 0 0;
+  border-radius: 0;
+  border: 0;
+  background: transparent;
 }
 
 .storage-bar {
@@ -668,9 +670,9 @@
 .seasonal-controls-group {
   display: flex;
   flex-direction: column;
-  border-radius: 9px;
-  border: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 78%, transparent);
-  background: var(--mat-sys-surface-container);
+  border-radius: 0;
+  border: 0;
+  background: transparent;
   overflow: hidden;
 }
 
@@ -758,7 +760,6 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
-  padding: 7px 8px;
   transition: opacity 0.15s ease;
 }
 

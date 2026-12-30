@@ -1,0 +1,100 @@
+@if (open) {
+  <div
+    class="palette-backdrop"
+    role="presentation"
+    (click)="onBackdropClick($event)"
+  >
+    <div
+      class="palette-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Quick switcher"
+    >
+      <div class="palette-input-row">
+        <mat-icon class="palette-search-icon" aria-hidden="true">search</mat-icon>
+        <input
+          #searchInput
+          type="text"
+          class="palette-input"
+          placeholder="Search tools, tabs, or actions..."
+          aria-label="Search tools, tabs, or actions"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="wb-palette-listbox"
+          [attr.aria-activedescendant]="
+            items().length > 0 ? 'wb-palette-item-' + activeIndex() : null
+          "
+          [value]="query()"
+          (input)="onQueryInput($any($event.target).value)"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        @if (query()) {
+          <button
+            type="button"
+            class="palette-clear-btn"
+            (click)="clearQuery()"
+            aria-label="Clear query"
+          >
+            <mat-icon aria-hidden="true">close</mat-icon>
+          </button>
+        }
+        <kbd class="wb-kbd">Esc</kbd>
+      </div>
+
+      <div id="wb-palette-listbox" class="palette-results" role="listbox">
+        @if (sections().length === 0) {
+          <div class="palette-empty">
+            <mat-icon class="palette-empty-icon" aria-hidden="true">search_off</mat-icon>
+            <div class="palette-empty-title">No matching results</div>
+            <div class="palette-empty-desc">Nothing matches "{{ query().trim() }}"</div>
+          </div>
+        } @else {
+          @for (section of sections(); track section.title) {
+            <div class="palette-section">
+              <div class="palette-section-title">{{ section.title }}</div>
+              @for (entry of section.items; track entry.item.id) {
+                <button
+                  type="button"
+                  role="option"
+                  [id]="'wb-palette-item-' + entry.flatIndex"
+                  class="palette-item"
+                  [class.active]="activeIndex() === entry.flatIndex"
+                  [attr.aria-selected]="activeIndex() === entry.flatIndex"
+                  (mouseenter)="activeIndex.set(entry.flatIndex)"
+                  (click)="entry.item.execute()"
+                >
+                  <mat-icon class="palette-item-icon" aria-hidden="true">{{
+                    entry.item.icon
+                  }}</mat-icon>
+                  <span class="palette-item-copy">
+                    <span class="palette-item-label">{{ entry.item.label }}</span>
+                    <span class="palette-item-desc">{{ entry.item.description }}</span>
+                  </span>
+                  @if (entry.item.meta) {
+                    <span class="palette-item-meta">{{ entry.item.meta }}</span>
+                  }
+                </button>
+              }
+            </div>
+          }
+        }
+      </div>
+
+      <div class="palette-footer" aria-hidden="true">
+        <span class="palette-hint">
+          <kbd class="wb-kbd">↑</kbd>
+          <kbd class="wb-kbd">↓</kbd>
+          <span>Navigate</span>
+        </span>
+        <span class="palette-hint">
+          <kbd class="wb-kbd">↵</kbd>
+          <span>Open</span>
+        </span>
+        <span class="palette-hint palette-hint-right">
+          <span class="tabular-nums">{{ items().length }} results</span>
+        </span>
+      </div>
+    </div>
+  </div>
+}

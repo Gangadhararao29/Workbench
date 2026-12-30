@@ -1,6 +1,6 @@
-<div class="tool-surface-inner">
-	<div class="search-toolbar">
-		<div class="search-input-wrapper">
+<div class="wb-tool-shell">
+	<div class="wb-tool-bar search-toolbar">
+		<div class="wb-search-inline search-input-wrapper">
 			<mat-icon class="search-icon">search</mat-icon>
 			<input [ngModel]="query()" (ngModelChange)="onQueryChange($event)"
 				aria-label="Search SQL snippets"
@@ -12,127 +12,131 @@
 			}
 		</div>
 
-		<div class="toolbar-actions">
-			<button type="button" class="filter-fav-btn" [class.active]="showFavoritesOnly()"
+		<div class="wb-bar-group">
+			<button type="button" class="wb-ghost-btn wb-ghost-btn--bordered filter-fav-btn" [class.active]="showFavoritesOnly()"
 				(click)="toggleFavoritesFilter()"
 				[matTooltip]="showFavoritesOnly() ? 'Show all snippets' : 'Show only starred favorites'">
 				<mat-icon>{{ showFavoritesOnly() ? 'star' : 'star_border' }}</mat-icon>
 				<span>Favorites ({{ favorites().size }})</span>
 			</button>
 
-			<button type="button" matButton="filled" class="btn-add-snippet" (click)="openAddForm()">
+			<button type="button" class="wb-primary-btn" (click)="openAddForm()">
 				<mat-icon>add</mat-icon>
 				<span>Add Snippet</span>
 			</button>
 		</div>
 	</div>
 
-	@if (showAddForm()) {
-	<div class="snippet-form-card">
-		<div class="form-header">
-			<h3>Add Custom SQL Snippet</h3>
-			<button type="button" class="btn-icon" (click)="cancelAddForm()" aria-label="Cancel">
-				<mat-icon>close</mat-icon>
-			</button>
-		</div>
-
-		<div class="form-grid">
-			<div class="form-field">
-				<label for="snip-title">Title *</label>
-				<input id="snip-title" [(ngModel)]="formTitle" placeholder="e.g. Find Long Running Queries" />
-			</div>
-			<div class="form-field">
-				<label for="snip-category">Category</label>
-				<input id="snip-category" [(ngModel)]="formCategory" placeholder="e.g. Diagnostics, Performance" />
-			</div>
-			<div class="form-field">
-				<label for="snip-database">Database</label>
-				<input id="snip-database" [(ngModel)]="formDatabase" placeholder="e.g. SQL Server, PostgreSQL" />
-			</div>
-			<div class="form-field">
-				<label for="snip-tags">Tags</label>
-				<input id="snip-tags" [(ngModel)]="formTags" placeholder="e.g. cpu memory wait deadlock" />
-			</div>
-			<div class="form-field full-width">
-				<label for="snip-desc">Description</label>
-				<input id="snip-desc" [(ngModel)]="formDescription"
-					placeholder="Brief explanation of what this query does..." />
-			</div>
-			<div class="form-field full-width">
-				<label for="snip-sql">SQL Code *</label>
-				<textarea id="snip-sql" rows="6" [(ngModel)]="formSql" placeholder="SELECT ... FROM ..."></textarea>
-			</div>
-		</div>
-
-		@if (formError) {
-		<div class="form-error-msg" role="alert">
-			<mat-icon>error_outline</mat-icon> {{ formError }}
-		</div>
-		}
-
-		<div class="form-actions">
-			<button matButton type="button" (click)="cancelAddForm()">Cancel</button>
-			<button matButton="filled" type="button" (click)="submitSnippet()">Save Snippet</button>
-		</div>
-	</div>
-	}
-
-	<div class="pattern-list">
-		@for (pattern of results(); track pattern.title) {
-		<article class="pattern-card" [class.is-custom]="pattern.isCustom">
-			<div class="pattern-heading">
-				<div class="title-with-badge">
-					<h2>{{ pattern.title }}</h2>
-					@if (pattern.isCustom) {
-					<span class="custom-badge">Custom</span>
-					}
+	<div class="wb-tool-scroll">
+		<div class="wb-scroll-inner wb-scroll-inner--wide">
+			@if (showAddForm()) {
+			<div class="snippet-form-card">
+				<div class="form-header">
+					<h3>Add Custom SQL Snippet</h3>
+					<button type="button" class="wb-ghost-btn wb-ghost-btn--sm" (click)="cancelAddForm()" aria-label="Cancel">
+						<mat-icon>close</mat-icon>
+					</button>
 				</div>
-				<div class="card-top-actions">
-					<button type="button" class="star-btn" [class.starred]="isFavorite(pattern.title)"
-						(click)="toggleFavorite(pattern.title, $event)"
-						[attr.aria-label]="isFavorite(pattern.title) ? 'Remove favorite' : 'Add to favorites'"
-						[matTooltip]="isFavorite(pattern.title) ? 'Remove favorite' : 'Add to favorites'">
-						<mat-icon>{{ isFavorite(pattern.title) ? 'star' : 'star_border' }}</mat-icon>
-					</button>
-					@if (pattern.isCustom) {
-					<button type="button" class="delete-btn" (click)="deleteSnippet(pattern.title, $event)"
-						aria-label="Delete custom snippet"
-						matTooltip="Delete custom snippet">
-						<mat-icon>delete_outline</mat-icon>
-					</button>
-					}
+
+				<div class="form-grid">
+					<div class="form-field">
+						<label for="snip-title">Title *</label>
+						<input id="snip-title" [(ngModel)]="formTitle" placeholder="e.g. Find Long Running Queries" />
+					</div>
+					<div class="form-field">
+						<label for="snip-category">Category</label>
+						<input id="snip-category" [(ngModel)]="formCategory" placeholder="e.g. Diagnostics, Performance" />
+					</div>
+					<div class="form-field">
+						<label for="snip-database">Database</label>
+						<input id="snip-database" [(ngModel)]="formDatabase" placeholder="e.g. SQL Server, PostgreSQL" />
+					</div>
+					<div class="form-field">
+						<label for="snip-tags">Tags</label>
+						<input id="snip-tags" [(ngModel)]="formTags" placeholder="e.g. cpu memory wait deadlock" />
+					</div>
+					<div class="form-field full-width">
+						<label for="snip-desc">Description</label>
+						<input id="snip-desc" [(ngModel)]="formDescription"
+							placeholder="Brief explanation of what this query does..." />
+					</div>
+					<div class="form-field full-width">
+						<label for="snip-sql">SQL Code *</label>
+						<textarea id="snip-sql" rows="6" [(ngModel)]="formSql" placeholder="SELECT ... FROM ..."></textarea>
+					</div>
+				</div>
+
+				@if (formError) {
+				<div class="wb-inline-alert" role="alert">
+					<mat-icon>error_outline</mat-icon> {{ formError }}
+				</div>
+				}
+
+				<div class="form-actions">
+					<button type="button" class="wb-ghost-btn wb-ghost-btn--bordered" (click)="cancelAddForm()">Cancel</button>
+					<button type="button" class="wb-primary-btn" (click)="submitSnippet()">Save Snippet</button>
 				</div>
 			</div>
+			}
 
-			<p class="pattern-desc">{{ pattern.description }}</p>
+			<div class="pattern-list">
+				@for (pattern of results(); track pattern.title) {
+				<article class="pattern-card" [class.is-custom]="pattern.isCustom">
+					<div class="pattern-heading">
+						<div class="title-with-badge">
+							<h2>{{ pattern.title }}</h2>
+							@if (pattern.isCustom) {
+							<span class="custom-label">· Custom</span>
+							}
+						</div>
+						<div class="card-top-actions">
+							<button type="button" class="star-btn" [class.starred]="isFavorite(pattern.title)"
+								(click)="toggleFavorite(pattern.title, $event)"
+								[attr.aria-label]="isFavorite(pattern.title) ? 'Remove favorite' : 'Add to favorites'"
+								[matTooltip]="isFavorite(pattern.title) ? 'Remove favorite' : 'Add to favorites'">
+								<mat-icon>{{ isFavorite(pattern.title) ? 'star' : 'star_border' }}</mat-icon>
+							</button>
+							@if (pattern.isCustom) {
+							<button type="button" class="delete-btn" (click)="deleteSnippet(pattern.title, $event)"
+								aria-label="Delete custom snippet"
+								matTooltip="Delete custom snippet">
+								<mat-icon>delete_outline</mat-icon>
+							</button>
+							}
+						</div>
+					</div>
 
-			<div class="pattern-meta">
-				<span class="meta-tag meta-category">{{ pattern.category }}</span>
-				<span class="meta-tag meta-db">{{ pattern.database }}</span>
-				@if (pattern.tags) {
-				<span class="meta-tag meta-tags">{{ pattern.tags }}</span>
+					<p class="pattern-desc">{{ pattern.description }}</p>
+
+					<div class="pattern-meta">
+						<span class="meta-item meta-category">{{ pattern.category }}</span>
+						<span class="meta-sep">·</span>
+						<span class="meta-item">{{ pattern.database }}</span>
+						@if (pattern.tags) {
+						<span class="meta-sep">·</span>
+						<span class="meta-item meta-tags">{{ pattern.tags }}</span>
+						}
+					</div>
+
+					<div class="code-box-wrapper">
+						<pre class="sql-code">{{ pattern.sql }}</pre>
+						<button type="button" class="btn-copy btn-copy--sm btn-copy--overlay" [class.copied]="copiedTitle() === pattern.title"
+							(click)="copySql(pattern, $event)" matTooltip="Copy SQL to clipboard">
+							<mat-icon aria-hidden="true">{{ copiedTitle() === pattern.title ? 'check' : 'content_copy' }}</mat-icon>
+							<span>{{ copiedTitle() === pattern.title ? 'Copied' : 'Copy' }}</span>
+						</button>
+					</div>
+				</article>
+				} @empty {
+				<div class="empty-state-box">
+					<mat-icon class="empty-icon">search_off</mat-icon>
+					<p>No matching SQL patterns found.</p>
+					@if (showFavoritesOnly()) {
+					<button type="button" class="wb-ghost-btn wb-ghost-btn--bordered" (click)="toggleFavoritesFilter()">Show all snippets</button>
+					}
+				</div>
 				}
 			</div>
-
-			<div class="code-box-wrapper">
-				<pre class="sql-code">{{ pattern.sql }}</pre>
-				<button type="button" class="btn-copy btn-copy--sm btn-copy--overlay" [class.copied]="copiedTitle() === pattern.title"
-					(click)="copySql(pattern, $event)" matTooltip="Copy SQL to clipboard">
-					<mat-icon aria-hidden="true">{{ copiedTitle() === pattern.title ? 'check' : 'content_copy' }}</mat-icon>
-					<span>{{ copiedTitle() === pattern.title ? 'Copied' : 'Copy' }}</span>
-				</button>
-			</div>
-		</article>
-		} @empty {
-		<div class="empty-state-box">
-			<div class="empty-icon-wrapper">
-				<mat-icon class="empty-icon">search_off</mat-icon>
-			</div>
-			<p>No matching SQL patterns found.</p>
-			@if (showFavoritesOnly()) {
-			<button matButton="outlined" (click)="toggleFavoritesFilter()">Show all snippets</button>
-			}
 		</div>
-		}
 	</div>
 </div>

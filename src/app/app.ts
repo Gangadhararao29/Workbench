@@ -1,4 +1,4 @@
-import { Component, signal, computed, effect, untracked, ViewChild, inject } from '@angular/core';
+import { Component, HostListener, signal, computed, effect, untracked, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -20,6 +20,7 @@ import { ThemePicker } from './shell/theme-picker/theme-picker';
 import { SeasonalBrandAccent } from './shared/seasonal/seasonal-brand-accent';
 import { SeasonalEffect } from './shared/seasonal/seasonal-effect';
 import { SeasonalToolbarScene } from './shared/seasonal/seasonal-toolbar-scene';
+import { CommandPalette } from './shell/command-palette/command-palette';
 
 const COMPACT_MEDIA_QUERY = '(max-width: 1024px)';
 
@@ -42,6 +43,7 @@ const COMPACT_MEDIA_QUERY = '(max-width: 1024px)';
     SeasonalBrandAccent,
     SeasonalEffect,
     SeasonalToolbarScene,
+    CommandPalette,
   ],
   templateUrl: './app.html',
   styleUrls: ['./app.css'],
@@ -60,6 +62,10 @@ export class App {
   isDark = this.appData.isDark;
   isCompact = signal(this.breakpointObserver.isMatched(COMPACT_MEDIA_QUERY));
   leftDrawerOpened = signal(!this.isCompact());
+  paletteOpen = signal(false);
+  readonly isMac =
+    typeof navigator !== 'undefined' &&
+    /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
   private currentRouteToolType = signal<string | null>(null);
   isHomeRoute = signal<boolean>(true);
 
@@ -134,11 +140,30 @@ export class App {
     const cleanUrl = (url || '').split('?')[0].split('#')[0];
     const match = cleanUrl.match(/^\/tools\/([^/]+)/);
     const isHome = cleanUrl === '/' || cleanUrl === '';
-    this.currentRouteToolType.set(match ? match[1] : null);
+    const toolType = match ? match[1] : null;
+    this.currentRouteToolType.set(toolType);
     this.isHomeRoute.set(isHome);
     if (isHome) {
       this.instanceService.goHome();
+    } else if (toolType) {
+      this.appData.recordRecentTool(toolType);
     }
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onGlobalKeydown(event: KeyboardEvent): void {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      this.paletteOpen.update((v) => !v);
+    }
+  }
+
+  openPalette(): void {
+    this.paletteOpen.set(true);
+  }
+
+  closePalette(): void {
+    this.paletteOpen.set(false);
   }
 
   toggleTheme(): void {
@@ -156,6 +181,7 @@ export class App {
   openTool(toolType: string, _groupId: string): void {
     this.isHomeRoute.set(false);
     this.currentRouteToolType.set(toolType);
+    this.appData.recordRecentTool(toolType);
     this.instanceService.open(toolType, _groupId);
     if (this.isCompact()) {
       this.leftDrawerOpened.set(false);

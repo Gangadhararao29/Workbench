@@ -1,30 +1,98 @@
-<div class="tool-surface-inner">
-
-  <div class="field">
-    <div class="field-header"><label>JSON Input</label></div>
-    <app-code-editor [value]="input()" language="json" ariaLabel="JSON input"
-      (valueChange)="onInputChange($event)"></app-code-editor>
-  </div>
-
-  <div class="toolbar-row">
-    <div class="result-header">
-      <span class="result-label">TypeScript Output</span>
-      <button type="button" class="btn-copy-icon" [class.copied]="copied()" (click)="copyResult()"
-        [matTooltip]="copied() ? 'Copied!' : 'Copy result'" aria-label="Copy result">
-        <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-      </button>
+<div class="wb-tool-shell">
+  <div class="wb-tool-bar" role="toolbar" aria-label="TypeScript generation controls">
+    <div class="wb-bar-group">
+      <span class="ts-bar-label">JSON → TypeScript</span>
     </div>
-    <div class="format-actions">
-      <button matButton="filled" (click)="convert()">
-        <mat-icon>auto_fix_high</mat-icon>
+
+    <div class="wb-bar-group" role="group" aria-label="Editor actions">
+      <button
+        type="button"
+        class="wb-ghost-btn"
+        (click)="formatInput()"
+        [disabled]="!input().trim()"
+        matTooltip="Format / beautify JSON input"
+      >
+        <mat-icon aria-hidden="true">auto_fix_high</mat-icon>
+        <span>Beautify</span>
+      </button>
+
+      <button
+        type="button"
+        class="wb-ghost-btn"
+        (click)="clear()"
+        [disabled]="!input() && !result()"
+        matTooltip="Clear input and output"
+      >
+        <mat-icon aria-hidden="true">clear_all</mat-icon>
+        <span>Clear</span>
+      </button>
+
+      <button type="button" class="wb-primary-btn" (click)="convert()">
+        <mat-icon aria-hidden="true">play_arrow</mat-icon>
         <span>Generate TypeScript</span>
       </button>
     </div>
   </div>
 
-  <div class="field grow">
-    <app-code-editor [value]="result()" language="typescript" ariaLabel="TypeScript output"
-      [readOnly]="true"></app-code-editor>
-  </div>
+  <div class="wb-split">
+    <section class="wb-pane" aria-label="JSON input">
+      <header class="wb-pane-header">
+        <span class="wb-pane-title">JSON input</span>
+        @if (stats(); as s) {
+          <div class="wb-stats">
+            <span class="wb-stat">{{ s.inLines }} lines</span>
+            <span class="wb-stat">{{ formatBytes(s.inBytes) }}</span>
+          </div>
+        }
+      </header>
 
+      <div class="wb-pane-body">
+        <app-code-editor
+          [value]="input()"
+          language="json"
+          ariaLabel="JSON input"
+          [resizable]="false"
+          (valueChange)="onInputChange($event)"
+        ></app-code-editor>
+      </div>
+    </section>
+
+    <section class="wb-pane" aria-label="TypeScript output">
+      <header class="wb-pane-header">
+        <span class="wb-pane-title">TypeScript output</span>
+        <div class="wb-pane-right">
+          @if (stats(); as s) {
+            @if (s.outBytes > 0) {
+              <div class="wb-stats">
+                <span class="wb-stat">{{ s.outLines }} lines</span>
+                <span class="wb-stat">{{ formatBytes(s.outBytes) }}</span>
+              </div>
+            }
+          }
+          <button
+            type="button"
+            class="wb-ghost-btn wb-ghost-btn--sm"
+            [class.copied]="copied()"
+            (click)="copyResult()"
+            [disabled]="!result()"
+            [matTooltip]="copied() ? 'Copied' : 'Copy output'"
+            aria-label="Copy result"
+          >
+            <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+            <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="wb-pane-body">
+        <app-code-editor
+          [value]="result()"
+          language="typescript"
+          ariaLabel="TypeScript output"
+          [readOnly]="true"
+          [resizable]="false"
+        ></app-code-editor>
+      </div>
+    </section>
+  </div>
 </div>

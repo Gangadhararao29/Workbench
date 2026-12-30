@@ -1,3 +1,4 @@
+import { DEFAULT_CSV_SAMPLE_JSON, DEFAULT_CSV_SAMPLE_NAME } from '../tool/tool-default-samples';
 import { formatJson } from './json-engine';
 
 export interface CsvParseOptions {
@@ -436,32 +437,9 @@ export function detectCsvOrJsonFormat(content: string): 'json' | 'csv' | 'unknow
 
 export const CSV_PRESETS: CsvPreset[] = [
   {
-    name: 'Users Directory',
+    name: DEFAULT_CSV_SAMPLE_NAME,
     description: 'User records with nested profile metadata and RFC 4180 quoted commas',
-    json: JSON.stringify(
-      [
-        {
-          id: 1,
-          name: 'Lovelace, Ada',
-          email: 'ada@analytical.org',
-          meta: { role: 'admin', active: true },
-        },
-        {
-          id: 2,
-          name: 'Hopper, Grace',
-          email: 'grace@compiler.org',
-          meta: { role: 'maintainer', active: true },
-        },
-        {
-          id: 3,
-          name: 'Turing, Alan',
-          email: 'alan@bletchley.org',
-          meta: { role: 'researcher', active: false },
-        },
-      ],
-      null,
-      2,
-    ),
+    json: DEFAULT_CSV_SAMPLE_JSON,
     csv: [
       'id,name,email,meta.role,meta.active',
       '1,"Lovelace, Ada",ada@analytical.org,admin,true',

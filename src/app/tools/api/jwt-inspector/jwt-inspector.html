@@ -1,391 +1,390 @@
-<div class="tool-surface-inner">
-  <!-- Tab Navigation Bar -->
-  <div class="jwt-tab-nav">
-    <button type="button" class="tab-btn" [class.active]="activeTab() === 'inspect'" (click)="setTab('inspect')">
-      <mat-icon>search</mat-icon> Inspector
-    </button>
-    <button type="button" class="tab-btn" [class.active]="activeTab() === 'build'" (click)="setTab('build')">
-      <mat-icon>build</mat-icon> Builder
-    </button>
-    <button type="button" class="tab-btn" [class.active]="activeTab() === 'verify'" (click)="setTab('verify')">
-      <mat-icon>verified</mat-icon> Verify
-    </button>
-    <button type="button" class="tab-btn" [class.active]="activeTab() === 'compare'" (click)="setTab('compare')">
-      <mat-icon>compare_arrows</mat-icon> Compare
-    </button>
+<div class="wb-tool-shell">
+  <!-- Single Tab Navigation Top Bar -->
+  <div class="wb-tool-bar jwt-topbar">
+    <div class="jwt-tab-nav" role="tablist" aria-label="JWT tool mode">
+      <button type="button" role="tab" class="tab-btn" [class.active]="activeTab() === 'inspect'" [attr.aria-selected]="activeTab() === 'inspect'" (click)="setTab('inspect')">
+        <mat-icon>search</mat-icon>
+        <span>Inspector</span>
+      </button>
+      <button type="button" role="tab" class="tab-btn" [class.active]="activeTab() === 'build'" [attr.aria-selected]="activeTab() === 'build'" (click)="setTab('build')">
+        <mat-icon>build</mat-icon>
+        <span>Builder</span>
+      </button>
+      <button type="button" role="tab" class="tab-btn" [class.active]="activeTab() === 'verify'" [attr.aria-selected]="activeTab() === 'verify'" (click)="setTab('verify')">
+        <mat-icon>verified</mat-icon>
+        <span>Verify</span>
+      </button>
+      <button type="button" role="tab" class="tab-btn" [class.active]="activeTab() === 'compare'" [attr.aria-selected]="activeTab() === 'compare'" (click)="setTab('compare')">
+        <mat-icon>compare_arrows</mat-icon>
+        <span>Compare</span>
+      </button>
+    </div>
+
+    <div class="wb-bar-group">
+      @if (activeTab() === 'inspect') {
+      <button type="button" class="wb-primary-btn" (click)="inspect()">
+        <mat-icon>visibility</mat-icon>
+        <span>Inspect Token</span>
+      </button>
+      } @else if (activeTab() === 'build') {
+      <button type="button" class="wb-primary-btn" [disabled]="isBuilding()" (click)="build()">
+        <mat-icon>vpn_key</mat-icon>
+        <span>Sign &amp; Generate</span>
+      </button>
+      } @else if (activeTab() === 'verify') {
+      <button type="button" class="wb-primary-btn" [disabled]="isVerifying()" (click)="verify()">
+        <mat-icon>verified_user</mat-icon>
+        <span>Verify Signature</span>
+      </button>
+      } @else if (activeTab() === 'compare') {
+      <button type="button" class="wb-primary-btn" (click)="compare()">
+        <mat-icon>compare</mat-icon>
+        <span>Compare Tokens</span>
+      </button>
+      }
+    </div>
   </div>
 
   <!-- TAB 1: INSPECTOR -->
   @if (activeTab() === 'inspect') {
-  <div class="tab-pane">
-    <div class="field">
-      <div class="field-header">
-        <label>JWT Token</label>
-        <div class="input-actions">
-          <button type="button" class="action-link-btn" (click)="inspectInput.set(''); inspect()" title="Clear token">
-            <mat-icon>clear_all</mat-icon>
-            <span>Clear</span>
-          </button>
-          <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'inspectInput'"
-            (click)="copyText(inspectInput(), 'inspectInput')"
-            [matTooltip]="copiedKey() === 'inspectInput' ? 'Copied!' : 'Copy token'"
-            aria-label="Copy token">
-            <mat-icon aria-hidden="true">{{ copiedKey() === 'inspectInput' ? 'check' : 'content_copy' }}</mat-icon>
-          </button>
+  <div class="wb-tool-scroll">
+    <div class="jwt-pane">
+      <div class="jwt-section">
+        <div class="wb-pane-header">
+          <span class="wb-pane-title">JWT Token</span>
+          <div class="wb-pane-right">
+            <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" (click)="loadExample()" matTooltip="Load a sample demo JWT">
+              <mat-icon aria-hidden="true">auto_stories</mat-icon>
+              <span>Example</span>
+            </button>
+            <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" (click)="inspectInput.set(''); inspect()" title="Clear token">
+              <mat-icon>clear_all</mat-icon>
+              <span>Clear</span>
+            </button>
+            <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" [class.copied]="copiedKey() === 'inspectInput'"
+              (click)="copyText(inspectInput(), 'inspectInput')"
+              [matTooltip]="copiedKey() === 'inspectInput' ? 'Copied!' : 'Copy token'"
+              aria-label="Copy token">
+              <mat-icon aria-hidden="true">{{ copiedKey() === 'inspectInput' ? 'check' : 'content_copy' }}</mat-icon>
+              <span>{{ copiedKey() === 'inspectInput' ? 'Copied' : 'Copy' }}</span>
+            </button>
+          </div>
         </div>
+        <textarea class="jwt-token-input" [ngModel]="inspectInput()"
+          (ngModelChange)="inspectInput.set($event); inspect()" placeholder="Paste JWT token here..."
+          spellcheck="false" aria-label="JWT token"></textarea>
       </div>
-      <textarea class="jwt-token-input" [ngModel]="inspectInput()"
-        (ngModelChange)="inspectInput.set($event); inspect()" placeholder="Paste JWT token here..."
-        spellcheck="false" aria-label="JWT token"></textarea>
-    </div>
 
-    <div class="action-row format-actions">
-      <button matButton="filled" (click)="inspect()">
-        <mat-icon>visibility</mat-icon>
-        <span>Inspect Token</span>
-      </button>
-    </div>
-
-    @if (inspectError()) {
-    <div class="error-banner">
-      <mat-icon>error_outline</mat-icon>
-      <span>{{ inspectError() }}</span>
-    </div>
-    }
-
-    @if (inspection(); as token) {
-    <div class="status-row">
-      <div class="status-badge" [class.status-expired]="token.expired || token.notYetValid"
-        [class.status-valid]="!token.expired && !token.notYetValid && token.status === 'Not expired'">
-        <mat-icon>{{ token.status === 'Invalid expiration claim' ? 'warning' : token.expired || token.notYetValid ? 'timer_off' : 'check_circle' }}</mat-icon>
-        <strong>{{ token.status }}</strong>
+      @if (inspectError()) {
+      <div class="wb-inline-alert" role="alert">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ inspectError() }}</span>
       </div>
-      <span class="expiry-text">Alg: <strong>{{ token.algorithm }}</strong></span>
-      <span class="expiry-text">
-        Expires: {{ token.expiry }}
-        @if (token.relativeExpiry) {
-        <span>({{ token.relativeExpiry }})</span>
+      }
+
+      @if (inspection(); as token) {
+      <div class="status-row">
+        <span class="wb-stat" [class.wb-stat--err]="token.expired || token.notYetValid || token.status === 'Invalid expiration claim'"
+          [class.wb-stat--ok]="!token.expired && !token.notYetValid && token.status === 'Not expired'">
+          {{ token.status }}
+        </span>
+        <span class="meta-sep">·</span>
+        <span class="expiry-text">Alg: <strong>{{ token.algorithm }}</strong></span>
+        <span class="meta-sep">·</span>
+        <span class="expiry-text">
+          Expires: {{ token.expiry }}
+          @if (token.relativeExpiry) {
+          <span>({{ token.relativeExpiry }})</span>
+          }
+        </span>
+        @if (token.issuedAt !== 'Not provided') {
+        <span class="meta-sep">·</span>
+        <span class="expiry-text">Issued: {{ token.issuedAt }}</span>
         }
-      </span>
-      @if (token.issuedAt !== 'Not provided') {
-      <span class="expiry-text">Issued: {{ token.issuedAt }}</span>
-      }
-      @if (token.notBefore !== 'Not provided') {
-      <span class="expiry-text">Not Before: {{ token.notBefore }}</span>
-      }
-    </div>
-
-    @if (token.warnings.length > 0) {
-    <div class="error-banner" role="alert">
-      <mat-icon>warning</mat-icon>
-      <span>{{ token.warnings.join(' ') }}</span>
-    </div>
-    }
-
-    <div class="jwt-grid">
-      <div class="field">
-        <div class="field-header">
-          <label>Header</label>
-          <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'header'"
-            (click)="copyJson(token.header, 'header')"
-            [matTooltip]="copiedKey() === 'header' ? 'Copied!' : 'Copy header'"
-            aria-label="Copy header">
-            <mat-icon aria-hidden="true">{{ copiedKey() === 'header' ? 'check' : 'content_copy' }}</mat-icon>
-          </button>
-        </div>
-        <pre class="code-result">{{ token.header | json }}</pre>
+        @if (token.notBefore !== 'Not provided') {
+        <span class="meta-sep">·</span>
+        <span class="expiry-text">Not Before: {{ token.notBefore }}</span>
+        }
       </div>
-      <div class="field">
-        <div class="field-header">
-          <label>Payload & Claims</label>
-          <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'payload'"
-            (click)="copyJson(token.payload, 'payload')"
-            [matTooltip]="copiedKey() === 'payload' ? 'Copied!' : 'Copy payload'"
-            aria-label="Copy payload">
-            <mat-icon aria-hidden="true">{{ copiedKey() === 'payload' ? 'check' : 'content_copy' }}</mat-icon>
-          </button>
-        </div>
-        <pre class="code-result">{{ token.payload | json }}</pre>
-      </div>
-    </div>
 
-    <p class="notice">Decoded locally in your browser. Use the <strong>Verify</strong> tab to validate HMAC signatures
-      against a secret key.</p>
-    }
+      @if (token.warnings.length > 0) {
+      <div class="wb-inline-alert" role="alert">
+        <mat-icon>warning</mat-icon>
+        <span>{{ token.warnings.join(' ') }}</span>
+      </div>
+      }
+
+      <div class="jwt-split-json">
+        <div class="jwt-json-pane">
+          <div class="wb-pane-header">
+            <span class="wb-pane-title">Header</span>
+            <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" [class.copied]="copiedKey() === 'header'"
+              (click)="copyJson(token.header, 'header')"
+              aria-label="Copy header">
+              <mat-icon aria-hidden="true">{{ copiedKey() === 'header' ? 'check' : 'content_copy' }}</mat-icon>
+              <span>{{ copiedKey() === 'header' ? 'Copied' : 'Copy' }}</span>
+            </button>
+          </div>
+          <pre class="code-result">{{ token.header | json }}</pre>
+        </div>
+        <div class="jwt-json-pane">
+          <div class="wb-pane-header">
+            <span class="wb-pane-title">Payload &amp; Claims</span>
+            <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" [class.copied]="copiedKey() === 'payload'"
+              (click)="copyJson(token.payload, 'payload')"
+              aria-label="Copy payload">
+              <mat-icon aria-hidden="true">{{ copiedKey() === 'payload' ? 'check' : 'content_copy' }}</mat-icon>
+              <span>{{ copiedKey() === 'payload' ? 'Copied' : 'Copy' }}</span>
+            </button>
+          </div>
+          <pre class="code-result">{{ token.payload | json }}</pre>
+        </div>
+      </div>
+
+      <p class="notice">Decoded locally in your browser. Use the <strong>Verify</strong> tab to validate HMAC signatures against a secret key.</p>
+      }
+    </div>
   </div>
   }
 
   <!-- TAB 2: BUILDER -->
   @if (activeTab() === 'build') {
-  <div class="tab-pane">
-    <div class="builder-config-row">
-      <div class="field">
-        <label>Algorithm</label>
-        <select [ngModel]="buildAlgorithm()" (ngModelChange)="buildAlgorithm.set($event)" class="select-input">
-          <option value="HS256">HS256 (HMAC with SHA-256)</option>
-          <option value="HS384">HS384 (HMAC with SHA-384)</option>
-          <option value="HS512">HS512 (HMAC with SHA-512)</option>
-        </select>
+  <div class="wb-tool-scroll">
+    <div class="jwt-pane">
+      <div class="builder-config-row">
+        <label class="cfg-field">
+          <span>Algorithm</span>
+          <select class="wb-control-select" [ngModel]="buildAlgorithm()" (ngModelChange)="buildAlgorithm.set($event)">
+            <option value="HS256">HS256 (HMAC with SHA-256)</option>
+            <option value="HS384">HS384 (HMAC with SHA-384)</option>
+            <option value="HS512">HS512 (HMAC with SHA-512)</option>
+          </select>
+        </label>
+
+        <label class="cfg-field cfg-field--grow">
+          <span>Signing Secret Key</span>
+          <input type="password" autocomplete="off" class="wb-input-inline" [ngModel]="buildSecret()" (ngModelChange)="buildSecret.set($event)"
+            placeholder="Enter secret key string..." />
+        </label>
       </div>
 
-      <div class="field grow">
-        <label>Signing Secret Key</label>
-        <input type="password" autocomplete="off" [ngModel]="buildSecret()" (ngModelChange)="buildSecret.set($event)"
-          class="text-input" placeholder="Enter secret key string..." />
+      <div class="jwt-section">
+        <div class="wb-pane-header">
+          <span class="wb-pane-title">JWT Payload (JSON)</span>
+          <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" [class.copied]="copiedKey() === 'buildPayload'"
+            (click)="copyText(buildPayload(), 'buildPayload')"
+            aria-label="Copy payload">
+            <mat-icon aria-hidden="true">{{ copiedKey() === 'buildPayload' ? 'check' : 'content_copy' }}</mat-icon>
+            <span>{{ copiedKey() === 'buildPayload' ? 'Copied' : 'Copy' }}</span>
+          </button>
+        </div>
+        <div class="builder-editor-wrap wb-editor-flush">
+          <app-code-editor class="builder-payload-editor" [value]="buildPayload()" language="json" wordWrap="on"
+            ariaLabel="JWT Payload" (valueChange)="buildPayload.set($event)">
+          </app-code-editor>
+        </div>
       </div>
-    </div>
 
-    <div class="field">
-      <div class="field-header">
-        <label>JWT Payload (JSON)</label>
-        <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'buildPayload'"
-          (click)="copyText(buildPayload(), 'buildPayload')"
-          [matTooltip]="copiedKey() === 'buildPayload' ? 'Copied!' : 'Copy payload'"
-          aria-label="Copy payload">
-          <mat-icon aria-hidden="true">{{ copiedKey() === 'buildPayload' ? 'check' : 'content_copy' }}</mat-icon>
-        </button>
+      @if (buildError()) {
+      <div class="wb-inline-alert" role="alert">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ buildError() }}</span>
       </div>
-      <app-code-editor class="builder-payload-editor" [value]="buildPayload()" language="json" wordWrap="on"
-        ariaLabel="JWT Payload" (valueChange)="buildPayload.set($event)">
-      </app-code-editor>
-    </div>
+      }
 
-    <div class="action-row format-actions">
-      <button matButton="filled" [disabled]="isBuilding()" (click)="build()">
-        <mat-icon>vpn_key</mat-icon>
-        <span>Sign & Generate JWT</span>
-      </button>
-    </div>
-
-    @if (buildError()) {
-    <div class="error-banner">
-      <mat-icon>error_outline</mat-icon>
-      <span>{{ buildError() }}</span>
-    </div>
-    }
-
-    @if (builtToken()) {
-    <div class="field">
-      <div class="field-header">
-        <label>Signed JWT Output</label>
-        <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'builtToken'"
-          (click)="copyBuiltToken()"
-          [matTooltip]="copiedKey() === 'builtToken' ? 'Copied!' : 'Copy token'"
-          aria-label="Copy token">
-          <mat-icon aria-hidden="true">{{ copiedKey() === 'builtToken' ? 'check' : 'content_copy' }}</mat-icon>
-        </button>
+      @if (builtToken()) {
+      <div class="jwt-section">
+        <div class="wb-pane-header">
+          <span class="wb-pane-title">Signed JWT Output</span>
+          <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" [class.copied]="copiedKey() === 'builtToken'"
+            (click)="copyBuiltToken()"
+            aria-label="Copy token">
+            <mat-icon aria-hidden="true">{{ copiedKey() === 'builtToken' ? 'check' : 'content_copy' }}</mat-icon>
+            <span>{{ copiedKey() === 'builtToken' ? 'Copied' : 'Copy' }}</span>
+          </button>
+        </div>
+        <textarea class="jwt-token-input" [ngModel]="builtToken()" readonly
+          spellcheck="false" aria-label="Signed JWT Token"></textarea>
       </div>
-      <textarea class="jwt-token-input" [ngModel]="builtToken()" readonly
-        spellcheck="false" aria-label="Signed JWT Token"></textarea>
+      }
     </div>
-    }
   </div>
   }
 
   <!-- TAB 3: VERIFY -->
   @if (activeTab() === 'verify') {
-  <div class="tab-pane">
-    <div class="field">
-      <div class="field-header">
-        <label>JWT Token to Verify</label>
-        <div class="input-actions">
-          <button type="button" class="action-link-btn" (click)="verifyTokenInput.set('')" title="Clear token">
-            <mat-icon>clear_all</mat-icon>
-            <span>Clear</span>
-          </button>
-          <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'verifyToken'"
-            (click)="copyText(verifyTokenInput(), 'verifyToken')"
-            [matTooltip]="copiedKey() === 'verifyToken' ? 'Copied!' : 'Copy token'"
-            aria-label="Copy token">
-            <mat-icon aria-hidden="true">{{ copiedKey() === 'verifyToken' ? 'check' : 'content_copy' }}</mat-icon>
-          </button>
+  <div class="wb-tool-scroll">
+    <div class="jwt-pane">
+      <div class="jwt-section">
+        <div class="wb-pane-header">
+          <span class="wb-pane-title">JWT Token to Verify</span>
+          <div class="wb-pane-right">
+            <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" (click)="verifyTokenInput.set('')" title="Clear token">
+              <mat-icon>clear_all</mat-icon>
+              <span>Clear</span>
+            </button>
+            <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" [class.copied]="copiedKey() === 'verifyToken'"
+              (click)="copyText(verifyTokenInput(), 'verifyToken')"
+              aria-label="Copy token">
+              <mat-icon aria-hidden="true">{{ copiedKey() === 'verifyToken' ? 'check' : 'content_copy' }}</mat-icon>
+              <span>{{ copiedKey() === 'verifyToken' ? 'Copied' : 'Copy' }}</span>
+            </button>
+          </div>
+        </div>
+        <textarea class="jwt-token-input" [ngModel]="verifyTokenInput()"
+          (ngModelChange)="verifyTokenInput.set($event)" placeholder="Paste JWT token to verify..."
+          spellcheck="false" aria-label="JWT token to verify"></textarea>
+      </div>
+
+      <div class="builder-config-row">
+        <label class="cfg-field cfg-field--grow">
+          <span>Secret Key (HMAC HS256 / HS384 / HS512)</span>
+          <input type="password" autocomplete="off" class="wb-input-inline" [ngModel]="verifySecretInput()"
+            (ngModelChange)="verifySecretInput.set($event)"
+            placeholder="Enter the secret key used to sign this token..." />
+        </label>
+      </div>
+
+      @if (verificationResult(); as res) {
+      @if (res.valid) {
+      <div class="wb-inline-alert wb-inline-alert--ok">
+        <mat-icon>check_circle</mat-icon>
+        <span><strong>Signature Verified</strong> — the payload matches the provided secret key.</span>
+      </div>
+
+      <div class="jwt-split-json">
+        <div class="jwt-json-pane">
+          <div class="wb-pane-header">
+            <span class="wb-pane-title">Verified Header</span>
+            <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" [class.copied]="copiedKey() === 'vHeader'"
+              (click)="copyJson(res.header, 'vHeader')"
+              aria-label="Copy verified header">
+              <mat-icon aria-hidden="true">{{ copiedKey() === 'vHeader' ? 'check' : 'content_copy' }}</mat-icon>
+              <span>{{ copiedKey() === 'vHeader' ? 'Copied' : 'Copy' }}</span>
+            </button>
+          </div>
+          <pre class="code-result">{{ res.header | json }}</pre>
+        </div>
+        <div class="jwt-json-pane">
+          <div class="wb-pane-header">
+            <span class="wb-pane-title">Verified Payload</span>
+            <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" [class.copied]="copiedKey() === 'vPayload'"
+              (click)="copyJson(res.payload, 'vPayload')"
+              aria-label="Copy verified payload">
+              <mat-icon aria-hidden="true">{{ copiedKey() === 'vPayload' ? 'check' : 'content_copy' }}</mat-icon>
+              <span>{{ copiedKey() === 'vPayload' ? 'Copied' : 'Copy' }}</span>
+            </button>
+          </div>
+          <pre class="code-result">{{ res.payload | json }}</pre>
         </div>
       </div>
-      <textarea class="jwt-token-input" [ngModel]="verifyTokenInput()"
-        (ngModelChange)="verifyTokenInput.set($event)" placeholder="Paste JWT token to verify..."
-        spellcheck="false" aria-label="JWT token to verify"></textarea>
-    </div>
-
-    <div class="field">
-      <label>Secret Key (HMAC HS256 / HS384 / HS512)</label>
-      <input type="password" autocomplete="off" [ngModel]="verifySecretInput()"
-        (ngModelChange)="verifySecretInput.set($event)" class="text-input"
-        placeholder="Enter the secret key used to sign this token..." />
-    </div>
-
-    <div class="action-row format-actions">
-      <button matButton="filled" [disabled]="isVerifying()" (click)="verify()">
-        <mat-icon>verified_user</mat-icon>
-        <span>Verify Signature</span>
-      </button>
-    </div>
-
-    @if (verificationResult(); as res) {
-    @if (res.valid) {
-    <div class="verify-banner verify-valid">
-      <mat-icon>check_circle</mat-icon>
-      <div>
-        <strong>Signature Verified!</strong>
-        <p>The token signature matches the provided secret key and the payload is authentic.</p>
+      } @else {
+      <div class="wb-inline-alert" role="alert">
+        <mat-icon>cancel</mat-icon>
+        <span><strong>Signature Verification Failed</strong> — {{ res.error }}</span>
       </div>
+      }
+      }
     </div>
-
-    <div class="jwt-grid">
-      <div class="field">
-        <div class="field-header">
-          <label>Verified Header</label>
-          <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'vHeader'"
-            (click)="copyJson(res.header, 'vHeader')"
-            [matTooltip]="copiedKey() === 'vHeader' ? 'Copied!' : 'Copy verified header'"
-            aria-label="Copy verified header">
-            <mat-icon aria-hidden="true">{{ copiedKey() === 'vHeader' ? 'check' : 'content_copy' }}</mat-icon>
-          </button>
-        </div>
-        <pre class="code-result">{{ res.header | json }}</pre>
-      </div>
-      <div class="field">
-        <div class="field-header">
-          <label>Verified Payload</label>
-          <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'vPayload'"
-            (click)="copyJson(res.payload, 'vPayload')"
-            [matTooltip]="copiedKey() === 'vPayload' ? 'Copied!' : 'Copy verified payload'"
-            aria-label="Copy verified payload">
-            <mat-icon aria-hidden="true">{{ copiedKey() === 'vPayload' ? 'check' : 'content_copy' }}</mat-icon>
-          </button>
-        </div>
-        <pre class="code-result">{{ res.payload | json }}</pre>
-      </div>
-    </div>
-    } @else {
-    <div class="verify-banner verify-invalid">
-      <mat-icon>cancel</mat-icon>
-      <div>
-        <strong>Signature Verification Failed</strong>
-        <p>{{ res.error }}</p>
-      </div>
-    </div>
-    }
-    }
   </div>
   }
 
   <!-- TAB 4: COMPARE -->
   @if (activeTab() === 'compare') {
-  <div class="tab-pane">
-    <div class="compare-inputs-grid">
-      <div class="field">
-        <div class="field-header">
-          <label>Token A</label>
-          <div class="input-actions">
-            <button type="button" class="action-link-btn" (click)="compareTokenA.set(''); compare()" title="Clear token A">
-              <mat-icon>clear_all</mat-icon>
-              <span>Clear</span>
-            </button>
-            <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'compareA'"
-              (click)="copyText(compareTokenA(), 'compareA')"
-              [matTooltip]="copiedKey() === 'compareA' ? 'Copied!' : 'Copy token A'"
-              aria-label="Copy token A">
-              <mat-icon aria-hidden="true">{{ copiedKey() === 'compareA' ? 'check' : 'content_copy' }}</mat-icon>
-            </button>
+  <div class="wb-tool-scroll">
+    <div class="jwt-pane">
+      <div class="jwt-split-json">
+        <div class="jwt-json-pane">
+          <div class="wb-pane-header">
+            <span class="wb-pane-title">Token A</span>
+            <div class="wb-pane-right">
+              <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" (click)="compareTokenA.set(''); compare()">
+                <mat-icon>clear_all</mat-icon>
+                <span>Clear</span>
+              </button>
+              <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" [class.copied]="copiedKey() === 'compareA'"
+                (click)="copyText(compareTokenA(), 'compareA')"
+                aria-label="Copy token A">
+                <mat-icon aria-hidden="true">{{ copiedKey() === 'compareA' ? 'check' : 'content_copy' }}</mat-icon>
+              </button>
+            </div>
           </div>
+          <textarea class="jwt-token-input" [ngModel]="compareTokenA()"
+            (ngModelChange)="compareTokenA.set($event); compare()" placeholder="Paste first JWT token..."
+            spellcheck="false" aria-label="Token A"></textarea>
         </div>
-        <textarea class="jwt-token-input" [ngModel]="compareTokenA()"
-          (ngModelChange)="compareTokenA.set($event); compare()" placeholder="Paste first JWT token..."
-          spellcheck="false" aria-label="Token A"></textarea>
+
+        <div class="jwt-json-pane">
+          <div class="wb-pane-header">
+            <span class="wb-pane-title">Token B</span>
+            <div class="wb-pane-right">
+              <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" (click)="compareTokenB.set(''); compare()">
+                <mat-icon>clear_all</mat-icon>
+                <span>Clear</span>
+              </button>
+              <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" [class.copied]="copiedKey() === 'compareB'"
+                (click)="copyText(compareTokenB(), 'compareB')"
+                aria-label="Copy token B">
+                <mat-icon aria-hidden="true">{{ copiedKey() === 'compareB' ? 'check' : 'content_copy' }}</mat-icon>
+              </button>
+            </div>
+          </div>
+          <textarea class="jwt-token-input" [ngModel]="compareTokenB()"
+            (ngModelChange)="compareTokenB.set($event); compare()" placeholder="Paste second JWT token..."
+            spellcheck="false" aria-label="Token B"></textarea>
+        </div>
       </div>
 
-      <div class="field">
-        <div class="field-header">
-          <label>Token B</label>
-          <div class="input-actions">
-            <button type="button" class="action-link-btn" (click)="compareTokenB.set(''); compare()" title="Clear token B">
-              <mat-icon>clear_all</mat-icon>
-              <span>Clear</span>
-            </button>
-            <button type="button" class="btn-copy-icon" [class.copied]="copiedKey() === 'compareB'"
-              (click)="copyText(compareTokenB(), 'compareB')"
-              [matTooltip]="copiedKey() === 'compareB' ? 'Copied!' : 'Copy token B'"
-              aria-label="Copy token B">
-              <mat-icon aria-hidden="true">{{ copiedKey() === 'compareB' ? 'check' : 'content_copy' }}</mat-icon>
-            </button>
-          </div>
-        </div>
-        <textarea class="jwt-token-input" [ngModel]="compareTokenB()"
-          (ngModelChange)="compareTokenB.set($event); compare()" placeholder="Paste second JWT token..."
-          spellcheck="false" aria-label="Token B"></textarea>
+      @if (comparisonResult(); as cmp) {
+      @if (cmp.errorA || cmp.errorB) {
+      <div class="wb-inline-alert" role="alert">
+        <mat-icon>error_outline</mat-icon>
+        <span>
+          {{ cmp.errorA ? 'Token A: ' + cmp.errorA : '' }}
+          {{ cmp.errorB ? 'Token B: ' + cmp.errorB : '' }}
+        </span>
       </div>
-    </div>
+      }
 
-    <div class="action-row format-actions">
-      <button matButton="filled" (click)="compare()">
-        <mat-icon>compare</mat-icon>
-        <span>Compare Tokens</span>
-      </button>
+      @if (cmp.claims.length > 0) {
+      <div class="comparison-table-wrapper">
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Claim Name</th>
+              <th>Token A Value</th>
+              <th>Token B Value</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of cmp.claims; track c.claim) {
+            <tr [class.row-mismatch]="c.status === 'mismatch'"
+              [class.row-single]="c.status === 'only-a' || c.status === 'only-b'">
+              <td class="claim-name-col"><code>{{ c.claim }}</code></td>
+              <td class="val-col" [class.val-missing]="c.valueA === undefined">{{ formatValue(c.valueA) }}</td>
+              <td class="val-col" [class.val-missing]="c.valueB === undefined">{{ formatValue(c.valueB) }}</td>
+              <td class="status-col">
+                @if (c.status === 'match') {
+                <span class="wb-stat wb-stat--ok">Match</span>
+                } @else if (c.status === 'mismatch') {
+                <span class="wb-stat wb-stat--err">Mismatch</span>
+                } @else if (c.status === 'only-a') {
+                <span class="wb-stat wb-stat--delta">Only in A</span>
+                } @else {
+                <span class="wb-stat wb-stat--delta">Only in B</span>
+                }
+              </td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      } @else {
+      <div class="empty-state">Enter two valid JWT tokens above to compare claims side-by-side.</div>
+      }
+      }
     </div>
-
-    @if (comparisonResult(); as cmp) {
-    @if (cmp.errorA || cmp.errorB) {
-    <div class="error-banner">
-      <mat-icon>error_outline</mat-icon>
-      <span>
-        {{ cmp.errorA ? 'Token A: ' + cmp.errorA : '' }}
-        {{ cmp.errorB ? 'Token B: ' + cmp.errorB : '' }}
-      </span>
-    </div>
-    }
-
-    @if (cmp.claims.length > 0) {
-    <div class="comparison-table-wrapper">
-      <table class="comparison-table">
-        <thead>
-          <tr>
-            <th>Claim Name</th>
-            <th>Token A Value</th>
-            <th>Token B Value</th>
-            <th>Match Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (c of cmp.claims; track c.claim) {
-          <tr [class.row-match]="c.status === 'match'" [class.row-mismatch]="c.status === 'mismatch'"
-            [class.row-single]="c.status === 'only-a' || c.status === 'only-b'">
-            <td class="claim-name-col">
-              <code>{{ c.claim }}</code>
-            </td>
-            <td class="val-col" [class.val-missing]="c.valueA === undefined">
-              {{ formatValue(c.valueA) }}
-            </td>
-            <td class="val-col" [class.val-missing]="c.valueB === undefined">
-              {{ formatValue(c.valueB) }}
-            </td>
-            <td class="status-col">
-              @if (c.status === 'match') {
-              <span class="cmp-badge cmp-match">
-                <mat-icon>check</mat-icon> Match
-              </span>
-              } @else if (c.status === 'mismatch') {
-              <span class="cmp-badge cmp-mismatch">
-                <mat-icon>close</mat-icon> Mismatch
-              </span>
-              } @else if (c.status === 'only-a') {
-              <span class="cmp-badge cmp-only">
-                Only in Token A
-              </span>
-              } @else {
-              <span class="cmp-badge cmp-only">
-                Only in Token B
-              </span>
-              }
-            </td>
-          </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-    } @else {
-    <div class="empty-state">Enter two valid JWT tokens above to compare claims side-by-side.</div>
-    }
-    }
   </div>
   }
 </div>

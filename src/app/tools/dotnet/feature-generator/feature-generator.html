@@ -1,32 +1,36 @@
-<div class="feature-gen-shell">
+<div class="wb-tool-shell feature-gen-shell">
   <!-- Top Controls Bar -->
-  <div class="fg-topbar">
+  <div class="wb-tool-bar fg-topbar">
     <div class="fg-inputs">
       <label class="fg-field">
         <span>Feature</span>
-        <input class="fg-input" [ngModel]="feature()" (ngModelChange)="feature.set($event)" placeholder="Product" />
+        <input class="wb-input-inline fg-input" [ngModel]="feature()" (ngModelChange)="feature.set($event)" placeholder="Product" />
       </label>
       <label class="fg-field">
         <span>Namespace</span>
-        <input class="fg-input" [ngModel]="namespace()" (ngModelChange)="namespace.set($event)" placeholder="MyApp" />
+        <input class="wb-input-inline fg-input" [ngModel]="namespace()" (ngModelChange)="namespace.set($event)" placeholder="MyApp" />
       </label>
     </div>
 
-    <div class="fg-actions">
-      <button type="button" matButton="outlined" aria-controls="feature-property-panel"
+    <div class="wb-bar-group fg-actions">
+      <button type="button" class="wb-ghost-btn wb-ghost-btn--bordered" aria-controls="feature-property-panel"
+        [class.active]="showConfigDrawer()"
         [attr.aria-expanded]="showConfigDrawer()" (click)="showConfigDrawer.set(!showConfigDrawer())">
-        <mat-icon>category</mat-icon>
-        <span>{{ showConfigDrawer() ? 'Hide Entity Properties' : 'Entity Properties' }}</span>
+        <mat-icon aria-hidden="true">category</mat-icon>
+        <span>{{ showConfigDrawer() ? 'Hide properties' : 'Entity properties' }}</span>
       </button>
-      <button type="button" matButton="outlined" class="btn-copy" [class.copied]="copiedAll()" (click)="copyResult()">
+      <button type="button" class="wb-primary-btn" [class.copied]="copiedAll()" (click)="copyResult()">
         <mat-icon aria-hidden="true">{{ copiedAll() ? 'check' : 'content_copy' }}</mat-icon>
-        <span>{{ copiedAll() ? 'Copied' : 'Copy Bundle' }}</span>
+        <span>{{ copiedAll() ? 'Copied' : 'Copy bundle' }}</span>
       </button>
     </div>
   </div>
 
   @if (generationError()) {
-    <div class="fg-error" role="alert">{{ generationError() }}</div>
+    <div class="wb-inline-alert" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span class="wb-inline-alert-msg">{{ generationError() }}</span>
+    </div>
   }
 
   <!-- Collapsible Entity Properties Panel -->

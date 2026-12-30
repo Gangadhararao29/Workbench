@@ -1,80 +1,94 @@
-<div class="tool-surface-inner">
-  <!-- Input SQL Section -->
-  <div class="field">
-    <div class="field-header">
-      <label>SQL Input</label>
-      <div class="input-actions">
-        <button type="button" class="action-link-btn" (click)="clear()" matTooltip="Clear all">
-          <mat-icon>clear_all</mat-icon>
-          <span>Clear</span>
+<div class="wb-tool-shell">
+  <div class="wb-tool-bar" role="toolbar" aria-label="SQL formatting controls">
+    <div class="wb-bar-group">
+      <div class="wb-seg" role="group" aria-label="SQL format style">
+        <button
+          type="button"
+          class="wb-seg-btn"
+          [class.active]="mode() === 'pretty'"
+          [attr.aria-pressed]="mode() === 'pretty'"
+          (click)="format()"
+          matTooltip="Pretty-print SQL"
+        >
+          <span>Format</span>
+        </button>
+        <button
+          type="button"
+          class="wb-seg-btn"
+          [class.active]="mode() === 'compact'"
+          [attr.aria-pressed]="mode() === 'compact'"
+          (click)="compact()"
+          matTooltip="Single-line per clause"
+        >
+          <span>Compact</span>
+        </button>
+        <button
+          type="button"
+          class="wb-seg-btn"
+          [class.active]="mode() === 'minified'"
+          [attr.aria-pressed]="mode() === 'minified'"
+          (click)="minify()"
+          matTooltip="Remove all extra whitespace"
+        >
+          <span>Minify</span>
         </button>
       </div>
     </div>
-    <app-code-editor
-      [value]="input()"
-      language="sql"
-      ariaLabel="SQL input"
-      (valueChange)="onInputChange($event)"
-    ></app-code-editor>
-  </div>
 
-  <!-- Compact toolbar: result label + copy left, format buttons right -->
-  <div class="toolbar-row">
-    <div class="result-header">
-      <span class="result-label">Formatted SQL</span>
+    <div class="wb-bar-group">
       <button
         type="button"
-        class="btn-copy-icon"
-        [class.copied]="copied()"
-        (click)="copyResult()"
-        [matTooltip]="copied() ? 'Copied!' : 'Copy result'"
-        aria-label="Copy result"
+        class="wb-ghost-btn"
+        (click)="clear()"
+        matTooltip="Clear input and output"
       >
-        <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-      </button>
-    </div>
-
-    <div class="format-actions">
-      <button
-        type="button"
-        [matButton]="mode() === 'minified' ? 'filled' : 'outlined'"
-        [attr.aria-pressed]="mode() === 'minified'"
-        (click)="minify()"
-        matTooltip="Remove all whitespace"
-      >
-        <mat-icon>compress</mat-icon>
-        <span>Minify</span>
-      </button>
-      <button
-        type="button"
-        [matButton]="mode() === 'compact' ? 'filled' : 'outlined'"
-        [attr.aria-pressed]="mode() === 'compact'"
-        (click)="compact()"
-        matTooltip="Single-line per clause"
-      >
-        <mat-icon>view_headline</mat-icon>
-        <span>Compact</span>
-      </button>
-      <button
-        type="button"
-        [matButton]="mode() === 'pretty' ? 'filled' : 'outlined'"
-        [attr.aria-pressed]="mode() === 'pretty'"
-        (click)="format()"
-        matTooltip="Pretty-print SQL"
-      >
-        <mat-icon>auto_fix_high</mat-icon>
-        <span>Format</span>
+        <mat-icon aria-hidden="true">clear_all</mat-icon>
+        <span>Clear</span>
       </button>
     </div>
   </div>
 
-  <!-- Result Section: grows to fill remaining space -->
-  <div class="field grow">
-    <app-code-editor
-      [value]="result()"
-      language="sql"
-      ariaLabel="SQL result"
-      [readOnly]="true"
-    ></app-code-editor>
+  <div class="wb-split">
+    <section class="wb-pane" aria-label="SQL input">
+      <header class="wb-pane-header">
+        <span class="wb-pane-title">SQL input</span>
+      </header>
+      <div class="wb-pane-body">
+        <app-code-editor
+          [value]="input()"
+          language="sql"
+          ariaLabel="SQL input"
+          [resizable]="false"
+          (valueChange)="onInputChange($event)"
+        ></app-code-editor>
+      </div>
+    </section>
+
+    <section class="wb-pane" aria-label="Formatted SQL output">
+      <header class="wb-pane-header">
+        <span class="wb-pane-title">Formatted SQL</span>
+        <button
+          type="button"
+          class="wb-ghost-btn wb-ghost-btn--sm"
+          [class.copied]="copied()"
+          (click)="copyResult()"
+          [disabled]="!result()"
+          [matTooltip]="copied() ? 'Copied' : 'Copy output'"
+          aria-label="Copy result"
+        >
+          <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+          <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
+        </button>
+      </header>
+      <div class="wb-pane-body">
+        <app-code-editor
+          [value]="result()"
+          language="sql"
+          ariaLabel="SQL result"
+          [readOnly]="true"
+          [resizable]="false"
+        ></app-code-editor>
+      </div>
+    </section>
   </div>
 </div>

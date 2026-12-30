@@ -114,7 +114,10 @@ export class CodeEditor implements AfterViewInit, OnChanges, OnDestroy {
       automaticLayout: true,
       minimap: { enabled: false },
       stickyScroll: { enabled: typeof Worker !== 'undefined' },
-      fontSize: 14,
+      fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+      fontSize: 13.5,
+      lineHeight: 21,
+      fontLigatures: false,
       padding: { top: 12, bottom: 12 },
       scrollBeyondLastLine: false,
       scrollbar: {

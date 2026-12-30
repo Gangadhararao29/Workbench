@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
-import { copyWithKeySignal, copyWithSignal } from '../../../shared/browser-utils';
+import { copyWithKeySignal, copyWithSignal, formatBytes } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState } from '../../../core/tool/tool-state';
 import {
@@ -47,6 +47,21 @@ export class JsonFormatter implements OnInit, OnDestroy {
   copiedPath = signal<string | null>(null);
   expandedPaths = signal<Set<string>>(new Set(['$']));
   status = signal('');
+  readonly formatBytes = formatBytes;
+
+  stats = computed(() => {
+    const inText = this.input();
+    const outText = this.result();
+    if (!inText && !outText) return null;
+
+    const inBytes = new Blob([inText]).size;
+    const outBytes = new Blob([outText]).size;
+    const inLines = inText ? inText.split('\n').length : 0;
+    const outLines = outText ? outText.split('\n').length : 0;
+    const diffPct = inBytes > 0 ? Math.round(((outBytes - inBytes) / inBytes) * 100) : 0;
+
+    return { inBytes, outBytes, inLines, outLines, diffPct };
+  });
 
   parsedTreeRoot = computed(() => {
     if (this.viewMode() !== 'tree') return null;

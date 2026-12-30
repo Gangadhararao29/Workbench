@@ -1,143 +1,43 @@
-<div class="tool-surface-inner">
-  <!-- Top Bar: Quick Sample Templates & Actions -->
-  <div class="top-bar">
-    <div class="presets-section">
-      <span class="section-label">
-        <mat-icon>auto_stories</mat-icon>
-        <span>Templates:</span>
-      </span>
-      <div class="preset-pills">
-        @for (preset of presets; track preset.name) {
-          <button
-            type="button"
-            class="preset-pill"
-            (click)="loadPreset(preset.name)"
-            matTooltip="Load {{ preset.name }}">
-            {{ preset.name }}
-          </button>
-        }
-      </div>
-    </div>
-  </div>
-
-  <!-- Input Section -->
-  <div class="field">
-    <div class="field-header">
-      <label class="field-title">
-        <mat-icon>terminal</mat-icon>
-        <span>cURL Command Input</span>
-      </label>
-      <div class="field-actions">
+<div class="wb-tool-shell">
+  <!-- Single Top Bar: Templates + Target Client + Actions -->
+  <div class="wb-tool-bar curl-topbar">
+    <div class="wb-bar-group curl-presets">
+      <span class="curl-label">Templates</span>
+      @for (preset of presets; track preset.name) {
         <button
           type="button"
-          matButton="outlined"
-          class="action-btn"
-          (click)="formatCurl()"
-          matTooltip="Format cURL command">
-          <mat-icon>auto_fix_high</mat-icon>
-          <span>Beautify</span>
+          class="wb-ghost-btn wb-ghost-btn--bordered wb-ghost-btn--sm"
+          (click)="loadPreset(preset.name)"
+          matTooltip="Load {{ preset.name }}">
+          {{ preset.name }}
         </button>
-        <button
-          type="button"
-          matButton="outlined"
-          class="action-btn"
-          (click)="clear()"
-          matTooltip="Clear input and result">
-          <mat-icon>clear</mat-icon>
-          <span>Clear</span>
-        </button>
-      </div>
+      }
     </div>
 
-    <div class="editor-wrapper input-editor-wrapper">
-      <app-code-editor
-        [value]="input()"
-        language="shell"
-        ariaLabel="cURL command input"
-        (valueChange)="onInputChange($event)">
-      </app-code-editor>
-    </div>
-  </div>
-
-  <!-- Parsed Request Breakdown Badge -->
-  @if (parsedRequest(); as req) {
-    <div class="request-summary-bar">
-      <div class="summary-item">
-        <span class="method-badge" [attr.data-method]="req.method">{{ req.method }}</span>
-        <span class="url-text" [title]="req.url">{{ req.url }}</span>
-      </div>
-      <div class="summary-tags">
-        @if (req.headers.length > 0) {
-          <span class="summary-tag" matTooltip="{{ req.headers.length }} request headers">
-            <mat-icon>layers</mat-icon>
-            {{ req.headers.length }} Headers
-          </span>
+    <div class="wb-bar-group">
+      <select
+        class="wb-control-select"
+        id="tech-selector"
+        [ngModel]="selectedTech()"
+        (ngModelChange)="onTechChange($event)"
+        aria-label="Select Technology">
+        @for (tech of technologies; track tech.id) {
+          <option [value]="tech.id">{{ tech.name }}</option>
         }
-        @if (req.bodyType !== 'none') {
-          <span class="summary-tag" matTooltip="Body type: {{ req.bodyType }}">
-            <mat-icon>data_object</mat-icon>
-            {{ req.bodyType | uppercase }}
-          </span>
+      </select>
+      <select
+        class="wb-control-select"
+        id="type-selector"
+        [ngModel]="selectedType()"
+        (ngModelChange)="onTypeChange($event)"
+        aria-label="Select Client Library">
+        @for (typeOpt of availableTypes(); track typeOpt.id) {
+          <option [value]="typeOpt.id">{{ typeOpt.name }}</option>
         }
-        @if (req.basicAuth) {
-          <span class="summary-tag auth-tag" matTooltip="Basic Authentication enabled">
-            <mat-icon>lock</mat-icon>
-            Basic Auth
-          </span>
-        }
-      </div>
-    </div>
-  }
-
-  <!-- Error Message -->
-  @if (errorMessage()) {
-    <div class="error-banner">
-      <mat-icon>error_outline</mat-icon>
-      <span>{{ errorMessage() }}</span>
-    </div>
-  }
-
-  <!-- Single-Line Technology & Type Selection Bar -->
-  <div class="target-options-bar">
-    <div class="target-select-field">
-      <label for="tech-selector">Technology</label>
-      <div class="select-wrapper">
-        <mat-icon class="select-icon">developer_mode</mat-icon>
-        <select
-          class="tool-select--with-icon"
-          id="tech-selector"
-          [ngModel]="selectedTech()"
-          (ngModelChange)="onTechChange($event)"
-          aria-label="Select Technology">
-          @for (tech of technologies; track tech.id) {
-            <option [value]="tech.id">{{ tech.name }}</option>
-          }
-        </select>
-      </div>
-    </div>
-
-    <div class="target-select-field">
-      <label for="type-selector">Client / Library</label>
-      <div class="select-wrapper">
-        <mat-icon class="select-icon">extension</mat-icon>
-        <select
-          class="tool-select--with-icon"
-          id="type-selector"
-          [ngModel]="selectedType()"
-          (ngModelChange)="onTypeChange($event)"
-          aria-label="Select Client Library">
-          @for (typeOpt of availableTypes(); track typeOpt.id) {
-            <option [value]="typeOpt.id">{{ typeOpt.name }}</option>
-          }
-        </select>
-      </div>
-    </div>
-
-    <div class="target-actions">
+      </select>
       <button
         type="button"
-        matButton="filled"
-        class="btn-copy btn-copy--lg"
+        class="wb-primary-btn"
         [class.copied]="copied()"
         (click)="copyResult()"
         [disabled]="!result()"
@@ -148,22 +48,80 @@
     </div>
   </div>
 
-  <!-- Output Section -->
-  <div class="field grow">
-    <div class="field-header">
-      <label class="field-title">
-        <mat-icon>code_blocks</mat-icon>
-        <span>Generated Code ({{ outputLanguage() | uppercase }})</span>
-      </label>
+  <!-- Parsed Request Summary Strip -->
+  @if (parsedRequest(); as req) {
+    <div class="request-summary-bar">
+      <div class="summary-item">
+        <span class="method-label" [attr.data-method]="req.method">{{ req.method }}</span>
+        <span class="url-text" [title]="req.url">{{ req.url }}</span>
+      </div>
+      <div class="wb-stats">
+        @if (req.headers.length > 0) {
+          <span class="wb-stat">{{ req.headers.length }} headers</span>
+        }
+        @if (req.bodyType !== 'none') {
+          <span class="wb-stat">{{ req.bodyType | uppercase }}</span>
+        }
+        @if (req.basicAuth) {
+          <span class="wb-stat wb-stat--ok">Basic Auth</span>
+        }
+      </div>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="wb-inline-alert" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- Full-Width Stacked Editors (compact cURL input → spacious generated code) -->
+  <div class="wb-split wb-split--stacked-input-compact">
+    <div class="wb-pane">
+      <div class="wb-pane-header">
+        <span class="wb-pane-title">cURL Command</span>
+        <div class="wb-pane-right">
+          <button
+            type="button"
+            class="wb-ghost-btn wb-ghost-btn--sm"
+            (click)="formatCurl()"
+            matTooltip="Format cURL command">
+            <mat-icon>auto_fix_high</mat-icon>
+            <span>Beautify</span>
+          </button>
+          <button
+            type="button"
+            class="wb-ghost-btn wb-ghost-btn--sm"
+            (click)="clear()"
+            matTooltip="Clear input and result">
+            <mat-icon>clear</mat-icon>
+            <span>Clear</span>
+          </button>
+        </div>
+      </div>
+      <div class="wb-pane-body">
+        <app-code-editor
+          [value]="input()"
+          language="shell"
+          ariaLabel="cURL command input"
+          (valueChange)="onInputChange($event)">
+        </app-code-editor>
+      </div>
     </div>
 
-    <div class="editor-wrapper output-editor">
-      <app-code-editor
-        [value]="result()"
-        [language]="outputLanguage()"
-        ariaLabel="Generated code output"
-        [readOnly]="true">
-      </app-code-editor>
+    <div class="wb-pane">
+      <div class="wb-pane-header">
+        <span class="wb-pane-title">Generated Code · {{ outputLanguage() | uppercase }}</span>
+      </div>
+      <div class="wb-pane-body">
+        <app-code-editor
+          [value]="result()"
+          [language]="outputLanguage()"
+          ariaLabel="Generated code output"
+          [readOnly]="true">
+        </app-code-editor>
+      </div>
     </div>
   </div>
 </div>

@@ -1,14 +1,14 @@
 <div class="sidebar-controls">
   <div class="catalog-heading">
-    <span class="catalog-label">Tools catalog</span>
-    <span class="catalog-count">{{ totalToolsCount }}</span>
+    <span class="catalog-label">Tools</span>
+    <span class="catalog-count tabular-nums">{{ totalToolsCount }}</span>
   </div>
 
   <div class="sidebar-search-box">
     <mat-icon class="search-box-icon" aria-hidden="true">search</mat-icon>
     <input
       type="text"
-      placeholder="Search tools"
+      placeholder="Filter tools..."
       aria-label="Search tools"
       class="sidebar-search-input"
       [value]="searchQuery"
@@ -33,8 +33,9 @@
     <mat-expansion-panel [expanded]="isGroupExpanded(group)">
       <mat-expansion-panel-header>
         <mat-panel-title>
-          <mat-icon class="group-icon">{{ group.icon }}</mat-icon>
-          {{ group.label }}
+          <mat-icon class="group-icon" aria-hidden="true">{{ group.icon }}</mat-icon>
+          <span class="group-label">{{ group.label }}</span>
+          <span class="group-count tabular-nums">{{ group.tools.length }}</span>
         </mat-panel-title>
       </mat-expansion-panel-header>
 
@@ -88,7 +89,7 @@
 
 @if (searchQuery.trim() && filteredGroups.length === 0) {
   <div class="sidebar-no-results">
-    <mat-icon class="no-results-icon">search</mat-icon>
+    <mat-icon class="no-results-icon" aria-hidden="true">search</mat-icon>
     <div class="no-results-title">No tools found</div>
     <div class="no-results-subtitle">Nothing matches "{{ searchQuery.trim() }}"</div>
   </div>

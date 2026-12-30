@@ -5,8 +5,6 @@
   min-height: 0;
 }
 
-/* Conversion Control Bar */
-
 .upload-input {
   position: absolute;
   width: 1px;
@@ -19,29 +17,4 @@
 .upload-btn:focus-within {
   outline: var(--wb-focus-ring);
   outline-offset: 2px;
-}
-
-/* Error text specifics (base error-banner is in tool-common.css) */
-.error-content {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-size: 12.5px;
-}
-
-.error-title {
-  font-weight: 700;
-}
-
-.error-text {
-  font-family: var(--font-mono, monospace);
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-
-/* Dual Editor Grid */
-@media (max-width: 1100px) {
-  .stat-pill.ratio-pill {
-    display: none;
-  }
 }

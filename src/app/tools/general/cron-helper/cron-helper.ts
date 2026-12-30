@@ -14,32 +14,53 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
   standalone: true,
   imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, BrowserLimitationBanner],
   template: `
-    <div class="tool-surface-inner">
-      <app-browser-limitation-banner
-        title="Supported Cron Formats"
-        summary="Switch explicitly between 5-field Standard UNIX cron (min hour dom month dow) and 6-field NCrontab/Quartz/Hangfire (sec min hour dom month dow). Vendor macros like @daily or Quartz L/W/# are not evaluated."
-      />
+    <div class="wb-tool-shell">
+      <div class="cron-banner-strip">
+        <app-browser-limitation-banner
+          title="Supported Cron Formats"
+          summary="Switch explicitly between 5-field Standard UNIX cron (min hour dom month dow) and 6-field NCrontab/Quartz/Hangfire (sec min hour dom month dow). Vendor macros like @daily or Quartz L/W/# are not evaluated."
+        />
+      </div>
 
-      <div class="cron-card">
-        <div class="cron-top">
-          <div class="seg-group">
-            <button type="button" class="seg-btn" [class.active]="format() === 'unix5'"
-              [attr.aria-pressed]="format() === 'unix5'" (click)="setFormat('unix5')">
-              5-Field UNIX (min hour dom mon dow)
+      <div class="wb-tool-bar">
+        <div class="wb-bar-group">
+          <div class="wb-seg seg-group">
+            <button
+              type="button"
+              class="wb-seg-btn seg-btn"
+              [class.active]="format() === 'unix5'"
+              [attr.aria-pressed]="format() === 'unix5'"
+              (click)="setFormat('unix5')"
+            >
+              5-Field UNIX
             </button>
-            <button type="button" class="seg-btn" [class.active]="format() === 'quartz6'"
-              [attr.aria-pressed]="format() === 'quartz6'" (click)="setFormat('quartz6')">
-              6-Field NCrontab / Quartz (+ seconds)
+            <button
+              type="button"
+              class="wb-seg-btn seg-btn"
+              [class.active]="format() === 'quartz6'"
+              [attr.aria-pressed]="format() === 'quartz6'"
+              (click)="setFormat('quartz6')"
+            >
+              6-Field NCrontab / Quartz
             </button>
           </div>
+        </div>
 
-          <select [ngModel]="timeZone()" (ngModelChange)="timeZone.set($event)" aria-label="Timezone">
+        <div class="wb-bar-group">
+          <select
+            class="wb-control-select"
+            [ngModel]="timeZone()"
+            (ngModelChange)="timeZone.set($event)"
+            aria-label="Timezone"
+          >
             @for (tz of timeZones; track tz) {
               <option [value]="tz">{{ tz }}</option>
             }
           </select>
         </div>
+      </div>
 
+      <div class="cron-expr-strip">
         <div class="expr-row">
           <input
             type="text"
@@ -50,79 +71,185 @@ import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
             aria-label="Cron expression"
             spellcheck="false"
           />
-          <button type="button" matButton="outlined" class="btn-copy btn-copy--lg" [class.copied]="copied()" (click)="copyExpr()">
+          <button
+            type="button"
+            class="wb-ghost-btn wb-ghost-btn--bordered"
+            [class.copied]="copied()"
+            (click)="copyExpr()"
+          >
             <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
             <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
           </button>
         </div>
 
-        <div class="preset-chips">
-          <span class="chip-lbl">Presets:</span>
+        <div class="preset-row">
+          <span class="preset-lbl">Presets:</span>
           @for (p of activePresets(); track p.label) {
-            <button type="button" class="chip-btn" (click)="expression.set(p.expr)">{{ p.label }}</button>
+            <button
+              type="button"
+              class="wb-ghost-btn wb-ghost-btn--sm"
+              (click)="expression.set(p.expr)"
+            >
+              {{ p.label }}
+            </button>
           }
         </div>
       </div>
 
       @if (!evaluation().valid) {
-        <div class="err-box" role="alert">{{ evaluation().error }}</div>
+        <div class="wb-inline-alert" role="alert">{{ evaluation().error }}</div>
       } @else {
-        <div class="cron-grid">
-          <div class="cron-card">
-            <strong>Field Breakdown</strong>
-            <div class="field-list">
-              @for (f of evaluation().fields; track f.label) {
-                <div class="field-item">
-                  <span class="field-name">{{ f.label }}</span>
-                  <code class="field-raw">{{ f.raw }}</code>
-                  <span class="field-exp">{{ f.explanation }}</span>
-                </div>
+        <div class="wb-split cron-split">
+          <section class="wb-pane">
+            <div class="wb-pane-header">
+              <span class="wb-pane-title">Field Breakdown</span>
+              <span class="wb-stat">{{ evaluation().fields.length }} fields</span>
+            </div>
+            <div class="wb-pane-body wb-pane-body--scroll">
+              <div class="field-list">
+                @for (f of evaluation().fields; track f.label) {
+                  <div class="field-item">
+                    <span class="field-name">{{ f.label }}</span>
+                    <code class="field-raw">{{ f.raw }}</code>
+                    <span class="field-exp">{{ f.explanation }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          </section>
+
+          <section class="wb-pane">
+            <div class="wb-pane-header">
+              <span class="wb-pane-title">Next Scheduled Runs</span>
+              <span class="wb-stat">{{ timeZone() }}</span>
+            </div>
+            <div class="wb-pane-body wb-pane-body--scroll">
+              @if (evaluation().nextRuns.length === 0) {
+                <p class="empty-msg">No upcoming executions found within the preview scan window.</p>
+              } @else {
+                <ol class="runs-list">
+                  @for (run of evaluation().nextRuns; track run) {
+                    <li><code>{{ run }}</code></li>
+                  }
+                </ol>
               }
             </div>
-          </div>
-
-          <div class="cron-card">
-            <strong>Next Scheduled Runs ({{ timeZone() }})</strong>
-            @if (evaluation().nextRuns.length === 0) {
-              <p class="empty-msg">No upcoming executions found within the preview scan window.</p>
-            } @else {
-              <ol class="runs-list">
-                @for (run of evaluation().nextRuns; track run) {
-                  <li><code>{{ run }}</code></li>
-                }
-              </ol>
-            }
-          </div>
+          </section>
         </div>
       }
     </div>
   `,
   styles: [`
-    :host { display: flex; flex-direction: column; flex: 1; }
-    .cron-card { padding: 12px; border-radius: 10px; background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant); display: flex; flex-direction: column; gap: 10px; }
-    .cron-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    .seg-group { display: inline-flex; border: 1px solid var(--mat-sys-outline-variant); border-radius: 6px; overflow: hidden; }
-    .seg-btn { border: none; background: transparent; color: var(--mat-sys-on-surface-variant); padding: 6px 12px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
-    .seg-btn:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
-    .seg-btn.active { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
-    .expr-row { display: flex; gap: 8px; }
-    .expr-input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font-family: 'Roboto Mono', monospace; font-size: 1rem; font-weight: 600; box-sizing: border-box; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
-    .expr-input:focus { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
-    .preset-chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .chip-lbl { font-size: 0.78rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); }
-    .chip-btn { border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); border-radius: 999px; padding: 3px 10px; font-size: 0.76rem; cursor: pointer; outline: none; transition: border-color 0.15s, color 0.15s, box-shadow 0.15s; }
-    .chip-btn:hover { border-color: var(--mat-sys-primary); color: var(--mat-sys-primary); }
-    .chip-btn:focus-visible { border-color: var(--mat-sys-primary); box-shadow: 0 0 0 1px var(--mat-sys-primary); }
-    @media (forced-colors: active) { .expr-input:focus-visible, .chip-btn:focus-visible { outline: 2px solid Highlight; } }
-    .cron-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .field-list { display: flex; flex-direction: column; gap: 6px; }
-    .field-item { display: grid; grid-template-columns: 110px 80px 1fr; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px; background: var(--mat-sys-surface); font-size: 0.8rem; }
-    .field-name { font-weight: 600; }
-    .field-raw { font-family: 'Roboto Mono', monospace; color: var(--mat-sys-primary); font-weight: 700; }
-    .runs-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 0.84rem; }
-    .err-box { padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--mat-sys-error) 14%, transparent); color: var(--mat-sys-error); font-size: 0.84rem; }
-    .empty-msg { font-size: 0.82rem; color: var(--mat-sys-on-surface-variant); }
-    @media (max-width: 820px) { .cron-grid { grid-template-columns: 1fr; } }
+    :host {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0;
+      min-height: 0;
+      height: 100%;
+    }
+    .cron-banner-strip {
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--wb-border-subtle);
+      flex-shrink: 0;
+    }
+    .cron-expr-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--wb-border-subtle);
+      background: var(--mat-sys-surface);
+      flex-shrink: 0;
+    }
+    .expr-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .expr-input {
+      flex: 1;
+      min-width: 0;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid var(--wb-border-subtle);
+      background: var(--mat-sys-surface-container-low);
+      color: var(--mat-sys-on-surface);
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 600;
+      box-sizing: border-box;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .expr-input:focus {
+      border-color: var(--mat-sys-primary);
+    }
+    .preset-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .preset-lbl {
+      font-size: 0.76rem;
+      color: var(--mat-sys-on-surface-variant);
+      margin-right: 4px;
+    }
+    .field-list {
+      display: flex;
+      flex-direction: column;
+    }
+    .field-item {
+      display: grid;
+      grid-template-columns: 120px 88px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--wb-border-subtle);
+      font-size: 0.82rem;
+    }
+    .field-name {
+      font-weight: 600;
+      color: var(--mat-sys-on-surface);
+    }
+    .field-raw {
+      font-family: var(--font-mono);
+      color: var(--mat-sys-primary);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .field-exp {
+      color: var(--mat-sys-on-surface-variant);
+    }
+    .runs-list {
+      margin: 0;
+      padding: 0;
+      list-style-position: inside;
+      display: flex;
+      flex-direction: column;
+    }
+    .runs-list li {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--wb-border-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--mat-sys-on-surface);
+    }
+    .empty-msg {
+      margin: 0;
+      padding: 16px 14px;
+      font-size: 0.82rem;
+      color: var(--mat-sys-on-surface-variant);
+    }
+    @media (forced-colors: active) {
+      .expr-input:focus-visible { outline: 2px solid Highlight; }
+    }
+    @media (max-width: 820px) {
+      .cron-split { grid-template-columns: 1fr; }
+      .field-item { grid-template-columns: 100px 64px minmax(0, 1fr); }
+    }
   `],
 })
 export class CronHelper implements OnInit {

@@ -65,16 +65,28 @@
             </button>
           </div>
         } @else {
-          <div class="workshop-loader" role="status" aria-live="polite">
-            <div class="workshop-gears" aria-hidden="true">
-              <mat-icon class="gear-primary">settings</mat-icon>
-              <mat-icon class="gear-secondary">settings</mat-icon>
-              <mat-icon class="workshop-wrench">build</mat-icon>
+          <div class="editor-skeleton" role="status" aria-live="polite" [attr.aria-label]="'Loading ' + getToolLabel(inst.toolType)">
+            <div class="skeleton-toolbar">
+              <div class="skeleton-block skeleton-btn"></div>
+              <div class="skeleton-block skeleton-btn skeleton-btn--sm"></div>
+              <div class="skeleton-spacer"></div>
+              <div class="skeleton-block skeleton-btn skeleton-btn--sm"></div>
             </div>
-            <div class="workshop-loader-title">Setting up {{ getToolLabel(inst.toolType) }}</div>
-            <div class="workshop-loader-subtitle">Convincing the code to cooperate...</div>
-            <div class="workshop-shimmer-track" aria-hidden="true">
-              <div class="workshop-shimmer-bar"></div>
+            <div class="skeleton-panes">
+              <div class="skeleton-pane">
+                <div class="skeleton-line skeleton-line--short"></div>
+                <div class="skeleton-line skeleton-line--long"></div>
+                <div class="skeleton-line skeleton-line--mid"></div>
+                <div class="skeleton-line skeleton-line--long"></div>
+                <div class="skeleton-line skeleton-line--short"></div>
+              </div>
+              <div class="skeleton-pane">
+                <div class="skeleton-line skeleton-line--mid"></div>
+                <div class="skeleton-line skeleton-line--long"></div>
+                <div class="skeleton-line skeleton-line--short"></div>
+                <div class="skeleton-line skeleton-line--long"></div>
+                <div class="skeleton-line skeleton-line--mid"></div>
+              </div>
             </div>
           </div>
         }

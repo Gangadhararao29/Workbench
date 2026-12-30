@@ -15,7 +15,7 @@
   flex: 1;
   min-height: 0;
   min-width: 0;
-  gap: 10px;
+  gap: 0;
 }
 
 .feature-gen-shell > app-generated-files-explorer {
@@ -28,67 +28,52 @@
 }
 
 .fg-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--mat-sys-surface-container);
-  border: 1px solid var(--mat-sys-outline-variant);
-}
-
-.fg-error {
-  padding: 10px 12px;
-  border-radius: 8px;
-  color: var(--mat-sys-on-error-container);
-  background: var(--mat-sys-error-container);
+  gap: 10px 14px;
 }
 
 .fg-inputs {
   display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
   flex: 1;
   min-width: 0;
 }
 
 .fg-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.76rem;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--mat-sys-on-surface-variant);
-  flex: 0 0 200px;
-  width: 200px;
 }
 
 .fg-input:not(select) {
-  height: 34px;
-  width: 100%;
+  height: 30px;
+  width: 180px;
   padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  background: var(--mat-sys-surface);
+  border-radius: var(--wb-radius-sm);
+  border: 1px solid var(--wb-border-subtle);
+  background: var(--mat-sys-surface-container-lowest);
   color: var(--mat-sys-on-surface);
-  font-size: 0.84rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
   box-sizing: border-box;
   min-width: 0;
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color var(--wb-transition-fast);
 }
 
 .fg-input:not(select):focus {
   border-color: var(--mat-sys-primary);
-  box-shadow: 0 0 0 1px var(--mat-sys-primary);
 }
 
 select.fg-input {
   width: 100%;
   min-width: 0;
+  height: 30px;
+  border-color: var(--wb-border-subtle);
 }
 
 @media (forced-colors: active) {
@@ -100,38 +85,23 @@ select.fg-input {
 .fg-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-wrap: nowrap;
+  gap: 6px;
   flex-shrink: 0;
 }
 
-.fg-actions button {
-  height: 32px;
-  min-height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 0 12px;
-  font-size: 0.78rem;
-  line-height: 32px;
-}
-
-.fg-actions button mat-icon {
-  width: 18px;
-  height: 18px;
-  font-size: 18px;
-  line-height: 1;
+.fg-actions .copied {
+  background: var(--color-success);
+  border-color: var(--color-success);
+  color: var(--color-on-success);
 }
 
 .fg-config-panel {
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--mat-sys-surface-container);
-  border: 1px solid var(--mat-sys-outline-variant);
+  padding: 12px 14px;
+  background: var(--mat-sys-surface-container-low);
+  border-bottom: 1px solid var(--wb-border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .fg-toggles-grid {

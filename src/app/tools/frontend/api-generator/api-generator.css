@@ -6,7 +6,7 @@
   min-width: 0;
   height: 100%;
   width: 100%;
-  --mat-button-toggle-height: 32px;
+  --mat-button-toggle-height: 28px;
   --mat-button-toggle-background-color: transparent;
   --mat-button-toggle-text-color: var(--mat-sys-on-surface);
   --mat-button-toggle-selected-state-background-color: var(--mat-sys-primary);
@@ -15,53 +15,41 @@
 }
 
 .ag-shell {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 0;
-  min-height: 0;
   min-width: 0;
-  gap: 10px;
 }
 
 .ag-header-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  height: auto;
+  min-height: 40px;
+  padding-top: 5px;
+  padding-bottom: 5px;
 }
 
 .ag-framework-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   flex-wrap: wrap;
 }
 
-.ag-eyebrow {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+.ag-label {
+  font-size: 12px;
+  font-weight: 500;
   color: var(--mat-sys-on-surface-variant);
 }
 
 .ag-topbar {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--mat-sys-surface-container);
-  border: 1px solid var(--mat-sys-outline-variant);
+  padding: 8px 12px;
+  background: var(--wb-surface-0);
+  border-bottom: 1px solid var(--wb-border-subtle);
 }
 
 .ag-inputs {
   display: flex;
   align-items: flex-end;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
   flex: 1 1 400px;
   min-width: 0;
@@ -70,94 +58,50 @@
 .ag-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 0.76rem;
-  font-weight: 600;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--mat-sys-on-surface-variant);
   flex: 1 1 140px;
-  min-width: 120px;
+  min-width: 110px;
 }
 
 .ag-field--xs {
   flex: 0 1 88px;
-  min-width: 88px;
+  min-width: 84px;
 }
 
 .ag-field--sm {
-  flex: 1 1 140px;
-  min-width: 120px;
+  flex: 1 1 130px;
+  min-width: 110px;
 }
 
 .ag-field--md {
   flex: 1.1 1 150px;
-  min-width: 135px;
+  min-width: 130px;
 }
 
 .ag-field--lg {
-  flex: 1.4 1 200px;
-  min-width: 170px;
+  flex: 1.5 1 200px;
+  min-width: 160px;
 }
 
-.ag-input:not(select) {
-  height: 34px;
-  padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font-size: 0.84rem;
-  box-sizing: border-box;
-  width: 100%;
-  outline: none;
-}
-
-.ag-input:not(select):focus {
-  border-color: var(--mat-sys-primary);
-}
-
-select.ag-input {
+.ag-input {
   width: 100%;
   min-width: 0;
+  box-sizing: border-box;
 }
 
 .ag-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: nowrap;
   flex-shrink: 0;
   white-space: nowrap;
 }
 
-.ag-actions button {
-  height: 32px;
-  min-height: 32px;
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 0 12px;
-  font-size: 0.78rem;
-  line-height: 32px;
-  white-space: nowrap;
-}
-
-.ag-actions button mat-icon {
-  width: 18px;
-  height: 18px;
-  font-size: 18px;
-  line-height: 1;
-}
-
 .ag-config-panel {
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--mat-sys-surface-container);
-  border: 1px solid var(--mat-sys-outline-variant);
+  border-bottom: 1px solid var(--wb-border-subtle);
+  background: var(--wb-surface-0);
   display: flex;
   flex-direction: column;
-  gap: 10px;
 }
 
 .ag-drawer-head {
@@ -166,10 +110,13 @@ select.ag-input {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+  padding: 6px 12px;
+  background: var(--wb-surface-1);
+  border-bottom: 1px solid var(--wb-border-subtle);
 }
 
 .ag-drawer-title {
-  font-size: 0.78rem;
+  font-size: 12px;
   font-weight: 600;
   color: var(--mat-sys-on-surface);
 }
@@ -178,25 +125,49 @@ select.ag-input {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.78rem;
+  font-size: 12px;
+  color: var(--mat-sys-on-surface-variant);
 }
 
-.ag-drawer-select select {
-  width: auto;
+.ag-drawer-editor {
+  background: var(--wb-surface-0);
 }
 
-.ag-drawer-error {
-  font-size: 0.78rem;
-  color: var(--mat-sys-error);
+.ag-explorer {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  --explorer-height: 100%;
+  --explorer-min-height: 0;
 }
 
-.ag-mini-link {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--mat-sys-primary);
-  background: transparent;
-  border: none;
-  cursor: pointer;
+::ng-deep .mat-button-toggle-button {
+  display: flex !important;
+  align-items: center !important;
+  height: 100% !important;
+  min-height: 28px !important;
+}
+
+::ng-deep .mat-button-toggle-label-content {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  line-height: 1 !important;
+  padding: 2px 9px !important;
+  height: 100% !important;
+  box-sizing: border-box !important;
+  font-size: 12px !important;
+}
+
+::ng-deep .mat-button-toggle-label-content mat-icon {
+  font-size: 14px !important;
+  width: 14px !important;
+  height: 14px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
 }
 
 @media (max-width: 820px) {
@@ -210,62 +181,7 @@ select.ag-input {
   }
 
   .ag-actions {
-    justify-content: flex-end;
-  }
-}
-
-@media (max-width: 560px) {
-  .ag-topbar {
-    gap: 8px;
-  }
-
-  .ag-actions {
     justify-content: flex-start;
-    min-width: 0;
     overflow-x: auto;
   }
-}
-
-.ag-explorer {
-  flex: 1 1 0;
-  min-height: 0;
-  min-width: 0;
-  --explorer-height: 100%;
-  --explorer-min-height: 0;
-}
-
-/* Button toggle groups: M3 token overrides + icon/label alignment */
-::ng-deep .mat-button-toggle-button {
-  display: flex !important;
-  align-items: center !important;
-  height: 100% !important;
-  min-height: 32px !important;
-}
-
-::ng-deep .mat-button-toggle-label-content {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 4px !important;
-  line-height: 1 !important;
-  padding: 4px 9px !important;
-  height: 100% !important;
-  box-sizing: border-box !important;
-}
-
-::ng-deep .mat-button-toggle-label-content mat-icon {
-  font-size: 14px !important;
-  width: 14px !important;
-  height: auto !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  margin: 0 !important;
-  line-height: 14px !important;
-}
-
-::ng-deep .mat-button-toggle-label-content span {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
 }
