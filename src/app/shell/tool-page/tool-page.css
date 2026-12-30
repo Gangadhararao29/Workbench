@@ -191,14 +191,8 @@
 }
 
 .tool-surface:has(.wb-tool-shell) {
-  padding: 12px 14px;
+  padding: 0;
   overflow: hidden;
-}
-
-@media (max-width: 640px) {
-  .tool-surface:has(.wb-tool-shell) {
-    padding: 8px 10px;
-  }
 }
 
 .instance-container {

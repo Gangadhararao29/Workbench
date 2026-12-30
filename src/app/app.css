@@ -128,10 +128,19 @@
   white-space: nowrap;
 }
 
-/* Soften seasonal scenes so top-bar chrome stays effortlessly legible */
-.app-shell:not(.seasonal-disabled) app-seasonal-toolbar-scene {
-  opacity: 0.45;
+/* Soften and clip seasonal scenes so top-bar chrome stays effortlessly legible.
+   Must not use display: contents, otherwise opacity is ignored by browsers. */
+.app-shell app-seasonal-toolbar-scene {
+  display: block;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   pointer-events: none;
+  z-index: 1;
+}
+
+.app-shell:not(.seasonal-disabled) app-seasonal-toolbar-scene {
+  opacity: 0.42;
 }
 
 /* ── Center Search Trigger (Cmd/Ctrl+K) ────────────────────────────────── */

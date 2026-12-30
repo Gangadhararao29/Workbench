@@ -62,15 +62,23 @@
   position: sticky;
   top: 0;
   z-index: 3;
-  height: 40px;
-  min-height: 40px;
-  background: var(--wb-surface-1);
+  min-height: 44px;
+  padding: 5px 10px;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.input-tabs .tab-btn {
+  min-height: 28px;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
 }
 
 .input-tabs .tab-btn mat-icon {
-  font-size: 14px;
-  width: 14px;
-  height: 14px;
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
 }
 
 .tab-count {
