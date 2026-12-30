@@ -133,4 +133,28 @@ describe('CurlConverter Component', () => {
     expect(host.querySelector('.wb-pinned-tab--error')).toBeTruthy();
     expect(host.querySelector('.wb-pinned-tab-dot')).toBeTruthy();
   });
+
+  it('places the Copy button in the generated code pane header instead of the top bar', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('.curl-topbar button[aria-label="Copy generated code"]')).toBeNull();
+    expect(host.querySelector('.curl-topbar .wb-primary-btn')).toBeNull();
+
+    const outputCopyBtn = host.querySelector(
+      '.wb-pane:last-child .wb-pane-header button[aria-label="Copy generated code"]',
+    ) as HTMLButtonElement | null;
+    expect(outputCopyBtn).toBeTruthy();
+    expect(outputCopyBtn?.classList.contains('wb-ghost-btn')).toBe(true);
+    expect(outputCopyBtn?.classList.contains('wb-ghost-btn--sm')).toBe(true);
+    expect(outputCopyBtn?.textContent).toContain('Copy');
+  });
+
+  it('places language/mode selectors on the left and a reduced set of examples on the right', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const groups = host.querySelectorAll('.curl-topbar .wb-bar-group');
+    expect(groups).toHaveLength(2);
+    expect(groups[0].querySelector('#tech-selector')).toBeTruthy();
+    expect(groups[0].querySelector('#type-selector')).toBeTruthy();
+    expect(groups[1].classList.contains('curl-presets')).toBe(true);
+    expect(groups[1].querySelectorAll('button')).toHaveLength(3);
+  });
 });

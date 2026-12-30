@@ -1,4 +1,4 @@
-import { Component, Injector, Input, OnInit, computed, signal } from '@angular/core';
+import { Component, ElementRef, Injector, Input, OnInit, ViewChild, computed, signal } from '@angular/core';
 import { UpperCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -32,6 +32,8 @@ const DEFAULT_CURL_COMMAND = `curl -X GET "https://localhost:5001/api/users?stat
 })
 export class CurlConverter implements OnInit {
   @Input({ required: true }) instanceId!: string;
+  @ViewChild('minimizeInputBtn') minimizeInputBtn?: ElementRef<HTMLButtonElement>;
+  @ViewChild('expandInputBtn') expandInputBtn?: ElementRef<HTMLButtonElement>;
   private toolState: ToolState | null = null;
 
   input = signal(DEFAULT_CURL_COMMAND);
@@ -45,6 +47,16 @@ export class CurlConverter implements OnInit {
   copied = signal(false);
   parsedRequest = signal<ParsedCurlRequest | null>(null);
 
+  minimizeInput(): void {
+    this.inputCollapsed.set(true);
+    setTimeout(() => this.expandInputBtn?.nativeElement?.focus(), 0);
+  }
+
+  expandInput(): void {
+    this.inputCollapsed.set(false);
+    setTimeout(() => this.minimizeInputBtn?.nativeElement?.focus(), 0);
+  }
+
   pinnedInputTooltip = computed(() => {
     const raw = this.input();
     if (!raw) return 'Expand cURL command';
@@ -53,7 +65,15 @@ export class CurlConverter implements OnInit {
     return `Expand cURL command (${lines} lines · ${formatBytes(bytes)})`;
   });
 
-  presets: CurlPreset[] = CURL_PRESETS;
+  private readonly featuredPresetNames = [
+    'GET with Bearer Auth',
+    'POST JSON Payload',
+    'Multipart Form Upload',
+  ];
+
+  presets: CurlPreset[] = this.featuredPresetNames
+    .map(name => CURL_PRESETS.find(p => p.name === name))
+    .filter((p): p is CurlPreset => !!p);
   technologies: TechnologyOption[] = TECHNOLOGIES;
 
   constructor(private instanceService: InstanceService, private injector: Injector) {}
