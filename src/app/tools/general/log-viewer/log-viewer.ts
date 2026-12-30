@@ -1,8 +1,10 @@
-import { Component, Injector, Input, OnDestroy, OnInit, signal, computed } from '@angular/core';
+import { Component, ElementRef, Injector, Input, OnDestroy, OnInit, ViewChild, signal, computed } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { HighlightedCode } from '../../../shared/highlighted-code/highlighted-code';
+import { formatBytes } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 
@@ -131,6 +133,7 @@ function makeEntry(partial: Partial<LogEntry> & { rawLine: string }): LogEntry {
     FormsModule,
     MatButtonModule,
     MatIconModule,
+    MatTooltipModule,
     HighlightedCode,
   ],
   templateUrl: './log-viewer.html',
@@ -138,11 +141,16 @@ function makeEntry(partial: Partial<LogEntry> & { rawLine: string }): LogEntry {
 })
 export class LogViewer implements OnInit, OnDestroy {
   @Input({ required: true }) instanceId!: string;
+  @ViewChild('minimizeSourceBtn') minimizeSourceBtn?: ElementRef<HTMLButtonElement>;
+  @ViewChild('expandSourceBtn') expandSourceBtn?: ElementRef<HTMLButtonElement>;
   private toolState: ToolState | null = null;
   private parseTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastSummaryInput: string | null = null;
+  private lastSummaryText = 'Empty';
 
   rawLogs = DEFAULT_SAMPLE_LOGS;
 
+  sourceCollapsed = signal(false);
   parsedLogs = signal<LogEntry[]>([]);
   parseError = signal('');
   activeLevel = signal<LevelFilter>('all');
@@ -214,6 +222,31 @@ export class LogViewer implements OnInit, OnDestroy {
   setFormat(format: LogFormat) {
     this.selectedFormat.set(format);
     this.parseLogs();
+  }
+
+  minimizeSource(): void {
+    this.sourceCollapsed.set(true);
+    setTimeout(() => this.expandSourceBtn?.nativeElement?.focus(), 0);
+  }
+
+  expandSource(): void {
+    this.sourceCollapsed.set(false);
+    setTimeout(() => this.minimizeSourceBtn?.nativeElement?.focus(), 0);
+  }
+
+  getSourceSummary(): string {
+    if (this.rawLogs === this.lastSummaryInput) {
+      return this.lastSummaryText;
+    }
+    this.lastSummaryInput = this.rawLogs;
+    if (!this.rawLogs) {
+      this.lastSummaryText = 'Empty';
+    } else {
+      const lines = this.rawLogs.split('\n').length;
+      const bytes = formatBytes(new Blob([this.rawLogs]).size);
+      this.lastSummaryText = `${lines} ${lines === 1 ? 'line' : 'lines'} · ${bytes}`;
+    }
+    return this.lastSummaryText;
   }
 
   getFormatLabel(format: LogFormat): string {

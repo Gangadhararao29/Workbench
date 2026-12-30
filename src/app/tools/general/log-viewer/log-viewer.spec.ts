@@ -54,4 +54,42 @@ describe('LogViewer', () => {
     component.onLogRowKeydown(event('Enter'), component.parsedLogs()[0]);
     expect(component.parsedLogs()[0].expanded).toBe(false);
   });
+
+  it('minimizes and expands the raw log source without persisting collapse state', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const minimizeBtn = host.querySelector(
+      'button[aria-label="Minimize raw log source"]',
+    ) as HTMLButtonElement | null;
+    expect(minimizeBtn).toBeTruthy();
+
+    minimizeBtn?.click();
+    fixture.detectChanges();
+
+    expect(component.sourceCollapsed()).toBe(true);
+    expect(host.querySelector('.input-logs-card--collapsed')).toBeTruthy();
+    expect(host.querySelector('.source-summary')?.textContent).toContain('lines');
+    expect(host.querySelector('textarea[aria-label="Raw log input"]')).toBeTruthy();
+    expect(instanceService.getState(component.instanceId)?.options).not.toHaveProperty(
+      'sourceCollapsed',
+    );
+
+    const expandBtn = host.querySelector(
+      'button[aria-label="Expand raw log source"]',
+    ) as HTMLButtonElement | null;
+    expect(expandBtn).toBeTruthy();
+    expandBtn?.click();
+    fixture.detectChanges();
+
+    expect(component.sourceCollapsed()).toBe(false);
+    expect(host.querySelector('.input-logs-card--collapsed')).toBeNull();
+  });
+
+  it('shows an error dot in the collapsed header when log parsing reports an error', () => {
+    component.loadRawLogs('x'.repeat(1_000_001));
+    component.sourceCollapsed.set(true);
+    fixture.detectChanges();
+
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('.source-error-dot')).toBeTruthy();
+  });
 });
