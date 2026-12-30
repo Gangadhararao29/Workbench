@@ -221,6 +221,7 @@ export class HomeOptionsPanel implements OnInit {
       details: [
         `All open tabs (${this.appData.openTabsCount()}) and tool states`,
         `All recently closed tabs (${this.appData.closedTabsCount()})`,
+        `All recently used tools (${this.appData.recentTools().length})`,
         `All favorite tools (${this.appData.favoriteToolsCount()}) and local preferences`,
       ],
       confirmLabel: 'Reset app data',

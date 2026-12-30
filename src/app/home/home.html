@@ -133,20 +133,28 @@
                   <span class="home-group-count tabular-nums">{{ openTabs().length }}</span>
                 </div>
                 <div class="home-tool-grid">
-                  @for (tab of openTabs(); track tab.id) {
+                  @for (item of openTabItems(); track item.tab.id) {
                     <button
                       type="button"
-                      class="home-tool-card"
-                      (click)="openTabInstance(tab)"
-                      [attr.aria-label]="'Open tab ' + tab.label"
+                      class="home-tool-card home-open-tab-card"
+                      (click)="openTabInstance(item.tab)"
+                      [attr.aria-label]="'Open ' + item.toolName + ' (' + item.tab.label + ')'"
                     >
-                      <span class="home-tool-kicker">
-                        <mat-icon class="home-kicker-icon" aria-hidden="true">{{
-                          toolCategoryIcon(tab.toolType)
-                        }}</mat-icon>
-                        <span>{{ toolCategoryLabel(tab.toolType) }}</span>
+                      <span class="home-tool-kicker-row">
+                        <span class="home-tool-kicker">
+                          <mat-icon class="home-kicker-icon" aria-hidden="true">{{
+                            item.categoryIcon
+                          }}</mat-icon>
+                          <span>{{ item.categoryLabel }}</span>
+                        </span>
+                        <span class="home-tab-label">{{ item.tab.label }}</span>
                       </span>
-                      <span class="home-tool-name">{{ tab.label }}</span>
+                      <span class="home-tool-name">{{ item.toolName }}</span>
+                      @if (item.tab.createdAt) {
+                        <span class="home-tool-meta">
+                          Opened {{ formatRelativeTime(item.tab.createdAt) }}
+                        </span>
+                      }
                     </button>
                   }
                 </div>
@@ -171,10 +179,12 @@
                       [attr.aria-label]="'Open ' + item.tool.label"
                     >
                       <span class="home-tool-kicker">
+                        <mat-icon class="home-kicker-icon" aria-hidden="true">{{
+                          item.groupIcon
+                        }}</mat-icon>
                         <span>{{ item.groupLabel }}</span>
                       </span>
                       <span class="home-tool-name">{{ item.tool.label }}</span>
-                      <span class="home-tool-desc">{{ item.tool.description }}</span>
                     </button>
                   }
                 </div>
@@ -208,21 +218,21 @@
                 </div>
               } @else {
                 <ul class="history-closed-list">
-                  @for (tab of archivedTabs(); track tab.id) {
+                  @for (item of archivedTabItems(); track item.tab.id) {
                     <li class="history-closed-item">
                       <button
                         type="button"
                         class="history-closed-reopen"
-                        (click)="reopenClosedTab(tab.id)"
-                        [attr.aria-label]="'Reopen ' + tab.label"
+                        (click)="reopenClosedTab(item.tab.id)"
+                        [attr.aria-label]="'Reopen ' + item.toolName + ' (' + item.tab.label + ')'"
                       >
                         <span class="history-closed-icon" aria-hidden="true">
-                          <mat-icon>{{ toolCategoryIcon(tab.toolType) }}</mat-icon>
+                          <mat-icon>{{ item.categoryIcon }}</mat-icon>
                         </span>
                         <span class="history-closed-copy">
-                          <span class="history-closed-label">{{ tab.label }}</span>
+                          <span class="history-closed-label">{{ item.toolName }}</span>
                           <span class="history-closed-meta">
-                            {{ toolCategoryLabel(tab.toolType) }} · {{ formatClosedTime(tab.closedAt) }}
+                            {{ item.categoryLabel }} · {{ item.tab.label }} · {{ formatClosedTime(item.tab.closedAt) }}
                           </span>
                         </span>
                         <span class="history-reopen-hint">Reopen</span>
@@ -230,8 +240,8 @@
                       <button
                         type="button"
                         class="history-closed-remove"
-                        (click)="removeClosedTab(tab.id)"
-                        [attr.aria-label]="'Remove ' + tab.label + ' from recently closed'"
+                        (click)="removeClosedTab(item.tab.id)"
+                        [attr.aria-label]="'Remove ' + item.toolName + ' (' + item.tab.label + ') from recently closed'"
                         title="Remove"
                       >
                         <mat-icon aria-hidden="true">close</mat-icon>

@@ -417,10 +417,32 @@
   background: color-mix(in srgb, var(--mat-sys-primary) 4%, var(--mat-sys-surface-container));
 }
 
+.home-tool-kicker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
 .home-tool-kicker {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-width: 0;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.home-tab-label {
+  flex: 0 1 auto;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
   font-size: 0.7rem;
   font-weight: 500;
   color: var(--mat-sys-on-surface-variant);
@@ -441,6 +463,14 @@
   font-size: 0.78rem;
   color: var(--mat-sys-on-surface-variant);
   line-height: 1.45;
+}
+
+.home-tool-meta {
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 0.7rem;
+  color: var(--mat-sys-on-surface-variant);
+  opacity: 0.8;
 }
 
 /* ── Quiet Open-Source Footer ──────────────────────────────────────────── */

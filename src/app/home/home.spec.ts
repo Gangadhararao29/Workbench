@@ -73,6 +73,7 @@ describe('Home', () => {
     const open = instanceService.open('json-formatter', 'json');
     const closed = instanceService.open('sql-formatter', 'sql');
     instanceService.close(closed.id);
+    appData.recordRecentTool('json-formatter');
     appData.recordRecentTool('curl-converter');
 
     component.activeHomeTab.set('history');
@@ -85,6 +86,21 @@ describe('Home', () => {
     expect(text).toContain('cURL Converter');
     expect(text).toContain('Recently closed tabs');
     expect(text).toContain(closed.label);
+    expect(component.recentTools().map((item) => item.tool.type)).toEqual(['curl-converter']);
+
+    const openCard = fixture.nativeElement.querySelector('.home-open-tab-card') as HTMLElement;
+    expect(openCard).toBeTruthy();
+    expect(openCard.textContent).toContain('JSON');
+    expect(openCard.textContent).toContain('Formatter');
+    expect(openCard.textContent).toContain(open.label);
+    expect(openCard.textContent).toContain('Opened');
+    expect(openCard.getAttribute('aria-label')).toBe(`Open Formatter (${open.label})`);
+
+    const closedItem = fixture.nativeElement.querySelector('.history-closed-reopen') as HTMLElement;
+    expect(closedItem).toBeTruthy();
+    expect(closedItem.textContent).toContain('Formatter');
+    expect(closedItem.textContent).toContain('SQL');
+    expect(closedItem.textContent).toContain(closed.label);
 
     component.reopenClosedTab(closed.id);
     expect(appData.closedTabsCount()).toBe(0);
@@ -93,6 +109,14 @@ describe('Home', () => {
     instanceService.close(closed.id);
     component.removeClosedTab(closed.id);
     expect(appData.closedTabsCount()).toBe(0);
+  });
+
+  it('orders open tabs in descending order with newest first', () => {
+    const instanceService = TestBed.inject(InstanceService);
+    const first = instanceService.open('json-formatter', 'json');
+    const second = instanceService.open('sql-formatter', 'sql');
+
+    expect(component.openTabItems().map((item) => item.tab.id)).toEqual([second.id, first.id]);
   });
 
   it('switches tabs to changelog and renders app-changelog', () => {
