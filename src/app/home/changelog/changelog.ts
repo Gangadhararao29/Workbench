@@ -23,9 +23,21 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     version: '26.12',
     date: 'December 2026',
     summary:
-      'New developer tools across JSON, SQL, API, Frontend, General, and References (including JSON → SQL, SQL → JSON, and EF Core Cheatsheet), Theme Selector with Auto/Custom presets, auto-updating service worker, major engine and diff upgrades, hardened backup/restore, and Material 3 UI refinements.',
+      'Command Palette (Ctrl/Cmd+K), Home History tab (open, recently used, and closed tabs), theme & layout overhaul for more content space, new tools across JSON/SQL/API/Frontend/General/References, Theme Selector with Auto/Custom presets, seasonal themes, auto-updating service worker, and hardened backup/restore.',
     isLatest: true,
     entries: [
+      {
+        category: 'Added',
+        title: 'Command Palette (Ctrl/Cmd+K) & unified search',
+        description:
+          'Added a keyboard-driven Command Palette to quickly jump across favorites, recently used tools, all tools, and workspace actions, replacing the separate sidebar filter input by default.',
+      },
+      {
+        category: 'Added',
+        title: 'Home History tab',
+        description:
+          'Added a dedicated History tab on Home consolidating open tabs (newest first, with category, tab label, tool name, and opened time), recently used tools (deduplicated against open tabs and hidden when all are open), and recently closed tabs (moved out of Home Options).',
+      },
       {
         category: 'Added',
         title: 'New JSON, SQL, API & Frontend tools',
@@ -42,7 +54,13 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         category: 'Added',
         title: 'Theme Selector, auto-updates & Home Options',
         description:
-          'Added a Theme Selector with Auto/Custom light & dark presets synced to Material 3 and Monaco themes, automatic service-worker update checks and reload, IndexedDB workspace backup/restore, recently closed tab history, local data resets, an in-app Changelog, and dismissible browser-limitation banners.',
+          'Added a Theme Selector with Auto/Custom light & dark presets synced to Material 3 and Monaco themes, seasonal themes with animation toggle, automatic service-worker update checks and reload, IndexedDB workspace backup/restore, local data resets, and an in-app Changelog.',
+      },
+      {
+        category: 'Improved',
+        title: 'Workspace density & token alignment overhaul',
+        description:
+          'Redesigned the shell, Home dashboard, Home Options, and tool layouts with reduced padding, aligned design tokens, more content space, and cleaner compact cards and toolbars across light/dark and seasonal themes.',
       },
       {
         category: 'Improved',
@@ -54,13 +72,25 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
         category: 'Improved',
         title: 'Lazy loading, references & Material 3 UI',
         description:
-          'Added lazy tool loading, Generated Files Explorer for API/OpenAPI output, CLI Cheatsheet overhaul (All view, starred favorites, flags, Shell & Net), Regex Library Logs & Config and VS Code filter, XML Formatter stats/actions, EF Migrations executable copy, GUID v7/converter, Feature Generator file tree, JSON tree/worker mode, and unified Material 3 styling and accessibility across tools.',
+          'Added lazy tool loading, shared default sample fixtures, Generated Files Explorer for API/OpenAPI output, CLI Cheatsheet overhaul (All view, starred favorites, flags, Shell & Net), Regex Library Logs & Config and VS Code filter, XML Formatter stats/actions, EF Migrations executable copy, GUID v7/converter, Feature Generator file tree, JSON tree/worker mode, and unified Material 3 styling and accessibility across tools.',
+      },
+      {
+        category: 'Fixed',
+        title: 'Tab reuse, reset behavior & seasonal theme fixes',
+        description:
+          'Prevented creating duplicate tab instances when clicking an already-open tool in the sidebar, fixed Reset app data to clear recently used tools (in memory and localStorage) alongside the confirmation summary, and fixed seasonal toolbar scene alignment and effects.',
       },
       {
         category: 'Fixed',
         title: 'Reliability, sandbox hardening & stability',
         description:
           'Hardened IndexedDB persistence, backup/restore verification, and quota error handling with active-operation update guards; locked down JS Playground Web Worker globals and fetch() origin rules; and fixed Feature Generator reactive options, tool sidebar drawer state, Monaco worker cleanup, and engine edge cases.',
+      },
+      {
+        category: 'Changed',
+        title: 'Client-side tool state persistence',
+        description:
+          'Removed automatic state redaction so client-side tools persist their inputs and outputs directly in local IndexedDB storage (exported backups include saved tab state; uploaded Base64 binary payloads stay in memory only).',
       },
       {
         category: 'Changed',
