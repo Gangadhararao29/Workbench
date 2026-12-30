@@ -8,6 +8,7 @@ Workbench is a client-side Angular 22 developer workspace (`26.12`). All parsing
 
 ```text
 Angular Shell (src/app/app.ts, src/app/shell/)
+├── CommandPalette (src/app/shell/command-palette/) — Ctrl/Cmd+K quick jump
 ├── ToolSidebar & Home Dashboard (src/app/shell/tool-sidebar/, src/app/home/)
 ├── ToolPage (src/app/shell/tool-page/) -> NgComponentOutlet
 │   └── Tool Components (src/app/tools/<group>/<tool>/)
@@ -65,8 +66,8 @@ export interface ToolInstance<TConfig = Record<string, any>> {
 }
 ```
 
-- `ToolInstanceService` (`InstanceService`) manages active, scoped, and archived tabs (up to 50 closed tabs) using Angular signals.
-- `ToolState` merges persisted instance state with defaults from `defaultToolStateFor()` (`src/app/core/tool/tool-state-defaults.ts`).
+- `ToolInstanceService` (`InstanceService`) manages active, scoped, and archived tabs (up to 50 closed tabs, sorted newest-closed first) using Angular signals. Opening a tool from the sidebar reuses an existing open instance when present instead of duplicating tabs.
+- `ToolState` merges persisted instance state with defaults from `defaultToolStateFor()` (`src/app/core/tool/tool-state-defaults.ts`, with shared sample fixtures in `src/app/core/tool/tool-default-samples.ts`).
 
 ---
 
@@ -74,5 +75,5 @@ export interface ToolInstance<TConfig = Record<string, any>> {
 
 1. **Engines (`src/app/core/engines/`)** — Pure TypeScript transformation, parsing, and formatting modules tested independently of Angular UI.
 2. **Tools (`src/app/tools/<group>/<tool>/`)** — Standalone presentation components accepting `@Input({ required: true }) instanceId!: string`, connecting UI signals and shared editors (`src/app/shared/`) to `ToolState`.
-3. **Shell (`src/app/shell/`)** — Navigation toolbar, `ToolSidebar`, `ToolPage` tab workspace, and `OptionsPanel`.
-4. **Persistence (`src/app/core/workspace-storage.ts`, `src/app/core/app-data.service.ts`)** — `WorkspaceStorage` persists `settings` and `workspaces` tables in IndexedDB via Dexie (with in-memory fallback); `AppDataService` handles favorites, theme state (`workbench.theme` in `localStorage` for pre-paint theme boot in `src/index.html`), recently closed tabs, and full backup export/import.
+3. **Shell & Home (`src/app/shell/`, `src/app/home/`)** — Navigation toolbar, `CommandPalette` (unified quick jump across favorites, recent tools, catalog, and actions), `ToolSidebar` (with optional `showSearch` input, hidden by default in favor of the palette), `ToolPage` tab workspace, `OptionsPanel`, and the Home dashboard (`Available Tools`, `History`, `Changelog`, `Feedback`). The Home **History** tab displays open tabs (sorted newest-opened first), recently used tools (deduplicated against open tabs), and recently closed tabs.
+4. **Persistence (`src/app/core/workspace-storage.ts`, `src/app/core/app-data.service.ts`)** — `WorkspaceStorage` persists `settings` and `workspaces` tables in IndexedDB via Dexie (with in-memory fallback); `AppDataService` handles favorites, theme state (`workbench.theme` in `localStorage` for pre-paint theme boot in `src/index.html`), seasonal themes, recently used tools (`workbench.recent-tools` in `localStorage`, capped at 6 and cleared by both preference and app data resets), recently closed tabs, and full backup export/import.

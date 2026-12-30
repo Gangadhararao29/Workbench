@@ -12,7 +12,7 @@ Workbench is a client-side collection of developer utilities for formatting, con
 - **General:** GUID, date/time, regex, log, hash/HMAC, cron, and random-data tools
 - **References:** Regex patterns, CLI and EF Core cheatsheets, HTTP status codes, and curated external tools
 
-Tools are available at `/tools/:toolType`. The workspace supports tabs, cloning and renaming instances, recently closed tabs, search and favorites, theme persistence, and IndexedDB backup export/import.
+Tools are available at `/tools/:toolType`. The workspace supports tabs (reusing existing open tabs when selected from the sidebar), cloning and renaming instances, a **Command Palette** (`Ctrl+K` / `Cmd+K`) for unified search and quick jumps, a Home **History** tab (open tabs, recently used tools, and recently closed tabs), favorites, theme and seasonal theme persistence, and IndexedDB backup export/import.
 
 ---
 
@@ -53,8 +53,8 @@ To enable deployment, add a GitHub Actions repository secret named `FIREBASE_SER
 
 - `docs/` — Architecture, performance, and security documentation
 - `src/app/core/` — Shared services (`AppDataService`, `WorkspaceStorage`), tool registry/state (`core/tool/`), and pure engines (`core/engines/`)
-- `src/app/shell/` — Navigation shell, `ToolSidebar`, `ToolPage` tabbed workspace, and `OptionsPanel`
-- `src/app/home/` — Home dashboard, changelog, feedback, and workspace options
+- `src/app/shell/` — Navigation shell, `CommandPalette`, `ToolSidebar`, `ToolPage` tabbed workspace, `ThemePicker`, and `OptionsPanel`
+- `src/app/home/` — Home dashboard (Available Tools, History, Changelog, Feedback) and `HomeOptionsPanel` workspace options
 - `src/app/tools/` — Standalone tool components grouped by domain
 - `src/app/shared/` — Reusable UI components (`CodeEditor`, `DiffEditor`) and browser utilities
 - `public/` — Static assets and web app manifest
