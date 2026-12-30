@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Home } from './home';
 import { Router } from '@angular/router';
+import { InstanceService } from '../core/tool/tool-instance';
+import { AppDataService } from '../core/app-data.service';
 
 describe('Home', () => {
   let component: Home;
@@ -51,17 +53,46 @@ describe('Home', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/tools', 'json-formatter']);
   });
 
-  it('renders tabs with Changelog immediately to the left of Feedback and no Upcoming Features', () => {
+  it('renders tabs in order: Available Tools, History, Changelog, Feedback', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const tabs = Array.from(compiled.querySelectorAll('[role="tab"]')).map((el) =>
       el.textContent?.trim(),
     );
 
-    expect(tabs.length).toBe(3);
+    expect(tabs.length).toBe(4);
     expect(tabs[0]).toContain('Available Tools');
-    expect(tabs[1]).toContain('Changelog');
-    expect(tabs[2]).toContain('Feedback');
+    expect(tabs[1]).toContain('History');
+    expect(tabs[2]).toContain('Changelog');
+    expect(tabs[3]).toContain('Feedback');
     expect(compiled.textContent).not.toContain('Upcoming Features');
+  });
+
+  it('switches tabs to history and shows open, recent, and recently closed tabs', () => {
+    const instanceService = TestBed.inject(InstanceService);
+    const appData = TestBed.inject(AppDataService);
+    const open = instanceService.open('json-formatter', 'json');
+    const closed = instanceService.open('sql-formatter', 'sql');
+    instanceService.close(closed.id);
+    appData.recordRecentTool('curl-converter');
+
+    component.activeHomeTab.set('history');
+    fixture.detectChanges();
+
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Open tabs');
+    expect(text).toContain(open.label);
+    expect(text).toContain('Recently used');
+    expect(text).toContain('cURL Converter');
+    expect(text).toContain('Recently closed tabs');
+    expect(text).toContain(closed.label);
+
+    component.reopenClosedTab(closed.id);
+    expect(appData.closedTabsCount()).toBe(0);
+    expect(appData.openTabsCount()).toBe(2);
+
+    instanceService.close(closed.id);
+    component.removeClosedTab(closed.id);
+    expect(appData.closedTabsCount()).toBe(0);
   });
 
   it('switches tabs to changelog and renders app-changelog', () => {
@@ -76,6 +107,11 @@ describe('Home', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const toolsTab = compiled.querySelector('#tab-tools') as HTMLButtonElement;
     toolsTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    fixture.detectChanges();
+    expect(component.activeHomeTab()).toBe('history');
+
+    const historyTab = compiled.querySelector('#tab-history') as HTMLButtonElement;
+    historyTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     fixture.detectChanges();
     expect(component.activeHomeTab()).toBe('changelog');
 

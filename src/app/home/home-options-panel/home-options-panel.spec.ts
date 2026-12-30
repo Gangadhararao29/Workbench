@@ -54,7 +54,7 @@ describe('HomeOptionsPanel', () => {
     fixture.detectChanges();
   }
 
-  it('renders backup/restore, recently closed tabs, and reset sections with live counts', () => {
+  it('renders backup/restore and reset sections with live counts without recently closed tab list', () => {
     instanceService.open('json-formatter', 'json');
     const closed = instanceService.open('sql-formatter', 'sql');
     instanceService.close(closed.id);
@@ -63,22 +63,15 @@ describe('HomeOptionsPanel', () => {
 
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Backup & restore');
-    expect(text).toContain('Recently closed tabs');
     expect(text).toContain('Reset local preferences');
     expect(text).toContain('Clear recently closed tabs');
     expect(text).toContain('Reset app data');
     expect(text).toContain('1 open');
     expect(text).toContain('1 closed');
     expect(text).toContain('1 favorites');
-    expect(text).toContain(closed.label);
-
-    const closedSection = fixture.nativeElement.querySelector(
-      'section[aria-labelledby="section-closed-heading"]',
-    ) as HTMLElement;
-    const closedHeader = closedSection.querySelector('.section-header') as HTMLElement;
-    expect(closedHeader.querySelector('.section-title')?.textContent?.trim()).toBe('Recently closed tabs');
-    expect(closedHeader.querySelector('.count-pill')?.textContent?.trim()).toBe('1');
-    expect(closedHeader.querySelector('button')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('section[aria-labelledby="section-closed-heading"]'),
+    ).toBeNull();
   });
 
   it('triggers backup download and shows status confirmation', async () => {
@@ -150,22 +143,6 @@ describe('HomeOptionsPanel', () => {
 
     expect(component.status()?.tone).toBe('error');
     expect(fixture.nativeElement.textContent).toContain('Backup file is not valid JSON.');
-  });
-
-  it('reopens and removes recently closed tabs', () => {
-    const tab = instanceService.open('guid-generator', 'general');
-    instanceService.close(tab.id);
-    fixture.detectChanges();
-
-    component.reopenTab(tab.id);
-    expect(appData.openTabsCount()).toBe(1);
-    expect(appData.closedTabsCount()).toBe(0);
-    expect(router.navigate).toHaveBeenCalledWith(['/tools', 'guid-generator']);
-
-    instanceService.close(tab.id);
-    expect(appData.closedTabsCount()).toBe(1);
-    component.removeClosedTab(tab.id);
-    expect(appData.closedTabsCount()).toBe(0);
   });
 
   it('clears recently closed tabs after confirmation', async () => {

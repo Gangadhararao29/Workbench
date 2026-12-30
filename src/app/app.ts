@@ -182,7 +182,12 @@ export class App {
     this.isHomeRoute.set(false);
     this.currentRouteToolType.set(toolType);
     this.appData.recordRecentTool(toolType);
-    this.instanceService.open(toolType, _groupId);
+    const existing = this.instanceService.instances().filter((i) => i.toolType === toolType);
+    if (existing.length === 0) {
+      this.instanceService.open(toolType, _groupId);
+    } else if (existing.length === 1) {
+      this.instanceService.select(existing[0].id);
+    }
     if (this.isCompact()) {
       this.leftDrawerOpened.set(false);
     }

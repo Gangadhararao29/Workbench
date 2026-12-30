@@ -5,7 +5,6 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActiveOperationsService } from '../../core/active-operations.service';
 import { AppDataService, type AppStorageUsage, type ParsedBackup } from '../../core/app-data.service';
 import type { SeasonalThemePreference } from '../../core/seasonal-theme';
-import { findToolDefinition } from '../../core/tool/tool-registry';
 import { isQuotaExceededError } from '../../core/workspace-storage';
 import { formatBytes } from '../../shared/browser-utils';
 
@@ -183,16 +182,6 @@ export class HomeOptionsPanel implements OnInit {
     }
   }
 
-  reopenTab(id: string): void {
-    this.appData.reopenClosedTab(id);
-    queueMicrotask(() => void this.refreshStorageUsage());
-  }
-
-  removeClosedTab(id: string): void {
-    this.appData.deleteClosedTab(id);
-    queueMicrotask(() => void this.refreshStorageUsage());
-  }
-
   promptClearClosedTabs(): void {
     const count = this.appData.closedTabsCount();
     if (count === 0 || this.busy()) return;
@@ -237,22 +226,6 @@ export class HomeOptionsPanel implements OnInit {
       confirmLabel: 'Reset app data',
       destructive: true,
     });
-  }
-
-  toolCategoryLabel(toolType: string): string {
-    return findToolDefinition(toolType)?.group.label ?? 'Tool';
-  }
-
-  formatClosedTime(closedAt?: number): string {
-    if (!closedAt) return 'Closed';
-    const diffMs = Date.now() - closedAt;
-    if (diffMs < 60_000) return 'Just now';
-    const mins = Math.floor(diffMs / 60_000);
-    if (mins < 60) return `${mins}m ago`;
-    const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h ago`;
-    const days = Math.floor(hours / 24);
-    return `${days}d ago`;
   }
 
   private formatTimestamp(iso: string): string {

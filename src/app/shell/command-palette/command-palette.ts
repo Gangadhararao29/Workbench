@@ -24,7 +24,7 @@ import {
 
 export interface PaletteItem {
   id: string;
-  section: 'Favorites' | 'Recent' | 'Closed tabs' | 'Tools' | 'Actions';
+  section: 'Favorites' | 'Recent' | 'Tools' | 'Actions';
   label: string;
   description: string;
   icon: string;
@@ -102,37 +102,6 @@ export class CommandPalette implements OnChanges {
         icon: 'history',
         meta: def.group.label,
         execute: () => this.selectTool(def.tool.type, def.group.id),
-      });
-    }
-
-    // Closed tabs (only show when user is searching or has a few)
-    const closedTabs = this.appData.archivedTabs().slice(0, q ? 5 : 3);
-    for (const tab of closedTabs) {
-      const def = findToolDefinition(tab.toolType);
-      const label = tab.label || def?.tool.label || tab.toolType;
-      const cat = def?.group.label ?? 'Tab';
-      if (
-        q &&
-        !label.toLowerCase().includes(q) &&
-        !cat.toLowerCase().includes(q) &&
-        !tab.toolType.toLowerCase().includes(q)
-      ) {
-        continue;
-      }
-      results.push({
-        id: `closed-${tab.id}`,
-        section: 'Closed tabs',
-        label: `Reopen ${label}`,
-        description: 'Restore archived tab from history',
-        icon: 'restore_page',
-        meta: cat,
-        execute: () => {
-          this.close();
-          const reopened = this.appData.reopenClosedTab(tab.id);
-          if (reopened) {
-            this.appData.recordRecentTool(reopened.toolType);
-          }
-        },
       });
     }
 
