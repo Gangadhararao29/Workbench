@@ -1,4 +1,4 @@
-import { Component, Input, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, Input, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -36,6 +36,8 @@ export interface JsonTreeNode {
 })
 export class JsonFormatter implements OnInit, OnDestroy {
   @Input({ required: true }) instanceId!: string;
+  @ViewChild('minimizeInputBtn') minimizeInputBtn?: ElementRef<HTMLButtonElement>;
+  @ViewChild('expandInputBtn') expandInputBtn?: ElementRef<HTMLButtonElement>;
 
   private readonly appData = inject(AppDataService, { optional: true });
   private toolState = signal<ToolState | null>(null);
@@ -51,6 +53,16 @@ export class JsonFormatter implements OnInit, OnDestroy {
   expandedPaths = signal<Set<string>>(new Set(['$']));
   status = signal('');
   readonly formatBytes = formatBytes;
+
+  minimizeInput(): void {
+    this.inputCollapsed.set(true);
+    setTimeout(() => this.expandInputBtn?.nativeElement?.focus(), 0);
+  }
+
+  expandInput(): void {
+    this.inputCollapsed.set(false);
+    setTimeout(() => this.minimizeInputBtn?.nativeElement?.focus(), 0);
+  }
 
   pinnedInputTooltip = computed(() => {
     const s = this.stats();
