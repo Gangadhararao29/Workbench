@@ -56,7 +56,7 @@ describe('UrlBuilder', () => {
     expect(component.builtUrl()).toBe('https://api.test/users/?a=first%20item&z=last');
   });
 
-  it('does not persist URL credentials or sensitive query values', async () => {
+  it('persists URL credentials and query values in local tool state', async () => {
     component.parseFromRawUrl(
       'https://alice:secret@example.test/items?access_token=query-secret&filter=active',
     );
@@ -64,15 +64,16 @@ describe('UrlBuilder', () => {
     await fixture.whenStable();
 
     const savedInput = instanceService.activeInstance()?.state.input;
-    expect(savedInput?.['rawUrl']).toBe('https://example.test/items?access_token=&filter=active');
-    expect(savedInput?.['username']).toBe('');
-    expect(savedInput?.['password']).toBe('');
+    expect(savedInput?.['rawUrl']).toBe(
+      'https://alice:secret@example.test/items?access_token=query-secret&filter=active',
+    );
+    expect(savedInput?.['username']).toBe('alice');
+    expect(savedInput?.['password']).toBe('secret');
     expect(savedInput?.['params']).toEqual([
-      { key: 'access_token', value: '', enabled: true },
+      { key: 'access_token', value: 'query-secret', enabled: true },
       { key: 'filter', value: 'active', enabled: true },
     ]);
-    expect(instanceService.activeInstance()?.state.output['builtUrl']).toBe('');
-    expect(component.password()).toBe('secret');
+    expect(instanceService.activeInstance()?.state.output['builtUrl']).toContain('query-secret');
   });
 
   it('places the copy icon button inside the built URL field and toggles copied state', async () => {

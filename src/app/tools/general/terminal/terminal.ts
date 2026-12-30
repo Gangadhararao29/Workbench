@@ -320,9 +320,9 @@ export class TerminalTool implements OnInit {
       input: {
         searchQuery: this.searchQuery(),
         selectedCommandName: this.selectedCommand()?.name ?? null,
-        paramValues: {},
+        paramValues: this.paramValues(),
       },
-      output: { command: '' },
+      output: { command: this.generatedCommand() },
       options: {
         activeCategory: this.activeCategory(),
         activeLevel: this.activeLevel(),
@@ -358,8 +358,18 @@ export class TerminalTool implements OnInit {
           item.name === commandName && (category === 'all' || item.category === category),
       ) ?? null;
     this.selectedCommand.set(command);
-    this.paramValues.set(
-      Object.fromEntries((command?.params ?? []).map((param) => [param.key, param.default])),
+    const defaultParams = Object.fromEntries(
+      (command?.params ?? []).map((param) => [param.key, param.default]),
     );
+    const savedParams = state.input['paramValues'];
+    const mergedParams: Record<string, string> = { ...defaultParams };
+    if (savedParams && typeof savedParams === 'object') {
+      for (const [key, val] of Object.entries(savedParams)) {
+        if (typeof val === 'string') {
+          mergedParams[key] = val;
+        }
+      }
+    }
+    this.paramValues.set(mergedParams);
   }
 }

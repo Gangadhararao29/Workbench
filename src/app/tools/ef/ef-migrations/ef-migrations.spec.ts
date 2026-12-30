@@ -142,15 +142,15 @@ describe('EfMigrations', () => {
     expect(component.result()).toContain('--no-build');
   });
 
-  it('keeps connection strings and generated command output out of saved tool state', () => {
-    const connectionString = 'Server=db.example;Database=app;User Id=admin;Password=do-not-save';
+  it('persists connection strings and generated command output in local tool state', () => {
+    const connectionString = 'Server=db.example;Database=app;User Id=admin;Password=saved-locally';
     component.connectionString = connectionString;
     component.setAction('update');
 
     expect(component.result()).toContain(`--connection '${connectionString}'`);
     const savedState = instanceService.getState(component.instanceId);
-    expect(savedState?.input['connectionString']).not.toBe(connectionString);
-    expect(savedState?.output['document']).toBe('');
+    expect(savedState?.input['connectionString']).toBe(connectionString);
+    expect(savedState?.output['document']).toContain(connectionString);
   });
 
   it('quotes user-provided command arguments as PowerShell literals', () => {

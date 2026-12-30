@@ -15,7 +15,6 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { copyWithSignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
-import { redactSensitiveEntries, redactSensitiveUrl } from '../../../core/tool/sensitive-state';
 
 export interface UrlQueryParam {
   key: string;
@@ -36,8 +35,6 @@ export class UrlBuilder implements OnInit {
   private readonly instanceService = inject(InstanceService);
   private readonly injector = inject(Injector);
   private toolState: ToolState | null = null;
-  private lastParamsSource: UrlQueryParam[] | undefined;
-  private lastRedactedParams: UrlQueryParam[] | undefined;
 
   rawUrl = signal('https://api.example.com:8443/v1/orders?status=open&page=2&sort=desc#summary');
   protocol = signal('https');
@@ -115,42 +112,32 @@ export class UrlBuilder implements OnInit {
   private readState(): ToolStateSnapshot {
     return {
       input: {
-        rawUrl: redactSensitiveUrl(this.rawUrl()),
+        rawUrl: this.rawUrl(),
         protocol: this.protocol(),
-        username: '',
-        password: '',
+        username: this.username(),
+        password: this.password(),
         host: this.host(),
         port: this.port(),
         pathname: this.pathname(),
         hash: this.hash(),
-        params: this.paramsForPersistence(),
+        params: this.params(),
       },
-      output: { builtUrl: '' },
+      output: { builtUrl: this.builtUrl() },
       options: this.options(),
     };
   }
 
   private restoreState(s: ToolStateSnapshot): void {
     const rawUrl = typeof s.input['rawUrl'] === 'string' ? s.input['rawUrl'] : '';
-    this.rawUrl.set(redactSensitiveUrl(rawUrl));
+    this.rawUrl.set(rawUrl);
     this.protocol.set(s.input['protocol'] ?? 'https');
-    this.username.set('');
-    this.password.set('');
+    this.username.set(s.input['username'] ?? '');
+    this.password.set(s.input['password'] ?? '');
     this.host.set(s.input['host'] ?? '');
     this.port.set(s.input['port'] ?? '');
     this.pathname.set(s.input['pathname'] ?? '');
     this.hash.set(s.input['hash'] ?? '');
-    this.params.set(redactSensitiveEntries<UrlQueryParam>(s.input['params']));
-  }
-
-  private paramsForPersistence(): UrlQueryParam[] {
-    const params = this.params();
-    if (params === this.lastParamsSource && this.lastRedactedParams) {
-      return this.lastRedactedParams;
-    }
-    this.lastParamsSource = params;
-    this.lastRedactedParams = redactSensitiveEntries<UrlQueryParam>(params);
-    return this.lastRedactedParams;
+    this.params.set(Array.isArray(s.input['params']) ? structuredClone(s.input['params']) : []);
   }
 
   parseFromRawUrl(value: string): void {

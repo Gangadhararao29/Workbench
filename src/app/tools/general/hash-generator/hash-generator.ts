@@ -300,7 +300,7 @@ export class HashGenerator implements OnInit {
 
   private readState(): ToolStateSnapshot {
     return {
-      input: { inputText: this.inputText(), hmacKey: '' },
+      input: { inputText: this.inputText(), hmacKey: this.hmacKey() },
       output: {},
       options: { outputFormat: this.outputFormat(), uppercase: this.uppercase() },
     };
@@ -308,7 +308,7 @@ export class HashGenerator implements OnInit {
 
   private restoreState(s: ToolStateSnapshot): void {
     this.inputText.set(s.input['inputText'] ?? 'Workbench');
-    this.hmacKey.set('');
+    this.hmacKey.set(s.input['hmacKey'] ?? '');
     this.outputFormat.set(s.options['outputFormat'] ?? 'hex');
     this.uppercase.set(Boolean(s.options['uppercase']));
   }
