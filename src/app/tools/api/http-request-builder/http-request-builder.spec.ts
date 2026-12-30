@@ -58,6 +58,40 @@ describe('HttpRequestBuilder', () => {
     expect(split?.querySelector('.response-card')).toBeTruthy();
   });
 
+  it('minimizes the Request pane to a pinned side tab and reopens without persisting collapse state', async () => {
+    const host = fixture.nativeElement as HTMLElement;
+    const minimizeBtn = host.querySelector(
+      'button[aria-label="Minimize Request"]',
+    ) as HTMLButtonElement | null;
+    expect(minimizeBtn).toBeTruthy();
+
+    minimizeBtn?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(component.requestCollapsed()).toBe(true);
+    expect(
+      host.querySelector('.request-response-layout')?.classList.contains('request-collapsed'),
+    ).toBe(true);
+    expect(host.querySelector('.request-card--pinned')).toBeTruthy();
+    expect(host.querySelector('.request-card .card-body')).toBeTruthy();
+
+    const savedOptions = instanceService.activeInstance()?.state.options;
+    expect(savedOptions).not.toHaveProperty('requestCollapsed');
+
+    const expandBtn = host.querySelector(
+      'button[aria-label="Expand Request"]',
+    ) as HTMLButtonElement | null;
+    expect(expandBtn).toBeTruthy();
+    expect(component.getPinnedRequestTooltip()).toContain('GET');
+
+    expandBtn?.click();
+    fixture.detectChanges();
+
+    expect(component.requestCollapsed()).toBe(false);
+    expect(host.querySelector('.wb-pinned-tab')).toBeNull();
+  });
+
   it('saves and restores full authentication credentials and resets on unauthenticated request', () => {
     component.authType = 'bearer';
     component.authToken = 'secret-jwt-token';

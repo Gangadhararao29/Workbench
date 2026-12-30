@@ -1,4 +1,4 @@
-import { Component, Input, OnDestroy, OnInit, computed, signal } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -7,6 +7,7 @@ import { CodeEditor } from '../../../shared/code-editor/code-editor';
 import { copyWithKeySignal, copyWithSignal, formatBytes } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState } from '../../../core/tool/tool-state';
+import { AppDataService } from '../../../core/app-data.service';
 import {
   LARGE_JSON_WORKER_THRESHOLD,
   formatJson,
@@ -36,18 +37,32 @@ export interface JsonTreeNode {
 export class JsonFormatter implements OnInit, OnDestroy {
   @Input({ required: true }) instanceId!: string;
 
+  private readonly appData = inject(AppDataService, { optional: true });
   private toolState = signal<ToolState | null>(null);
   private destroyed = false;
   private transformSeq = 0;
   input = computed(() => this.toolState()?.state().input['document'] ?? '');
   result = computed(() => this.toolState()?.state().output['document'] ?? '');
   viewMode = signal<'raw' | 'tree'>('raw');
+  inputCollapsed = signal(false);
   isProcessing = signal(false);
   copied = signal(false);
   copiedPath = signal<string | null>(null);
   expandedPaths = signal<Set<string>>(new Set(['$']));
   status = signal('');
   readonly formatBytes = formatBytes;
+
+  pinnedInputTooltip = computed(() => {
+    const s = this.stats();
+    if (!s || s.inBytes === 0) return 'Expand JSON input';
+    return `Expand JSON input (${s.inLines} lines · ${formatBytes(s.inBytes)})`;
+  });
+
+  treeBackground = computed(() => {
+    const theme = this.appData?.computedTheme();
+    if (!theme?.isDark) return null;
+    return theme.monacoColors['editor.background'] ?? '#1e1e1e';
+  });
 
   stats = computed(() => {
     const inText = this.input();

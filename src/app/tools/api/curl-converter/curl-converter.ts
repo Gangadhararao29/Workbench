@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
-import { copyWithSignal } from '../../../shared/browser-utils';
+import { copyWithSignal, formatBytes } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 import {
@@ -35,6 +35,7 @@ export class CurlConverter implements OnInit {
   private toolState: ToolState | null = null;
 
   input = signal(DEFAULT_CURL_COMMAND);
+  inputCollapsed = signal(false);
 
   selectedTech = signal<TechnologyId>('csharp');
   selectedType = signal<string>('httpclient');
@@ -43,6 +44,14 @@ export class CurlConverter implements OnInit {
   errorMessage = signal('');
   copied = signal(false);
   parsedRequest = signal<ParsedCurlRequest | null>(null);
+
+  pinnedInputTooltip = computed(() => {
+    const raw = this.input();
+    if (!raw) return 'Expand cURL command';
+    const lines = raw.split('\n').length;
+    const bytes = new Blob([raw]).size;
+    return `Expand cURL command (${lines} lines · ${formatBytes(bytes)})`;
+  });
 
   presets: CurlPreset[] = CURL_PRESETS;
   technologies: TechnologyOption[] = TECHNOLOGIES;

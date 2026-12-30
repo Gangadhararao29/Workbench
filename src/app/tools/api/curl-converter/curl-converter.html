@@ -76,9 +76,29 @@
     </div>
   }
 
-  <!-- Full-Width Stacked Editors (compact cURL input → spacious generated code) -->
-  <div class="wb-split wb-split--stacked-input-compact">
-    <div class="wb-pane">
+  <!-- Side-by-Side Editors (40% cURL input / 60% generated code) -->
+  <div
+    class="wb-split curl-split"
+    [class.wb-split--input-collapsed]="inputCollapsed()">
+    <div class="wb-pane" [class.wb-pane--pinned]="inputCollapsed()">
+      @if (inputCollapsed()) {
+        <button
+          type="button"
+          class="wb-pinned-tab"
+          [class.wb-pinned-tab--error]="!!errorMessage()"
+          (click)="inputCollapsed.set(false)"
+          aria-label="Expand cURL command"
+          aria-expanded="false"
+          [matTooltip]="pinnedInputTooltip()"
+          matTooltipPosition="right">
+          <mat-icon class="wb-pinned-tab-icon" aria-hidden="true">chevron_right</mat-icon>
+          <span class="wb-pinned-tab-label">cURL Command</span>
+          @if (errorMessage()) {
+            <span class="wb-pinned-tab-dot" aria-label="Invalid cURL command"></span>
+          }
+        </button>
+      }
+
       <div class="wb-pane-header">
         <span class="wb-pane-title">cURL Command</span>
         <div class="wb-pane-right">
@@ -98,6 +118,15 @@
             <mat-icon>clear</mat-icon>
             <span>Clear</span>
           </button>
+          <button
+            type="button"
+            class="wb-ghost-btn wb-ghost-btn--sm wb-ghost-btn--icon"
+            (click)="inputCollapsed.set(true)"
+            aria-label="Minimize cURL command"
+            aria-expanded="true"
+            matTooltip="Minimize input to side tab">
+            <mat-icon aria-hidden="true">left_panel_close</mat-icon>
+          </button>
         </div>
       </div>
       <div class="wb-pane-body">
@@ -105,6 +134,7 @@
           [value]="input()"
           language="shell"
           ariaLabel="cURL command input"
+          [resizable]="false"
           (valueChange)="onInputChange($event)">
         </app-code-editor>
       </div>
@@ -119,7 +149,8 @@
           [value]="result()"
           [language]="outputLanguage()"
           ariaLabel="Generated code output"
-          [readOnly]="true">
+          [readOnly]="true"
+          [resizable]="false">
         </app-code-editor>
       </div>
     </div>
