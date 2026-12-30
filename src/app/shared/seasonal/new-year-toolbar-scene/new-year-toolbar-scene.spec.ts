@@ -39,7 +39,10 @@ describe('NewYearToolbarScene', () => {
     expect(element.querySelector('[data-landmark="sydney-bridge"]')).toBeTruthy();
     expect(element.querySelector('[data-landmark="sydney-opera"]')).toBeTruthy();
     expect(element.querySelector('[data-landmark="celebration-ship"]')).toBeTruthy();
-    expect(element.querySelector('[data-decoration="shooting-star"]')).toBeTruthy();
+    expect(element.querySelector('[data-decoration="celebrator-left"]')).toBeTruthy();
+    expect(element.querySelector('[data-decoration="celebrator-right"]')).toBeTruthy();
+    expect(element.querySelector('[data-decoration="celebration-parade"]')).toBeTruthy();
+    expect(element.querySelector('[data-decoration="balloon-trail"]')).toBeTruthy();
     expect(element.querySelector('.ny-harbour-water')).toBeTruthy();
     expect(element.querySelectorAll('.water-reflection')).toHaveLength(4);
     expect(element.querySelectorAll('.ny-toolbar-firework')).toHaveLength(3);

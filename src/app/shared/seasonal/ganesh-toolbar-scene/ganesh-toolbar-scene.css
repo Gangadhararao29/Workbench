@@ -71,8 +71,8 @@
   opacity: calc(0.92 * var(--ganesh-opacity));
 }
 
-.tree-left { left: 9%; }
-.tree-right { right: 18%; }
+.tree-left { left: 27%; }
+.tree-right { left: 55%; right: auto; }
 
 .tree-trunk { fill: #78350f; }
 .tree-leaf-dark { fill: #166534; }
@@ -94,11 +94,11 @@
 }
 
 .elephant-left {
-  left: 14%;
+  left: 32%;
 }
 
 .elephant-right {
-  left: 31%;
+  left: 49%;
   transform: scaleX(-1);
 }
 
@@ -202,26 +202,36 @@
 /* ── Animations ────────────────────────────────────────────────────────── */
 
 .toolbar-ganesh-row:not(.intensity-light) .ganesh-radham-procession {
-  animation: ganesh-radham-glide 32s linear infinite;
+  animation: ganesh-radham-glide 20s linear infinite;
 }
 
 .toolbar-ganesh-row:not(.intensity-light) .wheel-left {
   transform-origin: 22px 28.8px;
-  animation: wheel-spin 2.2s linear infinite;
+  animation: wheel-spin 1.4s linear infinite;
 }
 
 .toolbar-ganesh-row:not(.intensity-light) .wheel-right {
   transform-origin: 58px 28.8px;
-  animation: wheel-spin 2.2s linear infinite;
+  animation: wheel-spin 1.4s linear infinite;
 }
 
 .toolbar-ganesh-row:not(.intensity-light) .mooshika-puller {
-  animation: mooshika-trot 0.7s ease-in-out infinite alternate;
+  animation: mooshika-trot 0.45s ease-in-out infinite alternate;
 }
 
 .toolbar-ganesh-row:not(.intensity-light) .elephant-ear {
   transform-origin: 30px 11px;
-  animation: ear-flap 2.4s ease-in-out infinite alternate;
+  animation: ear-flap 1.2s ease-in-out infinite alternate;
+}
+
+.toolbar-ganesh-row:not(.intensity-light) .ganesh-tree {
+  transform-origin: 50% 95%;
+  animation: ganesh-tree-sway 2.8s ease-in-out infinite alternate;
+}
+
+.toolbar-ganesh-row:not(.intensity-light) .stationary-elephant svg {
+  transform-origin: 50% 90%;
+  animation: ganesh-elephant-nod 1.8s ease-in-out infinite alternate;
 }
 
 .toolbar-ganesh-row:not(.intensity-light) .ganesh-petal {
@@ -248,12 +258,22 @@
 
 @keyframes mooshika-trot {
   0% { transform: translateY(0); }
-  100% { transform: translateY(-1.2px); }
+  100% { transform: translateY(-2.5px); }
 }
 
 @keyframes ear-flap {
-  0% { transform: scaleX(0.88); }
-  100% { transform: scaleX(1.08); }
+  0% { transform: scaleX(0.75); }
+  100% { transform: scaleX(1.18); }
+}
+
+@keyframes ganesh-tree-sway {
+  0% { transform: rotate(-2.5deg); }
+  100% { transform: rotate(2.5deg); }
+}
+
+@keyframes ganesh-elephant-nod {
+  0% { transform: translateY(0) rotate(-1.5deg); }
+  100% { transform: translateY(-1.5px) rotate(2deg); }
 }
 
 @keyframes ganesh-petal-fall {
@@ -266,8 +286,8 @@
 
 @media (max-width: 900px) {
   .ganesh-tree { display: none; }
-  .elephant-left { left: 14%; }
-  .elephant-right { right: 28%; }
+  .elephant-left { left: 26%; }
+  .elephant-right { left: 46%; right: auto; }
 }
 
 @media (max-width: 640px) {

@@ -9,9 +9,6 @@
     <!-- Subtle midnight horizon glow -->
     <div class="ny-toolbar-sky-glow"></div>
 
-    <!-- Shooting star streaking softly across the midnight sky -->
-    <span class="ny-shooting-star" data-decoration="shooting-star"></span>
-
     <!-- Small golden and silver stars -->
     @for (star of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track star) {
       <span class="ny-toolbar-star" [style.--star]="star"></span>
@@ -301,6 +298,111 @@
         <rect x="13" y="7.7" width="12" height="0.8" rx="0.4" class="ship-string-light" />
       </svg>
     </span>
+
+    <!-- Celebrating partygoers with party hats, waving sparklers, and popping confetti -->
+    <span class="ny-celebrator ny-celebrator-left" data-decoration="celebrator-left">
+      <svg viewBox="0 0 34 32" focusable="false">
+        <!-- Legs -->
+        <path d="M14 21 L12 30 M18 21 L20 30" class="ny-char-leg" />
+        <!-- Festive outfit -->
+        <path d="M12 13.5 L20 13.5 L21 22 H11 Z" class="ny-char-coat-coral" />
+        <!-- Head & party hat -->
+        <circle cx="16" cy="10" r="2.7" class="ny-char-skin" />
+        <polygon points="16,2.5 13,8 19,8" class="ny-char-hat-gold" />
+        <circle cx="16" cy="2.3" r="0.9" class="ny-char-pom" />
+        <!-- Left arm waving confetti popper -->
+        <g class="ny-char-arm-left">
+          <path d="M12.5 15 L6.5 11.5" class="ny-char-arm" />
+          <polygon points="6.5,11.5 3,9 5.5,7" class="ny-char-hat-teal" />
+          <circle cx="3" cy="6.5" r="0.9" class="ny-confetti-dot cd-gold" />
+          <circle cx="5.5" cy="4.5" r="0.8" class="ny-confetti-dot cd-teal" />
+        </g>
+        <!-- Right arm holding glowing sparkler -->
+        <g class="ny-char-arm-right">
+          <path d="M19.5 15 L25.5 11" class="ny-char-arm" />
+          <line x1="25.5" y1="11" x2="29" y2="8.5" class="ny-sparkler-stick" />
+          <circle cx="29.5" cy="8" r="3.2" class="ny-sparkler-glow" />
+          <circle cx="29.5" cy="8" r="1.2" fill="#ffffff" />
+        </g>
+      </svg>
+    </span>
+
+    <span class="ny-celebrator ny-celebrator-right" data-decoration="celebrator-right">
+      <svg viewBox="0 0 34 32" focusable="false">
+        <path d="M14 21 L12 30 M18 21 L20 30" class="ny-char-leg" />
+        <path d="M12 13.5 L20 13.5 L21 22 H11 Z" class="ny-char-coat-teal" />
+        <circle cx="16" cy="10" r="2.7" class="ny-char-skin" />
+        <polygon points="16,2.5 13,8 19,8" class="ny-char-hat-coral" />
+        <circle cx="16" cy="2.3" r="0.9" class="ny-char-pom" />
+        <g class="ny-char-arm-left">
+          <path d="M12.5 15 L6.5 11.5" class="ny-char-arm" />
+          <polygon points="6.5,11.5 3,9 5.5,7" class="ny-char-hat-gold" />
+          <circle cx="3" cy="6.5" r="0.9" class="ny-confetti-dot cd-coral" />
+          <circle cx="5.5" cy="4.5" r="0.8" class="ny-confetti-dot cd-gold" />
+        </g>
+        <g class="ny-char-arm-right">
+          <path d="M19.5 15 L25.5 11" class="ny-char-arm" />
+          <line x1="25.5" y1="11" x2="29" y2="8.5" class="ny-sparkler-stick" />
+          <circle cx="29.5" cy="8" r="3.2" class="ny-sparkler-glow" />
+          <circle cx="29.5" cy="8" r="1.2" fill="#ffffff" />
+        </g>
+      </svg>
+    </span>
+
+    <!-- Single aligned convoy gliding left to right: 3 trailing balloons → car -->
+    <div class="ny-party-parade" data-decoration="celebration-parade">
+      <span class="ny-parade-car">
+        <svg viewBox="0 0 100 34" focusable="false">
+          <!-- Three trailing balloons fanned behind the car -->
+          <g class="ny-convoy-balloons-back" data-decoration="balloon-trail">
+            <path d="M36 22 Q20 18 8 15 M36 22 Q25 14 17 9 M36 22 Q29 15 27 11" class="ny-balloon-string" />
+            <ellipse cx="6" cy="14.5" rx="3.9" ry="4.8" class="ny-balloon-coral" />
+            <circle cx="4.7" cy="12.7" r="0.95" class="ny-balloon-shine" />
+            <ellipse cx="16" cy="8.5" rx="4.2" ry="5.2" class="ny-balloon-gold" />
+            <circle cx="14.6" cy="6.5" r="1" class="ny-balloon-shine" />
+            <ellipse cx="26" cy="10.5" rx="3.9" ry="4.9" class="ny-balloon-teal" />
+            <circle cx="24.7" cy="8.7" r="0.95" class="ny-balloon-shine" />
+          </g>
+
+          <!-- Driver waving inside open-top celebration car -->
+          <g class="ny-parade-driver">
+            <path d="M58 20 L58 14 L64 14 L64 20 Z" class="ny-char-coat-coral" />
+            <circle cx="61" cy="11" r="2.6" class="ny-char-skin" />
+            <polygon points="61,4 58.3,9 63.7,9" class="ny-char-hat-gold" />
+            <circle cx="61" cy="3.8" r="0.85" class="ny-char-pom" />
+            <g class="ny-driver-wave-arm">
+              <path d="M64 15.5 L69 11" class="ny-char-arm" />
+              <circle cx="69.6" cy="10.4" r="2.6" class="ny-sparkler-glow" />
+              <circle cx="69.6" cy="10.4" r="1" fill="#ffffff" />
+            </g>
+          </g>
+          <!-- Open-top passenger -->
+          <g class="ny-parade-passenger">
+            <path d="M45 20 L45 14.5 L51 14.5 L51 20 Z" class="ny-char-coat-teal" />
+            <circle cx="48" cy="11.5" r="2.4" class="ny-char-skin" />
+            <polygon points="48,5 45.5,9.6 50.5,9.6" class="ny-char-hat-coral" />
+          </g>
+          <!-- Sleek golden celebration convertible -->
+          <path d="M36 20 H84 L90 23 H92 V27 H32 V22 Z" class="ny-car-body" />
+          <path d="M70 20 L75 14.5 H78 L74 20 Z" class="ny-car-windshield" />
+          <path d="M34 24.2 H88" class="ny-car-trim" />
+          <circle cx="90" cy="24.2" r="1.5" class="ny-car-headlight" />
+          <!-- Spinning wheels -->
+          <g class="ny-car-wheel wheel-back">
+            <circle cx="46" cy="28" r="4.2" class="ny-wheel-tire" />
+            <circle cx="46" cy="28" r="1.9" class="ny-wheel-rim" />
+            <line x1="46" y1="24.5" x2="46" y2="31.5" class="ny-wheel-spoke" />
+            <line x1="42.5" y1="28" x2="49.5" y2="28" class="ny-wheel-spoke" />
+          </g>
+          <g class="ny-car-wheel wheel-front">
+            <circle cx="78" cy="28" r="4.2" class="ny-wheel-tire" />
+            <circle cx="78" cy="28" r="1.9" class="ny-wheel-rim" />
+            <line x1="78" y1="24.5" x2="78" y2="31.5" class="ny-wheel-spoke" />
+            <line x1="74.5" y1="28" x2="81.5" y2="28" class="ny-wheel-spoke" />
+          </g>
+        </svg>
+      </span>
+    </div>
 
     <!-- Harbour water line & gentle reflections -->
     <div class="ny-harbour-water">

@@ -181,14 +181,7 @@ export function resolveSeasonalTheme(
   const id = preference === 'automatic' ? resolveSeasonalThemeId(date) : preference;
   if (id === 'none') return NONE_SEASONAL_THEME;
   if (id === 'new-year') {
-    const year = getNewYearCelebrationYear(date);
-    return {
-      ...SEASONAL_THEMES['new-year'],
-      badge: `New Year ${year}`,
-      description: `Midnight fireworks, glowing stars, gentle confetti and a ${year} skyline.`,
-      toggleLabel: `Enable New Year ${year} theme`,
-      intensityLabel: `New Year ${year} effect density`,
-    };
+    return SEASONAL_THEMES['new-year'];
   }
   return SEASONAL_THEMES[id];
 }

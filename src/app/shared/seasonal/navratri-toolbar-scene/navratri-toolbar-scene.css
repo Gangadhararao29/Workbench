@@ -96,13 +96,13 @@
   overflow: visible;
 }
 
-.prop-sweets { left: 9%; width: 38px; height: 22px; }
-.prop-flowers { left: 29%; width: 36px; height: 22px; }
+.prop-sweets { left: 28%; width: 38px; height: 22px; }
+.prop-flowers { left: 51%; width: 36px; height: 22px; }
 .navratri-deepa { width: 20px; height: 19px; transform: translateX(-50%); }
 
 .navratri-dancers {
   position: absolute;
-  left: 19%;
+  left: 39%;
   bottom: 0;
   width: 56px;
   height: 32px;
@@ -226,7 +226,7 @@
 /* ── Animations ────────────────────────────────────────────────────────── */
 
 .toolbar-navratri-row:not(.intensity-light) .durga-tiger-procession {
-  animation: durga-procession-glide 34s linear infinite;
+  animation: durga-procession-glide 22s linear infinite;
 }
 
 .toolbar-navratri-row:not(.intensity-light) .sudarshana-chakra {
@@ -243,32 +243,32 @@
 .deepa-halo {
   transform-origin: center;
   transform-box: fill-box;
-  animation: deepa-flicker 1.3s ease-in-out infinite alternate;
+  animation: deepa-flicker 0.75s ease-in-out infinite alternate;
 }
 
 .garba-dancer-left {
   transform-origin: 17px 30px;
-  animation: garba-sway 1.1s ease-in-out infinite alternate;
+  animation: garba-sway 0.7s ease-in-out infinite alternate;
 }
 
 .garba-dancer-right {
   transform-origin: 42px 30px;
-  animation: garba-sway 1.1s ease-in-out -0.55s infinite alternate;
+  animation: garba-sway 0.7s ease-in-out -0.35s infinite alternate;
 }
 
 .dandiya-sticks {
   transform-origin: 30px 16.5px;
-  animation: dandiya-clash 0.85s ease-in-out infinite alternate;
+  animation: dandiya-clash 0.55s ease-in-out infinite alternate;
 }
 
 @keyframes garba-sway {
-  from { transform: rotate(-3deg) translateY(0); }
-  to { transform: rotate(3deg) translateY(-1.5px); }
+  from { transform: rotate(-6deg) translateY(0); }
+  to { transform: rotate(6deg) translateY(-3px); }
 }
 
 @keyframes dandiya-clash {
-  from { transform: rotate(-10deg) scale(0.95); }
-  to { transform: rotate(10deg) scale(1.06); }
+  from { transform: rotate(-16deg) scale(0.92); }
+  to { transform: rotate(16deg) scale(1.1); }
 }
 
 @keyframes durga-procession-glide {
@@ -289,8 +289,8 @@
 }
 
 @keyframes deepa-flicker {
-  0% { transform: scale(0.92); opacity: 0.78; }
-  100% { transform: scale(1.1); opacity: 1; }
+  0% { transform: scale(0.82); opacity: 0.65; }
+  100% { transform: scale(1.24); opacity: 1; }
 }
 
 @keyframes navratri-petal-fall {
@@ -302,8 +302,8 @@
 }
 
 @media (max-width: 900px) {
-  .prop-sweets { left: 10%; }
-  .prop-flowers { right: 28%; }
+  .prop-sweets { left: 26%; }
+  .prop-flowers { left: 49%; right: auto; }
   .navratri-deepa:nth-of-type(even) { display: none; }
 }
 
