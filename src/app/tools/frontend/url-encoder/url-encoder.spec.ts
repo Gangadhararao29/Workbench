@@ -32,7 +32,7 @@ describe('UrlEncoder', () => {
     component.inputText.set('hello world&a=1');
     fixture.detectChanges();
 
-    const buttons = fixture.debugElement.queryAll(By.css('.direction-btn'));
+    const buttons = fixture.debugElement.queryAll(By.css('.wb-seg-btn'));
     buttons[1].triggerEventHandler('click', null);
     fixture.detectChanges();
 
@@ -49,7 +49,7 @@ describe('UrlEncoder', () => {
   it('exposes conversion direction and pane names to assistive technology', () => {
     fixture.detectChanges();
     const buttons = fixture.nativeElement.querySelectorAll(
-      '.direction-btn',
+      '.wb-seg-btn',
     ) as NodeListOf<HTMLButtonElement>;
 
     expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
