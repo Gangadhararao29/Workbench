@@ -21,10 +21,16 @@ export interface RawMonacoToken {
 }
 
 const MAX_CACHE_ENTRIES = 500;
+export const MAX_HIGHLIGHT_CHARS = 256 * 1024;
+export const MAX_CACHE_CHARS = 64 * 1024;
 
 const tokenCache = new Map<string, HighlightToken[]>();
 const languageReadyPromises = new Map<HighlightLanguage, Promise<void>>();
 let monacoModulePromise: Promise<typeof import('monaco-editor')> | null = null;
+
+export function clearHighlightCache(): void {
+  tokenCache.clear();
+}
 
 function cacheKey(language: HighlightLanguage, code: string): string {
   return `${language}\0${code}`;
@@ -34,7 +40,7 @@ export function getCachedHighlightTokens(
   code: string,
   language: HighlightLanguage,
 ): HighlightToken[] | null {
-  if (!code || language === 'plaintext') {
+  if (!code || language === 'plaintext' || code.length > MAX_HIGHLIGHT_CHARS) {
     return code ? [{ text: code, cls: '' }] : [];
   }
   const key = cacheKey(language, code);
@@ -51,6 +57,7 @@ function setCachedHighlightTokens(
   language: HighlightLanguage,
   tokens: HighlightToken[],
 ): void {
+  if (code.length > MAX_CACHE_CHARS) return;
   const key = cacheKey(language, code);
   if (tokenCache.has(key)) {
     tokenCache.delete(key);
@@ -199,7 +206,9 @@ export async function highlightCodeWithMonaco(
   language: HighlightLanguage,
 ): Promise<HighlightToken[]> {
   if (!code) return [];
-  if (language === 'plaintext') return [{ text: code, cls: '' }];
+  if (language === 'plaintext' || code.length > MAX_HIGHLIGHT_CHARS) {
+    return [{ text: code, cls: '' }];
+  }
 
   const cached = getCachedHighlightTokens(code, language);
   if (cached) return cached;
