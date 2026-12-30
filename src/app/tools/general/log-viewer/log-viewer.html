@@ -1,12 +1,43 @@
 <div class="wb-tool-shell">
   <!-- Paste Logs Area -->
-  <div class="grid-card input-logs-card">
+  <div class="grid-card input-logs-card" [class.input-logs-card--collapsed]="sourceCollapsed()">
     <div class="card-header">
       <div class="card-title">
-        <mat-icon>insert_drive_file</mat-icon>
+        <mat-icon aria-hidden="true">insert_drive_file</mat-icon>
         <span>Raw Log Source</span>
+        @if (sourceCollapsed()) {
+          <span class="source-summary">{{ getSourceSummary() }}</span>
+          @if (parseError()) {
+            <span class="source-error-dot" aria-label="Log parsing error"></span>
+          }
+        }
       </div>
 
+      @if (sourceCollapsed()) {
+        <button
+          #expandSourceBtn
+          type="button"
+          class="wb-ghost-btn wb-ghost-btn--sm wb-ghost-btn--icon"
+          (click)="expandSource()"
+          aria-label="Expand raw log source"
+          aria-expanded="false"
+          [matTooltip]="'Expand raw log source (' + getSourceSummary() + ')'"
+        >
+          <mat-icon aria-hidden="true">expand_more</mat-icon>
+        </button>
+      } @else {
+        <button
+          #minimizeSourceBtn
+          type="button"
+          class="wb-ghost-btn wb-ghost-btn--sm wb-ghost-btn--icon"
+          (click)="minimizeSource()"
+          aria-label="Minimize raw log source"
+          aria-expanded="true"
+          matTooltip="Minimize raw log source"
+        >
+          <mat-icon aria-hidden="true">expand_less</mat-icon>
+        </button>
+      }
     </div>
     <div class="card-body">
       <textarea [ngModel]="rawLogs" (ngModelChange)="loadRawLogs($event)" class="log-textarea" rows="6"
