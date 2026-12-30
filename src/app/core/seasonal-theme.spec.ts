@@ -104,14 +104,15 @@ describe('seasonal-theme configuration', () => {
     expect(getNewYearCelebrationYear(new Date(2028, 0, 5))).toBe(2028);
 
     const ny2027 = resolveSeasonalTheme('automatic', new Date(2026, 11, 30));
-    expect(ny2027.badge).toBe('New Year 2027');
-    expect(ny2027.description).toContain('2027');
-    expect(ny2027.toggleLabel).toContain('2027');
+    expect(ny2027.badge).toBe('New Year');
+    expect(ny2027.toggleLabel).toBe('Enable New Year theme');
+    expect(ny2027.intensityLabel).toBe('New Year effect density');
+    expect(ny2027.description).not.toMatch(/202\d/);
+    expect(ny2027.toggleLabel).not.toMatch(/202\d/);
 
     const ny2028 = resolveSeasonalTheme('automatic', new Date(2028, 0, 2));
-    expect(ny2028.badge).toBe('New Year 2028');
-    expect(ny2028.description).toContain('2028');
-    expect(ny2028.toggleLabel).toContain('2028');
+    expect(ny2028.badge).toBe('New Year');
+    expect(ny2028.toggleLabel).toBe('Enable New Year theme');
   });
 
   it('registers all five additional festival themes as valid preferences', () => {

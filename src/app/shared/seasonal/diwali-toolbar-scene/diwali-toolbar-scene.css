@@ -65,6 +65,8 @@
   background: #fde047;
   box-shadow: 0 0 4px rgba(250, 204, 21, 0.8);
   opacity: calc(0.65 * var(--diwali-opacity));
+  animation: diwali-led-twinkle 1.6s ease-in-out infinite alternate;
+  animation-delay: calc(var(--star) * -0.25s);
 }
 
 .diwali-star:nth-of-type(even) {
@@ -96,9 +98,9 @@
   overflow: visible;
 }
 
-.fw-gold { left: 16%; }
-.fw-coral { left: 27%; }
-.fw-teal { right: 20%; }
+.fw-gold { left: 34%; }
+.fw-coral { left: 42%; }
+.fw-teal { left: 55%; right: auto; }
 
 .fw-rays-gold { stroke: #facc15; stroke-width: 1.3; stroke-linecap: round; }
 .fw-rays-coral { stroke: #fb7185; stroke-width: 1.3; stroke-linecap: round; }
@@ -154,8 +156,8 @@
   opacity: 0;
 }
 
-.rocket-left { left: 20%; }
-.rocket-right { left: 31%; }
+.rocket-left { left: 37%; }
+.rocket-right { left: 47%; }
 
 .diwali-rocket svg,
 .diwali-person svg {
@@ -180,8 +182,8 @@
   opacity: var(--diwali-opacity);
 }
 
-.person-left { left: 9%; }
-.person-right { left: 33%; transform: scaleX(-1); }
+.person-left { left: 27%; }
+.person-right { left: 50%; transform: scaleX(-1); }
 
 .person-dhoti { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 0.35; }
 .person-kurta-coral { fill: #e11d48; }
@@ -202,8 +204,8 @@
   opacity: var(--diwali-opacity);
 }
 
-.kandil-left { left: 12%; }
-.kandil-right { right: 18%; }
+.kandil-left { left: 31%; }
+.kandil-right { left: 58%; right: auto; }
 
 .diwali-deepa {
   position: absolute;
@@ -270,50 +272,59 @@
 /* ── Animations ────────────────────────────────────────────────────────── */
 
 .diwali-firework {
-  animation: diwali-fw-burst 3.6s ease-out infinite;
+  animation: diwali-fw-burst 2.2s ease-out infinite;
 }
 
 .diwali-rocket {
-  animation: diwali-rocket-launch 3.6s ease-in infinite;
+  animation: diwali-rocket-launch 2.4s ease-in infinite;
 }
 
-.rocket-right { animation-delay: -1.8s; }
+.rocket-right { animation-delay: -1.2s; }
+
+.diwali-person svg {
+  transform-origin: 12px 30px;
+  animation: diwali-person-sway 1.6s ease-in-out infinite alternate;
+}
+
+.person-right svg {
+  animation-delay: -0.8s;
+}
 
 .anaar-fountain {
   transform-origin: 29px 24px;
-  animation: anaar-sparkle 0.5s ease-in-out infinite alternate;
+  animation: anaar-sparkle 0.35s ease-in-out infinite alternate;
 }
 
-.fw-coral { animation-delay: -1.2s; }
-.fw-teal { animation-delay: -2.4s; }
+.fw-coral { animation-delay: -0.75s; }
+.fw-teal { animation-delay: -1.5s; }
 
 .led-bulb {
-  animation: diwali-led-twinkle 2.1s ease-in-out infinite alternate;
+  animation: diwali-led-twinkle 1.1s ease-in-out infinite alternate;
 }
 
-.led-coral { animation-delay: -0.4s; }
-.led-teal { animation-delay: -0.8s; }
-.led-violet { animation-delay: -1.2s; }
-.led-emerald { animation-delay: -1.6s; }
+.led-coral { animation-delay: -0.22s; }
+.led-teal { animation-delay: -0.44s; }
+.led-violet { animation-delay: -0.66s; }
+.led-emerald { animation-delay: -0.88s; }
 
 .pole-halo,
 .deepa-halo,
 .deepa-flame {
   transform-origin: center;
   transform-box: fill-box;
-  animation: diwali-flame-glow 1.3s ease-in-out infinite alternate;
+  animation: diwali-flame-glow 0.75s ease-in-out infinite alternate;
 }
 
 .diwali-kandil {
   transform-origin: 50% 0%;
-  animation: kandil-sway 3.6s ease-in-out infinite alternate;
+  animation: kandil-sway 2.0s ease-in-out infinite alternate;
 }
 
-.kandil-right { animation-delay: -1.8s; }
+.kandil-right { animation-delay: -1.0s; }
 
 /* Boochakram glides left to right with pause before repeating */
 .boochakram-runner {
-  animation: boochakram-glide 18s linear infinite;
+  animation: boochakram-glide 12s linear infinite;
 }
 
 .bc-spiral {
@@ -345,24 +356,29 @@
   100% { opacity: 0; transform: translate3d(6px, -30px, 0); }
 }
 
+@keyframes diwali-person-sway {
+  0% { transform: rotate(-3deg) translateY(0); }
+  100% { transform: rotate(3deg) translateY(-1.5px); }
+}
+
 @keyframes anaar-sparkle {
-  0% { opacity: 0.55; transform: scaleY(0.8); }
-  100% { opacity: 1; transform: scaleY(1.2); }
+  0% { opacity: 0.55; transform: scale(0.75, 0.7); }
+  100% { opacity: 1; transform: scale(1.25, 1.45); }
 }
 
 @keyframes diwali-led-twinkle {
-  0% { opacity: 0.42; }
+  0% { opacity: 0.25; }
   100% { opacity: 1; }
 }
 
 @keyframes diwali-flame-glow {
-  0% { transform: scale(0.9); opacity: 0.78; }
-  100% { transform: scale(1.12); opacity: 1; }
+  0% { transform: scale(0.8); opacity: 0.65; }
+  100% { transform: scale(1.28); opacity: 1; }
 }
 
 @keyframes kandil-sway {
-  0% { transform: rotate(-4deg); }
-  100% { transform: rotate(4deg); }
+  0% { transform: rotate(-8deg); }
+  100% { transform: rotate(8deg); }
 }
 
 @keyframes boochakram-glide {

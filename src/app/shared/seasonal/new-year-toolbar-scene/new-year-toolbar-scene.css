@@ -162,7 +162,7 @@
 
 /* Times Square (New York) */
 .ny-landmark-times-square {
-  left: 10%;
+  left: 28.5%;
   width: 26px;
   height: 33px;
 }
@@ -190,7 +190,7 @@
 
 /* Big Ben / Elizabeth Tower (London) */
 .ny-landmark-big-ben {
-  left: 16.5%;
+  left: 33%;
   width: 24px;
   height: 33px;
 }
@@ -217,7 +217,7 @@
 
 /* Eiffel Tower (Paris) */
 .ny-landmark-eiffel {
-  left: 24.5%;
+  left: 38%;
   width: 29px;
   height: 33px;
 }
@@ -229,7 +229,7 @@
 
 /* Sydney Harbour Bridge (Australia) */
 .ny-landmark-bridge {
-  left: 65%;
+  left: 45.5%;
   width: 78px;
   height: 32px;
   bottom: 2px;
@@ -261,7 +261,7 @@
 
 /* Sydney Opera House (Australia) */
 .ny-landmark-opera {
-  left: 73%;
+  left: 53%;
   width: 50px;
   height: 26px;
   bottom: 2px;
@@ -294,7 +294,7 @@
 
 /* Celebration ship on the harbour */
 .ny-landmark-ship {
-  left: 80.5%;
+  left: 59%;
   width: 34px;
   height: 17px;
   bottom: 3px;
@@ -346,25 +346,25 @@
 }
 
 .wr-eiffel {
-  left: 48%;
+  left: 38.5%;
   width: 20px;
   background: linear-gradient(to right, transparent, var(--lm-gold), transparent);
 }
 
 .wr-bridge {
-  left: 66.5%;
+  left: 47%;
   width: 38px;
   background: linear-gradient(to right, transparent, var(--lm-teal), var(--lm-gold), transparent);
 }
 
 .wr-opera {
-  left: 74.5%;
+  left: 54%;
   width: 32px;
   background: linear-gradient(to right, transparent, rgba(248, 250, 252, 0.8), transparent);
 }
 
 .wr-ship {
-  left: 81%;
+  left: 59.5%;
   width: 26px;
   background: linear-gradient(to right, transparent, var(--lm-gold), var(--lm-coral), transparent);
 }
@@ -390,19 +390,19 @@
 }
 
 .fw-one {
-  left: 74%;
+  left: 54.5%;
   bottom: 12px;
 }
 
 .fw-two {
-  left: 30%;
+  left: 42%;
   width: 22px;
   height: 22px;
   bottom: 13px;
 }
 
 .fw-three {
-  left: 13.5%;
+  left: 31.5%;
   width: 20px;
   height: 20px;
   bottom: 13px;
@@ -512,9 +512,9 @@
   will-change: transform, opacity;
 }
 
-.ny-lamp-left { left: 7.5%; }
-.ny-lamp-center { left: 34%; }
-.ny-lamp-right { left: 78%; }
+.ny-lamp-left { left: 26.5%; }
+.ny-lamp-center { left: 43.5%; }
+.ny-lamp-right { left: 57.5%; }
 
 .lamp-pole,
 .lamp-base {
@@ -534,60 +534,56 @@
 }
 
 .ny-bulb {
-  animation: ny-bulb-twinkle 2.4s ease-in-out infinite alternate;
+  animation: ny-bulb-twinkle 1.2s ease-in-out infinite alternate;
 }
 
-.ny-bulb-teal { animation-delay: -0.8s; }
-.ny-bulb-coral { animation-delay: -1.6s; }
+.ny-bulb-teal { animation-delay: -0.4s; }
+.ny-bulb-coral { animation-delay: -0.8s; }
 
 .lamp-halo {
-  animation: ny-lamp-glow 3.2s ease-in-out infinite alternate;
+  animation: ny-lamp-glow 1.6s ease-in-out infinite alternate;
 }
 .ny-toolbar-star {
-  animation: ny-tb-star-twinkle 4.2s ease-in-out infinite;
-  animation-delay: calc(var(--star) * -0.45s);
+  animation: ny-tb-star-twinkle 2.2s ease-in-out infinite;
+  animation-delay: calc(var(--star) * -0.28s);
 }
 
 .ny-crystal-ball {
-  animation: ny-ball-drop 9s ease-in-out infinite;
+  animation: ny-ball-drop 5.5s ease-in-out infinite;
 }
 
 .eiffel-sparkle {
-  animation: ny-eiffel-twinkle 3.2s ease-in-out infinite;
+  animation: ny-eiffel-twinkle 1.4s ease-in-out infinite;
 }
 
-.es-2 { animation-delay: -0.7s; }
-.es-3 { animation-delay: -1.4s; }
-.es-4 { animation-delay: -2.1s; }
-.es-5 { animation-delay: -2.8s; }
+.es-2 { animation-delay: -0.28s; }
+.es-3 { animation-delay: -0.56s; }
+.es-4 { animation-delay: -0.84s; }
+.es-5 { animation-delay: -1.12s; }
 
+/* Ship stays gently anchored so the car & balloons convoy is the single left-to-right mover */
 .ny-landmark-ship {
-  will-change: transform;
-  animation: ny-ship-cruise 30s linear infinite;
-}
-
-.ny-shooting-star {
-  animation: ny-shooting-star-streak 11s ease-in-out -3s infinite;
+  opacity: calc(0.95 * var(--tb-ny-opacity));
 }
 
 .water-reflection {
-  animation: ny-water-shimmer 4.4s ease-in-out infinite;
+  animation: ny-water-shimmer 2.2s ease-in-out infinite;
 }
 
-.wr-bridge { animation-delay: -1.1s; }
-.wr-opera { animation-delay: -2.2s; }
-.wr-ship { animation-delay: -3.3s; }
+.wr-bridge { animation-delay: -0.55s; }
+.wr-opera { animation-delay: -1.1s; }
+.wr-ship { animation-delay: -1.65s; }
 
 .fw-one {
-  animation: ny-tb-fw-bloom 6.8s ease-out infinite;
+  animation: ny-tb-fw-bloom 3.2s ease-out infinite;
 }
 
 .fw-two {
-  animation: ny-tb-fw-bloom 7.6s ease-out -2.4s infinite;
+  animation: ny-tb-fw-bloom 3.6s ease-out -1.2s infinite;
 }
 
 .fw-three {
-  animation: ny-tb-fw-bloom 8.4s ease-out -4.8s infinite;
+  animation: ny-tb-fw-bloom 4.0s ease-out -2.4s infinite;
 }
 
 @keyframes ny-tb-star-twinkle {
@@ -709,11 +705,11 @@
   }
 
   .ny-landmark-bridge {
-    left: 62%;
+    left: 44%;
   }
 
   .ny-landmark-opera {
-    left: 71%;
+    left: 52%;
   }
 }
 
@@ -724,20 +720,20 @@
   }
 
   .ny-landmark-big-ben {
-    left: 16%;
+    left: 28%;
   }
 
   .ny-landmark-eiffel {
-    left: 44%;
+    left: 35%;
   }
 
   .ny-landmark-bridge {
-    left: 64%;
+    left: 42%;
     width: 66px;
   }
 
   .ny-landmark-opera {
-    left: 72%;
+    left: 51%;
     width: 44px;
   }
 }
@@ -745,8 +741,13 @@
 @media (max-width: 640px) {
   .ny-lamp-post,
   .ny-festoon-lights,
-  .ny-shooting-star {
+  .ny-celebrator {
     display: none;
+  }
+
+  .ny-party-parade {
+    transform: translate3d(20vw, 0, 0) scale(0.84);
+    transform-origin: left bottom;
   }
   .fw-two,
   .fw-three,
@@ -794,8 +795,191 @@
   100% { opacity: 1; transform: scale(1.12); transform-origin: center; transform-box: fill-box; }
 }
 
+/* ── Celebrating partygoers & aligned car + balloons convoy ────────────── */
+
+.ny-celebrator svg,
+.ny-parade-car svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ny-balloon-string { fill: none; stroke: rgba(248, 250, 252, 0.72); stroke-width: 0.7; }
+.ny-balloon-gold { fill: #f59e0b; stroke: #fef08a; stroke-width: 0.45; }
+.ny-balloon-teal { fill: #14b8a6; stroke: #99f6e4; stroke-width: 0.45; }
+.ny-balloon-coral { fill: #f43f5e; stroke: #fecdd3; stroke-width: 0.45; }
+.ny-balloon-shine { fill: rgba(255, 255, 255, 0.7); }
+
+.ny-celebrator {
+  position: absolute;
+  bottom: 2px;
+  width: 30px;
+  height: 30px;
+  display: block;
+  opacity: var(--tb-ny-opacity);
+}
+
+.ny-celebrator-left { left: 41%; }
+.ny-celebrator-right { left: 50.5%; transform: scaleX(-1); }
+
+.ny-char-leg { fill: none; stroke: #e2e8f0; stroke-width: 1.8; stroke-linecap: round; }
+.ny-char-coat-coral { fill: #e11d48; stroke: #fef08a; stroke-width: 0.45; }
+.ny-char-coat-teal { fill: #0d9488; stroke: #fef08a; stroke-width: 0.45; }
+.ny-char-skin { fill: #f2bfa0; }
+.ny-char-hat-gold { fill: #facc15; stroke: #b45309; stroke-width: 0.4; }
+.ny-char-hat-coral { fill: #fb7185; stroke: #be123c; stroke-width: 0.4; }
+.ny-char-hat-teal { fill: #2dd4bf; stroke: #0f766e; stroke-width: 0.4; }
+.ny-char-pom { fill: #fef08a; }
+.ny-char-arm { fill: none; stroke: #f2bfa0; stroke-width: 1.5; stroke-linecap: round; }
+.ny-sparkler-stick { stroke: #cbd5e1; stroke-width: 0.9; stroke-linecap: round; }
+.ny-sparkler-glow { fill: rgba(250, 204, 21, 0.52); }
+.ny-confetti-dot { opacity: 0; }
+.cd-gold { fill: #facc15; }
+.cd-teal { fill: #2dd4bf; }
+.cd-coral { fill: #fb7185; }
+
+.ny-celebrator-left svg {
+  transform-origin: 16px 30px;
+  animation: ny-celebrate-bounce 0.95s ease-in-out infinite alternate;
+}
+
+.ny-celebrator-right svg {
+  transform-origin: 16px 30px;
+  animation: ny-celebrate-bounce 0.95s ease-in-out -0.45s infinite alternate;
+}
+
+.ny-char-arm-left {
+  transform-origin: 12.5px 15px;
+  animation: ny-arm-cheer-left 0.85s ease-in-out infinite alternate;
+}
+
+.ny-char-arm-right {
+  transform-origin: 19.5px 15px;
+  animation: ny-arm-cheer-right 0.75s ease-in-out infinite alternate;
+}
+
+.ny-sparkler-glow {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: ny-sparkler-pulse 0.55s ease-in-out infinite alternate;
+}
+
+.ny-confetti-dot {
+  animation: ny-confetti-pop 1.3s ease-out infinite;
+}
+
+.cd-teal,
+.cd-gold:nth-of-type(2) {
+  animation-delay: -0.5s;
+}
+
+.ny-party-parade {
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+  width: 100px;
+  height: 34px;
+  transform: translate3d(40vw, 0, 0);
+  will-change: transform;
+  opacity: var(--tb-ny-opacity);
+  animation: ny-parade-glide 18s linear infinite;
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.35));
+}
+
+.ny-parade-car {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: ny-car-bob 0.65s ease-in-out infinite alternate;
+}
+
+.ny-convoy-balloons-back {
+  transform-origin: 36px 22px;
+  animation: ny-convoy-balloon-sway 1.6s ease-in-out infinite alternate;
+}
+
+.ny-car-body { fill: #f59e0b; stroke: #fef08a; stroke-width: 0.6; }
+.ny-car-windshield { fill: rgba(186, 230, 253, 0.85); stroke: #e2e8f0; stroke-width: 0.4; }
+.ny-car-trim { stroke: #fef08a; stroke-width: 1; stroke-linecap: round; }
+.ny-car-headlight { fill: #fef9c3; }
+.ny-wheel-tire { fill: #1e293b; stroke: #64748b; stroke-width: 0.6; }
+.ny-wheel-rim { fill: #facc15; }
+.ny-wheel-spoke { stroke: #1e293b; stroke-width: 0.65; }
+
+.ny-car-wheel.wheel-back {
+  transform-origin: 46px 28px;
+  animation: ny-wheel-spin 0.9s linear infinite;
+}
+
+.ny-car-wheel.wheel-front {
+  transform-origin: 78px 28px;
+  animation: ny-wheel-spin 0.9s linear infinite;
+}
+
+.ny-driver-wave-arm {
+  transform-origin: 64px 15.5px;
+  animation: ny-arm-cheer-right 0.7s ease-in-out infinite alternate;
+}
+
+.ny-parade-passenger {
+  transform-origin: 48px 20px;
+  animation: ny-celebrate-bounce 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes ny-convoy-balloon-sway {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
+}
+
+@keyframes ny-celebrate-bounce {
+  from { transform: translateY(0) rotate(-2deg); }
+  to { transform: translateY(-2.5px) rotate(2deg); }
+}
+
+@keyframes ny-arm-cheer-left {
+  from { transform: rotate(-10deg); }
+  to { transform: rotate(16deg); }
+}
+
+@keyframes ny-arm-cheer-right {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(14deg); }
+}
+
+@keyframes ny-sparkler-pulse {
+  from { transform: scale(0.75); opacity: 0.55; }
+  to { transform: scale(1.3); opacity: 1; }
+}
+
+@keyframes ny-confetti-pop {
+  0% { opacity: 0; transform: translate(0, 2px) scale(0.6); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-4px, -7px) scale(1.1); }
+}
+
+@keyframes ny-parade-glide {
+  0% { transform: translate3d(-150px, 0, 0); }
+  84% { transform: translate3d(calc(100vw + 40px), 0, 0); }
+  100% { transform: translate3d(calc(100vw + 40px), 0, 0); }
+}
+
+@keyframes ny-car-bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-1px); }
+}
+
+@keyframes ny-wheel-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 :host-context(.seasonal-animations-disabled) .toolbar-new-year-row * {
   animation: none !important;
+}
+
+:host-context(.seasonal-animations-disabled) .ny-party-parade {
+  transform: translate3d(40vw, 0, 0);
 }
 
 :host-context(.seasonal-animations-disabled) .ny-toolbar-firework {

@@ -214,8 +214,8 @@
   will-change: transform;
 }
 
-.koel-one { left: 19%; }
-.koel-two { left: 23%; top: 9px; width: 16px; height: 8px; }
+.koel-one { left: 40%; }
+.koel-two { left: 44%; top: 9px; width: 16px; height: 8px; }
 
 .koel-wing {
   fill: none;
@@ -239,31 +239,32 @@
 }
 
 .ugadi-kalash {
-  left: 8%;
+  left: 27%;
   width: 24px;
   height: 28px;
 }
 
 .ugadi-tree {
-  left: 12%;
+  left: 31%;
   width: 36px;
   height: 34px;
 }
 
 .ugadi-purohit {
-  left: 16.5%;
+  left: 36%;
   width: 36px;
   height: 28px;
 }
 
 .ugadi-muggu-artist {
-  left: 28%;
+  left: 46%;
   width: 50px;
   height: 30px;
 }
 
 .ugadi-pachadi {
-  right: 18%;
+  left: 55%;
+  right: auto;
   width: 26px;
   height: 26px;
 }
@@ -313,17 +314,17 @@
 
 /* Smooth left-to-right glide with gentle pause before repeating (last ~16%) */
 .ugadi-procession {
-  animation: ugadi-procession-glide 28s linear infinite;
+  animation: ugadi-procession-glide 18s linear infinite;
 }
 
 .cart-wheel {
   transform-origin: 24px 27.5px;
-  animation: wheel-spin 2.2s linear infinite;
+  animation: wheel-spin 1.4s linear infinite;
 }
 
 .cart-driver {
   transform-origin: 41.5px 22px;
-  animation: driver-gentle-sway 1.4s ease-in-out infinite alternate;
+  animation: driver-gentle-sway 0.9s ease-in-out infinite alternate;
 }
 
 .bull-leg-front {
@@ -364,23 +365,23 @@
 
 .ugadi-canopy {
   transform-origin: 20px 20px;
-  animation: ugadi-canopy-sway 4.4s ease-in-out infinite alternate;
+  animation: ugadi-canopy-sway 2.2s ease-in-out infinite alternate;
 }
 
 .kalash-aura {
   transform-origin: center;
   transform-box: fill-box;
-  animation: ugadi-aura-pulse 2.8s ease-in-out infinite alternate;
+  animation: ugadi-aura-pulse 1.8s ease-in-out infinite alternate;
 }
 
 .purohit-head {
   transform-origin: 22px 15px;
-  animation: purohit-nod 3.4s ease-in-out infinite alternate;
+  animation: purohit-nod 1.8s ease-in-out infinite alternate;
 }
 
 .ugadi-artist-body {
   transform-origin: 40px 26px;
-  animation: ugadi-artist-sway 2.8s ease-in-out infinite alternate;
+  animation: ugadi-artist-sway 1.5s ease-in-out infinite alternate;
 }
 
 .muggu-dot-fall {
@@ -409,23 +410,23 @@
 }
 
 @keyframes ugadi-canopy-sway {
-  from { transform: rotate(-1.5deg); }
-  to { transform: rotate(1.5deg); }
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
 }
 
 @keyframes ugadi-aura-pulse {
-  from { transform: scale(0.92); opacity: 0.55; }
-  to { transform: scale(1.1); opacity: 1; }
+  from { transform: scale(0.84); opacity: 0.45; }
+  to { transform: scale(1.24); opacity: 1; }
 }
 
 @keyframes purohit-nod {
-  from { transform: rotate(-2deg); }
-  to { transform: rotate(3deg); }
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(6deg); }
 }
 
 @keyframes ugadi-artist-sway {
-  from { transform: rotate(-1.8deg); }
-  to { transform: rotate(1.5deg); }
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
 }
 
 @keyframes muggu-sprinkle {
@@ -458,8 +459,8 @@
 }
 
 @keyframes driver-gentle-sway {
-  from { transform: rotate(-1.6deg); }
-  to { transform: rotate(1.6deg); }
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
 }
 
 @keyframes bull-step-a {
@@ -521,11 +522,11 @@
 }
 
 @media (max-width: 900px) {
-  .ugadi-kalash { left: 8%; }
+  .ugadi-kalash { left: 26%; }
   .ugadi-tree,
   .ugadi-purohit { display: none; }
-  .ugadi-muggu-artist { right: 28%; }
-  .ugadi-pachadi { right: 21%; }
+  .ugadi-muggu-artist { left: 44%; right: auto; }
+  .ugadi-pachadi { left: 53%; right: auto; }
 }
 
 @media (max-width: 640px) {

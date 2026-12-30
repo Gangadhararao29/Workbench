@@ -88,20 +88,20 @@
 .ornament-cyan { fill: #5bc0de; }
 
 .tree-one {
-  left: 9%;
+  left: 27%;
   width: 22px;
   height: 29px;
 }
 
 .tree-two {
-  left: 78%;
+  left: 55%;
   width: 17px;
   height: 22px;
   bottom: 3px;
 }
 
 .tree-three {
-  left: 81%;
+  left: 58%;
   width: 23px;
   height: 30px;
 }
@@ -250,11 +250,11 @@
 }
 
 .bells-left {
-  left: 17%;
+  left: 33%;
 }
 
 .bells-right {
-  left: 33%;
+  left: 49%;
 }
 
 .holly-leaf { fill: #15803d; stroke: #14532d; stroke-width: 0.5; }
@@ -274,7 +274,7 @@
 
 .header-snowman {
   position: absolute;
-  left: 24%;
+  left: 41%;
   bottom: 1px;
   width: 30px;
   height: 32px;
@@ -310,56 +310,56 @@
 }
 
 .xmas-bulb {
-  animation: xmas-bulb-twinkle 2.6s ease-in-out infinite alternate;
+  animation: xmas-bulb-twinkle 1.2s ease-in-out infinite alternate;
 }
 
-.bulb-gold { animation-delay: -0.6s; }
-.bulb-green { animation-delay: -1.2s; }
-.bulb-cyan { animation-delay: -1.8s; }
+.bulb-gold { animation-delay: -0.3s; }
+.bulb-green { animation-delay: -0.6s; }
+.bulb-cyan { animation-delay: -0.9s; }
 
 .christmas-bells {
   transform-origin: 50% 0%;
-  animation: bell-gentle-sway 3.8s ease-in-out infinite alternate;
+  animation: bell-gentle-sway 1.8s ease-in-out infinite alternate;
 }
 
 .bells-right {
-  animation-delay: -1.9s;
+  animation-delay: -0.9s;
 }
 
 .header-sleigh {
-  animation: header-sleigh-glide 28s linear infinite;
+  animation: header-sleigh-glide 18s linear infinite;
 }
 
 .header-reindeer.reindeer-one {
-  animation: reindeer-gallop 1.1s ease-in-out infinite;
+  animation: reindeer-gallop 0.65s ease-in-out infinite;
 }
 
 .header-reindeer.reindeer-two {
-  animation: reindeer-gallop 1.1s ease-in-out -0.45s infinite;
+  animation: reindeer-gallop 0.65s ease-in-out -0.32s infinite;
 }
 
 .rudolph-glow {
-  animation: rudolph-pulse 1.4s ease-in-out infinite;
+  animation: rudolph-pulse 0.9s ease-in-out infinite;
 }
 
 .snowman-arm-left {
   transform-origin: 11px 16px;
-  animation: snowman-wave-left 1.8s ease-in-out infinite alternate;
+  animation: snowman-wave-left 0.95s ease-in-out infinite alternate;
 }
 
 .snowman-arm-right {
   transform-origin: 21px 16px;
-  animation: snowman-wave-right 1.8s ease-in-out infinite alternate;
+  animation: snowman-wave-right 0.95s ease-in-out infinite alternate;
 }
 
 @keyframes snowman-wave-left {
-  from { transform: rotate(-10deg); }
-  to { transform: rotate(12deg); }
+  from { transform: rotate(-18deg); }
+  to { transform: rotate(22deg); }
 }
 
 @keyframes snowman-wave-right {
-  from { transform: rotate(10deg); }
-  to { transform: rotate(-12deg); }
+  from { transform: rotate(18deg); }
+  to { transform: rotate(-22deg); }
 }
 
 @keyframes header-sleigh-glide {
@@ -385,7 +385,7 @@
     transform: translateY(0) rotate(0deg);
   }
   50% {
-    transform: translateY(-1.5px) rotate(-2.5deg);
+    transform: translateY(-3px) rotate(-5deg);
   }
 }
 
@@ -415,8 +415,8 @@
 }
 
 @keyframes bell-gentle-sway {
-  0% { transform: rotate(-4deg); }
-  100% { transform: rotate(4deg); }
+  0% { transform: rotate(-10deg); }
+  100% { transform: rotate(10deg); }
 }
 
 @media (max-width: 900px) {
@@ -425,7 +425,7 @@
   }
 
   .tree-three {
-    left: 78%;
+    left: 55%;
   }
 }
 
