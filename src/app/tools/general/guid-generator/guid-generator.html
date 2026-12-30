@@ -3,35 +3,39 @@
   <span class="visually-hidden" role="status" aria-live="polite">{{ copyAnnouncement() }}</span>
 
   <!-- Mode Navigation Tabs -->
-  <div class="guid-tab-bar" role="tablist" aria-label="GUID tool modes">
-    <button
-      type="button"
-      id="tab-guid-generate"
-      role="tab"
-      class="tab-btn"
-      [class.active]="activeTab() === 'generate'"
-      [attr.aria-selected]="activeTab() === 'generate'"
-      aria-controls="panel-guid-generate"
-      (click)="setTab('generate')"
-      (keydown)="onTabKeydown($event, 'generate')"
-    >
-      <mat-icon aria-hidden="true">auto_awesome</mat-icon>
-      <span>Generator</span>
-    </button>
-    <button
-      type="button"
-      id="tab-guid-convert"
-      role="tab"
-      class="tab-btn"
-      [class.active]="activeTab() === 'convert'"
-      [attr.aria-selected]="activeTab() === 'convert'"
-      aria-controls="panel-guid-convert"
-      (click)="setTab('convert')"
-      (keydown)="onTabKeydown($event, 'convert')"
-    >
-      <mat-icon aria-hidden="true">transform</mat-icon>
-      <span>Converter &amp; Inspector</span>
-    </button>
+  <div class="wb-tool-bar" role="toolbar" aria-label="GUID tool controls">
+    <div class="wb-bar-group">
+      <div class="wb-seg" role="tablist" aria-label="GUID tool modes">
+        <button
+          type="button"
+          id="tab-guid-generate"
+          role="tab"
+          class="wb-seg-btn"
+          [class.active]="activeTab() === 'generate'"
+          [attr.aria-selected]="activeTab() === 'generate'"
+          aria-controls="panel-guid-generate"
+          (click)="setTab('generate')"
+          (keydown)="onTabKeydown($event, 'generate')"
+        >
+          <mat-icon aria-hidden="true">auto_awesome</mat-icon>
+          <span>Generator</span>
+        </button>
+        <button
+          type="button"
+          id="tab-guid-convert"
+          role="tab"
+          class="wb-seg-btn"
+          [class.active]="activeTab() === 'convert'"
+          [attr.aria-selected]="activeTab() === 'convert'"
+          aria-controls="panel-guid-convert"
+          (click)="setTab('convert')"
+          (keydown)="onTabKeydown($event, 'convert')"
+        >
+          <mat-icon aria-hidden="true">transform</mat-icon>
+          <span>Converter &amp; Inspector</span>
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- TAB 1: GENERATOR -->
