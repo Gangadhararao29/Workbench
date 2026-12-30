@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { HighlightedCode } from '../../../shared/highlighted-code/highlighted-code';
 import { copyWithKeySignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
@@ -15,7 +16,7 @@ import {
 @Component({
   selector: 'app-ef-cheatsheet',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, HighlightedCode],
   templateUrl: './ef-cheatsheet.html',
   styleUrls: ['./ef-cheatsheet.css'],
 })

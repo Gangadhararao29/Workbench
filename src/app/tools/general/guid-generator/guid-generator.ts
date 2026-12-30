@@ -19,6 +19,8 @@ import {
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 import { copyTextToClipboard, downloadTextFile } from '../../../shared/browser-utils';
+import { HighlightedCode } from '../../../shared/highlighted-code/highlighted-code';
+import type { HighlightLanguage } from '../../../core/engines/code-highlight-engine';
 
 export type GuidToolTab = 'generate' | 'convert';
 
@@ -32,7 +34,7 @@ export interface GuidInspectorRow {
 @Component({
   selector: 'app-guid-generator',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, HighlightedCode],
   templateUrl: './guid-generator.html',
   styleUrls: ['./guid-generator.css'],
 })
@@ -412,5 +414,20 @@ export class GuidGenerator implements OnInit, DoCheck, OnDestroy {
       this.copyFailedKey.set(null);
       this.copyAnnouncement.set('');
     }, 2000);
+  }
+
+  highlightLanguageFor(format: GuidFormat): HighlightLanguage {
+    switch (format) {
+      case 'sql':
+        return 'sql';
+      case 'csharp':
+        return 'csharp';
+      case 'json':
+        return 'json';
+      case 'typescript':
+        return 'typescript';
+      default:
+        return 'plaintext';
+    }
   }
 }

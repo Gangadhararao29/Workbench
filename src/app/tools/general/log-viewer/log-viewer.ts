@@ -2,6 +2,7 @@ import { Component, Injector, Input, OnDestroy, OnInit, signal, computed } from 
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { HighlightedCode } from '../../../shared/highlighted-code/highlighted-code';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
 
@@ -130,6 +131,7 @@ function makeEntry(partial: Partial<LogEntry> & { rawLine: string }): LogEntry {
     FormsModule,
     MatButtonModule,
     MatIconModule,
+    HighlightedCode,
   ],
   templateUrl: './log-viewer.html',
   styleUrls: ['./log-viewer.css'],

@@ -904,7 +904,7 @@
           }
 
           @if (activeResponseTab === 'raw') {
-            <pre class="raw-response-box">{{ rawResponse() }}</pre>
+            <pre class="raw-response-box" appHighlightedCode [code]="rawResponse()" [language]="responseLanguage()"></pre>
           }
         </div>
       } @else {

@@ -125,7 +125,7 @@
               <span>{{ copiedKey() === 'header' ? 'Copied' : 'Copy' }}</span>
             </button>
           </div>
-          <pre class="code-result">{{ token.header | json }}</pre>
+          <pre class="code-result" appHighlightedCode [code]="token.header | json" language="json"></pre>
         </div>
         <div class="jwt-json-pane">
           <div class="wb-pane-header">
@@ -137,7 +137,7 @@
               <span>{{ copiedKey() === 'payload' ? 'Copied' : 'Copy' }}</span>
             </button>
           </div>
-          <pre class="code-result">{{ token.payload | json }}</pre>
+          <pre class="code-result" appHighlightedCode [code]="token.payload | json" language="json"></pre>
         </div>
       </div>
 
@@ -263,7 +263,7 @@
               <span>{{ copiedKey() === 'vHeader' ? 'Copied' : 'Copy' }}</span>
             </button>
           </div>
-          <pre class="code-result">{{ res.header | json }}</pre>
+          <pre class="code-result" appHighlightedCode [code]="res.header | json" language="json"></pre>
         </div>
         <div class="jwt-json-pane">
           <div class="wb-pane-header">
@@ -275,7 +275,7 @@
               <span>{{ copiedKey() === 'vPayload' ? 'Copied' : 'Copy' }}</span>
             </button>
           </div>
-          <pre class="code-result">{{ res.payload | json }}</pre>
+          <pre class="code-result" appHighlightedCode [code]="res.payload | json" language="json"></pre>
         </div>
       </div>
       } @else {

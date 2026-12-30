@@ -6,6 +6,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { load as loadYaml } from 'js-yaml';
 import { formatJson } from '../../../core/engines/json-engine';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { HighlightedCode } from '../../../shared/highlighted-code/highlighted-code';
 import { copyWithKeySignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
@@ -37,7 +38,7 @@ export interface MethodCountStats {
 @Component({
   selector: 'app-openapi-inspector',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor],
+  imports: [FormsModule, MatButtonModule, MatIconModule, MatTooltipModule, CodeEditor, HighlightedCode],
   templateUrl: './openapi-inspector.html',
   styleUrls: ['./openapi-inspector.css'],
 })

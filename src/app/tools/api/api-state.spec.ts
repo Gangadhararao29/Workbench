@@ -34,7 +34,7 @@ describe('API tool state restoration', () => {
     expect(instanceService.getState(instance.id)?.options['groupBy']).toBe('path');
   });
 
-  it('clears persisted JWT credentials while restoring the selected workspace tab', () => {
+  it('restores persisted JWT credentials and the selected workspace tab', () => {
     const instance = instanceService.open('jwt-inspector');
     instanceService.updateState(instance.id, {
       input: { inspectToken: '', buildSecret: 'local-secret', verifyTokenInput: 'token-to-verify' },
@@ -43,11 +43,11 @@ describe('API tool state restoration', () => {
 
     const component = createFixture(JwtInspector, instance.id).componentInstance;
     expect(component.inspectInput()).toBe('');
-    expect(component.buildSecret()).toBe('');
-    expect(component.verifyTokenInput()).toBe('');
+    expect(component.buildSecret()).toBe('local-secret');
+    expect(component.verifyTokenInput()).toBe('token-to-verify');
     expect(component.activeTab()).toBe('verify');
-    expect(instanceService.getState(instance.id)?.input['buildSecret']).toBe('');
-    expect(instanceService.getState(instance.id)?.input['verifyTokenInput']).toBe('');
+    expect(instanceService.getState(instance.id)?.input['buildSecret']).toBe('local-secret');
+    expect(instanceService.getState(instance.id)?.input['verifyTokenInput']).toBe('token-to-verify');
   });
 
   it('restores HTTP request configuration and persists nested header edits', async () => {

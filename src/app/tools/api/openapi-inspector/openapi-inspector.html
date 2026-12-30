@@ -348,7 +348,7 @@
                     </button>
                   </div>
                 </div>
-                <pre class="curl-code-block"><code>{{ getCurl(endpoint) }}</code></pre>
+                <pre class="curl-code-block"><code appHighlightedCode [code]="getCurl(endpoint)" language="shell"></code></pre>
               </div>
 
               @if (endpoint.description && endpoint.description !== endpoint.summary) {
@@ -446,7 +446,7 @@
                 @if (endpoint.requestBody.sampleJson) {
                 <div class="sample-json-block">
                   <div class="json-header">Sample Request Payload</div>
-                  <pre class="json-code"><code>{{ endpoint.requestBody.sampleJson }}</code></pre>
+                  <pre class="json-code"><code appHighlightedCode [code]="endpoint.requestBody.sampleJson" language="json"></code></pre>
                 </div>
                 }
               </div>
@@ -621,7 +621,7 @@
 
         <div class="sample-json-block">
           <div class="json-header">Sample Schema JSON Instance</div>
-          <pre class="json-code"><code>{{ schema.sampleJson }}</code></pre>
+          <pre class="json-code"><code appHighlightedCode [code]="schema.sampleJson" language="json"></code></pre>
         </div>
       </div>
       } @empty {

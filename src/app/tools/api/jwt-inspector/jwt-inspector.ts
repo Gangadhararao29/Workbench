@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
+import { HighlightedCode } from '../../../shared/highlighted-code/highlighted-code';
 import { copyWithKeySignal } from '../../../shared/browser-utils';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { ToolState, ToolStateSnapshot } from '../../../core/tool/tool-state';
@@ -28,6 +29,7 @@ import {
     MatIconModule,
     MatTooltipModule,
     CodeEditor,
+    HighlightedCode,
   ],
   templateUrl: './jwt-inspector.html',
   styleUrls: ['./jwt-inspector.css'],
