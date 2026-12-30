@@ -173,6 +173,13 @@
   white-space: nowrap;
 }
 
+.palette-item-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
 .palette-empty {
   display: flex;
   flex-direction: column;

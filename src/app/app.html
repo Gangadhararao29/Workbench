@@ -14,7 +14,7 @@
         type="button"
         class="toolbar-brand"
         (click)="goHome()"
-        matTooltip="Workbench Home"
+        [matTooltip]="'Workbench Home (' + shortcuts.goHome + ')'"
         [attr.aria-current]="isHomeRoute() ? 'page' : null"
         aria-label="Go to Workbench home"
       >
@@ -52,7 +52,12 @@
         class="toolbar-btn toolbar-btn-icon"
         [class.active]="leftDrawerOpened()"
         (click)="toggleLeft()"
-        [matTooltip]="leftDrawerOpened() ? 'Hide tools panel' : 'Show tools panel'"
+        [matTooltip]="
+          (leftDrawerOpened() ? 'Hide tools panel' : 'Show tools panel') +
+          ' (' +
+          shortcuts.toggleSidebar +
+          ')'
+        "
         [attr.aria-expanded]="leftDrawerOpened()"
         aria-controls="tool-drawer"
         [attr.aria-label]="leftDrawerOpened() ? 'Hide tools panel' : 'Show tools panel'"
@@ -67,7 +72,10 @@
         (click)="toggleRight()"
         [disabled]="!canOpenRightPanel()"
         [matTooltip]="
-          instanceService.rightDrawerOpened() ? 'Hide options panel' : 'Show options panel'
+          (instanceService.rightDrawerOpened() ? 'Hide options panel' : 'Show options panel') +
+          ' (' +
+          shortcuts.toggleOptions +
+          ')'
         "
         [attr.aria-expanded]="instanceService.rightDrawerOpened()"
         aria-controls="options-drawer"
@@ -138,5 +146,11 @@
     (toggleSidebarRequested)="toggleLeft()"
     (toggleOptionsRequested)="toggleRight()"
     (toggleThemeRequested)="toggleTheme()"
+    (openShortcutsRequested)="openShortcuts()"
+  />
+
+  <app-shortcuts-dialog
+    [open]="shortcutsOpen()"
+    (closed)="closeShortcuts()"
   />
 </div>

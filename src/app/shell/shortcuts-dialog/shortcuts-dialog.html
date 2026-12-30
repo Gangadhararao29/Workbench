@@ -1,0 +1,60 @@
+@if (open) {
+  <div
+    class="shortcuts-backdrop"
+    role="presentation"
+    (click)="onBackdropClick($event)"
+  >
+    <div
+      class="shortcuts-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="wb-shortcuts-title"
+    >
+      <div class="shortcuts-header">
+        <div class="shortcuts-heading">
+          <mat-icon class="shortcuts-header-icon" aria-hidden="true">keyboard</mat-icon>
+          <h2 id="wb-shortcuts-title" class="shortcuts-title">Keyboard shortcuts</h2>
+        </div>
+        <button
+          #closeBtn
+          type="button"
+          class="shortcuts-close-btn"
+          (click)="close()"
+          aria-label="Close keyboard shortcuts"
+        >
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+
+      <div class="shortcuts-body">
+        @for (section of sections; track section.title) {
+          <section class="shortcuts-section">
+            <h3 class="shortcuts-section-title">{{ section.title }}</h3>
+            <ul class="shortcuts-list">
+              @for (entry of section.items; track entry.def.id) {
+                <li class="shortcuts-row">
+                  <span class="shortcuts-copy">
+                    <span class="shortcuts-label">{{ entry.def.label }}</span>
+                    <span class="shortcuts-desc">{{ entry.def.description }}</span>
+                  </span>
+                  <span class="shortcuts-keys" aria-hidden="true">
+                    @for (key of entry.keys; track $index) {
+                      <kbd class="wb-kbd">{{ key }}</kbd>
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+
+      <div class="shortcuts-footer" aria-hidden="true">
+        <span class="shortcuts-hint">
+          <kbd class="wb-kbd">Esc</kbd>
+          <span>Close</span>
+        </span>
+      </div>
+    </div>
+  </div>
+}

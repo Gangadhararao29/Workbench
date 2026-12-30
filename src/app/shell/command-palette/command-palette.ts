@@ -21,6 +21,7 @@ import {
   getToolSearchSnippet,
   matchesToolSearch,
 } from '../../core/tool/tool-registry';
+import { formatShortcutParts, isMacPlatform } from '../keyboard-shortcuts';
 
 export interface PaletteItem {
   id: string;
@@ -29,7 +30,7 @@ export interface PaletteItem {
   description: string;
   icon: string;
   meta?: string;
-  shortcut?: string;
+  shortcut?: string[];
   execute: () => void;
 }
 
@@ -48,6 +49,7 @@ export class CommandPalette implements OnChanges {
   @Output() toggleSidebarRequested = new EventEmitter<void>();
   @Output() toggleOptionsRequested = new EventEmitter<void>();
   @Output() toggleThemeRequested = new EventEmitter<void>();
+  @Output() openShortcutsRequested = new EventEmitter<void>();
 
   @ViewChild('searchInput') searchInput?: ElementRef<HTMLInputElement>;
 
@@ -56,8 +58,7 @@ export class CommandPalette implements OnChanges {
 
   readonly query = signal('');
   readonly activeIndex = signal(0);
-  readonly isMac =
-    typeof navigator !== 'undefined' && /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
+  readonly isMac = isMacPlatform();
 
   readonly allToolsFlat = TOOL_GROUPS.flatMap((group) =>
     group.tools.map((tool) => ({ tool, group })),
@@ -128,6 +129,7 @@ export class CommandPalette implements OnChanges {
         label: 'Go to Home',
         description: 'Return to the Workbench catalog overview',
         icon: 'home',
+        shortcut: formatShortcutParts('goHome', this.isMac),
         execute: () => {
           this.close();
           this.goHomeRequested.emit();
@@ -139,6 +141,7 @@ export class CommandPalette implements OnChanges {
         label: this.appData.isDark() ? 'Switch to light mode' : 'Switch to dark mode',
         description: 'Toggle color appearance across UI and editors',
         icon: this.appData.isDark() ? 'light_mode' : 'dark_mode',
+        shortcut: formatShortcutParts('toggleTheme', this.isMac),
         execute: () => {
           this.toggleThemeRequested.emit();
           this.close();
@@ -150,6 +153,7 @@ export class CommandPalette implements OnChanges {
         label: 'Toggle tools sidebar',
         description: 'Show or hide the left catalog panel',
         icon: 'dock_to_right',
+        shortcut: formatShortcutParts('toggleSidebar', this.isMac),
         execute: () => {
           this.toggleSidebarRequested.emit();
           this.close();
@@ -161,9 +165,22 @@ export class CommandPalette implements OnChanges {
         label: 'Toggle options panel',
         description: 'Show or hide the right settings drawer',
         icon: 'dock_to_left',
+        shortcut: formatShortcutParts('toggleOptions', this.isMac),
         execute: () => {
           this.toggleOptionsRequested.emit();
           this.close();
+        },
+      },
+      {
+        id: 'action-shortcuts',
+        section: 'Actions',
+        label: 'Keyboard shortcuts',
+        description: 'View all global keyboard shortcuts',
+        icon: 'keyboard',
+        shortcut: formatShortcutParts('showShortcuts', this.isMac),
+        execute: () => {
+          this.close();
+          this.openShortcutsRequested.emit();
         },
       },
     ];

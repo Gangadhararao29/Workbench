@@ -21,6 +21,12 @@ import { SeasonalBrandAccent } from './shared/seasonal/seasonal-brand-accent';
 import { SeasonalEffect } from './shared/seasonal/seasonal-effect';
 import { SeasonalToolbarScene } from './shared/seasonal/seasonal-toolbar-scene';
 import { CommandPalette } from './shell/command-palette/command-palette';
+import { ShortcutsDialog } from './shell/shortcuts-dialog/shortcuts-dialog';
+import {
+  formatShortcut,
+  isMacPlatform,
+  matchGlobalShortcut,
+} from './shell/keyboard-shortcuts';
 
 const COMPACT_MEDIA_QUERY = '(max-width: 1024px)';
 
@@ -44,6 +50,7 @@ const COMPACT_MEDIA_QUERY = '(max-width: 1024px)';
     SeasonalEffect,
     SeasonalToolbarScene,
     CommandPalette,
+    ShortcutsDialog,
   ],
   templateUrl: './app.html',
   styleUrls: ['./app.css'],
@@ -63,9 +70,15 @@ export class App {
   isCompact = signal(this.breakpointObserver.isMatched(COMPACT_MEDIA_QUERY));
   leftDrawerOpened = signal(!this.isCompact());
   paletteOpen = signal(false);
-  readonly isMac =
-    typeof navigator !== 'undefined' &&
-    /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent);
+  shortcutsOpen = signal(false);
+  readonly isMac = isMacPlatform();
+  readonly shortcuts = {
+    palette: formatShortcut('palette', this.isMac),
+    goHome: formatShortcut('goHome', this.isMac),
+    toggleSidebar: formatShortcut('toggleSidebar', this.isMac),
+    toggleOptions: formatShortcut('toggleOptions', this.isMac),
+    toggleTheme: formatShortcut('toggleTheme', this.isMac),
+  };
   private currentRouteToolType = signal<string | null>(null);
   isHomeRoute = signal<boolean>(true);
 
@@ -152,18 +165,56 @@ export class App {
 
   @HostListener('document:keydown', ['$event'])
   onGlobalKeydown(event: KeyboardEvent): void {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-      event.preventDefault();
-      this.paletteOpen.update((v) => !v);
+    const shortcut = matchGlobalShortcut(event);
+    if (!shortcut) return;
+
+    event.preventDefault();
+    switch (shortcut) {
+      case 'palette':
+        this.shortcutsOpen.set(false);
+        this.paletteOpen.update((v) => !v);
+        break;
+      case 'toggleSidebar':
+        this.toggleLeft();
+        break;
+      case 'toggleOptions':
+        if (this.canOpenRightPanel()) {
+          this.toggleRight();
+        }
+        break;
+      case 'toggleTheme':
+        this.toggleTheme();
+        break;
+      case 'goHome':
+        this.paletteOpen.set(false);
+        this.shortcutsOpen.set(false);
+        this.goHome();
+        break;
+      case 'showShortcuts':
+        if (this.paletteOpen()) {
+          this.paletteOpen.set(false);
+        }
+        this.shortcutsOpen.update((v) => !v);
+        break;
     }
   }
 
   openPalette(): void {
+    this.shortcutsOpen.set(false);
     this.paletteOpen.set(true);
   }
 
   closePalette(): void {
     this.paletteOpen.set(false);
+  }
+
+  openShortcuts(): void {
+    this.paletteOpen.set(false);
+    this.shortcutsOpen.set(true);
+  }
+
+  closeShortcuts(): void {
+    this.shortcutsOpen.set(false);
   }
 
   toggleTheme(): void {
