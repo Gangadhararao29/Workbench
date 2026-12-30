@@ -30,6 +30,22 @@
         #tabBtn
         type="button"
         role="tab"
+        id="tab-history"
+        class="home-tab"
+        [attr.aria-selected]="activeHomeTab() === 'history'"
+        [attr.tabindex]="activeHomeTab() === 'history' ? 0 : -1"
+        (click)="activeHomeTab.set('history')"
+        (keydown)="onTabKeydown($event, 'history')"
+      >
+        <span>History</span>
+        @if (historyCount() > 0) {
+          <span class="home-tab-count tabular-nums">{{ historyCount() }}</span>
+        }
+      </button>
+      <button
+        #tabBtn
+        type="button"
+        role="tab"
         id="tab-changelog"
         class="home-tab"
         [attr.aria-selected]="activeHomeTab() === 'changelog'"
@@ -56,33 +72,6 @@
 
     @if (activeHomeTab() === 'tools') {
       <div class="home-tab-panel" role="tabpanel" aria-labelledby="tab-tools">
-        @if (quickAccessTools().length > 0) {
-          <section class="home-group home-quick-group" aria-labelledby="quick-access-heading">
-            <h2 id="quick-access-heading" class="home-group-title">
-              <mat-icon class="home-group-icon" aria-hidden="true">bolt</mat-icon>
-              <span>Quick access</span>
-            </h2>
-            <div class="home-tool-grid home-tool-grid--quick">
-              @for (item of quickAccessTools(); track item.tool.type) {
-                <button
-                  type="button"
-                  class="home-tool-card home-tool-card--quick"
-                  (click)="openTool(item.tool.type)"
-                  [attr.aria-label]="'Open ' + item.tool.label"
-                >
-                  <span class="home-tool-kicker">
-                    <span>{{ item.groupLabel }}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{{ item.kind === 'favorite' ? 'Favorite' : 'Recent' }}</span>
-                  </span>
-                  <span class="home-tool-name">{{ item.tool.label }}</span>
-                  <span class="home-tool-desc">{{ item.tool.description }}</span>
-                </button>
-              }
-            </div>
-          </section>
-        }
-
         @if (filteredToolGroups().length === 0) {
           <div class="home-empty-search">
             <mat-icon class="empty-icon" aria-hidden="true">search</mat-icon>
@@ -118,6 +107,140 @@
                 </div>
               </section>
             }
+          </div>
+        }
+      </div>
+    } @else if (activeHomeTab() === 'history') {
+      <div class="home-tab-panel" role="tabpanel" aria-labelledby="tab-history">
+        @if (!hasAnyHistory()) {
+          <div class="home-empty-search">
+            <mat-icon class="empty-icon" aria-hidden="true">history</mat-icon>
+            <h2>No history yet</h2>
+            <p>Open tabs, recently used tools, and closed tabs will appear here.</p>
+            <button type="button" class="btn-clear-search" (click)="activeHomeTab.set('tools')">
+              Browse Available Tools
+            </button>
+          </div>
+        } @else {
+          <div class="home-groups">
+            @if (openTabs().length > 0) {
+              <section class="home-group" aria-labelledby="history-open-heading">
+                <div class="home-group-header">
+                  <h2 id="history-open-heading" class="home-group-title">
+                    <mat-icon class="home-group-icon" aria-hidden="true">tab</mat-icon>
+                    <span>Open tabs</span>
+                  </h2>
+                  <span class="home-group-count tabular-nums">{{ openTabs().length }}</span>
+                </div>
+                <div class="home-tool-grid">
+                  @for (tab of openTabs(); track tab.id) {
+                    <button
+                      type="button"
+                      class="home-tool-card"
+                      (click)="openTabInstance(tab)"
+                      [attr.aria-label]="'Open tab ' + tab.label"
+                    >
+                      <span class="home-tool-kicker">
+                        <mat-icon class="home-kicker-icon" aria-hidden="true">{{
+                          toolCategoryIcon(tab.toolType)
+                        }}</mat-icon>
+                        <span>{{ toolCategoryLabel(tab.toolType) }}</span>
+                      </span>
+                      <span class="home-tool-name">{{ tab.label }}</span>
+                    </button>
+                  }
+                </div>
+              </section>
+            }
+
+            @if (recentTools().length > 0) {
+              <section class="home-group" aria-labelledby="history-recent-heading">
+                <div class="home-group-header">
+                  <h2 id="history-recent-heading" class="home-group-title">
+                    <mat-icon class="home-group-icon" aria-hidden="true">schedule</mat-icon>
+                    <span>Recently used</span>
+                  </h2>
+                  <span class="home-group-count tabular-nums">{{ recentTools().length }}</span>
+                </div>
+                <div class="home-tool-grid">
+                  @for (item of recentTools(); track item.tool.type) {
+                    <button
+                      type="button"
+                      class="home-tool-card"
+                      (click)="openTool(item.tool.type)"
+                      [attr.aria-label]="'Open ' + item.tool.label"
+                    >
+                      <span class="home-tool-kicker">
+                        <span>{{ item.groupLabel }}</span>
+                      </span>
+                      <span class="home-tool-name">{{ item.tool.label }}</span>
+                      <span class="home-tool-desc">{{ item.tool.description }}</span>
+                    </button>
+                  }
+                </div>
+              </section>
+            }
+
+            <section class="home-group" aria-labelledby="history-closed-heading">
+              <div class="home-group-header">
+                <h2 id="history-closed-heading" class="home-group-title">
+                  <mat-icon class="home-group-icon" aria-hidden="true">history</mat-icon>
+                  <span>Recently closed tabs</span>
+                </h2>
+                <div class="home-group-actions">
+                  <span class="home-group-count tabular-nums">{{ archivedTabs().length }}</span>
+                  @if (archivedTabs().length > 0) {
+                    <button
+                      type="button"
+                      class="history-clear-btn"
+                      (click)="clearClosedTabs()"
+                    >
+                      Clear all
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (archivedTabs().length === 0) {
+                <div class="history-empty-inline">
+                  <mat-icon aria-hidden="true">inbox</mat-icon>
+                  <span>No recently closed tabs.</span>
+                </div>
+              } @else {
+                <ul class="history-closed-list">
+                  @for (tab of archivedTabs(); track tab.id) {
+                    <li class="history-closed-item">
+                      <button
+                        type="button"
+                        class="history-closed-reopen"
+                        (click)="reopenClosedTab(tab.id)"
+                        [attr.aria-label]="'Reopen ' + tab.label"
+                      >
+                        <span class="history-closed-icon" aria-hidden="true">
+                          <mat-icon>{{ toolCategoryIcon(tab.toolType) }}</mat-icon>
+                        </span>
+                        <span class="history-closed-copy">
+                          <span class="history-closed-label">{{ tab.label }}</span>
+                          <span class="history-closed-meta">
+                            {{ toolCategoryLabel(tab.toolType) }} · {{ formatClosedTime(tab.closedAt) }}
+                          </span>
+                        </span>
+                        <span class="history-reopen-hint">Reopen</span>
+                      </button>
+                      <button
+                        type="button"
+                        class="history-closed-remove"
+                        (click)="removeClosedTab(tab.id)"
+                        [attr.aria-label]="'Remove ' + tab.label + ' from recently closed'"
+                        title="Remove"
+                      >
+                        <mat-icon aria-hidden="true">close</mat-icon>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
           </div>
         }
       </div>

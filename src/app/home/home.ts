@@ -11,18 +11,17 @@ import {
 } from '../core/tool/tool-registry';
 import { ChangelogComponent } from './changelog/changelog';
 import { FeedbackComponent } from './feedback/feedback';
-import { InstanceService } from '../core/tool/tool-instance';
+import { InstanceService, type ToolInstance } from '../core/tool/tool-instance';
 import { AppDataService } from '../core/app-data.service';
 
-export type HomeTab = 'tools' | 'changelog' | 'feedback';
+export type HomeTab = 'tools' | 'history' | 'changelog' | 'feedback';
 
-const HOME_TAB_ORDER: readonly HomeTab[] = ['tools', 'changelog', 'feedback'];
+const HOME_TAB_ORDER: readonly HomeTab[] = ['tools', 'history', 'changelog', 'feedback'];
 
-export interface QuickToolItem {
+export interface RecentToolItem {
   tool: ToolDefinition;
   groupLabel: string;
   groupIcon: string;
-  kind: 'favorite' | 'recent';
 }
 
 @Component({
@@ -63,22 +62,12 @@ export class Home {
       .filter((group) => group.tools.length > 0);
   });
 
-  quickAccessTools = computed<QuickToolItem[]>(() => {
-    if (this.searchQuery().trim()) return [];
-    const seen = new Set<string>();
-    const items: QuickToolItem[] = [];
+  readonly openTabs = this.instanceService.instances;
+  readonly archivedTabs = this.appData.archivedTabs;
 
-    for (const toolType of this.appData.favoriteTools()) {
-      const def = findToolDefinition(toolType);
-      if (!def || seen.has(toolType)) continue;
-      seen.add(toolType);
-      items.push({
-        tool: def.tool,
-        groupLabel: def.group.label,
-        groupIcon: def.group.icon,
-        kind: 'favorite',
-      });
-    }
+  recentTools = computed<RecentToolItem[]>(() => {
+    const seen = new Set<string>();
+    const items: RecentToolItem[] = [];
 
     for (const toolType of this.appData.recentTools()) {
       const def = findToolDefinition(toolType);
@@ -88,16 +77,67 @@ export class Home {
         tool: def.tool,
         groupLabel: def.group.label,
         groupIcon: def.group.icon,
-        kind: 'recent',
       });
     }
 
-    return items.slice(0, 6);
+    return items.slice(0, 8);
   });
+
+  readonly historyCount = computed(
+    () => this.openTabs().length + this.archivedTabs().length,
+  );
+
+  readonly hasAnyHistory = computed(
+    () =>
+      this.openTabs().length > 0 ||
+      this.recentTools().length > 0 ||
+      this.archivedTabs().length > 0,
+  );
 
   openTool(toolType: string): void {
     this.appData.recordRecentTool(toolType);
     this.router.navigate(['/tools', toolType]);
+  }
+
+  openTabInstance(tab: ToolInstance): void {
+    this.instanceService.select(tab.id);
+    this.appData.recordRecentTool(tab.toolType);
+    this.router.navigate(['/tools', tab.toolType]);
+  }
+
+  reopenClosedTab(id: string): void {
+    const reopened = this.appData.reopenClosedTab(id);
+    if (reopened) {
+      this.appData.recordRecentTool(reopened.toolType);
+    }
+  }
+
+  removeClosedTab(id: string): void {
+    this.appData.deleteClosedTab(id);
+  }
+
+  clearClosedTabs(): void {
+    this.appData.clearRecentlyClosedTabs();
+  }
+
+  toolCategoryLabel(toolType: string): string {
+    return findToolDefinition(toolType)?.group.label ?? 'Tool';
+  }
+
+  toolCategoryIcon(toolType: string): string {
+    return findToolDefinition(toolType)?.group.icon ?? 'apps';
+  }
+
+  formatClosedTime(closedAt?: number): string {
+    if (!closedAt) return 'Closed';
+    const diffMs = Date.now() - closedAt;
+    if (diffMs < 60_000) return 'Just now';
+    const mins = Math.floor(diffMs / 60_000);
+    if (mins < 60) return `${mins}m ago`;
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    return `${days}d ago`;
   }
 
   onTabKeydown(event: KeyboardEvent, currentTab: HomeTab): void {

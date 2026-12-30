@@ -99,6 +99,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   flex: none;
   padding: 10px 2px 11px;
   border: none;
@@ -110,6 +111,190 @@
   white-space: nowrap;
   cursor: pointer;
   transition: color var(--wb-transition-fast);
+}
+
+.home-tab-count {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant);
+  opacity: 0.8;
+}
+
+.home-group-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-kicker-icon {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+  color: var(--mat-sys-primary);
+}
+
+.history-clear-btn {
+  padding: 3px 8px;
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: var(--wb-radius-sm);
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--wb-transition-fast),
+    color var(--wb-transition-fast),
+    border-color var(--wb-transition-fast);
+}
+
+.history-clear-btn:hover {
+  background: var(--mat-sys-surface-container-high);
+  border-color: var(--mat-sys-outline-variant);
+  color: var(--mat-sys-error);
+}
+
+.history-empty-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px dashed var(--wb-border-subtle);
+  border-radius: var(--wb-radius-md);
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface-variant);
+  font-size: 0.82rem;
+}
+
+.history-empty-inline mat-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  opacity: 0.65;
+}
+
+.history-closed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-closed-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: var(--wb-radius-md);
+  background: var(--mat-sys-surface-container);
+  padding: 4px 8px 4px 6px;
+  transition:
+    background-color var(--wb-transition-fast),
+    border-color var(--wb-transition-fast);
+}
+
+.history-closed-item:hover {
+  background: var(--mat-sys-surface-container-high);
+  border-color: var(--wb-border-strong);
+}
+
+.history-closed-reopen {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.history-closed-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--wb-radius-sm);
+  background: var(--mat-sys-surface-container-highest);
+  color: var(--mat-sys-primary);
+  flex-shrink: 0;
+}
+
+.history-closed-icon mat-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.history-closed-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.history-closed-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.history-closed-meta {
+  font-size: 0.75rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.history-reopen-hint {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--mat-sys-primary);
+  opacity: 0;
+  transition: opacity var(--wb-transition-fast);
+}
+
+.history-closed-item:hover .history-reopen-hint,
+.history-closed-reopen:focus-visible .history-reopen-hint {
+  opacity: 1;
+}
+
+.history-closed-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--wb-radius-sm);
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color var(--wb-transition-fast),
+    color var(--wb-transition-fast);
+}
+
+.history-closed-remove mat-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.history-closed-remove:hover {
+  background: color-mix(in srgb, var(--mat-sys-error) 12%, transparent);
+  color: var(--mat-sys-error);
 }
 
 .home-tab:hover {

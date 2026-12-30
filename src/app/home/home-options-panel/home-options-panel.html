@@ -80,58 +80,6 @@
     />
   </section>
 
-  <!-- Recently Closed Tabs -->
-  <section class="options-section" aria-labelledby="section-closed-heading">
-    <div class="section-header">
-      <h2 id="section-closed-heading" class="section-title">Recently closed tabs</h2>
-      <span
-        class="count-pill"
-        [attr.aria-label]="appData.closedTabsCount() + ' recently closed tabs'"
-      >
-        {{ appData.closedTabsCount() }}
-      </span>
-    </div>
-
-    @if (appData.archivedTabs().length === 0) {
-      <div class="section-empty">
-        <mat-icon class="empty-icon" aria-hidden="true">history</mat-icon>
-        <span>No recently closed tabs.</span>
-      </div>
-    } @else {
-      <ul class="closed-tabs-list">
-        @for (tab of appData.archivedTabs(); track tab.id) {
-          <li class="closed-tab-item">
-            <button
-              type="button"
-              class="closed-tab-reopen"
-              (click)="reopenTab(tab.id)"
-              [attr.aria-label]="'Reopen ' + tab.label"
-            >
-              <span class="closed-tab-icon-wrap" aria-hidden="true">
-                <mat-icon class="closed-tab-icon">history</mat-icon>
-              </span>
-              <span class="closed-tab-copy">
-                <span class="closed-tab-label">{{ tab.label }}</span>
-                <span class="closed-tab-meta">
-                  {{ toolCategoryLabel(tab.toolType) }} · {{ formatClosedTime(tab.closedAt) }}
-                </span>
-              </span>
-            </button>
-            <button
-              type="button"
-              class="closed-tab-remove"
-              (click)="removeClosedTab(tab.id)"
-              [attr.aria-label]="'Remove ' + tab.label + ' from recently closed'"
-              matTooltip="Remove"
-            >
-              <mat-icon aria-hidden="true">close</mat-icon>
-            </button>
-          </li>
-        }
-      </ul>
-    }
-  </section>
-
   <!-- Reset Options -->
   <section class="options-section" aria-labelledby="section-reset-heading">
     <div class="section-header">
