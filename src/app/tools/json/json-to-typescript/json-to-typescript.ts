@@ -4,8 +4,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { InstanceService } from '../../../core/tool/tool-instance';
 import { convertJsonToTypescript } from '../../../core/engines/json-typescript-engine';
+import { formatJson } from '../../../core/engines/json-engine';
 import { CodeEditor } from '../../../shared/code-editor/code-editor';
-import { copyWithSignal } from '../../../shared/browser-utils';
+import { copyWithSignal, formatBytes } from '../../../shared/browser-utils';
 import { ToolState } from '../../../core/tool/tool-state';
 import { defaultToolStateFor } from '../../../core/tool/tool-state-defaults';
 
@@ -26,6 +27,20 @@ export class JsonToTypescript implements OnInit, OnDestroy {
   input = computed(() => this.toolState()?.state().input['document'] ?? DEFAULT_STATE.input['document']);
   result = computed(() => this.toolState()?.state().output['document'] ?? '');
   copied = signal(false);
+  readonly formatBytes = formatBytes;
+
+  stats = computed(() => {
+    const inText = this.input();
+    const outText = this.result();
+    if (!inText && !outText) return null;
+    return {
+      inBytes: new Blob([inText]).size,
+      outBytes: new Blob([outText]).size,
+      inLines: inText ? inText.split('\n').length : 0,
+      outLines: outText ? outText.split('\n').length : 0,
+    };
+  });
+
   copyResult() {
     copyWithSignal(this.result(), this.copied, 1500);
   }
@@ -46,6 +61,22 @@ export class JsonToTypescript implements OnInit, OnDestroy {
   onInputChange(value: string): void {
     this.conversionSeq++;
     this.toolState()?.updateInput({ document: value });
+  }
+
+  formatInput(): void {
+    const raw = this.input().trim();
+    if (!raw) return;
+    try {
+      this.toolState()?.updateInput({ document: formatJson(raw, { indent: 2 }) });
+    } catch (error) {
+      this.toolState()?.updateOutput({ document: `Invalid JSON: ${(error as Error).message}` });
+    }
+  }
+
+  clear(): void {
+    this.conversionSeq++;
+    this.toolState()?.updateInput({ document: '' });
+    this.toolState()?.updateOutput({ document: '' });
   }
 
   async convert() {

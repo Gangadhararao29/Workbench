@@ -1,38 +1,32 @@
-<div class="tool-surface-inner tool-surface-inner--wide">
-  <!-- Controls Bar -->
-  <div class="conversion-controls-bar" role="toolbar" aria-label="SQL to JSON controls">
-    <div class="controls-left">
-      <div
-        class="mode-toggle-group mode-toggle-group--segmented"
-        role="group"
-        aria-label="JSON output formatting"
-      >
+<div class="wb-tool-shell">
+  <div class="wb-tool-bar" role="toolbar" aria-label="SQL to JSON controls">
+    <div class="wb-bar-group">
+      <div class="wb-seg" role="group" aria-label="JSON output formatting">
         <button
           type="button"
-          class="mode-btn"
+          class="wb-seg-btn"
           [class.active]="outputFormat() === 'pretty'"
           [attr.aria-pressed]="outputFormat() === 'pretty'"
           (click)="setOutputFormat('pretty')"
           matTooltip="Format JSON with 2-space indentation"
         >
-          <mat-icon aria-hidden="true">auto_fix_high</mat-icon>
           <span>Pretty</span>
         </button>
-
         <button
           type="button"
-          class="mode-btn"
+          class="wb-seg-btn"
           [class.active]="outputFormat() === 'minified'"
           [attr.aria-pressed]="outputFormat() === 'minified'"
           (click)="setOutputFormat('minified')"
           matTooltip="Minify JSON onto a single line"
         >
-          <mat-icon aria-hidden="true">compress</mat-icon>
           <span>Minified</span>
         </button>
       </div>
 
-      <label class="header-toggle">
+      <span class="wb-bar-divider" aria-hidden="true"></span>
+
+      <label class="sql-header-check">
         <input
           type="checkbox"
           [checked]="firstRowAsHeaders()"
@@ -42,63 +36,51 @@
       </label>
     </div>
 
-    <div class="quick-actions-group" role="group" aria-label="Editor actions">
+    <div class="wb-bar-group" role="group" aria-label="Editor actions">
       <button
         type="button"
-        matButton="outlined"
-        class="action-btn"
+        class="wb-ghost-btn"
         (click)="loadExample()"
         matTooltip="Load sample SSMS result-grid paste"
       >
         <mat-icon aria-hidden="true">auto_stories</mat-icon>
         <span>Example</span>
       </button>
-
       <button
         type="button"
-        matButton="outlined"
-        class="action-btn"
+        class="wb-ghost-btn"
         (click)="clear()"
         [disabled]="!input()"
         matTooltip="Clear input and output"
       >
-        <mat-icon aria-hidden="true">clear</mat-icon>
+        <mat-icon aria-hidden="true">clear_all</mat-icon>
         <span>Clear</span>
       </button>
     </div>
   </div>
 
-  <!-- Error / Duplicate-Header Validation Banner -->
   @if (errorMessage()) {
-    <div class="error-banner" role="alert">
+    <div class="wb-inline-alert" role="alert">
       <mat-icon aria-hidden="true">error_outline</mat-icon>
-      <div class="error-content">
-        <span class="error-title">Validation Error:</span>
-        <span class="error-text">{{ errorMessage() }}</span>
+      <div>
+        <span class="wb-inline-alert-title">Validation error:</span>
+        <span class="wb-inline-alert-msg">{{ errorMessage() }}</span>
       </div>
     </div>
   }
 
-  <!-- Dual-Pane Editors Layout -->
-  <div class="editors-grid">
-    <!-- Left Pane: SSMS Tab-Separated Input -->
-    <div class="editor-pane input-pane">
-      <div class="pane-header">
-        <div class="pane-title">
-          <mat-icon aria-hidden="true">table_chart</mat-icon>
-          <span>SSMS Result Grid (Tab-Separated)</span>
-        </div>
+  <div class="wb-split wb-split--stacked">
+    <section class="wb-pane" aria-label="SSMS result grid input">
+      <header class="wb-pane-header">
+        <span class="wb-pane-title">SSMS result grid (tab-separated)</span>
         @if (columnCount() > 0) {
-          <div class="pane-stats">
-            <span class="stat-pill"
-              >{{ columnCount() }} {{ columnCount() === 1 ? 'col' : 'cols' }}</span
-            >
-            <span class="stat-pill">{{ rowCount() }} {{ rowCount() === 1 ? 'row' : 'rows' }}</span>
+          <div class="wb-stats">
+            <span class="wb-stat">{{ columnCount() }} {{ columnCount() === 1 ? 'col' : 'cols' }}</span>
+            <span class="wb-stat">{{ rowCount() }} {{ rowCount() === 1 ? 'row' : 'rows' }}</span>
           </div>
         }
-      </div>
-
-      <div class="editor-wrapper editor-wrapper--fill">
+      </header>
+      <div class="wb-pane-body">
         <app-code-editor
           [value]="input()"
           language="plaintext"
@@ -107,41 +89,33 @@
           (valueChange)="onInputChange($event)"
         ></app-code-editor>
       </div>
-    </div>
+    </section>
 
-    <!-- Right Pane: JSON Array Output -->
-    <div class="editor-pane output-pane">
-      <div class="pane-header">
-        <div class="pane-title">
-          <mat-icon aria-hidden="true">data_object</mat-icon>
-          <span>JSON Output</span>
-        </div>
-
-        <div class="pane-actions">
+    <section class="wb-pane" aria-label="JSON output">
+      <header class="wb-pane-header">
+        <span class="wb-pane-title">JSON output</span>
+        <div class="wb-pane-right">
           @if (result()) {
-            <div class="pane-stats">
-              <span class="stat-pill"
-                >{{ rowCount() }} {{ rowCount() === 1 ? 'object' : 'objects' }}</span
-              >
-              <span class="stat-pill">{{ formatBytes(outputBytes()) }}</span>
+            <div class="wb-stats">
+              <span class="wb-stat">{{ rowCount() }} {{ rowCount() === 1 ? 'object' : 'objects' }}</span>
+              <span class="wb-stat">{{ formatBytes(outputBytes()) }}</span>
             </div>
           }
-
           <button
             type="button"
-            class="btn-copy-icon"
+            class="wb-ghost-btn wb-ghost-btn--sm"
             [class.copied]="copied()"
             (click)="copyResult()"
             [disabled]="!result()"
-            [matTooltip]="copied() ? 'Copied!' : 'Copy JSON output'"
+            [matTooltip]="copied() ? 'Copied' : 'Copy JSON output'"
             aria-label="Copy JSON output"
           >
             <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+            <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
           </button>
         </div>
-      </div>
-
-      <div class="editor-wrapper editor-wrapper--fill">
+      </header>
+      <div class="wb-pane-body">
         <app-code-editor
           [value]="result()"
           language="json"
@@ -150,6 +124,6 @@
           [resizable]="false"
         ></app-code-editor>
       </div>
-    </div>
+    </section>
   </div>
 </div>

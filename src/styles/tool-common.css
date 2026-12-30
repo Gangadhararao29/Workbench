@@ -303,12 +303,13 @@
 }
 
 .wb-drawer-header {
-  padding: var(--wb-space-2) var(--wb-space-3);
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-  color: var(--mat-sys-on-surface-variant);
-  font-size: var(--wb-text-body);
-  font-weight: 700;
-  text-transform: uppercase;
+  min-height: 44px;
+  padding: 0 var(--wb-space-3);
+  border-bottom: 1px solid var(--wb-border-subtle);
+  color: var(--mat-sys-on-surface);
+  font-size: var(--wb-text-label);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .wb-panel-title {
@@ -387,18 +388,25 @@
 .editor-pane .pane-stats {
   display: inline-flex;
   align-items: center;
-  gap: var(--wb-space-1);
+  gap: 8px;
 }
 
 .editor-pane .stat-pill {
-  padding: 2px 7px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  border-radius: 4px;
-  background: var(--mat-sys-surface-container);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--mat-sys-on-surface-variant);
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.editor-pane .stat-pill + .stat-pill::before {
+  content: '·';
+  margin-right: 8px;
+  opacity: 0.45;
 }
 
 .editor-pane .stat-pill.ratio-pill {
@@ -648,9 +656,8 @@ select.tool-select--with-icon,
 .result-label {
   color: var(--mat-sys-on-surface-variant);
   font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   user-select: none;
 }
 
@@ -953,9 +960,8 @@ select.tool-select--with-icon,
 .field-header label {
   color: var(--mat-sys-on-surface-variant);
   font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .input-actions {
@@ -1044,18 +1050,17 @@ select.tool-select--with-icon,
 .code-result {
   box-sizing: border-box;
   width: 100%;
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: 8px;
-  background: var(--mat-sys-surface-container-high);
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: var(--wb-radius-md);
+  background: var(--mat-sys-surface-container-lowest);
   color: var(--mat-sys-on-surface);
   font:
-    14px/1.5 'Roboto Mono',
-    monospace;
+    13.5px/1.55 var(--font-mono);
 }
 
 .code-input {
   min-height: 140px;
-  padding: 8px;
+  padding: 10px 12px;
   resize: vertical;
 }
 
@@ -1063,7 +1068,7 @@ select.tool-select--with-icon,
   min-height: 220px;
   margin: 0;
   overflow: auto;
-  padding: 8px 10px;
+  padding: 10px 12px;
   white-space: pre-wrap;
   resize: vertical;
 }
@@ -1071,14 +1076,13 @@ select.tool-select--with-icon,
 .text-input {
   box-sizing: border-box;
   width: 100%;
-  padding: 6px 8px;
-  border: 1px solid var(--mat-sys-outline);
-  border-radius: 8px;
-  background: var(--mat-sys-surface-container-high);
+  padding: 7px 10px;
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: var(--wb-radius-sm);
+  background: var(--mat-sys-surface-container-lowest);
   color: var(--mat-sys-on-surface);
   font:
-    14px/1.5 'Roboto Mono',
-    monospace;
+    13px/1.5 var(--font-mono);
   outline: none;
 }
 
@@ -1113,19 +1117,18 @@ select.tool-select--with-icon,
 }
 
 
-/* ── Count / accent badge (M3 secondary container) ───────────────────────── */
+/* ── Count / accent indicator (unboxed tabular numeral) ──────────────────── */
 .count-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
+  min-width: 16px;
+  padding: 0 2px;
+  color: var(--mat-sys-on-surface-variant);
+  font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .status-message {
@@ -1295,11 +1298,11 @@ select.tool-select--with-icon,
 }
 
 .tag-pill {
-  background: var(--mat-sys-surface-container-high);
   color: var(--mat-sys-on-surface-variant);
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 12px;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 0;
+  background: transparent;
 }
 
 /* Required / Optional Badges */
@@ -1478,7 +1481,7 @@ select.tool-select--with-icon,
   border-right: 1px solid var(--mat-sys-outline-variant);
   background: transparent;
   color: var(--mat-sys-on-surface);
-  font-family: 'Roboto Mono', monospace;
+  font-family: var(--font-mono);
   font-size: 12px;
   outline: none;
 }
@@ -1565,15 +1568,15 @@ select.tool-select--with-icon,
 }
 
 .btn-outlined {
-  padding: 6px 16px;
-  border-radius: 20px;
+  padding: 6px 14px;
+  border-radius: var(--wb-radius-sm);
   border: 1px solid var(--mat-sys-primary);
   background: transparent;
   color: var(--mat-sys-primary);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background-color var(--wb-transition-fast);
 }
 
 .btn-outlined:hover {
@@ -1743,4 +1746,577 @@ select.tool-select--with-icon,
 .btn-copy:focus-visible {
   outline: var(--wb-focus-ring);
   outline-offset: 2px;
+}
+
+/* =============================================================================
+   SHARED WORKBENCH PRIMITIVES (.wb-tool-shell)
+   Material 3-aligned surface containers, padded pane cards, and cohesive
+   controls across all tools. Supports both side-by-side and stacked layouts.
+   ============================================================================= */
+
+.wb-tool-shell {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: var(--wb-radius-lg);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--mat-sys-shadow) 6%, transparent);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+/* Unified Material-style command bar */
+.wb-tool-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-height: 52px;
+  padding: 8px 16px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  background: var(--mat-sys-surface-container);
+  border-bottom: 1px solid var(--wb-border-subtle);
+  box-sizing: border-box;
+}
+
+.wb-bar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.wb-bar-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--wb-border-subtle);
+  flex-shrink: 0;
+}
+
+/* Material 3 segmented button group */
+.wb-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--wb-radius-md);
+  background: var(--mat-sys-surface-container-high);
+  border: 1px solid var(--wb-border-subtle);
+}
+
+.wb-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--wb-radius-sm);
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--wb-transition-fast),
+    border-color var(--wb-transition-fast),
+    color var(--wb-transition-fast);
+}
+
+.wb-seg-btn mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+}
+
+.wb-seg-btn:not(.active):hover {
+  color: var(--mat-sys-on-surface);
+  background: color-mix(in srgb, var(--mat-sys-on-surface) 6%, transparent);
+}
+
+.wb-seg-btn.active {
+  background: var(--tab-active-bg);
+  border-color: var(--tab-active-border);
+  color: var(--tab-active-fg);
+  font-weight: 600;
+  box-shadow: var(--tab-active-shadow);
+}
+
+.wb-seg-swap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wb-radius-sm);
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+  cursor: pointer;
+  transition:
+    background-color var(--wb-transition-fast),
+    color var(--wb-transition-fast),
+    transform var(--wb-transition-fast);
+}
+
+.wb-seg-swap mat-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  line-height: 18px;
+}
+
+.wb-seg-swap:hover {
+  background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent);
+  color: var(--mat-sys-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wb-seg-swap:hover {
+    transform: rotate(180deg);
+  }
+}
+
+/* Material 3 text, outlined & filled toolbar buttons */
+.wb-ghost-btn,
+.wb-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--wb-radius-md);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition:
+    background-color var(--wb-transition-fast),
+    border-color var(--wb-transition-fast),
+    color var(--wb-transition-fast),
+    box-shadow var(--wb-transition-fast);
+}
+
+.wb-ghost-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.wb-ghost-btn--bordered {
+  border-color: var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface);
+}
+
+.wb-ghost-btn:not(:disabled):hover {
+  background: color-mix(in srgb, var(--mat-sys-on-surface) 7%, transparent);
+  color: var(--mat-sys-on-surface);
+}
+
+.wb-ghost-btn--bordered:not(:disabled):hover {
+  border-color: var(--mat-sys-primary);
+  background: color-mix(in srgb, var(--mat-sys-primary) 7%, var(--mat-sys-surface-container-lowest));
+  color: var(--mat-sys-primary);
+}
+
+.wb-ghost-btn.active {
+  color: var(--mat-sys-primary);
+  background: var(--tab-active-bg);
+  border-color: var(--tab-active-border);
+}
+
+.wb-ghost-btn.copied {
+  color: var(--color-success);
+  background: var(--color-success-container);
+  border-color: var(--color-success-border);
+}
+
+.wb-primary-btn {
+  padding: 0 16px;
+  border: 1px solid var(--mat-sys-primary);
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--mat-sys-primary) 24%, transparent);
+}
+
+.wb-primary-btn:not(:disabled):hover {
+  background: color-mix(in srgb, var(--mat-sys-primary) 90%, var(--mat-sys-on-primary));
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--mat-sys-primary) 28%, transparent);
+}
+
+.wb-ghost-btn mat-icon,
+.wb-primary-btn mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+  flex-shrink: 0;
+}
+
+.wb-ghost-btn:disabled,
+.wb-primary-btn:disabled {
+  opacity: 0.38;
+  cursor: default;
+  box-shadow: none;
+}
+
+.wb-ghost-btn--sm {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--wb-radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.wb-control-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+select.wb-control-select,
+.wb-control-select select {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: var(--wb-radius-md);
+  background: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.wb-seg-btn:focus-visible,
+.wb-seg-swap:focus-visible,
+.wb-ghost-btn:focus-visible,
+.wb-primary-btn:focus-visible {
+  outline: var(--wb-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Inline validation / error strip */
+.wb-inline-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 16px;
+  flex-shrink: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  border-bottom: 1px solid var(--wb-border-subtle);
+  background: color-mix(in srgb, var(--mat-sys-error) 9%, var(--mat-sys-surface-container-lowest));
+  color: var(--mat-sys-on-surface);
+}
+
+.wb-inline-alert mat-icon {
+  font-size: 17px;
+  width: 17px;
+  height: 17px;
+  color: var(--mat-sys-error);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.wb-inline-alert--ok {
+  background: color-mix(in srgb, var(--color-success) 9%, var(--mat-sys-surface-container-lowest));
+}
+
+.wb-inline-alert--ok mat-icon {
+  color: var(--color-success);
+}
+
+.wb-inline-alert-title {
+  font-weight: 600;
+  color: var(--mat-sys-error);
+  margin-right: 4px;
+}
+
+.wb-inline-alert--ok .wb-inline-alert-title {
+  color: var(--color-success);
+}
+
+.wb-inline-alert-msg {
+  font-family: var(--font-mono);
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+/* Padded Material 3 pane grid (side-by-side default, or stacked modifier) */
+.wb-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  gap: 12px;
+  padding: 12px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--mat-sys-surface-container-low);
+}
+
+/* Full-width top-to-bottom layout for linear codecs & wide single-line inputs */
+.wb-split--stacked {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(150px, 1fr) minmax(170px, 1fr);
+  overflow-y: auto;
+}
+
+/* Compact input on top, spacious output below (e.g. cURL Converter) */
+.wb-split--stacked-input-compact {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(140px, 0.42fr) minmax(240px, 1fr);
+  overflow-y: auto;
+}
+
+.wb-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--mat-sys-surface-container-lowest);
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: var(--wb-radius-md);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--mat-sys-shadow) 4%, transparent);
+  overflow: hidden;
+  transition:
+    border-color var(--wb-transition-fast),
+    box-shadow var(--wb-transition-fast);
+}
+
+.wb-pane:has(.wb-pane-body textarea:focus) {
+  border-color: var(--mat-sys-primary);
+  box-shadow: 0 0 0 1px var(--mat-sys-primary);
+}
+
+.wb-pane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 12px 4px 14px;
+  flex-shrink: 0;
+  background: var(--mat-sys-surface-container);
+  border-bottom: 1px solid var(--wb-border-subtle);
+  box-sizing: border-box;
+}
+
+.wb-pane-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--mat-sys-on-surface);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+
+.wb-pane-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+/* Quiet unboxed inline stats with typographic dot separator */
+.wb-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
+}
+
+.wb-stat {
+  color: var(--mat-sys-on-surface-variant);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wb-stat + .wb-stat::before {
+  content: '·';
+  margin: 0 6px;
+  opacity: 0.45;
+}
+
+.wb-stat--ok {
+  color: var(--color-success);
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.wb-stat--err {
+  color: var(--mat-sys-error);
+  font-family: inherit;
+  font-weight: 600;
+}
+
+.wb-stat--delta {
+  color: var(--color-info);
+  font-weight: 600;
+}
+
+.wb-stat--delta.reduced {
+  color: var(--color-success);
+}
+
+.wb-pane-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+.wb-pane-body app-code-editor {
+  width: 100%;
+  height: 100%;
+  flex: 1 1 0;
+  min-height: 0;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+.wb-pane-body--scroll {
+  overflow-y: auto;
+}
+
+@media (max-width: 1024px) {
+  .wb-stat--delta {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .wb-split:not(.wb-split--stacked):not(.wb-split--stacked-input-compact) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(220px, 1fr) minmax(220px, 1fr);
+    overflow-y: auto;
+  }
+
+  .wb-split {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .wb-tool-bar {
+    padding: 8px 12px;
+  }
+}
+
+/* Flush scrollable canvas for reference, catalog, and multi-section tools */
+.wb-tool-scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+.wb-scroll-inner {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 20px 24px 36px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.wb-scroll-inner--wide {
+  max-width: 1320px;
+}
+
+.wb-input-inline {
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: var(--wb-radius-sm);
+  background: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface);
+  font-family: inherit;
+  font-size: 12.5px;
+  box-sizing: border-box;
+  outline: none;
+  transition: border-color var(--wb-transition-fast);
+}
+
+.wb-input-inline:focus {
+  border-color: var(--mat-sys-primary);
+}
+
+.wb-search-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--wb-border-strong);
+  border-radius: var(--wb-radius-sm);
+  background: var(--mat-sys-surface-container-lowest);
+  box-sizing: border-box;
+  min-width: 180px;
+  transition: border-color var(--wb-transition-fast);
+}
+
+.wb-search-inline:focus-within {
+  border-color: var(--mat-sys-primary);
+}
+
+.wb-search-inline mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  color: var(--mat-sys-on-surface-variant);
+  flex-shrink: 0;
+}
+
+.wb-search-inline input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mat-sys-on-surface);
+  font: 12.5px/1.4 inherit;
+  outline: none;
+}
+
+@media (max-width: 720px) {
+  .wb-scroll-inner {
+    padding: 14px 16px 28px;
+    gap: 16px;
+  }
 }

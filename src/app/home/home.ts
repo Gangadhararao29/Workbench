@@ -5,15 +5,25 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import {
   TOOL_GROUPS,
+  findToolDefinition,
   matchesToolSearch,
+  type ToolDefinition,
 } from '../core/tool/tool-registry';
 import { ChangelogComponent } from './changelog/changelog';
 import { FeedbackComponent } from './feedback/feedback';
 import { InstanceService } from '../core/tool/tool-instance';
+import { AppDataService } from '../core/app-data.service';
 
 export type HomeTab = 'tools' | 'changelog' | 'feedback';
 
 const HOME_TAB_ORDER: readonly HomeTab[] = ['tools', 'changelog', 'feedback'];
+
+export interface QuickToolItem {
+  tool: ToolDefinition;
+  groupLabel: string;
+  groupIcon: string;
+  kind: 'favorite' | 'recent';
+}
 
 @Component({
   selector: 'app-home',
@@ -31,10 +41,12 @@ const HOME_TAB_ORDER: readonly HomeTab[] = ['tools', 'changelog', 'feedback'];
 })
 export class Home {
   private instanceService = inject(InstanceService);
+  private appData = inject(AppDataService);
   private router = inject(Router);
   private tabButtons = viewChildren<ElementRef<HTMLButtonElement>>('tabBtn');
 
   readonly toolGroups = TOOL_GROUPS;
+  readonly totalToolsCount = TOOL_GROUPS.reduce((sum, g) => sum + g.tools.length, 0);
   readonly version = '26.12';
   activeHomeTab = signal<HomeTab>('tools');
 
@@ -51,7 +63,40 @@ export class Home {
       .filter((group) => group.tools.length > 0);
   });
 
+  quickAccessTools = computed<QuickToolItem[]>(() => {
+    if (this.searchQuery().trim()) return [];
+    const seen = new Set<string>();
+    const items: QuickToolItem[] = [];
+
+    for (const toolType of this.appData.favoriteTools()) {
+      const def = findToolDefinition(toolType);
+      if (!def || seen.has(toolType)) continue;
+      seen.add(toolType);
+      items.push({
+        tool: def.tool,
+        groupLabel: def.group.label,
+        groupIcon: def.group.icon,
+        kind: 'favorite',
+      });
+    }
+
+    for (const toolType of this.appData.recentTools()) {
+      const def = findToolDefinition(toolType);
+      if (!def || seen.has(toolType)) continue;
+      seen.add(toolType);
+      items.push({
+        tool: def.tool,
+        groupLabel: def.group.label,
+        groupIcon: def.group.icon,
+        kind: 'recent',
+      });
+    }
+
+    return items.slice(0, 6);
+  });
+
   openTool(toolType: string): void {
+    this.appData.recordRecentTool(toolType);
     this.router.navigate(['/tools', toolType]);
   }
 

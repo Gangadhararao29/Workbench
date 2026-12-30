@@ -10,7 +10,11 @@
 }
 
 :host-context(.field.grow),
-:host-context(.grow) {
+:host-context(.grow),
+:host-context(.wb-pane-body),
+:host-context(.sql-input-editor),
+:host-context(.editor-host),
+:host-context(.wb-editor-flush) {
   height: 100%;
   flex: 1 1 auto;
   min-height: 0;
@@ -40,6 +44,14 @@
 :host(:not([resizable])) .code-editor,
 .code-editor-container:not(:has(.resize-handle)) .code-editor {
   border-radius: 6px;
+}
+
+:host-context(.wb-pane-body) .code-editor,
+:host-context(.sql-input-editor) .code-editor,
+:host-context(.editor-host) .code-editor,
+:host-context(.wb-editor-flush) .code-editor {
+  border: 0;
+  border-radius: 0;
 }
 
 .resize-handle {

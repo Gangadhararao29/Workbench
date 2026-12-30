@@ -1,9 +1,9 @@
-<div class="ag-shell">
+<div class="wb-tool-shell ag-shell">
 
-  <!-- Row 1: Framework Selection (Left) & Mode Toggle (Right) -->
-  <div class="ag-header-bar">
-    <div class="ag-framework-group">
-      <span class="ag-eyebrow">Framework</span>
+  <!-- Row 1: Framework Selection & Mode Toggle -->
+  <div class="wb-tool-bar ag-header-bar">
+    <div class="wb-bar-group ag-framework-group">
+      <span class="ag-label">Framework</span>
       <mat-button-toggle-group
         [value]="framework()"
         (change)="onFrameworkChange($event.value)"
@@ -19,31 +19,33 @@
       </mat-button-toggle-group>
     </div>
 
-    <mat-button-toggle-group
-      [value]="mode()"
-      (change)="setMode($event.value)"
-      hideSingleSelectionIndicator="true"
-      aria-label="Generation mode"
-    >
-      <mat-button-toggle value="crud">
-        <mat-icon>view_list</mat-icon>
-        <span>Full REST CRUD</span>
-      </mat-button-toggle>
-      <mat-button-toggle value="single">
-        <mat-icon>call_made</mat-icon>
-        <span>Single Endpoint</span>
-      </mat-button-toggle>
-    </mat-button-toggle-group>
+    <div class="wb-bar-group">
+      <mat-button-toggle-group
+        [value]="mode()"
+        (change)="setMode($event.value)"
+        hideSingleSelectionIndicator="true"
+        aria-label="Generation mode"
+      >
+        <mat-button-toggle value="crud">
+          <mat-icon>view_list</mat-icon>
+          <span>Full REST CRUD</span>
+        </mat-button-toggle>
+        <mat-button-toggle value="single">
+          <mat-icon>call_made</mat-icon>
+          <span>Single Endpoint</span>
+        </mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
   </div>
 
-  <!-- Row 2: Top Controls Bar (Resource, Endpoint, Method, Pattern + Actions) -->
+  <!-- Row 2: Resource, Endpoint, Method, Pattern + Actions -->
   <div class="ag-topbar">
     <div class="ag-inputs">
       <label class="ag-field ag-field--sm">
         <span>Resource</span>
         <input
           type="text"
-          class="ag-input"
+          class="wb-input-inline ag-input"
           [ngModel]="resourceName()"
           (ngModelChange)="resourceName.set($event)"
           placeholder="Product, User, Order"
@@ -54,7 +56,7 @@
         <span>Endpoint</span>
         <input
           type="text"
-          class="ag-input font-mono"
+          class="wb-input-inline ag-input font-mono"
           [ngModel]="endpoint()"
           (ngModelChange)="endpoint.set($event)"
           placeholder="/api/products or /api/users/{id}"
@@ -64,7 +66,7 @@
       @if (mode() === 'single') {
         <label class="ag-field ag-field--xs">
           <span>Method</span>
-          <select class="ag-input" [ngModel]="method()" (ngModelChange)="method.set($event)">
+          <select class="wb-control-select ag-input" [ngModel]="method()" (ngModelChange)="method.set($event)">
             <option value="GET">GET</option>
             <option value="POST">POST</option>
             <option value="PUT">PUT</option>
@@ -76,7 +78,7 @@
 
       <label class="ag-field ag-field--md">
         <span>Pattern</span>
-        <select class="ag-input" [ngModel]="pattern()" (ngModelChange)="pattern.set($event)">
+        <select class="wb-control-select ag-input" [ngModel]="pattern()" (ngModelChange)="pattern.set($event)">
           @for (pat of availablePatterns(); track pat.id) {
             <option [value]="pat.id">{{ pat.label }}</option>
           }
@@ -84,16 +86,16 @@
       </label>
     </div>
 
-    <div class="ag-actions">
-      <button type="button" matButton="outlined" (click)="showSampleJson.set(!showSampleJson())">
+    <div class="wb-bar-group ag-actions">
+      <button type="button" class="wb-ghost-btn wb-ghost-btn--bordered" [class.active]="showSampleJson()" (click)="showSampleJson.set(!showSampleJson())">
         <mat-icon>{{ showSampleJson() ? 'expand_less' : 'data_object' }}</mat-icon>
         <span>{{ showSampleJson() ? 'Hide JSON' : 'Infer DTOs' }}</span>
       </button>
-      <button type="button" matButton="outlined" (click)="showOpenApiImport.set(!showOpenApiImport())">
+      <button type="button" class="wb-ghost-btn wb-ghost-btn--bordered" [class.active]="showOpenApiImport()" (click)="showOpenApiImport.set(!showOpenApiImport())">
         <mat-icon>{{ showOpenApiImport() ? 'expand_less' : 'description' }}</mat-icon>
         <span>{{ showOpenApiImport() ? 'Hide OpenAPI' : 'OpenAPI' }}</span>
       </button>
-      <button type="button" matButton="outlined" class="btn-copy" [class.copied]="copiedAll()" (click)="copyBundle()" matTooltip="Copy all generated files">
+      <button type="button" class="wb-ghost-btn wb-ghost-btn--bordered btn-copy" [class.copied]="copiedAll()" (click)="copyBundle()" matTooltip="Copy all generated files">
         <mat-icon aria-hidden="true">{{ copiedAll() ? 'check' : 'content_copy' }}</mat-icon>
         <span>{{ copiedAll() ? 'Copied' : 'Copy Bundle' }}</span>
       </button>
@@ -107,13 +109,13 @@
         <span class="ag-drawer-title">OpenAPI 3.x / Swagger 2.0 Spec (JSON or YAML)</span>
         @if (openApiParseResult().operations.length > 0) {
           <label class="ag-drawer-select">
-            <span>Operation:</span>
+            <span>Operation</span>
             <select
-              class="ag-input"
+              class="wb-control-select"
               [ngModel]="selectedOpenApiOpId()"
               (ngModelChange)="applyOpenApiOperation($event)"
             >
-              <option value="">-- Choose an endpoint --</option>
+              <option value="">Choose an endpoint...</option>
               @for (op of openApiParseResult().operations; track op.id) {
                 <option [value]="op.id">{{ op.method }} {{ op.path }} ({{ op.summary }})</option>
               }
@@ -122,15 +124,17 @@
         }
       </div>
       @if (openApiParseResult().error) {
-        <div class="ag-drawer-error">{{ openApiParseResult().error }}</div>
+        <div class="wb-inline-alert">{{ openApiParseResult().error }}</div>
       }
-      <app-code-editor
-        [value]="openApiSpec()"
-        (valueChange)="openApiSpec.set($event)"
-        language="yaml"
-        ariaLabel="OpenAPI specification input"
-        style="height: 150px;"
-      />
+      <div class="ag-drawer-editor wb-editor-flush">
+        <app-code-editor
+          [value]="openApiSpec()"
+          (valueChange)="openApiSpec.set($event)"
+          language="yaml"
+          ariaLabel="OpenAPI specification input"
+          style="height: 150px;"
+        />
+      </div>
     </div>
   }
 
@@ -138,18 +142,20 @@
   @if (showSampleJson()) {
     <div class="ag-config-panel">
       <div class="ag-drawer-head">
-        <span class="ag-drawer-title">Sample Response JSON (auto-generates typed interfaces in models)</span>
+        <span class="ag-drawer-title">Sample Response JSON</span>
         @if (sampleJson()) {
-          <button type="button" class="ag-mini-link" (click)="sampleJson.set('')">Clear</button>
+          <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" (click)="sampleJson.set('')">Clear</button>
         }
       </div>
-      <app-code-editor
-        [value]="sampleJson()"
-        (valueChange)="sampleJson.set($event)"
-        language="json"
-        ariaLabel="Sample response JSON"
-        style="height: 150px;"
-      />
+      <div class="ag-drawer-editor wb-editor-flush">
+        <app-code-editor
+          [value]="sampleJson()"
+          (valueChange)="sampleJson.set($event)"
+          language="json"
+          ariaLabel="Sample response JSON"
+          style="height: 150px;"
+        />
+      </div>
     </div>
   }
 

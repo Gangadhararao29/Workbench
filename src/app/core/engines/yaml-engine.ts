@@ -1,4 +1,5 @@
 import { dump, load, loadAll } from 'js-yaml';
+import { DEFAULT_YAML_SAMPLE_JSON, DEFAULT_YAML_SAMPLE_NAME } from '../tool/tool-default-samples';
 import { formatJson } from './json-engine';
 
 export interface YamlToConvertOptions {
@@ -131,35 +132,9 @@ export function detectFormat(content: string): 'json' | 'yaml' | 'unknown' {
 
 export const YAML_PRESETS: YamlPreset[] = [
   {
-    name: 'App Config',
+    name: DEFAULT_YAML_SAMPLE_NAME,
     description: 'Standard microservice app settings & database connection config',
-    json: JSON.stringify(
-      {
-        appName: 'payment-gateway',
-        environment: 'production',
-        port: 8080,
-        logging: {
-          level: 'info',
-          format: 'json',
-          enableTracing: true
-        },
-        database: {
-          host: 'db.prod.internal',
-          port: 5432,
-          name: 'payments',
-          ssl: true,
-          poolSize: 20
-        },
-        features: {
-          instantSettlement: true,
-          cryptoSupport: false,
-          maxRetryAttempts: 3
-        },
-        allowedOrigins: ['https://app.example.com', 'https://admin.example.com']
-      },
-      null,
-      2
-    ),
+    json: DEFAULT_YAML_SAMPLE_JSON,
     yaml: `appName: payment-gateway
 environment: production
 port: 8080

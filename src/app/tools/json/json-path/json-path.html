@@ -1,93 +1,151 @@
-<div class="tool-surface-inner">
-
-  <!-- JSON INPUT FIELD -->
-  <div class="field json-input-field">
-    <div class="field-header">
-      <label>JSON Input</label>
-      <div>
-        <button type="button" class="header-hint-toggle" [class.hint-active]="autoPathOnClick()"
-        (click)="toggleAutoPath()" title="Toggle click-to-path: Click any property in JSON to auto-form its path"
-        aria-label="Toggle Auto-Fill JSON Path">
-        <mat-icon class="hint-icon">{{ autoPathOnClick() ? 'ads_click' : 'touch_app' }}</mat-icon>
-        <span>Auto-Fill JSON Path : <strong class="toggle-state" [class.state-on]="autoPathOnClick()">{{
-            autoPathOnClick() ? 'On' : 'Off' }}</strong></span>
-      </button>
-      </div>
-    </div>
-    <app-code-editor [value]="input()" language="json" ariaLabel="JSON input" (valueChange)="onInputChange($event)"
-      (editorClick)="onEditorClick($event)"></app-code-editor>
-  </div>
-
-  <!-- TOOLBAR ROW -->
-  <div class="toolbar-row">
-    <div class="format-actions path-actions">
-      <!-- Search Input Container (Expanded Width) -->
-      <div class="path-input-box">
-        <mat-icon class="path-icon">search</mat-icon>
-        <input class="path-input" [ngModel]="path()" (ngModelChange)="onPathChange($event)" (keydown.enter)="evaluate()"
-          placeholder="e.g. $.users[0].name, $..role, $.users[*], $..skills[0]" aria-label="JSONPath expression" />
-        @if (path()) {
-        <button type="button" class="clear-btn" (click)="clearPath()" title="Clear path"
-          aria-label="Clear path">
-          <mat-icon class="clear-icon">close</mat-icon>
+<div class="wb-tool-shell">
+  <div class="wb-tool-bar path-bar" role="toolbar" aria-label="JSONPath expression bar">
+    <div class="path-input-box">
+      <mat-icon class="path-icon" aria-hidden="true">search</mat-icon>
+      <input
+        class="path-input"
+        [ngModel]="path()"
+        (ngModelChange)="onPathChange($event)"
+        (keydown.enter)="evaluate()"
+        placeholder="e.g. $.users[0].name, $..role, $.users[*], $..skills[0]"
+        aria-label="JSONPath expression"
+      />
+      @if (path()) {
+        <button
+          type="button"
+          class="path-clear-btn"
+          (click)="clearPath()"
+          title="Clear path"
+          aria-label="Clear path"
+        >
+          <mat-icon aria-hidden="true">close</mat-icon>
         </button>
-        }
-      </div>
-
-      <!-- Evaluate Button -->
-      <button matButton="filled" class="evaluate-btn" (click)="evaluate()" aria-label="Evaluate JSONPath">
-        <mat-icon>play_arrow</mat-icon>
-        <span>Evaluate</span>
-      </button>
+      }
     </div>
+
+    <button
+      type="button"
+      class="wb-ghost-btn wb-ghost-btn--bordered"
+      [class.active]="autoPathOnClick()"
+      (click)="toggleAutoPath()"
+      title="Click any property in the JSON input to auto-fill its JSONPath"
+      aria-label="Toggle click to pick JSONPath"
+    >
+      <mat-icon aria-hidden="true">{{ autoPathOnClick() ? 'ads_click' : 'touch_app' }}</mat-icon>
+      <span>Click to pick: {{ autoPathOnClick() ? 'On' : 'Off' }}</span>
+    </button>
+
+    <button
+      type="button"
+      class="wb-primary-btn"
+      (click)="evaluate()"
+      aria-label="Evaluate JSONPath"
+    >
+      <mat-icon aria-hidden="true">play_arrow</mat-icon>
+      <span>Evaluate</span>
+    </button>
   </div>
 
   @if (errorMsg()) {
-  <div class="path-error-banner" role="alert">
-    <mat-icon class="error-icon">warning</mat-icon>
-    <span>{{ errorMsg() }}</span>
-  </div>
-  }
-
-  <!-- RESULT FIELD -->
-  <div class="field result-field grow">
-    <div class="field-header">
-      <div class="result-header-left">
-        <span class="result-label">Result</span>
-        @if (matchSummary()) {
-        <span class="match-badge" [class.badge-error]="matchSummary() === 'Error'"
-          [class.badge-empty]="matchSummary() === 'No match'"
-          [class.badge-success]="matchSummary() !== 'Error' && matchSummary() !== 'No match'">
-          {{ matchSummary() }}
-        </span>
-        }
-      </div>
-
-      <div class="result-header-actions">
-        <div class="view-switch" role="group" aria-label="Result format">
-          <button type="button" class="seg-btn" [class.active-mode]="resultType() === 'value'"
-            (click)="setResultType('value')" title="Return matched values">
-            <span>Value</span>
-          </button>
-          <button type="button" class="seg-btn" [class.active-mode]="resultType() === 'path'"
-            (click)="setResultType('path')" title="Return normalized JSONPath strings">
-            <span>Path</span>
-          </button>
-          <button type="button" class="seg-btn" [class.active-mode]="resultType() === 'pointer'"
-            (click)="setResultType('pointer')" title="Return JSON Pointers (RFC 6901)">
-            <span>Pointer</span>
-          </button>
-        </div>
-
-        <button type="button" matButton="outlined" class="btn-copy btn-copy--sm" [class.copied]="copied()" (click)="copyResult()"
-          [disabled]="!result() || !!errorMsg()" aria-label="Copy JSONPath result">
-          <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-          <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
-        </button>
+    <div class="wb-inline-alert" role="alert">
+      <mat-icon aria-hidden="true">warning_amber</mat-icon>
+      <div>
+        <span class="wb-inline-alert-title">Query error:</span>
+        <span class="wb-inline-alert-msg">{{ errorMsg() }}</span>
       </div>
     </div>
-    <app-code-editor [value]="result()" language="json" ariaLabel="JSON path result"
-      [readOnly]="true"></app-code-editor>
-  </div>
+  }
 
+  <div class="wb-split">
+    <section class="wb-pane" aria-label="JSON input">
+      <header class="wb-pane-header">
+        <span class="wb-pane-title">JSON input</span>
+        @if (autoPathOnClick()) {
+          <span class="wb-stat wb-stat--ok">Click any key to pick path</span>
+        }
+      </header>
+
+      <div class="wb-pane-body">
+        <app-code-editor
+          [value]="input()"
+          language="json"
+          ariaLabel="JSON input"
+          [resizable]="false"
+          (valueChange)="onInputChange($event)"
+          (editorClick)="onEditorClick($event)"
+        ></app-code-editor>
+      </div>
+    </section>
+
+    <section class="wb-pane" aria-label="Query result">
+      <header class="wb-pane-header">
+        <div class="wb-pane-title">
+          <span>Result</span>
+          @if (matchSummary()) {
+            <span
+              class="wb-stat"
+              [class.wb-stat--err]="matchSummary() === 'Error'"
+              [class.wb-stat--ok]="matchSummary() !== 'Error' && matchSummary() !== 'No match'"
+            >
+              · {{ matchSummary() }}
+            </span>
+          }
+        </div>
+
+        <div class="wb-pane-right">
+          <div class="wb-seg" role="group" aria-label="Result format">
+            <button
+              type="button"
+              class="wb-seg-btn seg-compact"
+              [class.active]="resultType() === 'value'"
+              (click)="setResultType('value')"
+              title="Return matched values"
+            >
+              Value
+            </button>
+            <button
+              type="button"
+              class="wb-seg-btn seg-compact"
+              [class.active]="resultType() === 'path'"
+              (click)="setResultType('path')"
+              title="Return normalized JSONPath strings"
+            >
+              Path
+            </button>
+            <button
+              type="button"
+              class="wb-seg-btn seg-compact"
+              [class.active]="resultType() === 'pointer'"
+              (click)="setResultType('pointer')"
+              title="Return JSON Pointers (RFC 6901)"
+            >
+              Pointer
+            </button>
+          </div>
+
+          <button
+            type="button"
+            class="wb-ghost-btn wb-ghost-btn--sm"
+            [class.copied]="copied()"
+            (click)="copyResult()"
+            [disabled]="!result() || !!errorMsg()"
+            aria-label="Copy JSONPath result"
+          >
+            <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+            <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="wb-pane-body">
+        <app-code-editor
+          [value]="result()"
+          language="json"
+          ariaLabel="JSON path result"
+          [readOnly]="true"
+          [resizable]="false"
+        ></app-code-editor>
+      </div>
+    </section>
+  </div>
 </div>

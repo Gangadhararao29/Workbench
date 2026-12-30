@@ -1,131 +1,155 @@
 <section class="home" aria-labelledby="welcome-title">
-  <header class="home-hero">
-    <div class="home-hero-icon">
-      <mat-icon class="app-icon" aria-hidden="true">terminal</mat-icon>
-    </div>
-    <div class="home-hero-text">
-      <div class="home-hero-title-row">
-        <h1 id="welcome-title">Developer Workbench</h1>
-        <div class="home-hero-badges">
-          <span class="badge-beta"><span class="badge-beta-dot"></span>Beta</span>
-          <span class="badge-version">v{{ version }}</span>
-        </div>
+  <div class="home-inner">
+    <header class="home-hero">
+      <div class="home-hero-meta">
+        <span class="badge-beta">Beta</span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span class="badge-version tabular-nums">v{{ version }}</span>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <span class="meta-count tabular-nums">{{ totalToolsCount }} local tools</span>
       </div>
-      <p>All your everyday dev tools in one focused workspace. Pick a tool below or use the sidebar.</p>
+      <h1 id="welcome-title">Developer Workbench</h1>
+      <p>Fast, client-side utilities for JSON, SQL, .NET, and APIs — all in one focused workspace.</p>
+    </header>
+
+    <div class="home-tabs" role="tablist" aria-label="Home sections">
+      <button
+        #tabBtn
+        type="button"
+        role="tab"
+        id="tab-tools"
+        class="home-tab"
+        [attr.aria-selected]="activeHomeTab() === 'tools'"
+        [attr.tabindex]="activeHomeTab() === 'tools' ? 0 : -1"
+        (click)="activeHomeTab.set('tools')"
+        (keydown)="onTabKeydown($event, 'tools')"
+      >
+        Available Tools
+      </button>
+      <button
+        #tabBtn
+        type="button"
+        role="tab"
+        id="tab-changelog"
+        class="home-tab"
+        [attr.aria-selected]="activeHomeTab() === 'changelog'"
+        [attr.tabindex]="activeHomeTab() === 'changelog' ? 0 : -1"
+        (click)="activeHomeTab.set('changelog')"
+        (keydown)="onTabKeydown($event, 'changelog')"
+      >
+        Changelog
+      </button>
+      <button
+        #tabBtn
+        type="button"
+        role="tab"
+        id="tab-feedback"
+        class="home-tab"
+        [attr.aria-selected]="activeHomeTab() === 'feedback'"
+        [attr.tabindex]="activeHomeTab() === 'feedback' ? 0 : -1"
+        (click)="activeHomeTab.set('feedback')"
+        (keydown)="onTabKeydown($event, 'feedback')"
+      >
+        Feedback
+      </button>
     </div>
-  </header>
 
-  <div class="home-tabs" role="tablist" aria-label="Home sections">
-    <button
-      #tabBtn
-      type="button"
-      role="tab"
-      id="tab-tools"
-      class="home-tab"
-      [attr.aria-selected]="activeHomeTab() === 'tools'"
-      [attr.tabindex]="activeHomeTab() === 'tools' ? 0 : -1"
-      (click)="activeHomeTab.set('tools')"
-      (keydown)="onTabKeydown($event, 'tools')"
-    >
-      <mat-icon aria-hidden="true">apps</mat-icon>
-      Available Tools
-    </button>
-    <button
-      #tabBtn
-      type="button"
-      role="tab"
-      id="tab-changelog"
-      class="home-tab home-tab-spacer"
-      [attr.aria-selected]="activeHomeTab() === 'changelog'"
-      [attr.tabindex]="activeHomeTab() === 'changelog' ? 0 : -1"
-      (click)="activeHomeTab.set('changelog')"
-      (keydown)="onTabKeydown($event, 'changelog')"
-    >
-      <mat-icon aria-hidden="true">history</mat-icon>
-      Changelog
-    </button>
-    <button
-      #tabBtn
-      type="button"
-      role="tab"
-      id="tab-feedback"
-      class="home-tab feedback-tab"
-      [attr.aria-selected]="activeHomeTab() === 'feedback'"
-      [attr.tabindex]="activeHomeTab() === 'feedback' ? 0 : -1"
-      (click)="activeHomeTab.set('feedback')"
-      (keydown)="onTabKeydown($event, 'feedback')"
-    >
-      <mat-icon aria-hidden="true">rate_review</mat-icon>
-      Feedback
-    </button>
-  </div>
-
-  @if (activeHomeTab() === 'tools') {
-    <div class="home-tab-panel" role="tabpanel" aria-labelledby="tab-tools">
-      @if (filteredToolGroups().length === 0) {
-        <div class="home-empty-search">
-          <mat-icon class="empty-icon" aria-hidden="true">search</mat-icon>
-          <h2>No tools found matching "{{ searchQuery().trim() }}"</h2>
-          <p>Try searching for other keywords, descriptions, or tool names.</p>
-          <button type="button" class="btn-clear-search" (click)="clearSearch()">
-            Clear Search
-          </button>
-        </div>
-      } @else {
-        <div class="home-groups">
-          @for (group of filteredToolGroups(); track group.id) {
-            <div class="home-group">
-              <h2 class="home-group-title">
-                <mat-icon class="home-group-icon" aria-hidden="true">{{ group.icon }}</mat-icon>
-                {{ group.label }}
-              </h2>
-              <div class="home-tool-grid">
-                @for (tool of group.tools; track tool.type) {
-                  <button
-                    type="button"
-                    class="home-tool-card"
-                    (click)="openTool(tool.type)"
-                    [attr.aria-label]="'Open ' + tool.label"
-                  >
-                    <span class="home-tool-name">{{ tool.label }}</span>
-                    <span class="home-tool-desc">{{ tool.description }}</span>
-                  </button>
-                }
-              </div>
+    @if (activeHomeTab() === 'tools') {
+      <div class="home-tab-panel" role="tabpanel" aria-labelledby="tab-tools">
+        @if (quickAccessTools().length > 0) {
+          <section class="home-group home-quick-group" aria-labelledby="quick-access-heading">
+            <h2 id="quick-access-heading" class="home-group-title">
+              <mat-icon class="home-group-icon" aria-hidden="true">bolt</mat-icon>
+              <span>Quick access</span>
+            </h2>
+            <div class="home-tool-grid home-tool-grid--quick">
+              @for (item of quickAccessTools(); track item.tool.type) {
+                <button
+                  type="button"
+                  class="home-tool-card home-tool-card--quick"
+                  (click)="openTool(item.tool.type)"
+                  [attr.aria-label]="'Open ' + item.tool.label"
+                >
+                  <span class="home-tool-kicker">
+                    <span>{{ item.groupLabel }}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{{ item.kind === 'favorite' ? 'Favorite' : 'Recent' }}</span>
+                  </span>
+                  <span class="home-tool-name">{{ item.tool.label }}</span>
+                  <span class="home-tool-desc">{{ item.tool.description }}</span>
+                </button>
+              }
             </div>
-          }
-        </div>
-      }
-    </div>
-  } @else if (activeHomeTab() === 'changelog') {
-    <div class="home-tab-panel" role="tabpanel" aria-labelledby="tab-changelog">
-      <app-changelog></app-changelog>
-    </div>
-  } @else {
-    <div class="home-tab-panel" role="tabpanel" aria-labelledby="tab-feedback">
-      <app-feedback></app-feedback>
-    </div>
-  }
+          </section>
+        }
 
-  <footer class="home-contribute-footer">
-    <div class="contribute-copy">
-      <span class="contribute-title">Open Source on GitHub</span>
-      <span class="contribute-subtitle">Want to contribute, report issues, or follow development?</span>
-    </div>
-    <a
-      href="https://github.com/Gangadhararao29/Workbench"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="github-link-btn"
-    >
-      <svg class="github-icon" viewBox="0 0 16 16" version="1.1" aria-hidden="true">
-        <path
-          fill="currentColor"
-          d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
-        ></path>
-      </svg>
-      <span>Contribute on GitHub</span>
-      <mat-icon class="arrow-icon" aria-hidden="true">open_in_new</mat-icon>
-    </a>
-  </footer>
+        @if (filteredToolGroups().length === 0) {
+          <div class="home-empty-search">
+            <mat-icon class="empty-icon" aria-hidden="true">search</mat-icon>
+            <h2>No tools found matching "{{ searchQuery().trim() }}"</h2>
+            <p>Try searching for other keywords, descriptions, or tool names.</p>
+            <button type="button" class="btn-clear-search" (click)="clearSearch()">
+              Clear Search
+            </button>
+          </div>
+        } @else {
+          <div class="home-groups">
+            @for (group of filteredToolGroups(); track group.id) {
+              <section class="home-group">
+                <div class="home-group-header">
+                  <h2 class="home-group-title">
+                    <mat-icon class="home-group-icon" aria-hidden="true">{{ group.icon }}</mat-icon>
+                    <span>{{ group.label }}</span>
+                  </h2>
+                  <span class="home-group-count tabular-nums">{{ group.tools.length }}</span>
+                </div>
+                <div class="home-tool-grid">
+                  @for (tool of group.tools; track tool.type) {
+                    <button
+                      type="button"
+                      class="home-tool-card"
+                      (click)="openTool(tool.type)"
+                      [attr.aria-label]="'Open ' + tool.label"
+                    >
+                      <span class="home-tool-name">{{ tool.label }}</span>
+                      <span class="home-tool-desc">{{ tool.description }}</span>
+                    </button>
+                  }
+                </div>
+              </section>
+            }
+          </div>
+        }
+      </div>
+    } @else if (activeHomeTab() === 'changelog') {
+      <div class="home-tab-panel" role="tabpanel" aria-labelledby="tab-changelog">
+        <app-changelog></app-changelog>
+      </div>
+    } @else {
+      <div class="home-tab-panel" role="tabpanel" aria-labelledby="tab-feedback">
+        <app-feedback></app-feedback>
+      </div>
+    }
+
+    <footer class="home-contribute-footer">
+      <div class="contribute-copy">
+        <span class="contribute-title">Open source on GitHub</span>
+        <span class="contribute-subtitle">Report issues, suggest tools, or contribute directly.</span>
+      </div>
+      <a
+        href="https://github.com/Gangadhararao29/Workbench"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="github-link-btn"
+      >
+        <svg class="github-icon" viewBox="0 0 16 16" version="1.1" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+          ></path>
+        </svg>
+        <span>Contribute on GitHub</span>
+      </a>
+    </footer>
+  </div>
 </section>

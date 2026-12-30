@@ -16,19 +16,24 @@ import {
   standalone: true,
   imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule],
   template: `
-    <div class="tool-surface-inner">
+    <div class="wb-tool-shell">
       <span class="sr-only" role="status" aria-live="polite">{{ copyAnnouncement() }}</span>
       <div class="lib-bar">
-        <label class="sr-only" for="regex-library-search">Search regex patterns</label>
-        <input
-          id="regex-library-search"
-          type="search"
-          class="lib-search"
-          [ngModel]="search()"
-          (ngModelChange)="search.set($event)"
-          aria-label="Search regex patterns"
-          placeholder="Search by pattern, purpose, category, or tag..."
-        />
+        <div class="lib-search-row">
+          <label class="sr-only" for="regex-library-search">Search regex patterns</label>
+          <input
+            id="regex-library-search"
+            type="search"
+            class="lib-search"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+            aria-label="Search regex patterns"
+            placeholder="Search by pattern, purpose, category, or tag..."
+          />
+          <span class="result-count" role="status" aria-live="polite">
+            {{ filtered().length }} {{ filtered().length === 1 ? 'pattern' : 'patterns' }}
+          </span>
+        </div>
         <div class="lib-filter-row">
           <div class="cat-pills" role="group" aria-label="Filter regex patterns by category">
             @for (cat of categories; track cat) {
@@ -54,142 +59,162 @@ import {
             VS Code only
           </button>
         </div>
-        <div class="result-count" role="status" aria-live="polite">
-          {{ filtered().length }} {{ filtered().length === 1 ? 'pattern' : 'patterns' }}
-        </div>
       </div>
 
-      <section class="lib-list" aria-label="Regex pattern results">
-        @for (item of filtered(); track item.id) {
-          <article class="lib-card">
-            <div class="card-head">
-              <div class="card-title">
-                <span class="cat-tag">{{ item.category }}</span>
-                @if (item.vsCodeSupported) {
-                  <span class="vscode-tag">VS Code</span>
-                }
-                <h2>{{ item.name }}</h2>
+      <div class="wb-tool-scroll">
+        <section class="lib-list" aria-label="Regex pattern results">
+          @for (item of filtered(); track item.id) {
+            <article class="lib-card">
+              <div class="card-head">
+                <div class="card-title">
+                  <h2>{{ item.name }}</h2>
+                  <span class="card-meta">
+                    {{ item.category }}@if (item.vsCodeSupported) { · VS Code }
+                  </span>
+                </div>
+                <div class="card-actions">
+                  <button
+                    type="button"
+                    class="wb-ghost-btn wb-ghost-btn--bordered wb-ghost-btn--sm"
+                    [class.copied]="copiedId() === item.id"
+                    [attr.aria-label]="'Copy regex pattern: ' + item.name"
+                    (click)="copyPattern(item)"
+                  >
+                    <mat-icon aria-hidden="true">{{ copiedId() === item.id ? 'check' : 'content_copy' }}</mat-icon>
+                    <span>{{ copiedId() === item.id ? 'Copied' : 'Copy' }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="wb-primary-btn wb-ghost-btn--sm"
+                    [attr.aria-label]="'Test ' + item.name + ' in Regex Tester'"
+                    (click)="testPattern(item)"
+                  >
+                    <mat-icon aria-hidden="true">play_arrow</mat-icon>
+                    <span>Test</span>
+                  </button>
+                </div>
               </div>
-              <div class="card-actions">
-                <button
-                  type="button"
-                  matButton="outlined"
-                  class="btn-copy btn-copy--sm"
-                  [class.copied]="copiedId() === item.id"
-                  [attr.aria-label]="'Copy regex pattern: ' + item.name"
-                  (click)="copyPattern(item)"
-                >
-                  <mat-icon aria-hidden="true">{{ copiedId() === item.id ? 'check' : 'content_copy' }}</mat-icon>
-                  <span>{{ copiedId() === item.id ? 'Copied' : 'Copy' }}</span>
-                </button>
-                <button
-                  type="button"
-                  matButton="filled"
-                  class="mini-btn"
-                  [attr.aria-label]="'Test ' + item.name + ' in Regex Tester'"
-                  (click)="testPattern(item)"
-                >
-                  <mat-icon aria-hidden="true">play_arrow</mat-icon>
-                  <span>Test</span>
-                </button>
-              </div>
-            </div>
-            <p class="card-desc">{{ item.description }}</p>
-            <code class="pattern-code">/{{ item.pattern }}/{{ item.flags }}</code>
-            <p class="sample-line">
-              <span>Matches:</span>
-              <code>{{ item.sampleMatch }}</code>
-            </p>
-            @if (item.sampleNonMatch?.length) {
-              <p class="sample-nonmatch">
-                <span>Does not match:</span>
-                @for (sample of item.sampleNonMatch; track sample) {
-                  <code>{{ sample }}</code>
-                }
+              <p class="card-desc">{{ item.description }}</p>
+              <code class="pattern-code">/{{ item.pattern }}/{{ item.flags }}</code>
+              <p class="sample-line">
+                <span>Matches:</span>
+                <code>{{ item.sampleMatch }}</code>
               </p>
-            }
-          </article>
-        } @empty {
-          <div class="empty-state" role="status">
-            <mat-icon aria-hidden="true">search_off</mat-icon>
-            <p>No patterns match these filters.</p>
-            <button type="button" matButton="outlined" (click)="resetFilters()">Reset filters</button>
-          </div>
-        }
-      </section>
+              @if (item.sampleNonMatch?.length) {
+                <p class="sample-nonmatch">
+                  <span>Does not match:</span>
+                  @for (sample of item.sampleNonMatch; track sample) {
+                    <code>{{ sample }}</code>
+                  }
+                </p>
+              }
+            </article>
+          } @empty {
+            <div class="empty-state" role="status">
+              <mat-icon aria-hidden="true">search_off</mat-icon>
+              <p>No patterns match these filters.</p>
+              <button type="button" class="wb-ghost-btn wb-ghost-btn--bordered" (click)="resetFilters()">
+                Reset filters
+              </button>
+            </div>
+          }
+        </section>
+      </div>
     </div>
   `,
   styles: [
     `
       :host {
         display: flex;
-        flex: 1;
+        flex: 1 1 0;
         flex-direction: column;
+        min-height: 0;
+        height: 100%;
       }
 
       .lib-bar {
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 8px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--wb-border-subtle);
+        background: var(--mat-sys-surface-container-low);
+        flex-shrink: 0;
+      }
+
+      .lib-search-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
       }
 
       .lib-search {
         box-sizing: border-box;
-        width: 100%;
-        min-height: 40px;
-        padding: 8px 12px;
-        border: 1px solid var(--mat-sys-outline-variant);
-        border-radius: 8px;
+        flex: 1;
+        height: 34px;
+        padding: 0 12px;
+        border: 1px solid var(--wb-border-subtle);
+        border-radius: 6px;
         background: var(--mat-sys-surface);
         color: var(--mat-sys-on-surface);
         font: inherit;
+        font-size: 0.82rem;
         outline: none;
-        transition:
-          border-color 0.2s,
-          box-shadow 0.2s;
       }
 
       .lib-search:focus-visible {
         border-color: var(--mat-sys-primary);
-        outline: 2px solid var(--mat-sys-primary);
-        outline-offset: 2px;
+      }
+
+      .result-count {
+        color: var(--mat-sys-on-surface-variant);
+        font-size: 0.76rem;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
       }
 
       .lib-filter-row {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
         gap: 8px;
+        flex-wrap: wrap;
       }
 
       .cat-pills {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        gap: 4px;
       }
 
       .pill {
-        min-height: 32px;
-        padding: 5px 10px;
-        border: 1px solid var(--mat-sys-outline-variant);
-        border-radius: 999px;
-        background: var(--mat-sys-surface-container);
+        height: 26px;
+        padding: 0 10px;
+        border: 1px solid var(--wb-border-subtle);
+        border-radius: 5px;
+        background: transparent;
         color: var(--mat-sys-on-surface-variant);
         font: inherit;
-        font-size: 0.78rem;
+        font-size: 0.74rem;
         cursor: pointer;
+      }
+
+      .pill:hover {
+        color: var(--mat-sys-on-surface);
+        background: color-mix(in srgb, var(--mat-sys-on-surface) 5%, transparent);
       }
 
       .pill.active {
         border-color: var(--mat-sys-primary);
-        background: var(--mat-sys-primary);
-        color: var(--mat-sys-on-primary);
+        background: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent);
+        color: var(--mat-sys-primary);
+        font-weight: 600;
       }
 
       .pill--vscode.active {
         border-color: var(--mat-sys-tertiary);
-        background: var(--mat-sys-tertiary);
-        color: var(--mat-sys-on-tertiary);
+        background: color-mix(in srgb, var(--mat-sys-tertiary) 12%, transparent);
+        color: var(--mat-sys-tertiary);
       }
 
       .pill:focus-visible,
@@ -198,72 +223,52 @@ import {
         outline-offset: 2px;
       }
 
-      .result-count {
-        color: var(--mat-sys-on-surface-variant);
-        font-size: 0.8rem;
-      }
-
       .lib-list {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
       }
 
       .lib-card {
         display: flex;
         flex-direction: column;
         gap: 8px;
-        padding: 14px;
-        border: 1px solid var(--mat-sys-outline-variant);
-        border-radius: 10px;
-        background: var(--mat-sys-surface-container);
+        padding: 14px 16px;
+        border-right: 1px solid var(--wb-border-subtle);
+        border-bottom: 1px solid var(--wb-border-subtle);
+        background: var(--mat-sys-surface);
       }
 
       .card-head {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: space-between;
         gap: 10px;
-        flex-wrap: wrap;
       }
 
       .card-title {
         display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 6px;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
       }
 
       .card-title h2 {
-        flex-basis: 100%;
-        margin: 2px 0 0;
+        margin: 0;
         color: var(--mat-sys-on-surface);
-        font-size: 1rem;
-        line-height: 1.35;
+        font-size: 0.9rem;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+
+      .card-meta {
+        font-size: 0.72rem;
+        color: var(--mat-sys-on-surface-variant);
       }
 
       .card-actions {
         display: flex;
-        flex-wrap: wrap;
+        flex-shrink: 0;
         gap: 6px;
-      }
-
-      .cat-tag,
-      .vscode-tag {
-        padding: 2px 8px;
-        border-radius: 999px;
-        font-size: 0.72rem;
-        font-weight: 600;
-      }
-
-      .cat-tag {
-        background: var(--mat-sys-secondary-container);
-        color: var(--mat-sys-on-secondary-container);
-      }
-
-      .vscode-tag {
-        background: var(--mat-sys-tertiary-container);
-        color: var(--mat-sys-on-tertiary-container);
       }
 
       .card-desc,
@@ -271,19 +276,20 @@ import {
       .sample-nonmatch {
         margin: 0;
         color: var(--mat-sys-on-surface-variant);
-        font-size: 0.82rem;
-        line-height: 1.5;
+        font-size: 0.78rem;
+        line-height: 1.45;
       }
 
       .pattern-code {
         display: block;
         overflow-wrap: anywhere;
-        padding: 9px 10px;
+        padding: 8px 10px;
         border-radius: 6px;
-        background: var(--mat-sys-surface-container-high);
-        color: var(--mat-sys-on-surface);
-        font-family: 'Roboto Mono', Consolas, monospace;
-        font-size: 0.8rem;
+        border: 1px solid var(--wb-border-subtle);
+        background: var(--mat-sys-surface-container-low);
+        color: var(--mat-sys-primary);
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
       }
 
       .sample-line,
@@ -298,31 +304,32 @@ import {
       .sample-nonmatch code {
         overflow-wrap: anywhere;
         color: var(--mat-sys-on-surface);
-        font-family: 'Roboto Mono', Consolas, monospace;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
       }
 
       .empty-state {
+        grid-column: 1 / -1;
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 10px;
-        padding: 24px;
-        border: 1px dashed var(--mat-sys-outline-variant);
-        border-radius: 10px;
+        padding: 40px 16px;
         color: var(--mat-sys-on-surface-variant);
         text-align: center;
       }
 
       .empty-state p {
         margin: 0;
+        font-size: 0.84rem;
       }
 
       @media (max-width: 600px) {
+        .lib-list {
+          grid-template-columns: 1fr;
+        }
         .lib-filter-row {
           flex-direction: column;
-        }
-
-        .card-head {
           align-items: flex-start;
         }
       }

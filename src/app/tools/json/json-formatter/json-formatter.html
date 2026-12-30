@@ -1,129 +1,219 @@
-<div class="tool-surface-inner">
-  <div class="field">
-    <div class="field-header">
-      <label>JSON Input</label>
-      <div class="input-actions">
-        <button type="button" class="action-link-btn" (click)="clear()">
-          <mat-icon>clear_all</mat-icon>
-          <span>Clear</span>
+<div class="wb-tool-shell">
+  <div class="wb-tool-bar" role="toolbar" aria-label="JSON formatting controls">
+    <div class="wb-bar-group">
+      <div class="wb-seg" role="tablist" aria-label="Output view mode">
+        <button
+          type="button"
+          class="wb-seg-btn"
+          role="tab"
+          [attr.aria-selected]="viewMode() === 'raw'"
+          [class.active]="viewMode() === 'raw'"
+          (click)="viewMode.set('raw')"
+        >
+          <mat-icon aria-hidden="true">code</mat-icon>
+          <span>Raw</span>
+        </button>
+        <button
+          type="button"
+          class="wb-seg-btn"
+          role="tab"
+          [attr.aria-selected]="viewMode() === 'tree'"
+          [class.active]="viewMode() === 'tree'"
+          (click)="viewMode.set('tree')"
+        >
+          <mat-icon aria-hidden="true">account_tree</mat-icon>
+          <span>Tree</span>
         </button>
       </div>
     </div>
-    <app-code-editor
-      [value]="input()"
-      language="json"
-      ariaLabel="JSON input"
-      (valueChange)="onInputChange($event)"
-    ></app-code-editor>
-  </div>
 
-  <div class="toolbar-row">
-    <div class="result-header">
-      <span class="result-label">Result</span>
+    <div class="wb-bar-group">
       <button
         type="button"
-        class="btn-copy-icon"
-        [class.copied]="copied()"
-        (click)="copyResult()"
-        [matTooltip]="copied() ? 'Copied!' : 'Copy result'"
-        aria-label="Copy result"
+        class="wb-ghost-btn"
+        (click)="validate()"
+        [disabled]="isProcessing()"
+        matTooltip="Check JSON syntax without reformatting"
       >
-        <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-      </button>
-    </div>
-
-    <div class="view-toggle" role="tablist" aria-label="Result view mode">
-      <button
-        type="button"
-        class="vt-btn"
-        [class.active]="viewMode() === 'raw'"
-        (click)="viewMode.set('raw')"
-      >
-        Raw
-      </button>
-      <button
-        type="button"
-        class="vt-btn"
-        [class.active]="viewMode() === 'tree'"
-        (click)="viewMode.set('tree')"
-      >
-        Tree View
-      </button>
-    </div>
-
-    <div class="format-actions">
-      <button matButton="outlined" (click)="validate()" [disabled]="isProcessing()">
-        <mat-icon>check_circle</mat-icon>
+        <mat-icon aria-hidden="true">check_circle</mat-icon>
         <span>Validate</span>
       </button>
-      <button matButton="outlined" (click)="minify()" [disabled]="isProcessing()">
-        <mat-icon>compress</mat-icon>
+      <button
+        type="button"
+        class="wb-ghost-btn wb-ghost-btn--bordered"
+        (click)="minify()"
+        [disabled]="isProcessing()"
+        matTooltip="Collapse JSON onto a single line"
+      >
+        <mat-icon aria-hidden="true">compress</mat-icon>
         <span>Minify</span>
       </button>
-      <button matButton="filled" (click)="format()" [disabled]="isProcessing()">
-        <mat-icon>auto_fix_high</mat-icon>
+      <button
+        type="button"
+        class="wb-primary-btn"
+        (click)="format()"
+        [disabled]="isProcessing()"
+        matTooltip="Format and indent JSON"
+      >
+        <mat-icon aria-hidden="true">auto_fix_high</mat-icon>
         <span>Format</span>
       </button>
     </div>
   </div>
 
   @if (status()) {
-    <p class="status-message" [class.error-message]="status().startsWith('Invalid')">
-      {{ status() }}
-    </p>
+    <div
+      class="wb-inline-alert"
+      [class.wb-inline-alert--ok]="status() === 'Valid JSON'"
+      [attr.role]="status().startsWith('Invalid') ? 'alert' : 'status'"
+    >
+      <mat-icon aria-hidden="true">{{
+        status() === 'Valid JSON'
+          ? 'check_circle'
+          : status().startsWith('Invalid')
+            ? 'error_outline'
+            : 'hourglass_top'
+      }}</mat-icon>
+      <div>
+        @if (status().startsWith('Invalid')) {
+          <span class="wb-inline-alert-title">Invalid JSON:</span>
+          <span class="wb-inline-alert-msg">{{ status().replace('Invalid JSON: ', '') }}</span>
+        } @else if (status() === 'Valid JSON') {
+          <span class="wb-inline-alert-title">Valid JSON</span>
+          <span>Syntax looks good.</span>
+        } @else {
+          <span>{{ status() }}</span>
+        }
+      </div>
+    </div>
   }
 
-  @if (viewMode() === 'raw') {
-    <div class="field grow">
-      <app-code-editor
-        [value]="result()"
-        language="json"
-        ariaLabel="JSON result"
-        [readOnly]="true"
-      ></app-code-editor>
-    </div>
-  } @else {
-    <div class="tree-panel">
-      <div class="tree-toolbar">
-        <span>Click any path to copy its JSONPath</span>
-        <div class="tree-toolbar-actions">
-          <button type="button" class="tree-mini-btn" (click)="expandAllTopLevel()">
-            Expand Level 1
+  <div class="wb-split">
+    <section class="wb-pane" aria-label="JSON input">
+      <header class="wb-pane-header">
+        <span class="wb-pane-title">JSON input</span>
+        <div class="wb-pane-right">
+          @if (stats(); as s) {
+            <div class="wb-stats">
+              <span class="wb-stat">{{ s.inLines }} lines</span>
+              <span class="wb-stat">{{ formatBytes(s.inBytes) }}</span>
+            </div>
+          }
+          <button
+            type="button"
+            class="wb-ghost-btn wb-ghost-btn--sm"
+            (click)="clear()"
+            [disabled]="!input() && !result()"
+            matTooltip="Clear input and output"
+          >
+            <mat-icon aria-hidden="true">clear_all</mat-icon>
+            <span>Clear</span>
           </button>
-          <button type="button" class="tree-mini-btn" (click)="collapseAll()">Collapse All</button>
         </div>
-      </div>
+      </header>
 
-      @if (visibleTreeNodes().length === 0) {
-        <div class="tree-empty">Enter valid JSON to inspect in Tree View.</div>
-      } @else {
-        <div class="tree-rows">
-          @for (node of visibleTreeNodes(); track node.path) {
-            <div class="tree-row" [style.padding-left.px]="8 + node.depth * 18">
-              @if (node.type === 'object' || node.type === 'array') {
-                <button
-                  type="button"
-                  class="tree-toggle"
-                  (click)="toggleNode(node.path)"
-                  aria-label="Toggle node"
-                >
-                  <mat-icon>{{
-                    expandedPaths().has(node.path) ? 'expand_more' : 'chevron_right'
-                  }}</mat-icon>
-                </button>
-              } @else {
-                <span class="tree-leaf-spacer"></span>
+      <div class="wb-pane-body">
+        <app-code-editor
+          [value]="input()"
+          language="json"
+          ariaLabel="JSON input"
+          [resizable]="false"
+          (valueChange)="onInputChange($event)"
+        ></app-code-editor>
+      </div>
+    </section>
+
+    <section class="wb-pane" aria-label="JSON output">
+      <header class="wb-pane-header">
+        <span class="wb-pane-title">{{ viewMode() === 'raw' ? 'Formatted output' : 'Tree explorer' }}</span>
+        <div class="wb-pane-right">
+          @if (viewMode() === 'raw') {
+            @if (stats(); as s) {
+              @if (s.outBytes > 0) {
+                <div class="wb-stats">
+                  <span class="wb-stat">{{ s.outLines }} lines</span>
+                  <span class="wb-stat">{{ formatBytes(s.outBytes) }}</span>
+                  @if (s.inBytes > 0) {
+                    <span class="wb-stat wb-stat--delta" [class.reduced]="s.diffPct < 0">
+                      {{ s.diffPct > 0 ? '+' + s.diffPct + '%' : s.diffPct + '%' }}
+                    </span>
+                  }
+                </div>
               }
-              <span class="tree-key">{{ node.key }}</span>
-              <span class="tree-sep">:</span>
-              <span class="tree-val" [class]="'type-' + node.type">{{ node.preview }}</span>
-              <button type="button" class="tree-path-btn" (click)="copyNodePath(node.path)">
-                {{ copiedPath() === node.path ? 'Copied!' : node.path }}
-              </button>
+            }
+            <button
+              type="button"
+              class="wb-ghost-btn wb-ghost-btn--sm"
+              [class.copied]="copied()"
+              (click)="copyResult()"
+              [disabled]="!result()"
+              [matTooltip]="copied() ? 'Copied' : 'Copy output'"
+              aria-label="Copy result"
+            >
+              <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+              <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
+            </button>
+          } @else {
+            <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" (click)="expandAllTopLevel()">
+              Expand level 1
+            </button>
+            <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" (click)="collapseAll()">
+              Collapse all
+            </button>
+          }
+        </div>
+      </header>
+
+      @if (viewMode() === 'raw') {
+        <div class="wb-pane-body">
+          <app-code-editor
+            [value]="result()"
+            language="json"
+            ariaLabel="JSON result"
+            [readOnly]="true"
+            [resizable]="false"
+          ></app-code-editor>
+        </div>
+      } @else {
+        <div class="wb-pane-body wb-pane-body--scroll tree-pane">
+          @if (visibleTreeNodes().length === 0) {
+            <div class="tree-empty">Enter valid JSON on the left to browse keys and copy JSONPath expressions.</div>
+          } @else {
+            <div class="tree-rows">
+              @for (node of visibleTreeNodes(); track node.path) {
+                <div class="tree-row" [style.padding-left.px]="10 + node.depth * 18">
+                  @if (node.type === 'object' || node.type === 'array') {
+                    <button
+                      type="button"
+                      class="tree-toggle"
+                      (click)="toggleNode(node.path)"
+                      aria-label="Toggle node"
+                    >
+                      <mat-icon aria-hidden="true">{{
+                        expandedPaths().has(node.path) ? 'expand_more' : 'chevron_right'
+                      }}</mat-icon>
+                    </button>
+                  } @else {
+                    <span class="tree-leaf-spacer"></span>
+                  }
+                  <span class="tree-key">{{ node.key }}</span>
+                  <span class="tree-sep">:</span>
+                  <span class="tree-val" [class]="'type-' + node.type">{{ node.preview }}</span>
+                  <button
+                    type="button"
+                    class="tree-path-btn"
+                    [class.copied]="copiedPath() === node.path"
+                    (click)="copyNodePath(node.path)"
+                    [matTooltip]="'Copy ' + node.path"
+                  >
+                    {{ copiedPath() === node.path ? 'Copied' : node.path }}
+                  </button>
+                </div>
+              }
             </div>
           }
         </div>
       }
-    </div>
-  }
+    </section>
+  </div>
 </div>

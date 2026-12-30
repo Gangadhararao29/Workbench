@@ -1,41 +1,75 @@
-<div class="tool-surface-inner">
-
-  <div class="field">
-    <div class="field-header">
-      <label>C# Input</label>
-      <div class="input-actions">
-        <button type="button" class="action-link-btn" (click)="clear()" title="Clear input">
-          <mat-icon>clear_all</mat-icon>
-          <span>Clear</span>
-        </button>
-      </div>
+<div class="wb-tool-shell">
+  <div class="wb-tool-bar" role="toolbar" aria-label="C# to JSON controls">
+    <div class="wb-bar-group">
+      <span class="wb-pane-title">C# → JSON</span>
     </div>
-    <app-code-editor [value]="input()" language="csharp" ariaLabel="C# input"
-      (valueChange)="onInputChange($event)"></app-code-editor>
-  </div>
 
-  <div class="toolbar-row">
-    <div class="result-header">
-      <span class="result-label">JSON Output</span>
-      <button type="button" class="btn-copy-icon" [class.copied]="copied()" (click)="copyResult()"
-        [matTooltip]="copied() ? 'Copied!' : 'Copy result'" aria-label="Copy result">
-        <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+    <div class="wb-bar-group">
+      <button
+        type="button"
+        class="wb-ghost-btn"
+        (click)="clear()"
+        [disabled]="!input() && !result()"
+        matTooltip="Clear input"
+      >
+        <mat-icon aria-hidden="true">clear_all</mat-icon>
+        <span>Clear</span>
       </button>
-    </div>
-    <div class="format-actions">
-      <button matButton="filled" (click)="convert()">
-        <mat-icon>auto_fix_high</mat-icon>
+      <button type="button" class="wb-primary-btn" (click)="convert()">
+        <mat-icon aria-hidden="true">play_arrow</mat-icon>
         <span>Generate JSON</span>
       </button>
     </div>
   </div>
 
   @if (error()) {
-    <p class="status-message error-message" role="alert">{{ error() }}</p>
+    <div class="wb-inline-alert" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span class="wb-inline-alert-msg">{{ error() }}</span>
+    </div>
   }
 
-  <div class="field grow">
-    <app-code-editor [value]="result()" language="json" ariaLabel="JSON output" [readOnly]="true"></app-code-editor>
-  </div>
+  <div class="wb-split">
+    <section class="wb-pane" aria-label="C# input">
+      <header class="wb-pane-header">
+        <span class="wb-pane-title">C# input</span>
+      </header>
+      <div class="wb-pane-body">
+        <app-code-editor
+          [value]="input()"
+          language="csharp"
+          ariaLabel="C# input"
+          [resizable]="false"
+          (valueChange)="onInputChange($event)"
+        ></app-code-editor>
+      </div>
+    </section>
 
+    <section class="wb-pane" aria-label="JSON output">
+      <header class="wb-pane-header">
+        <span class="wb-pane-title">JSON output</span>
+        <button
+          type="button"
+          class="wb-ghost-btn wb-ghost-btn--sm"
+          [class.copied]="copied()"
+          (click)="copyResult()"
+          [disabled]="!result()"
+          [matTooltip]="copied() ? 'Copied' : 'Copy output'"
+          aria-label="Copy result"
+        >
+          <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+          <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
+        </button>
+      </header>
+      <div class="wb-pane-body">
+        <app-code-editor
+          [value]="result()"
+          language="json"
+          ariaLabel="JSON output"
+          [readOnly]="true"
+          [resizable]="false"
+        ></app-code-editor>
+      </div>
+    </section>
+  </div>
 </div>

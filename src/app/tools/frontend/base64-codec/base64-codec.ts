@@ -16,101 +16,122 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
   standalone: true,
   imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatTooltipModule],
   template: `
-    <div class="tool-surface-inner">
-      <div class="b64-toolbar">
-        <div class="direction-toggle-group">
-          <button
-            type="button"
-            class="direction-btn"
-            [class.active]="action() === 'encode'"
-            [attr.aria-pressed]="action() === 'encode'"
-            (click)="setAction('encode')"
-            matTooltip="Encode UTF-8 text into Base64"
-          >
-            <mat-icon>lock</mat-icon>
-            <span>Text &rarr; Base64</span>
-          </button>
-
-          <button
-            type="button"
-            class="direction-swap-btn"
-            (click)="swap()"
-            matTooltip="Swap conversion direction and flip input/output"
-            aria-label="Swap conversion direction"
-          >
-            <mat-icon>swap_horiz</mat-icon>
-          </button>
-
-          <button
-            type="button"
-            class="direction-btn"
-            [class.active]="action() === 'decode'"
-            [attr.aria-pressed]="action() === 'decode'"
-            (click)="setAction('decode')"
-            matTooltip="Decode Base64 back into UTF-8 text"
-          >
-            <mat-icon>lock_open</mat-icon>
-            <span>Base64 &rarr; Text</span>
-          </button>
-        </div>
-
-        @if (action() === 'encode') {
-          <label class="b64-check"
-            ><input type="checkbox" [ngModel]="urlSafe()" (ngModelChange)="urlSafe.set($event)" />
-            URL-safe (- / _)</label
-          >
-          <label class="b64-check"
-            ><input
-              type="checkbox"
-              [ngModel]="omitPadding()"
-              (ngModelChange)="omitPadding.set($event)"
-            />
-            Omit = padding</label
-          >
-        }
-
-        <label class="file-btn" for="base64-file-input">
-          <mat-icon>attach_file</mat-icon>
-          <span>Load File → Base64</span>
-          <input id="base64-file-input" class="file-input" type="file" (change)="onFileSelected($event)" />
-        </label>
-        @if (fileError()) {
-          <span class="err-msg" role="alert">{{ fileError() }}</span>
-        }
-      </div>
-
-      <div class="b64-grid">
-        <div class="pane">
-          <label class="pane-label">{{
-            action() === 'encode' ? 'Plain UTF-8 Text' : 'Base64 / Base64URL Input'
-          }}</label>
-          <textarea
-            class="b64-textarea"
-            [ngModel]="inputText()"
-            (ngModelChange)="setInputText($event)"
-            rows="10"
-            aria-label="Base64 input"
-          ></textarea>
-        </div>
-        <div class="pane">
-          <div class="pane-head">
-            <label class="pane-label">Output</label>
+    <div class="wb-tool-shell">
+      <div class="wb-tool-bar b64-toolbar">
+        <div class="wb-bar-group">
+          <div class="wb-seg" role="group" aria-label="Base64 conversion direction">
             <button
               type="button"
-              matButton="outlined"
-              class="btn-copy btn-copy--sm"
-              [class.copied]="copied()"
-              (click)="copyResult()"
+              class="wb-seg-btn"
+              [class.active]="action() === 'encode'"
+              [attr.aria-pressed]="action() === 'encode'"
+              (click)="setAction('encode')"
+              matTooltip="Encode UTF-8 text into Base64"
             >
-              <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-              <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
+              <span>Text &rarr; Base64</span>
+            </button>
+
+            <button
+              type="button"
+              class="wb-seg-swap"
+              (click)="swap()"
+              matTooltip="Swap conversion direction and flip input/output"
+              aria-label="Swap conversion direction"
+            >
+              <mat-icon>swap_horiz</mat-icon>
+            </button>
+
+            <button
+              type="button"
+              class="wb-seg-btn"
+              [class.active]="action() === 'decode'"
+              [attr.aria-pressed]="action() === 'decode'"
+              (click)="setAction('decode')"
+              matTooltip="Decode Base64 back into UTF-8 text"
+            >
+              <span>Base64 &rarr; Text</span>
             </button>
           </div>
-          <textarea class="b64-textarea" [value]="result().output" readonly rows="10"
-            aria-label="Base64 output"></textarea>
-          @if (result().error) {
-            <div class="err-msg" role="alert">{{ result().error }}</div>
+
+          @if (action() === 'encode') {
+            <span class="wb-bar-divider"></span>
+            <label class="b64-check">
+              <input type="checkbox" [ngModel]="urlSafe()" (ngModelChange)="urlSafe.set($event)" />
+              <span>URL-safe (- / _)</span>
+            </label>
+            <label class="b64-check">
+              <input
+                type="checkbox"
+                [ngModel]="omitPadding()"
+                (ngModelChange)="omitPadding.set($event)"
+              />
+              <span>Omit = padding</span>
+            </label>
           }
+        </div>
+
+        <div class="wb-bar-group">
+          @if (fileError()) {
+            <span class="wb-stat wb-stat--err" role="alert">{{ fileError() }}</span>
+          }
+          <label class="wb-ghost-btn wb-ghost-btn--bordered file-btn" for="base64-file-input">
+            <mat-icon>attach_file</mat-icon>
+            <span>Load File</span>
+            <input id="base64-file-input" class="file-input" type="file" (change)="onFileSelected($event)" />
+          </label>
+        </div>
+      </div>
+
+      <div class="wb-split wb-split--stacked b64-split">
+        <div class="wb-pane">
+          <div class="wb-pane-header">
+            <span class="wb-pane-title">{{
+              action() === 'encode' ? 'Plain UTF-8 Text' : 'Base64 / Base64URL Input'
+            }}</span>
+            <div class="wb-pane-right">
+              <span class="wb-stat">{{ inputText().length }} chars</span>
+            </div>
+          </div>
+          <div class="wb-pane-body">
+            <textarea
+              class="b64-textarea"
+              [ngModel]="inputText()"
+              (ngModelChange)="setInputText($event)"
+              placeholder="Paste text or Base64..."
+              aria-label="Base64 input"
+            ></textarea>
+          </div>
+        </div>
+        <div class="wb-pane">
+          <div class="wb-pane-header">
+            <span class="wb-pane-title">Output</span>
+            <div class="wb-pane-right">
+              <span class="wb-stat">{{ result().output.length }} chars</span>
+              <button
+                type="button"
+                class="wb-ghost-btn wb-ghost-btn--sm"
+                [class.copied]="copied()"
+                (click)="copyResult()"
+              >
+                <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+                <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
+              </button>
+            </div>
+          </div>
+          @if (result().error) {
+            <div class="wb-inline-alert" role="alert">
+              <mat-icon>error_outline</mat-icon>
+              <span>{{ result().error }}</span>
+            </div>
+          }
+          <div class="wb-pane-body">
+            <textarea
+              class="b64-textarea"
+              [value]="result().output"
+              readonly
+              aria-label="Base64 output"
+            ></textarea>
+          </div>
         </div>
       </div>
     </div>
@@ -120,47 +141,29 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
       :host {
         display: flex;
         flex-direction: column;
-        flex: 1;
-      }
-      .b64-toolbar {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-wrap: wrap;
-        border-radius: 8px;
-        background: var(--mat-sys-surface-container);
-
+        flex: 1 1 0%;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
       }
       .b64-check {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        font-size: 0.82rem;
+        font-size: 12px;
+        color: var(--mat-sys-on-surface-variant);
         cursor: pointer;
+        user-select: none;
+      }
+      .b64-check input {
+        accent-color: var(--mat-sys-primary);
       }
       .file-btn {
         position: relative;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 5px 10px;
-        border-radius: 6px;
-        border: 1px solid var(--mat-sys-outline-variant);
-        background: var(--mat-sys-surface);
-        font-size: 0.8rem;
         cursor: pointer;
-        transition:
-          border-color 0.2s,
-          color 0.2s,
-          box-shadow 0.2s;
-      }
-      .file-btn:hover {
-        border-color: var(--mat-sys-primary);
-        color: var(--mat-sys-primary);
       }
       .file-btn:focus-within {
         border-color: var(--mat-sys-primary);
-        box-shadow: 0 0 0 1px var(--mat-sys-primary);
       }
       .file-input {
         position: absolute;
@@ -170,65 +173,29 @@ const MAX_FILE_BYTES = 10 * 1024 * 1024;
         clip-path: inset(50%);
         white-space: nowrap;
       }
-      .file-btn mat-icon {
-        font-size: 16px;
-        width: 16px;
-        height: 16px;
-      }
-      .b64-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 10px;
-      }
-      .pane {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        min-width: 0;
-      }
-      .pane-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .pane-label {
-        font-size: 0.8rem;
-        font-weight: 600;
-        color: var(--mat-sys-on-surface-variant);
-      }
       .b64-textarea {
         width: 100%;
+        height: 100%;
+        min-height: 110px;
         box-sizing: border-box;
-        padding: 10px;
-        border-radius: 8px;
-        border: 1px solid var(--mat-sys-outline-variant);
-        background: var(--mat-sys-surface);
+        padding: 12px 14px;
+        border: 0;
+        background: transparent;
         color: var(--mat-sys-on-surface);
-        font-family: 'Roboto Mono', monospace;
-        font-size: 0.84rem;
-        resize: vertical;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        line-height: 1.55;
+        resize: none;
         outline: none;
-        transition:
-          border-color 0.2s,
-          box-shadow 0.2s;
       }
-      .b64-textarea:focus {
-        border-color: var(--mat-sys-primary);
-        box-shadow: 0 0 0 1px var(--mat-sys-primary);
+      .b64-textarea::placeholder {
+        color: var(--mat-sys-on-surface-variant);
+        opacity: 0.6;
       }
       @media (forced-colors: active) {
         .b64-textarea:focus-visible,
         .file-btn:focus-within {
           outline: 2px solid Highlight;
-        }
-      }
-      .err-msg {
-        font-size: 0.8rem;
-        color: var(--mat-sys-error);
-      }
-      @media (max-width: 820px) {
-        .b64-grid {
-          grid-template-columns: 1fr;
         }
       }
     `,

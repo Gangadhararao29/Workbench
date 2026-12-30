@@ -34,6 +34,8 @@ import { type IndexedDbSnapshot, WorkspaceStorage } from './workspace-storage';
 export const THEME_STORAGE_KEY = 'workbench.theme';
 export const THEME_VARS_STORAGE_KEY = 'workbench.theme.vars';
 export const FAVORITE_TOOLS_KEY = 'workbench.favorite-tools';
+export const RECENT_TOOLS_KEY = 'workbench.recent-tools';
+export const MAX_RECENT_TOOLS = 6;
 export const EXTERNAL_FAVORITES_STORAGE_KEY = 'workbench_fav_external_tools';
 export const LOCAL_FEEDBACK_STORAGE_KEY = 'workbench_local_feedback';
 export const DISMISSED_BANNERS_STORAGE_KEY = 'workbench.dismissed-banners';
@@ -242,6 +244,7 @@ export class AppDataService {
   readonly isDark = computed<boolean>(() => this.computedTheme().isDark);
   readonly favoriteTools = signal<string[]>(this.storage.get<string[]>(FAVORITE_TOOLS_KEY, []));
   readonly favoriteToolsSet = computed(() => new Set(this.favoriteTools()));
+  readonly recentTools = signal<string[]>(this.readInitialRecentTools());
   readonly seasonalThemePreference = signal<SeasonalThemePreference>(
     this.readInitialSeasonalThemePreference(),
   );
@@ -756,6 +759,38 @@ export class AppDataService {
     this.storage.set(FAVORITE_TOOLS_KEY, next, 'settings');
   }
 
+  private readInitialRecentTools(): string[] {
+    try {
+      if (typeof localStorage === 'undefined') return [];
+      const raw = localStorage.getItem(RECENT_TOOLS_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((entry): entry is string => typeof entry === 'string' && entry.trim().length > 0)
+        .slice(0, MAX_RECENT_TOOLS);
+    } catch {
+      return [];
+    }
+  }
+
+  recordRecentTool(toolType: string): void {
+    const trimmed = (toolType || '').trim();
+    if (!trimmed) return;
+    const next = [trimmed, ...this.recentTools().filter((t) => t !== trimmed)].slice(
+      0,
+      MAX_RECENT_TOOLS,
+    );
+    this.recentTools.set(next);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(RECENT_TOOLS_KEY, JSON.stringify(next));
+      }
+    } catch {
+      // Ignore storage access failures.
+    }
+  }
+
   private trackOperation<T>(label: string, work: () => Promise<T>): Promise<T> {
     return this.activeOps ? this.activeOps.track(label, work) : work();
   }
@@ -1133,10 +1168,12 @@ export class AppDataService {
       this.seasonalThemePreference.set('automatic');
       this.refreshActiveSeasonalTheme();
       this.favoriteTools.set([]);
+      this.recentTools.set([]);
       try {
         if (typeof localStorage !== 'undefined') {
           localStorage.removeItem(EXTERNAL_FAVORITES_STORAGE_KEY);
           localStorage.removeItem(DISMISSED_BANNERS_STORAGE_KEY);
+          localStorage.removeItem(RECENT_TOOLS_KEY);
         }
       } catch {
         // Ignore storage access failures.

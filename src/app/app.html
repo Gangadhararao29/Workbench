@@ -6,7 +6,7 @@
   [class.seasonal-heavy]="appData.seasonalEffectIntensity() === 'heavy'"
 >
   <app-seasonal-effect />
-  <!-- Navbar -->
+  <!-- Top Bar -->
   <mat-toolbar class="app-toolbar">
     <div class="toolbar-brand-wrap">
       <button
@@ -18,42 +18,56 @@
         aria-label="Go to Workbench home"
       >
         <mat-icon class="app-icon" aria-hidden="true">terminal</mat-icon>
-        <span class="brand-text">
-          <span class="brand-title">Workbench</span>
-        </span>
+        <span class="brand-title">Workbench</span>
       </button>
       <app-seasonal-brand-accent />
+
+      @if (activeToolHeader(); as header) {
+        <span class="breadcrumb-sep" aria-hidden="true">/</span>
+        <div class="toolbar-tool-header" [title]="header.description">
+          <span class="breadcrumb-category">{{ header.category }}</span>
+          <span class="breadcrumb-sep-inner" aria-hidden="true">/</span>
+          <span class="tool-header-title">{{ header.name }}</span>
+        </div>
+      }
     </div>
 
-    @if (activeToolHeader(); as header) {
-      <div class="toolbar-tool-header">
-        <div class="tool-header-title">{{ header.category }} - {{ header.name }}</div>
-        <div class="tool-header-subtitle" [title]="header.description">
-          {{ header.description }}
-        </div>
-      </div>
-    }
+    <div class="toolbar-center">
+      <button
+        type="button"
+        class="palette-trigger"
+        (click)="openPalette()"
+        [attr.aria-label]="'Search tools and actions (' + (isMac ? 'Cmd' : 'Ctrl') + '+K)'"
+      >
+        <mat-icon class="palette-trigger-icon" aria-hidden="true">search</mat-icon>
+        <span class="palette-trigger-text">Quick jump...</span>
+        <kbd class="wb-kbd palette-trigger-kbd">{{ isMac ? '⌘K' : 'Ctrl K' }}</kbd>
+      </button>
+    </div>
 
     <nav class="toolbar-nav" aria-label="Workspace controls">
       <button
         type="button"
-        class="toolbar-btn"
+        class="toolbar-btn toolbar-btn-icon"
         [class.active]="leftDrawerOpened()"
         (click)="toggleLeft()"
+        [matTooltip]="leftDrawerOpened() ? 'Hide tools panel' : 'Show tools panel'"
         [attr.aria-expanded]="leftDrawerOpened()"
         aria-controls="tool-drawer"
         [attr.aria-label]="leftDrawerOpened() ? 'Hide tools panel' : 'Show tools panel'"
       >
         <mat-icon aria-hidden="true">{{ isCompact() ? 'apps' : 'dock_to_right' }}</mat-icon>
-        <span>{{ isCompact() ? 'Tools' : leftDrawerOpened() ? 'Hide tools' : 'Show tools' }}</span>
       </button>
 
       <button
         type="button"
-        class="toolbar-btn"
+        class="toolbar-btn toolbar-btn-icon"
         [class.active]="instanceService.rightDrawerOpened()"
         (click)="toggleRight()"
         [disabled]="!canOpenRightPanel()"
+        [matTooltip]="
+          instanceService.rightDrawerOpened() ? 'Hide options panel' : 'Show options panel'
+        "
         [attr.aria-expanded]="instanceService.rightDrawerOpened()"
         aria-controls="options-drawer"
         [attr.aria-label]="
@@ -61,19 +75,12 @@
         "
       >
         <mat-icon aria-hidden="true">{{ isCompact() ? 'tune' : 'dock_to_left' }}</mat-icon>
-        <span>{{
-          isCompact()
-            ? 'Options'
-            : instanceService.rightDrawerOpened()
-              ? 'Hide options'
-              : 'Show options'
-        }}</span>
       </button>
-    </nav>
 
-    <div class="toolbar-theme">
-      <app-theme-picker />
-    </div>
+      <div class="toolbar-theme">
+        <app-theme-picker />
+      </div>
+    </nav>
 
     <app-seasonal-toolbar-scene />
   </mat-toolbar>
@@ -122,4 +129,13 @@
     </mat-sidenav>
   </mat-sidenav-container>
 
+  <app-command-palette
+    [open]="paletteOpen()"
+    (closed)="closePalette()"
+    (openToolRequested)="openTool($event.toolType, $event.groupId)"
+    (goHomeRequested)="goHome()"
+    (toggleSidebarRequested)="toggleLeft()"
+    (toggleOptionsRequested)="toggleRight()"
+    (toggleThemeRequested)="toggleTheme()"
+  />
 </div>

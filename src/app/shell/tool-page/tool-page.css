@@ -19,24 +19,23 @@
   color: var(--mat-sys-on-surface);
 }
 
-/* ── Scoped Instance Tabs Bar ─────────────────────────────────────────── */
+/* ── IDE-Style Scoped Instance Tabs Bar ────────────────────────────────── */
 
 .tool-instance-bar {
-  flex: 0 0 42px;
-  min-height: 42px;
+  flex: 0 0 38px;
+  min-height: 38px;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
-  padding: 0 8px;
+  padding: 0 8px 0 0;
   background: var(--mat-sys-surface-container);
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  border-bottom: 1px solid var(--wb-border-subtle);
   box-sizing: border-box;
 }
 
 .tabs-scroll-area {
   display: flex;
-  align-items: center;
-  gap: 4px;
+  align-items: stretch;
   overflow-x: auto;
   overflow-y: hidden;
   flex: 1;
@@ -49,23 +48,25 @@
 }
 
 .scoped-tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  height: 30px;
-  padding-left: 6px;
-  padding-right: 4px;
-  border-radius: 6px;
-  font-size: 0.82rem;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 12px;
+  font-size: 0.8rem;
   font-weight: 500;
   color: var(--mat-sys-on-surface-variant);
   background: transparent;
   cursor: pointer;
   white-space: nowrap;
   user-select: none;
-  border: 1px solid transparent;
-  transition: all 0.15s ease;
+  border: 0;
+  border-right: 1px solid var(--wb-border-subtle);
+  transition:
+    background-color var(--wb-transition-fast),
+    color var(--wb-transition-fast);
 }
 
 .scoped-tab:hover {
@@ -76,49 +77,60 @@
 .scoped-tab:focus-visible,
 .tab-close-btn:focus-visible,
 .tab-action-btn:focus-visible {
-  outline: 2px solid var(--mat-sys-primary);
-  outline-offset: 1px;
+  outline: var(--wb-focus-ring);
+  outline-offset: -2px;
 }
 
 .scoped-tab.active {
-  background: var(--tab-active-bg);
-  color: var(--tab-active-fg);
-  border-color: var(--tab-active-border);
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
   font-weight: 600;
-  box-shadow: var(--tab-active-shadow);
+}
+
+.scoped-tab.active::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 2px;
+  background: var(--mat-sys-primary);
 }
 
 .tab-label {
-  max-width: 160px;
+  max-width: 168px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .tab-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 18px;
   height: 18px;
   padding: 0;
   border: none;
   background: transparent;
   border-radius: 4px;
-  color: inherit;
+  color: var(--mat-sys-on-surface-variant);
   cursor: pointer;
-  opacity: 0.7;
+  opacity: 0.6;
   transition:
-    opacity 0.15s,
-    background 0.15s;
+    opacity var(--wb-transition-fast),
+    background-color var(--wb-transition-fast),
+    color var(--wb-transition-fast);
 }
 
 .tab-close-btn:hover {
   opacity: 1;
-  background: color-mix(in srgb, var(--mat-sys-on-surface) 10%, transparent);
+  color: var(--mat-sys-on-surface);
+  background: var(--mat-sys-surface-container-highest);
 }
 
 .tab-close-btn mat-icon {
   font-size: 14px;
   width: 14px;
-  height: auto;
+  height: 14px;
 }
 
 .tab-actions {
@@ -134,34 +146,32 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  height: 30px;
-  padding: 0 10px 0 6px;
-  border-radius: 6px;
-  border: 1px solid var(--mat-sys-outline-variant);
-  background: var(--mat-sys-surface-container-high);
+  height: 26px;
+  padding: 0 8px 0 6px;
+  border-radius: var(--wb-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--mat-sys-on-surface-variant);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    background-color var(--wb-transition-fast),
+    color var(--wb-transition-fast);
 }
 
 .tab-action-btn:hover {
-  background: var(--mat-sys-surface-container-highest);
-  border-color: var(--mat-sys-primary);
-  color: var(--mat-sys-primary);
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface);
 }
 
 .tab-action-btn mat-icon {
   font-size: 16px;
   width: 16px;
-  height: auto;
+  height: 16px;
   flex-shrink: 0;
 }
 
@@ -175,9 +185,20 @@
   min-width: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 6px 8px;
+  padding: 10px 12px;
   box-sizing: border-box;
   background: var(--mat-sys-surface-container-low);
+}
+
+.tool-surface:has(.wb-tool-shell) {
+  padding: 12px 14px;
+  overflow: hidden;
+}
+
+@media (max-width: 640px) {
+  .tool-surface:has(.wb-tool-shell) {
+    padding: 8px 10px;
+  }
 }
 
 .instance-container {
@@ -202,9 +223,92 @@
   display: none !important;
 }
 
-/* ── Workshop Lazy-Load Indicator ─────────────────────────────────────── */
+/* ── Calm Editor Skeleton Loader ───────────────────────────────────────── */
 
-.workshop-loader {
+.editor-skeleton {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 12px;
+  min-height: 320px;
+  padding: 4px 0;
+}
+
+.skeleton-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.skeleton-spacer {
+  flex: 1;
+}
+
+.skeleton-block,
+.skeleton-line {
+  border-radius: var(--wb-radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--mat-sys-surface-container) 0%,
+    var(--mat-sys-surface-container-high) 50%,
+    var(--mat-sys-surface-container) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-btn {
+  width: 120px;
+  height: 32px;
+}
+
+.skeleton-btn--sm {
+  width: 84px;
+}
+
+.skeleton-panes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  flex: 1;
+}
+
+.skeleton-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: var(--wb-radius-md);
+  background: var(--mat-sys-surface-container);
+}
+
+.skeleton-line {
+  height: 12px;
+  border-radius: 4px;
+}
+
+.skeleton-line--short {
+  width: 42%;
+}
+
+.skeleton-line--mid {
+  width: 68%;
+}
+
+.skeleton-line--long {
+  width: 88%;
+}
+
+@media (max-width: 900px) {
+  .skeleton-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── Error Recovery State ──────────────────────────────────────────────── */
+
+.workshop-loader--error {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -214,137 +318,54 @@
   padding: 32px 16px;
   text-align: center;
   gap: 10px;
-  animation: workshop-fade-in 0.18s ease-out;
-}
-
-.workshop-gears {
-  position: relative;
-  width: 78px;
-  height: 58px;
-  margin-bottom: 4px;
-}
-
-.gear-primary {
-  position: absolute;
-  left: 6px;
-  top: 6px;
-  font-size: 40px !important;
-  line-height: 1 !important;
-  width: 40px !important;
-  height: 40px !important;
-  color: var(--mat-sys-primary);
-  animation: gear-spin-cw 3.6s linear infinite;
-}
-
-.gear-secondary {
-  position: absolute;
-  right: 8px;
-  bottom: 4px;
-  font-size: 28px !important;
-  width: 28px !important;
-  height: 28px !important;
-  line-height: 1 !important;
-  color: var(--mat-sys-tertiary, var(--mat-sys-secondary));
-  animation: gear-spin-ccw 2.6s linear infinite;
-}
-
-.workshop-wrench {
-  position: absolute;
-  right: 12px;
-  top: 2px;
-  font-size: 18px !important;
-  width: 18px !important;
-  height: 18px !important;
-  line-height: 1 !important;
-  color: var(--mat-sys-on-surface-variant);
-  animation: wrench-nudge 1.8s ease-in-out infinite;
-}
-
-.workshop-loader-title {
-  font-size: 0.98rem;
-  font-weight: 600;
-  color: var(--mat-sys-on-surface);
-}
-
-.workshop-loader-subtitle {
-  font-size: 0.82rem;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.workshop-shimmer-track {
-  width: 180px;
-  height: 4px;
-  margin-top: 6px;
-  border-radius: 999px;
-  overflow: hidden;
-  background: var(--mat-sys-surface-container-highest);
-}
-
-.workshop-shimmer-bar {
-  width: 45%;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--mat-sys-primary),
-    transparent
-  );
-  animation: workshop-shimmer 1.15s ease-in-out infinite;
 }
 
 .workshop-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--wb-radius-md);
   background: color-mix(in srgb, var(--mat-sys-error) 12%, transparent);
 }
 
 .workshop-error-icon {
-  font-size: 28px !important;
+  font-size: 24px !important;
   line-height: 1 !important;
-  width: 28px !important;
-  height: 28px !important;
+  width: 24px !important;
+  height: 24px !important;
   color: var(--mat-sys-error);
 }
 
-@keyframes gear-spin-cw {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+.workshop-loader-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--mat-sys-on-surface);
 }
 
-@keyframes gear-spin-ccw {
-  from { transform: rotate(360deg); }
-  to { transform: rotate(0deg); }
+.workshop-loader-subtitle {
+  max-width: 42ch;
+  font-size: 0.82rem;
+  color: var(--mat-sys-on-surface-variant);
 }
 
-@keyframes wrench-nudge {
-  0%, 100% { transform: rotate(-10deg); }
-  50% { transform: rotate(12deg); }
-}
-
-@keyframes workshop-shimmer {
-  0% { transform: translateX(-110%); }
-  100% { transform: translateX(250%); }
-}
-
-@keyframes workshop-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .gear-primary,
-  .gear-secondary,
-  .workshop-wrench,
-  .workshop-shimmer-bar,
-  .workshop-loader {
-    animation: none !important;
+@keyframes skeleton-pulse {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
   }
 }
 
-
-
+@media (prefers-reduced-motion: reduce) {
+  .scoped-tab,
+  .tab-close-btn,
+  .tab-action-btn,
+  .skeleton-block,
+  .skeleton-line {
+    transition: none;
+    animation: none !important;
+  }
+}

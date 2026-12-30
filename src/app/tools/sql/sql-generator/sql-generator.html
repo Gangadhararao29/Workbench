@@ -1,5 +1,4 @@
-<div class="sql-gen-container">
-
+<div class="wb-tool-shell sql-gen-container">
   <!-- Main Split Layout -->
   <div class="gen-workspace">
 
@@ -7,40 +6,40 @@
     <div class="workspace-left">
 
       <!-- Input Switch Tabs -->
-      <div class="input-tabs" role="group" aria-label="SQL input mode">
-        <button type="button" class="tab-btn" [class.active]="activeInputTab() === 'ddl'"
-          [attr.aria-pressed]="activeInputTab() === 'ddl'" (click)="setInputTab('ddl')">
-          <mat-icon>table_chart</mat-icon>
-          <span>CREATE TABLE DDL</span>
-        </button>
-        <button type="button" class="tab-btn" [class.active]="activeInputTab() === 'ssms'"
-          [attr.aria-pressed]="activeInputTab() === 'ssms'" (click)="setInputTab('ssms')">
-          <mat-icon>content_paste_go</mat-icon>
-          <span>SSMS Grid Paste</span>
-          @if (parsedSsmsData().rows.length > 0) {
-          <span class="badge badge-accent">{{ parsedSsmsData().rows.length }} {{ parsedSsmsData().rows.length === 1 ? 'row' : 'rows' }}</span>
+      <div class="wb-pane-header input-tabs-bar">
+        <div class="wb-seg input-tabs" role="group" aria-label="SQL input mode">
+          <button type="button" class="wb-seg-btn tab-btn" [class.active]="activeInputTab() === 'ddl'"
+            [attr.aria-pressed]="activeInputTab() === 'ddl'" (click)="setInputTab('ddl')">
+            <mat-icon>table_chart</mat-icon>
+            <span>CREATE TABLE DDL</span>
+          </button>
+          <button type="button" class="wb-seg-btn tab-btn" [class.active]="activeInputTab() === 'ssms'"
+            [attr.aria-pressed]="activeInputTab() === 'ssms'" (click)="setInputTab('ssms')">
+            <mat-icon>content_paste_go</mat-icon>
+            <span>SSMS Grid Paste</span>
+            @if (parsedSsmsData().rows.length > 0) {
+            <span class="tab-count">{{ parsedSsmsData().rows.length }}</span>
+            }
+          </button>
+        </div>
+        @if (activeInputTab() === 'ddl') {
+        <div class="wb-pane-right">
+          @if (columns().length > 0) {
+          <span class="wb-stat wb-stat--ok">
+            {{ columns().length }} cols
+          </span>
           }
-        </button>
+          <button type="button" class="wb-primary-btn mini-btn--primary" (click)="parseDdl()">
+            <mat-icon>sync</mat-icon> Parse &amp; Sync
+          </button>
+        </div>
+        }
       </div>
 
       <!-- DDL INPUT PANEL -->
       @if (activeInputTab() === 'ddl') {
       <div class="panel-section">
-        <div class="section-header">
-          <span class="section-title">Table Definition (DDL)</span>
-          <div class="section-actions">
-            @if (columns().length > 0) {
-            <span class="parse-status-badge">
-              <mat-icon class="status-ok-icon">check_circle</mat-icon>
-              {{ columns().length }} columns parsed
-            </span>
-            }
-            <button class="mini-btn mini-btn--primary" (click)="parseDdl()">
-              <mat-icon>sync</mat-icon> Parse &amp; Sync
-            </button>
-          </div>
-        </div>
-        <div class="editor-wrap">
+        <div class="editor-wrap wb-editor-flush">
           <app-code-editor [value]="ddlInput()" (valueChange)="ddlInput.set($event); parseDdlDebounced()" language="sql"
             ariaLabel="CREATE TABLE DDL Input" style="height: 180px;">
           </app-code-editor>
@@ -62,14 +61,10 @@
 
       <!-- SSMS DATA PASTE PANEL -->
       @if (activeInputTab() === 'ssms') {
-      <div class="panel-section">
-        <div class="section-header">
-          <span class="section-title">SSMS Grid Data (Copy with Headers)</span>
-        </div>
+      <div class="panel-section panel-section--padded">
         <div class="ssms-hint-bar">
           <mat-icon class="hint-icon">info_outline</mat-icon>
-          <span>In SSMS: select rows &rarr; right-click &rarr; <strong>Copy with Headers</strong>, then paste
-            below</span>
+          <span>In SSMS: select rows &rarr; right-click &rarr; <strong>Copy with Headers</strong>, then paste below</span>
         </div>
         <div class="textarea-wrap">
           <textarea class="ssms-textarea" aria-label="SQL Server result grid data"
@@ -77,19 +72,12 @@
             placeholder="Paste SSMS grid results here (e.g. Id&#9;Username&#9;Email...)" rows="7"></textarea>
         </div>
         <div class="ssms-status-bar">
-          <div class="status-item">
-            <mat-icon class="status-icon">view_column</mat-icon>
-            <span><strong>{{ parsedSsmsData().headers.length }}</strong> Columns detected</span>
-          </div>
-          <div class="status-item">
-            <mat-icon class="status-icon">data_array</mat-icon>
-            <span><strong>{{ parsedSsmsData().rows.length }}</strong> Rows parsed</span>
-          </div>
+          <span class="wb-stat"><strong>{{ parsedSsmsData().headers.length }}</strong> cols</span>
+          <span class="wb-stat"><strong>{{ parsedSsmsData().rows.length }}</strong> rows</span>
           @if (parsedSsmsData().rows.length > 0) {
-          <div class="status-item status-item--success">
-            <mat-icon class="status-icon">check_circle</mat-icon>
-            <span>Ready — all query tabs updated for {{ parsedSsmsData().rows.length }} {{ parsedSsmsData().rows.length === 1 ? 'row' : 'rows' }}</span>
-          </div>
+          <span class="wb-stat wb-stat--ok status-item--success">
+            Ready — updated for {{ parsedSsmsData().rows.length }} {{ parsedSsmsData().rows.length === 1 ? 'row' : 'rows' }}
+          </span>
           }
         </div>
       </div>
@@ -98,21 +86,19 @@
       <!-- TABLE INFO STRIP -->
       <div class="table-info-strip">
         <div class="table-badge-group">
-          <span class="schema-tag">Target Table</span>
+          <span class="schema-tag">Table</span>
           <span class="table-name-tag">{{ fullTableName }}</span>
-          <span class="count-tag">{{ columns().length }} columns</span>
+          <span class="count-tag">· {{ columns().length }} columns</span>
         </div>
-        <div class="">
-          <button class="mini-btn" (click)="resetColumnDefaults()" matTooltip="Reset default column selections">
-            <mat-icon>restart_alt</mat-icon> Reset Defaults
-          </button>
-        </div>
+        <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" (click)="resetColumnDefaults()" matTooltip="Reset default column selections">
+          <mat-icon>restart_alt</mat-icon> Reset Defaults
+        </button>
       </div>
 
       <!-- INTERACTIVE COLUMN MATRIX -->
       <div class="panel-section column-matrix-section">
         <div class="section-header">
-          <span class="section-title">Column Matrix &amp; Clause Configuration</span>
+          <span class="section-title">Column Matrix</span>
           <span class="section-hint">Choose columns for SELECT, INSERT, UPDATE, and WHERE matching</span>
         </div>
 
@@ -120,7 +106,7 @@
           <table class="matrix-table">
             <thead>
               <tr>
-                <th class="th-col-name">Column Name &amp; Type</th>
+                <th class="th-col-name">Column &amp; Type</th>
                 <th class="th-check" matTooltip="Include column in SELECT queries">
                   <div class="th-check-wrap">
                     <span>SELECT</span>
@@ -153,21 +139,20 @@
                       (change)="toggleAllWhere($any($event.target).checked)" />
                   </div>
                 </th>
-                <th class="th-sample">Sample / Var Value</th>
+                <th class="th-sample">Sample / Var</th>
               </tr>
             </thead>
             <tbody>
               @for (col of columns(); track col.name; let i = $index) {
               <tr [class.highlight-pk]="col.isPrimaryKey" [class.highlight-identity]="col.isIdentity">
-                <!-- Column Meta -->
                 <td class="td-col-meta">
                   <div class="col-name-row">
                     <span class="col-name">{{ col.name }}</span>
                     @if (col.isPrimaryKey) {
-                    <span class="badge badge-pk" matTooltip="Primary Key">PK</span>
+                    <span class="meta-flag meta-flag--pk" matTooltip="Primary Key">PK</span>
                     }
                     @if (col.isIdentity) {
-                    <span class="badge badge-identity" matTooltip="Identity / Auto-increment">IDENTITY</span>
+                    <span class="meta-flag" matTooltip="Identity / Auto-increment">ID</span>
                     }
                   </div>
                   <div class="col-type-row">
@@ -176,40 +161,35 @@
                       {{ col.nullable ? 'NULL' : 'NOT NULL' }}
                     </span>
                     @if (col.defaultValue) {
-                    <span class="col-default" [matTooltip]="'Default: ' + col.defaultValue">DF</span>
+                    <span class="meta-flag" [matTooltip]="'Default: ' + col.defaultValue">DF</span>
                     }
                   </div>
                 </td>
 
-                <!-- SELECT Checkbox -->
                 <td class="td-check">
                   <input type="checkbox" [attr.aria-label]="'Include ' + col.name + ' in SELECT queries'"
                     [checked]="col.selectedInSelect"
                     (change)="updateColumnValue(i, 'selectedInSelect', $any($event.target).checked)" />
                 </td>
 
-                <!-- INSERT Checkbox -->
                 <td class="td-check">
                   <input type="checkbox" [attr.aria-label]="'Include ' + col.name + ' in INSERT statements'"
                     [checked]="col.selectedInInsert"
                     (change)="updateColumnValue(i, 'selectedInInsert', $any($event.target).checked)" />
                 </td>
 
-                <!-- UPDATE Checkbox -->
                 <td class="td-check">
                   <input type="checkbox" [attr.aria-label]="'Include ' + col.name + ' in UPDATE statements'"
                     [checked]="col.selectedInUpdate"
                     (change)="updateColumnValue(i, 'selectedInUpdate', $any($event.target).checked)" />
                 </td>
 
-                <!-- WHERE Checkbox -->
                 <td class="td-check">
                   <input type="checkbox" [attr.aria-label]="'Use ' + col.name + ' as a WHERE key'"
                     [checked]="col.isWhereKey"
                     (change)="updateColumnValue(i, 'isWhereKey', $any($event.target).checked)" />
                 </td>
 
-                <!-- Sample Value Input -->
                 <td class="td-sample">
                   <input type="text" class="sample-input" [attr.aria-label]="'Sample value for ' + col.name"
                     [value]="col.sampleValue || ''"
@@ -236,7 +216,6 @@
         </div>
 
         <div class="options-grid">
-          <!-- Declare Variables on Top -->
           <div class="option-card" [class.active]="declareVarsAtTop()"
             (click)="declareVarsAtTop.set(!declareVarsAtTop())">
             <div class="option-check">
@@ -246,11 +225,10 @@
             </div>
             <div class="option-info">
               <span class="option-title">Declare Variables on Top</span>
-              <span class="option-desc">Generates DECLARE &#64;var Type = value; at the top for immediate testing</span>
+              <span class="option-desc">Generates DECLARE &#64;var Type = value; at the top</span>
             </div>
           </div>
 
-          <!-- NOLOCK Hint -->
           <div class="option-card" [class.active]="includeNolock()" (click)="includeNolock.set(!includeNolock())">
             <div class="option-check">
               <input type="checkbox" aria-label="Include the NOLOCK hint"
@@ -263,20 +241,6 @@
             </div>
           </div>
 
-          <!-- Guard Condition -->
-          <div class="option-group-card">
-            <label class="ctrl-label">Data Checking / Guard Condition</label>
-            <select [ngModel]="guardCondition()" (ngModelChange)="guardCondition.set($event)" aria-label="Data checking or guard condition">
-              <option value="none">None (Standard INSERT / UPDATE)</option>
-              <option value="if_not_exists">IF NOT EXISTS (Guard on Insert)</option>
-              <option value="if_exists_else">IF EXISTS ... UPDATE ... ELSE ... INSERT (UPSERT)</option>
-              <option value="merge">MERGE INTO (ANSI / T-SQL MERGE)</option>
-            </select>
-          </div>
-
-
-
-          <!-- ORDER BY -->
           <div class="option-card" [class.active]="includeOrderBy()" (click)="includeOrderBy.set(!includeOrderBy())">
             <div class="option-check">
               <input type="checkbox" aria-label="Include ORDER BY"
@@ -289,7 +253,6 @@
             </div>
           </div>
 
-          <!-- Square Brackets -->
           <div class="option-card" [class.active]="useSquareBrackets()"
             (click)="useSquareBrackets.set(!useSquareBrackets())">
             <div class="option-check">
@@ -303,7 +266,6 @@
             </div>
           </div>
 
-          <!-- Pagination -->
           <div class="option-card" [class.active]="includePagination()"
             (click)="includePagination.set(!includePagination())">
             <div class="option-check">
@@ -313,19 +275,10 @@
             </div>
             <div class="option-info">
               <span class="option-title">Enable Pagination</span>
-              <span class="option-desc">Adds a dialect-appropriate limit and offset</span>
+              <span class="option-desc">Adds dialect-appropriate limit and offset</span>
             </div>
           </div>
-          <div class="pagination-controls">
-            <label class="ctrl-label" for="sql-page-size">Page size</label>
-            <input id="sql-page-size" type="number" min="1" step="1" [ngModel]="pageSize()"
-              (ngModelChange)="pageSize.set($event)" />
-            <label class="ctrl-label" for="sql-offset">Offset</label>
-            <input id="sql-offset" type="number" min="0" step="1" [ngModel]="offsetValue()"
-              (ngModelChange)="offsetValue.set($event)" />
-          </div>
 
-          <!-- Soft Delete -->
           <div class="option-card" [class.active]="enableSoftDelete()"
             (click)="enableSoftDelete.set(!enableSoftDelete())">
             <div class="option-check">
@@ -334,15 +287,34 @@
                 (change)="enableSoftDelete.set($any($event.target).checked)" />
             </div>
             <div class="option-info">
-              <span class="option-title">Soft Delete (UPDATE IsActive=0)</span>
+              <span class="option-title">Soft Delete (IsActive = 0)</span>
               <span class="option-desc">Updates flag column instead of DELETE</span>
             </div>
+          </div>
+
+          <div class="option-group-card">
+            <label class="ctrl-label">Guard Condition</label>
+            <select class="wb-control-select" [ngModel]="guardCondition()" (ngModelChange)="guardCondition.set($event)" aria-label="Data checking or guard condition">
+              <option value="none">None (Standard INSERT / UPDATE)</option>
+              <option value="if_not_exists">IF NOT EXISTS (Guard on Insert)</option>
+              <option value="if_exists_else">IF EXISTS ... UPDATE ... ELSE ... INSERT (UPSERT)</option>
+              <option value="merge">MERGE INTO (ANSI / T-SQL MERGE)</option>
+            </select>
+          </div>
+
+          <div class="pagination-controls">
+            <label class="ctrl-label" for="sql-page-size">Page size</label>
+            <input id="sql-page-size" class="wb-input-inline" type="number" min="1" step="1" [ngModel]="pageSize()"
+              (ngModelChange)="pageSize.set($event)" />
+            <label class="ctrl-label" for="sql-offset">Offset</label>
+            <input id="sql-offset" class="wb-input-inline" type="number" min="0" step="1" [ngModel]="offsetValue()"
+              (ngModelChange)="offsetValue.set($event)" />
           </div>
         </div>
       </div>
     </div>
 
-    <!-- RIGHT PANE: OUTPUT & CODE VIEWER (auto-height, code scrollable) -->
+    <!-- RIGHT PANE: OUTPUT & CODE VIEWER -->
     <div class="workspace-right">
 
       <!-- Output Tabs -->
@@ -350,43 +322,43 @@
         <div class="output-tabs" role="group" aria-label="Generated query type">
           <button type="button" class="out-tab" [class.active]="activeOutputTab() === 'select'"
             [attr.aria-pressed]="activeOutputTab() === 'select'" (click)="setOutputTab('select')">
-            <mat-icon>search</mat-icon> SELECT
+            <mat-icon>search</mat-icon> <span>SELECT</span>
           </button>
           <button type="button" class="out-tab" [class.active]="activeOutputTab() === 'insert'"
             [attr.aria-pressed]="activeOutputTab() === 'insert'" (click)="setOutputTab('insert')">
-            <mat-icon>add_circle_outline</mat-icon> INSERT
+            <mat-icon>add_circle_outline</mat-icon> <span>INSERT</span>
           </button>
           <button type="button" class="out-tab" [class.active]="activeOutputTab() === 'update'"
             [attr.aria-pressed]="activeOutputTab() === 'update'" (click)="setOutputTab('update')">
-            <mat-icon>edit_note</mat-icon> UPDATE
+            <mat-icon>edit_note</mat-icon> <span>UPDATE</span>
           </button>
           <button type="button" class="out-tab" [class.active]="activeOutputTab() === 'delete'"
             [attr.aria-pressed]="activeOutputTab() === 'delete'" (click)="setOutputTab('delete')">
-            <mat-icon>delete_outline</mat-icon> DELETE
+            <mat-icon>delete_outline</mat-icon> <span>DELETE</span>
           </button>
           <button type="button" class="out-tab" [class.active]="activeOutputTab() === 'upsert'"
             [attr.aria-pressed]="activeOutputTab() === 'upsert'" (click)="setOutputTab('upsert')">
-            <mat-icon>merge_type</mat-icon> UPSERT / MERGE
+            <mat-icon>merge_type</mat-icon> <span>UPSERT / MERGE</span>
           </button>
         </div>
       </div>
 
-      <!-- Output Toolbar: [Format Pills] [Dialect] [Copy] -->
-      <div class="out-toolbar">
-        <div class="format-pill-group" role="group" aria-label="SQL output format">
-          <button type="button" class="format-pill" [class.active]="outputFormat() === 'formatted'"
-            [attr.aria-pressed]="outputFormat() === 'formatted'"
-            (click)="setOutputFormat('formatted')">Formatted</button>
-          <button type="button" class="format-pill" [class.active]="outputFormat() === 'compact'"
-            [attr.aria-pressed]="outputFormat() === 'compact'"
-            (click)="setOutputFormat('compact')">Compact</button>
-          <button type="button" class="format-pill" [class.active]="outputFormat() === 'minified'"
-            [attr.aria-pressed]="outputFormat() === 'minified'"
-            (click)="setOutputFormat('minified')">Minified</button>
-        </div>
+      <!-- Output Toolbar -->
+      <div class="wb-pane-header out-toolbar">
+        <div class="wb-bar-group">
+          <div class="wb-seg" role="group" aria-label="SQL output format">
+            <button type="button" class="wb-seg-btn" [class.active]="outputFormat() === 'formatted'"
+              [attr.aria-pressed]="outputFormat() === 'formatted'"
+              (click)="setOutputFormat('formatted')">Formatted</button>
+            <button type="button" class="wb-seg-btn" [class.active]="outputFormat() === 'compact'"
+              [attr.aria-pressed]="outputFormat() === 'compact'"
+              (click)="setOutputFormat('compact')">Compact</button>
+            <button type="button" class="wb-seg-btn" [class.active]="outputFormat() === 'minified'"
+              [attr.aria-pressed]="outputFormat() === 'minified'"
+              (click)="setOutputFormat('minified')">Minified</button>
+          </div>
 
-        <div class="toolbar-dialect-inline">
-          <select [ngModel]="dialect()" (ngModelChange)="setDialect($event)" aria-label="SQL dialect">
+          <select class="wb-control-select" [ngModel]="dialect()" (ngModelChange)="setDialect($event)" aria-label="SQL dialect">
             <option value="tsql">T-SQL</option>
             <option value="postgres">PostgreSQL</option>
             <option value="mysql">MySQL</option>
@@ -394,16 +366,16 @@
           </select>
         </div>
 
-        <div class="out-toolbar-right">
-          <button type="button" matButton="outlined" class="btn-copy btn-copy--sm" [class.copied]="copied()" (click)="copySql()">
+        <div class="wb-pane-right">
+          <button type="button" class="wb-ghost-btn wb-ghost-btn--bordered wb-ghost-btn--sm" [class.copied]="copied()" (click)="copySql()">
             <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
             <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
           </button>
         </div>
       </div>
 
-      <!-- Code Editor Output (fills remaining height, scrollable inside) -->
-      <div class="output-editor-container">
+      <!-- Code Editor Output -->
+      <div class="wb-pane-body output-editor-container">
         <app-code-editor [value]="generatedSql()" language="sql" ariaLabel="Generated SQL output" [readOnly]="true">
         </app-code-editor>
       </div>

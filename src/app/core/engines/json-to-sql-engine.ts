@@ -643,25 +643,4 @@ export function generateSqlFromJson(
   return formatSqlByMode(rawSql, format, options.dialect);
 }
 
-export const SAMPLE_JSON_TO_SQL = JSON.stringify(
-  [
-    {
-      id: 1,
-      username: 'ada_lovelace',
-      email: 'ada@analytical.org',
-      isActive: true,
-      balance: 250.75,
-      notes: null,
-    },
-    {
-      id: 2,
-      username: 'grace_hopper',
-      email: 'grace@compiler.org',
-      isActive: false,
-      balance: 180.0,
-      notes: "Quoted 'text' sample",
-    },
-  ],
-  null,
-  2,
-);
+export { SAMPLE_JSON_TO_SQL } from '../tool/tool-default-samples';

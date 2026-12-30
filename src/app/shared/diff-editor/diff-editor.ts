@@ -113,8 +113,11 @@ export class DiffEditor implements AfterViewInit, OnChanges, OnDestroy {
       automaticLayout: true,
       minimap: { enabled: false },
       stickyScroll: { enabled: typeof Worker !== 'undefined' },
-      fontSize: 14,
-      padding: { top: 10, bottom: 10 },
+      fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+      fontSize: 13.5,
+      lineHeight: 21,
+      fontLigatures: false,
+      padding: { top: 12, bottom: 12 },
       scrollBeyondLastLine: false,
       theme: initialTheme
         ? initialTheme.monacoThemeName

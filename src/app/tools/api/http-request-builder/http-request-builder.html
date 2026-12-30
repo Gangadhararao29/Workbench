@@ -1,12 +1,15 @@
+<div class="wb-tool-shell">
 <div class="http-builder-root">
-  <app-browser-limitation-banner
-    title="Browser HTTP Client Limitations"
-    summary="Requests execute from your browser and are subject to CORS, restricted headers, and mixed-content rules."
-    [details]="browserLimitations"
-  />
+  <div class="hrb-banner-strip">
+    <app-browser-limitation-banner
+      title="Browser HTTP Client Limitations"
+      summary="Requests execute from your browser and are subject to CORS, restricted headers, and mixed-content rules."
+      [details]="browserLimitations"
+    />
+  </div>
 
   <!-- Top Utility Toolbar -->
-  <div class="top-toolbar">
+  <div class="wb-tool-bar top-toolbar">
     <div class="preset-group">
       <mat-icon class="tool-icon" matTooltip="HTTP Client">http</mat-icon>
 
@@ -922,4 +925,5 @@
       }
     </div>
   </div>
+</div>
 </div>

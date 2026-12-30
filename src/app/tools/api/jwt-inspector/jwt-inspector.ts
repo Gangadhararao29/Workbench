@@ -122,6 +122,14 @@ export class JwtInspector implements OnInit {
   }
 
   // --- INSPECTOR METHODS ---
+  loadExample() {
+    // Non-sensitive demo JWT (HS256, header + sample payload + demo signature)
+    this.inspectInput.set(
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkphbmUgRGV2ZWxvcGVyIiwiZW1haWwiOiJqYW5lQGV4YW1wbGUuY29tIiwicm9sZSI6ImFkbWluIiwiaWF0IjoxNzM1NTYwMDAwLCJleHAiOjE5MjQ5OTIwMDB9.sample-demo-signature-not-verified',
+    );
+    this.inspect();
+  }
+
   inspect() {
     this.inspectError.set('');
     this.inspection.set(null);

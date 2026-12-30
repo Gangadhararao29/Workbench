@@ -1,36 +1,65 @@
-<div class="tool-surface-inner">
-
-  <div class="field">
-    <div class="field-header"><label>SQL Input</label></div>
-    <app-code-editor [value]="input()" language="sql" ariaLabel="SQL input"
-      (valueChange)="input.set($event)"></app-code-editor>
-  </div>
-
-  <div class="toolbar-row">
-    <div class="result-header">
-      <span class="result-label">C# Output</span>
-      <button type="button" class="btn-copy-icon" [class.copied]="copied()" (click)="copyResult()"
-        [matTooltip]="copied() ? 'Copied!' : 'Copy result'" aria-label="Copy result">
-        <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-      </button>
+<div class="wb-tool-shell">
+  <div class="wb-tool-bar" role="toolbar" aria-label="SQL to C# controls">
+    <div class="wb-bar-group">
+      <span class="wb-pane-title">SQL → C#</span>
     </div>
-    <div class="format-actions">
-      <button type="button" matButton="filled" (click)="convert()">
-        <mat-icon>auto_fix_high</mat-icon>
+
+    <div class="wb-bar-group">
+      <button type="button" class="wb-primary-btn" (click)="convert()">
+        <mat-icon aria-hidden="true">play_arrow</mat-icon>
         <span>Generate C#</span>
       </button>
     </div>
   </div>
 
   @if (errorMessage()) {
-    <div class="error-banner" role="alert">
-      <mat-icon>error_outline</mat-icon>
-      <span>{{ errorMessage() }}</span>
+    <div class="wb-inline-alert" role="alert">
+      <mat-icon aria-hidden="true">error_outline</mat-icon>
+      <span class="wb-inline-alert-msg">{{ errorMessage() }}</span>
     </div>
   }
 
-  <div class="field grow">
-    <app-code-editor [value]="result()" language="csharp" ariaLabel="C# output" [readOnly]="true"></app-code-editor>
-  </div>
+  <div class="wb-split">
+    <section class="wb-pane" aria-label="SQL input">
+      <header class="wb-pane-header">
+        <span class="wb-pane-title">SQL input</span>
+      </header>
+      <div class="wb-pane-body">
+        <app-code-editor
+          [value]="input()"
+          language="sql"
+          ariaLabel="SQL input"
+          [resizable]="false"
+          (valueChange)="input.set($event)"
+        ></app-code-editor>
+      </div>
+    </section>
 
+    <section class="wb-pane" aria-label="C# output">
+      <header class="wb-pane-header">
+        <span class="wb-pane-title">C# output</span>
+        <button
+          type="button"
+          class="wb-ghost-btn wb-ghost-btn--sm"
+          [class.copied]="copied()"
+          (click)="copyResult()"
+          [disabled]="!result()"
+          [matTooltip]="copied() ? 'Copied' : 'Copy output'"
+          aria-label="Copy result"
+        >
+          <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+          <span>{{ copied() ? 'Copied' : 'Copy' }}</span>
+        </button>
+      </header>
+      <div class="wb-pane-body">
+        <app-code-editor
+          [value]="result()"
+          language="csharp"
+          ariaLabel="C# output"
+          [readOnly]="true"
+          [resizable]="false"
+        ></app-code-editor>
+      </div>
+    </section>
+  </div>
 </div>

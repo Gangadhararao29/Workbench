@@ -182,9 +182,4 @@ export function convertSqlGridToJson(
   };
 }
 
-export const SAMPLE_SQL_TO_JSON_INPUT = [
-  'Id\tUsername\tEmail\tBalance\tIsActive\tNotes',
-  '1\tada_lovelace\tada@analytical.org\t250.75\ttrue\tNULL',
-  '2\tgrace_hopper\tgrace@compiler.org\t180\tfalse\t',
-  '3\talan_turing\talan@bletchley.org\t0\tTRUE\tPioneer',
-].join('\n');
+export { SAMPLE_SQL_TO_JSON_INPUT } from '../tool/tool-default-samples';
