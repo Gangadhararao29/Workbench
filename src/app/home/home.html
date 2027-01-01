@@ -84,7 +84,7 @@
         } @else {
           <div class="home-groups">
             @for (group of filteredToolGroups(); track group.id) {
-              <section class="home-group">
+              <section class="home-group" [attr.data-group]="group.id">
                 <div class="home-group-header">
                   <h2 class="home-group-title">
                     <mat-icon class="home-group-icon" aria-hidden="true">{{ group.icon }}</mat-icon>

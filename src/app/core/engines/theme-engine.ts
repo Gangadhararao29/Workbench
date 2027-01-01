@@ -748,7 +748,7 @@ export function computeTheme(
   );
   const onSurfaceVariant = ensureContrast(
     isDark ? mixHex('#cbd5e1', surface, 0.20) : mixHex('#475569', surface, 0.15),
-    surfaceContainer,
+    surfaceContainerHigh,
     4.6,
   );
   const outline = ensureContrast(
@@ -757,8 +757,8 @@ export function computeTheme(
     3.0,
   );
   const outlineVariant = isDark
-    ? mixHex(tintedBase, '#ffffff', 0.17)
-    : mixHex(tintedBase, '#000000', 0.14);
+    ? mixHex(tintedBase, '#ffffff', 0.22)
+    : mixHex(tintedBase, '#000000', 0.19);
 
   const inverseSurface = isDark
     ? mixHex('#f1f5f9', surface, 0.08)

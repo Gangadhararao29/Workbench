@@ -1,196 +1,538 @@
 <div class="wb-tool-shell ef-migrations-container">
-  <div class="ef-banner-strip">
-    <app-browser-limitation-banner
-      title="Command Builder (Browser-Only)"
-      summary="Generates dotnet ef and PMC commands locally — cannot inspect your local .NET solution or run migrations against a database."
-    />
-  </div>
+  <span class="sr-only" role="status" aria-live="polite">{{ liveAnnouncement() }}</span>
 
-  <div class="wb-tool-bar migrations-header">
-    <div class="action-nav">
-      <button type="button" class="action-tab" [class.active]="activeAction() === 'add'"
-        [attr.aria-pressed]="activeAction() === 'add'" (click)="setAction('add')">
-        <mat-icon>add_circle_outline</mat-icon> Add Migration
+  <app-browser-limitation-banner
+    class="ef-banner"
+    title="Command Builder (Browser-Only)"
+    summary="Generates dotnet ef and PMC commands locally — cannot inspect your local .NET solution or run migrations against a database."
+  />
+
+  <div class="migrations-header">
+    <div class="action-nav" role="group" aria-label="Migration actions">
+      <button
+        type="button"
+        class="action-tab"
+        [class.active]="activeAction() === 'add'"
+        [attr.aria-pressed]="activeAction() === 'add'"
+        (click)="setAction('add')"
+      >
+        <mat-icon aria-hidden="true">add_circle_outline</mat-icon>
+        <span>Add Migration</span>
       </button>
-      <button type="button" class="action-tab" [class.active]="activeAction() === 'update'"
-        [attr.aria-pressed]="activeAction() === 'update'" (click)="setAction('update')">
-        <mat-icon>published_with_changes</mat-icon> Database Update
+      <button
+        type="button"
+        class="action-tab"
+        [class.active]="activeAction() === 'update'"
+        [attr.aria-pressed]="activeAction() === 'update'"
+        (click)="setAction('update')"
+      >
+        <mat-icon aria-hidden="true">published_with_changes</mat-icon>
+        <span>Database Update</span>
       </button>
-      <button type="button" class="action-tab" [class.active]="activeAction() === 'script'"
-        [attr.aria-pressed]="activeAction() === 'script'" (click)="setAction('script')">
-        <mat-icon>description</mat-icon> Script (SQL)
+      <button
+        type="button"
+        class="action-tab"
+        [class.active]="activeAction() === 'script'"
+        [attr.aria-pressed]="activeAction() === 'script'"
+        (click)="setAction('script')"
+      >
+        <mat-icon aria-hidden="true">description</mat-icon>
+        <span>Script (SQL)</span>
       </button>
-      <button type="button" class="action-tab" [class.active]="activeAction() === 'remove'"
-        [attr.aria-pressed]="activeAction() === 'remove'" (click)="setAction('remove')">
-        <mat-icon>remove_circle_outline</mat-icon> Remove
+      <button
+        type="button"
+        class="action-tab"
+        [class.active]="activeAction() === 'remove'"
+        [attr.aria-pressed]="activeAction() === 'remove'"
+        (click)="setAction('remove')"
+      >
+        <mat-icon aria-hidden="true">remove_circle_outline</mat-icon>
+        <span>Remove</span>
       </button>
-      <button type="button" class="action-tab" [class.active]="activeAction() === 'scaffold'"
-        [attr.aria-pressed]="activeAction() === 'scaffold'" (click)="setAction('scaffold')">
-        <mat-icon>architecture</mat-icon> Scaffold (DB First)
+      <button
+        type="button"
+        class="action-tab"
+        [class.active]="activeAction() === 'scaffold'"
+        [attr.aria-pressed]="activeAction() === 'scaffold'"
+        (click)="setAction('scaffold')"
+      >
+        <mat-icon aria-hidden="true">architecture</mat-icon>
+        <span>Scaffold (DB First)</span>
       </button>
-      <button type="button" class="action-tab" [class.active]="activeAction() === 'bundle'"
-        [attr.aria-pressed]="activeAction() === 'bundle'" (click)="setAction('bundle')">
-        <mat-icon>archive</mat-icon> Bundle
+      <button
+        type="button"
+        class="action-tab"
+        [class.active]="activeAction() === 'bundle'"
+        [attr.aria-pressed]="activeAction() === 'bundle'"
+        (click)="setAction('bundle')"
+      >
+        <mat-icon aria-hidden="true">archive</mat-icon>
+        <span>Bundle</span>
       </button>
     </div>
 
     <div class="wb-seg mode-toggle-group" role="group" aria-label="Command style">
-      <button type="button" class="wb-seg-btn mode-btn" [class.active]="cliMode() === 'dotnet'"
-        [attr.aria-pressed]="cliMode() === 'dotnet'" (click)="setMode('dotnet')">
+      <button
+        type="button"
+        class="wb-seg-btn mode-btn"
+        [class.active]="cliMode() === 'dotnet'"
+        [attr.aria-pressed]="cliMode() === 'dotnet'"
+        (click)="setMode('dotnet')"
+      >
         dotnet ef
       </button>
-      <button type="button" class="wb-seg-btn mode-btn" [class.active]="cliMode() === 'pmc'"
-        [attr.aria-pressed]="cliMode() === 'pmc'" (click)="setMode('pmc')">
+      <button
+        type="button"
+        class="wb-seg-btn mode-btn"
+        [class.active]="cliMode() === 'pmc'"
+        [attr.aria-pressed]="cliMode() === 'pmc'"
+        (click)="setMode('pmc')"
+      >
         PMC
       </button>
     </div>
   </div>
 
   <div class="main-split">
-    <!-- Left Configuration Form -->
-    <div class="config-panel">
-      <div class="panel-section-title">Parameters &amp; Options</div>
+    <!-- Left Configuration Card -->
+    <section class="config-panel" aria-label="Command parameters and project setup">
+      <div class="card-header">
+        <mat-icon aria-hidden="true">tune</mat-icon>
+        <span>Parameters &amp; Options</span>
+      </div>
 
-      @if (activeAction() === 'add') {
-      <div class="form-row">
-        <label>Migration Name</label>
-        <input [(ngModel)]="migrationName" (ngModelChange)="generate()" placeholder="e.g. AddCustomerAuditFields" />
-      </div>
-      <div class="form-row">
-        <label>Output Directory (-o)</label>
-        <input [(ngModel)]="outputDir" (ngModelChange)="generate()" placeholder="e.g. Data/Migrations" />
-      </div>
-      }
+      <div class="config-body">
+        @if (activeAction() === 'add') {
+          <div class="field-row">
+            <label for="ef-migration-name">Migration Name</label>
+            <input
+              id="ef-migration-name"
+              class="param-field"
+              [(ngModel)]="migrationName"
+              (ngModelChange)="generate()"
+              placeholder="e.g. AddCustomerAuditFields"
+            />
+          </div>
+          <div class="field-row">
+            <label for="ef-output-dir">
+              Output Directory
+              <code class="flag-hint">{{ cliMode() === 'dotnet' ? '-o' : '-OutputDir' }}</code>
+            </label>
+            <input
+              id="ef-output-dir"
+              class="param-field"
+              [(ngModel)]="outputDir"
+              (ngModelChange)="generate()"
+              placeholder="e.g. Data/Migrations"
+            />
+          </div>
+        }
 
-      @if (activeAction() === 'update') {
-      <div class="form-row">
-        <label>Target Migration (optional — blank for latest)</label>
-        <input [(ngModel)]="targetMigration" (ngModelChange)="generate()"
-          placeholder="e.g. 20260828_InitialMigration or 0 for empty" />
-      </div>
-      <div class="form-row">
-        <label for="update-connection-string">Connection String</label>
-        <input id="update-connection-string" type="password" autocomplete="off" spellcheck="false"
-          [(ngModel)]="connectionString" (ngModelChange)="generate()" placeholder="Server=...;Database=..." />
-      </div>
-      }
+        @if (activeAction() === 'update') {
+          <div class="field-row">
+            <label for="ef-target-migration">Target Migration <span class="label-note">(blank for latest)</span></label>
+            <input
+              id="ef-target-migration"
+              class="param-field"
+              [(ngModel)]="targetMigration"
+              (ngModelChange)="generate()"
+              placeholder="e.g. 20260828_InitialMigration or 0"
+            />
+          </div>
+          <div class="field-row">
+            <label for="update-connection-string">Connection String <span class="label-note">(optional)</span></label>
+            <input
+              id="update-connection-string"
+              class="param-field"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              [(ngModel)]="connectionString"
+              (ngModelChange)="generate()"
+              placeholder="Server=...;Database=..."
+            />
+          </div>
+        }
 
-      @if (activeAction() === 'script') {
-      <div class="form-row">
-        <label>From Migration (optional)</label>
-        <input [(ngModel)]="fromMigration" (ngModelChange)="generate()" placeholder="e.g. 0 or PreviousMigration" />
-      </div>
-      <div class="form-row">
-        <label>To Migration (optional)</label>
-        <input [(ngModel)]="toMigration" (ngModelChange)="generate()" placeholder="e.g. TargetMigration" />
-      </div>
-      <div class="form-row">
-        <label>Output File (-o)</label>
-        <input [(ngModel)]="scriptOutputFile" (ngModelChange)="generate()" placeholder="migrations.sql" />
-      </div>
-      <div class="checkbox-row">
-        <mat-slide-toggle [(ngModel)]="idempotent" (ngModelChange)="generate()">Generate Idempotent Script (--idempotent)</mat-slide-toggle>
-      </div>
-      }
+        @if (activeAction() === 'script') {
+          <div class="field-row">
+            <label for="ef-from-migration">From Migration <span class="label-note">(optional)</span></label>
+            <input
+              id="ef-from-migration"
+              class="param-field"
+              [(ngModel)]="fromMigration"
+              (ngModelChange)="generate()"
+              placeholder="e.g. 0 or PreviousMigration"
+            />
+          </div>
+          <div class="field-row">
+            <label for="ef-to-migration">To Migration <span class="label-note">(optional)</span></label>
+            <input
+              id="ef-to-migration"
+              class="param-field"
+              [(ngModel)]="toMigration"
+              (ngModelChange)="generate()"
+              placeholder="e.g. TargetMigration"
+            />
+          </div>
+          <div class="field-row">
+            <label for="ef-script-output">
+              Output File
+              <code class="flag-hint">{{ cliMode() === 'dotnet' ? '-o' : '-Output' }}</code>
+            </label>
+            <input
+              id="ef-script-output"
+              class="param-field"
+              [(ngModel)]="scriptOutputFile"
+              (ngModelChange)="generate()"
+              placeholder="migrations.sql"
+            />
+          </div>
+          <div class="toggle-row">
+            <mat-slide-toggle [(ngModel)]="idempotent" (ngModelChange)="generate()">
+              Generate Idempotent Script
+            </mat-slide-toggle>
+            <code class="flag-hint">{{ cliMode() === 'dotnet' ? '--idempotent' : '-Idempotent' }}</code>
+          </div>
+        }
 
-      @if (activeAction() === 'remove') {
-      <div class="info-callout">
-        <mat-icon>info</mat-icon>
-        <span>Removes the last migration files if it has not been applied to the database.</span>
-      </div>
-      <div class="checkbox-row">
-        <mat-slide-toggle [(ngModel)]="force" (ngModelChange)="generate()">Force Remove (--force)</mat-slide-toggle>
-      </div>
-      }
+        @if (activeAction() === 'remove') {
+          <div class="cmd-callout cmd-callout--info">
+            <mat-icon aria-hidden="true">info</mat-icon>
+            <span>Removes the last migration files if it has not been applied to the database.</span>
+          </div>
+          <div class="toggle-row">
+            <mat-slide-toggle [(ngModel)]="force" (ngModelChange)="generate()">
+              Force Remove
+            </mat-slide-toggle>
+            <code class="flag-hint">{{ cliMode() === 'dotnet' ? '--force' : '-Force' }}</code>
+          </div>
+        }
 
-      @if (activeAction() === 'scaffold') {
-      <div class="form-row">
-        <label for="scaffold-connection-string">Connection String</label>
-        <input id="scaffold-connection-string" type="password" autocomplete="off" spellcheck="false"
-          [(ngModel)]="connectionString" (ngModelChange)="generate()" placeholder="Server=...;Database=..." />
+        @if (activeAction() === 'scaffold') {
+          <div class="field-row">
+            <label for="scaffold-connection-string">Connection String</label>
+            <input
+              id="scaffold-connection-string"
+              class="param-field"
+              type="password"
+              autocomplete="off"
+              spellcheck="false"
+              [(ngModel)]="connectionString"
+              (ngModelChange)="generate()"
+              placeholder="Server=...;Database=..."
+            />
+          </div>
+          <div class="field-row">
+            <label for="ef-provider">Provider</label>
+            <input
+              id="ef-provider"
+              class="param-field"
+              [(ngModel)]="provider"
+              (ngModelChange)="syncOptions()"
+              list="ef-provider-list"
+              placeholder="Microsoft.EntityFrameworkCore.SqlServer"
+            />
+            <datalist id="ef-provider-list">
+              @for (p of knownProviders; track p) {
+                <option [value]="p"></option>
+              }
+            </datalist>
+          </div>
+          <div class="field-row">
+            <label for="ef-scaffold-output">
+              Output Directory
+              <code class="flag-hint">{{ cliMode() === 'dotnet' ? '-o' : '-OutputDir' }}</code>
+            </label>
+            <input
+              id="ef-scaffold-output"
+              class="param-field"
+              [(ngModel)]="outputDir"
+              (ngModelChange)="generate()"
+              placeholder="Models"
+            />
+          </div>
+          <div class="toggle-row">
+            <mat-slide-toggle [(ngModel)]="useDataAnnotations" (ngModelChange)="generate()">
+              Use Data Annotations
+            </mat-slide-toggle>
+            <code class="flag-hint">{{ cliMode() === 'dotnet' ? '--data-annotations' : '-DataAnnotations' }}</code>
+          </div>
+          <div class="toggle-row">
+            <mat-slide-toggle [(ngModel)]="force" (ngModelChange)="generate()">
+              Overwrite existing files
+            </mat-slide-toggle>
+            <code class="flag-hint">{{ cliMode() === 'dotnet' ? '--force' : '-Force' }}</code>
+          </div>
+        }
+
+        @if (activeAction() === 'bundle') {
+          <div class="field-row">
+            <label for="ef-bundle-output">
+              Output Executable
+              <code class="flag-hint">-o</code>
+            </label>
+            <input
+              id="ef-bundle-output"
+              class="param-field"
+              [(ngModel)]="bundleOutputFile"
+              (ngModelChange)="generate()"
+              placeholder="efbundle.exe"
+            />
+          </div>
+          <div class="field-row">
+            <label for="ef-bundle-runtime">
+              Runtime
+              <code class="flag-hint">-r</code>
+            </label>
+            <input
+              id="ef-bundle-runtime"
+              class="param-field"
+              [(ngModel)]="runtime"
+              (ngModelChange)="generate()"
+              placeholder="linux-x64, win-x64, osx-arm64"
+            />
+          </div>
+          <div class="toggle-row">
+            <mat-slide-toggle [(ngModel)]="force" (ngModelChange)="generate()">
+              Overwrite existing bundle
+            </mat-slide-toggle>
+            <code class="flag-hint">--force</code>
+          </div>
+        }
+
+        <div class="section-divider"></div>
+        <div class="subsection-title">Project Setup</div>
+
+        <div class="field-row">
+          <label for="ef-project">
+            Target Project
+            <code class="flag-hint">{{ cliMode() === 'dotnet' || activeAction() === 'bundle' ? '-p' : '-Project' }}</code>
+          </label>
+          <input
+            id="ef-project"
+            class="param-field"
+            [(ngModel)]="project"
+            (ngModelChange)="syncOptions()"
+            placeholder="src/Infrastructure or MyProject.Data.csproj"
+          />
+        </div>
+
+        <div class="field-row">
+          <label for="ef-startup-project">
+            Startup Project
+            <code class="flag-hint">{{ cliMode() === 'dotnet' || activeAction() === 'bundle' ? '-s' : '-StartupProject' }}</code>
+          </label>
+          <input
+            id="ef-startup-project"
+            class="param-field"
+            [(ngModel)]="startupProject"
+            (ngModelChange)="syncOptions()"
+            placeholder="src/WebApi or MyProject.Api.csproj"
+          />
+        </div>
+
+        <div class="field-row">
+          <label for="ef-context-name">
+            DbContext Name
+            <code class="flag-hint">{{ cliMode() === 'dotnet' || activeAction() === 'bundle' ? '-c' : '-Context' }}</code>
+          </label>
+          <input
+            id="ef-context-name"
+            class="param-field"
+            [(ngModel)]="contextName"
+            (ngModelChange)="syncOptions()"
+            placeholder="AppDbContext"
+          />
+        </div>
+
+        @if (cliMode() === 'dotnet' || activeAction() === 'bundle') {
+          <div class="toggle-row">
+            <mat-slide-toggle [(ngModel)]="noBuild" (ngModelChange)="generate()">
+              Skip Project Build
+            </mat-slide-toggle>
+            <code class="flag-hint">--no-build</code>
+          </div>
+        }
+        <div class="toggle-row">
+          <mat-slide-toggle [(ngModel)]="verbose" (ngModelChange)="generate()">
+            Verbose Output
+          </mat-slide-toggle>
+          <code class="flag-hint">{{ cliMode() === 'dotnet' || activeAction() === 'bundle' ? '-v' : '-Verbose' }}</code>
+        </div>
       </div>
-      <div class="form-row">
-        <label>Provider</label>
-        <input [(ngModel)]="provider" (ngModelChange)="syncOptions()" list="ef-provider-list"
-          placeholder="Microsoft.EntityFrameworkCore.SqlServer" />
-        <datalist id="ef-provider-list">
-          @for (p of knownProviders; track p) {
-            <option [value]="p"></option>
+    </section>
+
+    <!-- Right Generated Commands Panel -->
+    <section class="output-panel" aria-label="Generated Entity Framework commands">
+      <!-- Summary Card -->
+      <div class="cmd-summary-card">
+        <div class="cmd-summary-top">
+          <div class="cmd-summary-heading">
+            <h2>{{ actionMeta().title }}</h2>
+            <div class="cmd-summary-meta">
+              <span class="meta-pill meta-pill--cat">{{ modeLabel() }}</span>
+              <span class="meta-pill">{{ shellLabel() }}</span>
+              @if (actionMeta().caution) {
+                <span class="meta-pill meta-pill--warn">
+                  <mat-icon aria-hidden="true">warning_amber</mat-icon>
+                  Caution
+                </span>
+              }
+            </div>
+          </div>
+
+          @if (executableCommandCount() > 1) {
+            <button
+              type="button"
+              class="wb-ghost-btn wb-ghost-btn--bordered wb-ghost-btn--sm copy-all-btn"
+              [class.copied]="copiedExecutable()"
+              (click)="copyExecutable()"
+              [matTooltip]="copiedExecutable() ? 'Copied!' : 'Copy all executable commands (without comments)'"
+            >
+              <mat-icon aria-hidden="true">{{ copiedExecutable() ? 'check' : 'content_copy' }}</mat-icon>
+              <span>{{ copiedExecutable() ? 'Copied all' : 'Copy all steps (' + executableCommandCount() + ')' }}</span>
+            </button>
           }
-        </datalist>
+        </div>
+        <p class="cmd-summary-desc">{{ actionMeta().summary }}</p>
       </div>
-      <div class="form-row">
-        <label>Output Directory</label>
-        <input [(ngModel)]="outputDir" (ngModelChange)="generate()" placeholder="Models" />
-      </div>
-      <div class="checkbox-row">
-        <mat-slide-toggle [(ngModel)]="useDataAnnotations" (ngModelChange)="generate()">Use Data Annotations (--data-annotations)</mat-slide-toggle>
-      </div>
-      <div class="checkbox-row">
-        <mat-slide-toggle [(ngModel)]="force" (ngModelChange)="generate()">Overwrite existing files (--force)</mat-slide-toggle>
-      </div>
+
+      <!-- Primary Command Card -->
+      @if (primaryCommand(); as primary) {
+        <div class="grid-card command-card">
+          <div class="card-header">
+            <mat-icon aria-hidden="true">terminal</mat-icon>
+            <span>{{ primary.label }}</span>
+            @if (primary.caution) {
+              <span class="header-caution-pill">
+                <mat-icon aria-hidden="true">warning_amber</mat-icon>
+                Caution
+              </span>
+            }
+          </div>
+          <div class="card-body console-body">
+            @if (primary.description) {
+              <p class="command-item-desc">{{ primary.description }}</p>
+            }
+            <div class="console-command-box">
+              <pre class="console-output" tabindex="0"><span class="prompt-prefix" aria-hidden="true">{{ promptPrefix() }} </span><code appHighlightedCode [code]="primary.command" language="powershell"></code></pre>
+              <button
+                type="button"
+                class="btn-copy-icon console-copy-btn"
+                [class.copied]="copiedCommandKey() === primary.id"
+                (click)="copyCommandItem(primary, $event)"
+                [attr.aria-label]="'Copy ' + primary.label + ' command'"
+                [matTooltip]="copiedCommandKey() === primary.id ? 'Copied!' : 'Copy command'"
+              >
+                <mat-icon aria-hidden="true">{{ copiedCommandKey() === primary.id ? 'check' : 'content_copy' }}</mat-icon>
+              </button>
+            </div>
+          </div>
+        </div>
       }
 
-      @if (activeAction() === 'bundle') {
-      <div class="form-row">
-        <label>Output Executable (-o)</label>
-        <input [(ngModel)]="bundleOutputFile" (ngModelChange)="generate()" placeholder="efbundle.exe" />
-      </div>
-      <div class="form-row">
-        <label>Runtime (-r)</label>
-        <input [(ngModel)]="runtime" (ngModelChange)="generate()" placeholder="linux-x64, win-x64, osx-arm64" />
-      </div>
+      <!-- Follow-up / Next Steps Card -->
+      @if (secondaryCommands().length > 0) {
+        <div class="grid-card command-card">
+          <div class="card-header">
+            <mat-icon aria-hidden="true">playlist_play</mat-icon>
+            <span>Next Step</span>
+          </div>
+          <div class="command-rows">
+            @for (item of secondaryCommands(); track item.id) {
+              <div class="command-row">
+                <div class="command-row-header">
+                  <span class="command-row-title">{{ item.label }}</span>
+                  @if (item.description) {
+                    <span class="command-row-desc">{{ item.description }}</span>
+                  }
+                </div>
+                <div class="console-command-box">
+                  <pre class="console-output" tabindex="0"><span class="prompt-prefix" aria-hidden="true">{{ promptPrefix() }} </span><code appHighlightedCode [code]="item.command" language="powershell"></code></pre>
+                  <button
+                    type="button"
+                    class="btn-copy-icon console-copy-btn"
+                    [class.copied]="copiedCommandKey() === item.id"
+                    (click)="copyCommandItem(item, $event)"
+                    [attr.aria-label]="'Copy ' + item.label + ' command'"
+                    [matTooltip]="copiedCommandKey() === item.id ? 'Copied!' : 'Copy command'"
+                  >
+                    <mat-icon aria-hidden="true">{{ copiedCommandKey() === item.id ? 'check' : 'content_copy' }}</mat-icon>
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
       }
 
-      <div class="section-divider"></div>
-      <div class="panel-section-title">Project Setup</div>
-
-      <div class="form-row">
-        <label>Target Project (-p)</label>
-        <input [(ngModel)]="project" (ngModelChange)="syncOptions()"
-          placeholder="src/Infrastructure or MyProject.Data.csproj" />
-      </div>
-
-      <div class="form-row">
-        <label>Startup Project (-s)</label>
-        <input [(ngModel)]="startupProject" (ngModelChange)="syncOptions()"
-          placeholder="src/WebApi or MyProject.Api.csproj" />
-      </div>
-
-      <div class="form-row">
-        <label>DbContext Name (-c)</label>
-        <input [(ngModel)]="contextName" (ngModelChange)="syncOptions()" placeholder="AppDbContext" />
-      </div>
-
-      <div class="checkbox-row">
-        <mat-slide-toggle [(ngModel)]="noBuild" (ngModelChange)="generate()">Skip Project Build (--no-build)</mat-slide-toggle>
-      </div>
-      <div class="checkbox-row">
-        <mat-slide-toggle [(ngModel)]="verbose" (ngModelChange)="generate()">Verbose Output (-v)</mat-slide-toggle>
-      </div>
-    </div>
-
-    <!-- Right Generated Output -->
-    <div class="output-panel">
-      <div class="wb-pane-header">
-        <div class="out-head-meta">
-          <span class="wb-pane-title">Generated EF Command</span>
-          <span class="pane-subtitle">· PowerShell at repo root</span>
+      <!-- Rollback Tips Card -->
+      @if (tipCommands().length > 0) {
+        <div class="grid-card command-card">
+          <div class="card-header">
+            <mat-icon aria-hidden="true">history</mat-icon>
+            <span>Rollback Tips</span>
+          </div>
+          <div class="command-rows">
+            @for (tip of tipCommands(); track tip.id) {
+              <div class="command-row">
+                <div class="command-row-header">
+                  <span class="command-row-title-row">
+                    <span class="command-row-title">{{ tip.label }}</span>
+                    @if (tip.caution) {
+                      <span class="mini-caution">Caution</span>
+                    }
+                  </span>
+                  @if (tip.description) {
+                    <span class="command-row-desc">{{ tip.description }}</span>
+                  }
+                </div>
+                <div class="console-command-box">
+                  <pre class="console-output" tabindex="0"><span class="prompt-prefix" aria-hidden="true">{{ promptPrefix() }} </span><code appHighlightedCode [code]="tip.command" language="powershell"></code></pre>
+                  <button
+                    type="button"
+                    class="btn-copy-icon console-copy-btn"
+                    [class.copied]="copiedCommandKey() === tip.id"
+                    (click)="copyCommandItem(tip, $event)"
+                    [attr.aria-label]="'Copy ' + tip.label + ' command'"
+                    [matTooltip]="copiedCommandKey() === tip.id ? 'Copied!' : 'Copy command'"
+                  >
+                    <mat-icon aria-hidden="true">{{ copiedCommandKey() === tip.id ? 'check' : 'content_copy' }}</mat-icon>
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
         </div>
-        <div class="wb-pane-right">
-          <button type="button" class="wb-ghost-btn wb-ghost-btn--bordered wb-ghost-btn--sm" [class.copied]="copiedExecutable()"
-            (click)="copyExecutable()" matTooltip="Copy executable command(s) without comments">
-            <mat-icon aria-hidden="true">{{ copiedExecutable() ? 'check' : 'terminal' }}</mat-icon>
-            <span>{{ copiedExecutable() ? 'Copied' : 'Copy Command' }}</span>
-          </button>
-          <button type="button" class="wb-ghost-btn wb-ghost-btn--sm" [class.copied]="copied()" (click)="copyResult()"
-            [matTooltip]="copied() ? 'Copied!' : 'Copy full output'" aria-label="Copy result">
-            <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
-            <span>{{ copied() ? 'Copied' : 'Copy All' }}</span>
-          </button>
+      }
+
+      <!-- Expandable Full Script (with comments) -->
+      <details class="grid-card script-details">
+        <summary class="card-header script-summary">
+          <span class="script-summary-left">
+            <mat-icon aria-hidden="true">code</mat-icon>
+            <span>Full Script (with comments)</span>
+          </span>
+          <mat-icon class="script-chevron" aria-hidden="true">expand_more</mat-icon>
+        </summary>
+        <div class="card-body script-details-body">
+          <div class="script-details-toolbar">
+            <span class="script-details-hint">Ready to paste into a script or README</span>
+            <button
+              type="button"
+              class="wb-ghost-btn wb-ghost-btn--bordered wb-ghost-btn--sm"
+              [class.copied]="copied()"
+              (click)="copyResult()"
+              [matTooltip]="copied() ? 'Copied!' : 'Copy full script with comments'"
+            >
+              <mat-icon aria-hidden="true">{{ copied() ? 'check' : 'content_copy' }}</mat-icon>
+              <span>{{ copied() ? 'Copied' : 'Copy script' }}</span>
+            </button>
+          </div>
+          <pre class="full-script-output" tabindex="0">@for (line of commandOutputLines(); track $index) {<span class="command-line" [class.command-comment]="isCommentLine(line)" [class.command-executable]="line.trim().length > 0 && !isCommentLine(line)" appHighlightedCode [code]="line" language="powershell"></span>}</pre>
         </div>
-      </div>
-      <pre class="command-output" aria-label="Generated migration command" tabindex="0">@for (line of commandOutputLines(); track $index) {<span class="command-line" [class.command-comment]="isCommentLine(line)" [class.command-executable]="line.trim().length > 0 && !isCommentLine(line)" appHighlightedCode [code]="line" language="powershell"></span>}</pre>
-    </div>
+      </details>
+    </section>
   </div>
 </div>

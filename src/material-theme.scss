@@ -46,24 +46,24 @@ html {
   --wb-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --wb-transition-fast: 150ms cubic-bezier(0.16, 1, 0.3, 1);
   --wb-focus-ring: 2px solid var(--mat-sys-primary);
-  --wb-border-subtle: color-mix(in srgb, var(--mat-sys-outline-variant) 80%, transparent);
-  --wb-border-strong: color-mix(in srgb, var(--mat-sys-outline) 65%, transparent);
+  --wb-border-subtle: color-mix(in srgb, var(--mat-sys-outline) 36%, transparent);
+  --wb-border-strong: color-mix(in srgb, var(--mat-sys-outline) 78%, transparent);
   --wb-surface-0: var(--mat-sys-surface-container-lowest);
   --wb-surface-1: var(--mat-sys-surface-container-low);
   --wb-surface-2: var(--mat-sys-surface-container);
 
   /* ── Custom semantic tokens (not in M3 spec) ── */
   /* Success (green) */
-  --color-success:            #16a34a;
+  --color-success:            #166534;
   --color-on-success:         #ffffff;
   --color-success-container:  rgba(34, 197, 94, 0.12);
-  --color-success-border:     rgba(34, 197, 94, 0.30);
+  --color-success-border:     rgba(22, 101, 52, 0.32);
 
   /* Warning (amber) */
-  --color-warning:            #b45309;
+  --color-warning:            #92400e;
   --color-on-warning:         #ffffff;
   --color-warning-container:  rgba(245, 158, 11, 0.12);
-  --color-warning-border:     rgba(245, 158, 11, 0.30);
+  --color-warning-border:     rgba(146, 64, 14, 0.32);
 
   /* Info (blue) */
   --color-info:               #1d4ed8;
@@ -79,20 +79,20 @@ html {
   --method-get-solid-fg:      #ffffff;
 
   --method-post-bg:           rgba(22, 163, 74, 0.13);
-  --method-post-fg:           #15803d;
-  --method-post-border:       rgba(22, 163, 74, 0.32);
+  --method-post-fg:           #166534;
+  --method-post-border:       rgba(22, 101, 52, 0.32);
   --method-post-solid-bg:     #15803d;
   --method-post-solid-fg:     #ffffff;
 
   --method-put-bg:            rgba(217, 119, 6, 0.13);
-  --method-put-fg:            #b45309;
-  --method-put-border:        rgba(217, 119, 6, 0.34);
+  --method-put-fg:            #92400e;
+  --method-put-border:        rgba(146, 64, 14, 0.34);
   --method-put-solid-bg:      #b45309;
   --method-put-solid-fg:      #ffffff;
 
   --method-patch-bg:          rgba(13, 148, 136, 0.13);
-  --method-patch-fg:          #0f766e;
-  --method-patch-border:      rgba(13, 148, 136, 0.32);
+  --method-patch-fg:          #115e59;
+  --method-patch-border:      rgba(17, 94, 89, 0.32);
   --method-patch-solid-bg:    #0f766e;
   --method-patch-solid-fg:    #ffffff;
 
@@ -122,13 +122,13 @@ html {
 
   /* Parameter location tokens */
   --param-path-bg:            rgba(245, 158, 11, 0.15);
-  --param-path-fg:            #b45309;
+  --param-path-fg:            #92400e;
   --param-query-bg:           rgba(59, 130, 246, 0.15);
   --param-query-fg:           #1d4ed8;
   --param-header-bg:          rgba(168, 85, 247, 0.15);
   --param-header-fg:          #7e22ce;
   --param-cookie-bg:          rgba(20, 184, 166, 0.15);
-  --param-cookie-fg:          #0f766e;
+  --param-cookie-fg:          #115e59;
 
   /* Regex / highlight mark */
   --mark-bg:                  rgba(234, 179, 8, 0.25);
@@ -167,8 +167,8 @@ html.dark-theme {
     density: 0,
   ));
 
-  --wb-border-subtle: color-mix(in srgb, var(--mat-sys-outline-variant) 68%, transparent);
-  --wb-border-strong: color-mix(in srgb, var(--mat-sys-outline) 55%, transparent);
+  --wb-border-subtle: color-mix(in srgb, var(--mat-sys-outline) 42%, transparent);
+  --wb-border-strong: color-mix(in srgb, var(--mat-sys-outline) 68%, transparent);
 
   /* ── Custom semantic tokens — dark overrides ── */
   --color-success:            #22c55e;
@@ -182,7 +182,7 @@ html.dark-theme {
   --color-warning-border:     rgba(251, 191, 36, 0.40);
 
   --color-info:               #60a5fa;
-  --color-on-info:            #1e3a8a;
+  --color-on-info:            #0c1f3d;
   --color-info-container:     rgba(59, 130, 246, 0.18);
   --color-info-border:        rgba(96, 165, 250, 0.40);
 
@@ -224,8 +224,8 @@ html.dark-theme {
   --method-head-solid-fg:     #2e1065;
 
   --method-options-bg:        rgba(99, 102, 241, 0.18);
-  --method-options-fg:        #818cf8;
-  --method-options-border:    rgba(129, 140, 248, 0.38);
+  --method-options-fg:        #a5b4fc;
+  --method-options-border:    rgba(165, 180, 252, 0.38);
   --method-options-solid-bg:  #818cf8;
   --method-options-solid-fg:  #1e1b4b;
 
@@ -239,9 +239,9 @@ html.dark-theme {
   --param-path-bg: rgba(251, 191, 36, 0.2);
   --param-path-fg: #fbbf24;
   --param-query-bg: rgba(96, 165, 250, 0.2);
-  --param-query-fg: #60a5fa;
+  --param-query-fg: #93c5fd;
   --param-header-bg: rgba(192, 132, 252, 0.2);
-  --param-header-fg: #c084fc;
+  --param-header-fg: #d8b4fe;
   --param-cookie-bg: rgba(45, 212, 191, 0.2);
   --param-cookie-fg: #2dd4bf;
 

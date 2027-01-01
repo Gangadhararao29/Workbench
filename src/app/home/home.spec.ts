@@ -49,6 +49,14 @@ describe('Home', () => {
     expect(compiled.querySelector('.home-groups')).toBeTruthy();
   });
 
+  it('sets data-group attributes on tool category sections', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const groups = Array.from(compiled.querySelectorAll('.home-group[data-group]')).map((el) =>
+      el.getAttribute('data-group'),
+    );
+    expect(groups).toEqual(['json', 'sql', 'dotnet', 'api', 'frontend', 'general', 'references']);
+  });
+
   it('renders beta badge and version badge in header', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const betaBadge = compiled.querySelector('.badge-beta');

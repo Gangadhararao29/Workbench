@@ -7,48 +7,58 @@
   overflow: hidden;
 }
 
-.ef-banner-strip {
+.ef-banner {
+  display: block;
   flex: 0 0 auto;
-  padding: 6px 12px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--wb-border-subtle);
-  background: var(--wb-surface-0);
+  background: var(--mat-sys-surface);
 }
 
+/* Action Tabs Bar (mirrors CLI Cheatsheet tab strip) */
 .migrations-header {
-  height: auto;
-  min-height: 40px;
-  padding: 0 12px 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-shrink: 0;
+  padding: 0 12px 0 8px;
+  border-bottom: 1px solid var(--wb-border-subtle);
+  background: var(--mat-sys-surface);
 }
 
 .action-nav {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: stretch;
   gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  min-width: 0;
 }
 
 .action-tab {
   position: relative;
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   height: 40px;
   padding: 0 10px;
   background: transparent;
   border: 0;
   color: var(--mat-sys-on-surface-variant);
   font: inherit;
-  font-size: 12px;
+  font-size: 0.78rem;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
-  transition: color 0.12s ease;
 }
 
 .action-tab mat-icon {
-  font-size: 15px;
-  width: 15px;
-  height: 15px;
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
 }
 
 .action-tab:hover {
@@ -68,138 +78,465 @@
 .action-tab.active::after {
   content: '';
   position: absolute;
-  left: 6px;
-  right: 6px;
-  bottom: 0;
-  height: 2px;
-  background: var(--mat-sys-primary);
+  inset: auto 0 0;
+  border-block-end: 2px solid var(--mat-sys-primary);
 }
 
+.mode-toggle-group {
+  flex-shrink: 0;
+}
+
+/* Padded Material 3 Split Grid */
 .main-split {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(300px, 370px) minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px;
   flex: 1 1 0%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--mat-sys-surface-container-low);
+}
+
+/* Shared Card Styling */
+.config-panel,
+.cmd-summary-card,
+.grid-card {
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: var(--wb-radius-md);
+  background: var(--mat-sys-surface-container-lowest);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--mat-sys-shadow) 4%, transparent);
+}
+
+.config-panel {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
   overflow: hidden;
 }
 
-.config-panel {
-  width: 360px;
+.card-header {
   display: flex;
-  flex-direction: column;
-  background: var(--wb-surface-0);
-  border-right: 1px solid var(--wb-border-subtle);
-  padding: 12px 14px;
-  overflow-y: auto;
-  box-sizing: border-box;
-  flex-shrink: 0;
+  align-items: center;
   gap: 8px;
-}
-
-.panel-section-title {
-  font-size: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--wb-border-subtle);
+  background: var(--mat-sys-surface-container);
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--mat-sys-on-surface);
+  flex-shrink: 0;
 }
 
-.form-row {
+.card-header mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.config-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  overflow-y: auto;
+  flex: 1 1 0%;
+  min-height: 0;
+}
+
+.subsection-title {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.field-row {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
 
-.form-row label {
-  font-size: 11.5px;
-  font-weight: 500;
+.field-row label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
   color: var(--mat-sys-on-surface-variant);
 }
 
-.form-row input,
-.form-row textarea {
-  background: var(--wb-surface-1);
-  border: 1px solid var(--wb-border-subtle);
-  border-radius: 6px;
-  color: var(--mat-sys-on-surface);
-  font-size: 12.5px;
-  padding: 6px 10px;
-  font-family: var(--font-mono);
-  outline: none;
-  box-sizing: border-box;
+.label-note {
+  font-weight: 400;
+  opacity: 0.8;
 }
 
-.form-row input::placeholder,
-.form-row textarea::placeholder {
+.flag-hint {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--mat-sys-primary);
+  opacity: 0.9;
+}
+
+.param-field {
+  box-sizing: border-box;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: 6px;
+  background: var(--mat-sys-surface-container-low);
+  color: var(--mat-sys-on-surface);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  outline: none;
+}
+
+.param-field::placeholder {
   color: var(--mat-sys-on-surface-variant);
   opacity: 0.6;
 }
 
-.form-row input:focus,
-.form-row textarea:focus {
+.param-field:focus {
   border-color: var(--mat-sys-primary);
 }
 
-.checkbox-row {
-  font-size: 12px;
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 0.78rem;
   color: var(--mat-sys-on-surface);
 }
 
 .section-divider {
   height: 1px;
   background: var(--wb-border-subtle);
-  margin: 6px 0;
-}
-
-.info-callout {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  background: var(--wb-surface-1);
-  border: 1px solid var(--wb-border-subtle);
-  border-radius: 6px;
-  padding: 8px 10px;
-  font-size: 12px;
-  color: var(--mat-sys-on-surface-variant);
-}
-
-.info-callout mat-icon {
-  font-size: 15px;
-  width: 15px;
-  height: 15px;
-  color: var(--mat-sys-primary);
+  margin: 4px 0;
   flex-shrink: 0;
 }
 
+.cmd-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--mat-sys-on-surface);
+}
+
+.cmd-callout mat-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.cmd-callout--info {
+  background: var(--mat-sys-surface-container-low);
+  border: 1px solid var(--wb-border-subtle);
+}
+
+.cmd-callout--info mat-icon {
+  color: var(--mat-sys-primary);
+}
+
+/* Right Output Pane */
 .output-panel {
   display: flex;
   flex-direction: column;
-  flex: 1 1 0%;
+  gap: 12px;
   min-width: 0;
   min-height: 0;
-  overflow: hidden;
-  background: var(--wb-surface-0);
+  overflow-y: auto;
+  padding-right: 2px;
+  background: transparent;
 }
 
-.out-head-meta {
+/* Summary Card */
+.cmd-summary-card {
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
   gap: 6px;
+  padding: 14px 16px;
+  flex-shrink: 0;
+}
+
+.cmd-summary-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cmd-summary-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
 }
 
-.pane-subtitle {
-  font-size: 11.5px;
+.cmd-summary-heading h2 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--mat-sys-on-surface);
+}
+
+.cmd-summary-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  font-weight: 500;
   color: var(--mat-sys-on-surface-variant);
 }
 
-.command-output {
-  flex: 1 1 0%;
-  min-height: 0;
+.meta-pill mat-icon {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+}
+
+.meta-pill--cat {
+  color: var(--color-info);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.meta-pill--warn {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+
+.cmd-summary-desc {
   margin: 0;
-  padding: 14px 16px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.copy-all-btn {
+  flex-shrink: 0;
+}
+
+/* Command Cards */
+.grid-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.header-caution-pill {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-warning);
+}
+
+.header-caution-pill mat-icon {
+  font-size: 14px;
+  width: 14px;
+  height: 14px;
+  color: var(--color-warning);
+}
+
+.card-body {
+  padding: 12px 16px;
+}
+
+.console-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.command-item-desc {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.command-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.command-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--wb-border-subtle);
+}
+
+.command-row:last-child {
+  border-bottom: none;
+}
+
+.command-row-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.command-row-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.command-row-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--mat-sys-on-surface);
+}
+
+.command-row-desc {
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.mini-caution {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--color-warning);
+}
+
+/* CLI Cheatsheet-style Command Box */
+.console-command-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: 6px;
+  background: var(--mat-sys-surface-container-low);
+}
+
+.console-output {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--mat-sys-on-surface);
+  font: 0.82rem/1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
   overflow: auto;
-  background: var(--wb-surface-0);
+}
+
+.console-output:focus-visible {
+  outline: var(--wb-focus-ring);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.console-copy-btn {
+  flex-shrink: 0;
+  align-self: flex-start;
+  min-inline-size: 30px;
+  min-block-size: 30px;
+}
+
+.prompt-prefix {
+  color: var(--mat-sys-primary);
+  font-weight: 700;
+  user-select: none;
+}
+
+/* Collapsible Full Script Card */
+.script-details {
+  margin: 0;
+}
+
+.script-summary {
+  justify-content: space-between;
+  list-style: none;
+  cursor: pointer;
+  border-bottom: 0;
+}
+
+.script-summary::-webkit-details-marker {
+  display: none;
+}
+
+.script-summary:focus-visible {
+  outline: var(--wb-focus-ring);
+  outline-offset: -2px;
+}
+
+.script-summary-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.script-chevron {
+  transition: transform 0.15s ease;
+}
+
+.script-details[open] .script-summary {
+  border-bottom: 1px solid var(--wb-border-subtle);
+}
+
+.script-details[open] .script-chevron {
+  transform: rotate(180deg);
+}
+
+.script-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.script-details-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.script-details-hint {
+  font-size: 0.74rem;
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.full-script-output {
+  margin: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  max-height: 260px;
+  border: 1px solid var(--wb-border-subtle);
+  border-radius: 6px;
+  background: var(--mat-sys-surface-container-low);
   color: var(--mat-sys-on-surface);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 0.78rem;
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -207,7 +544,7 @@
 
 .command-line {
   display: block;
-  min-height: 1.5em;
+  min-height: 1.45em;
   color: var(--mat-sys-on-surface);
 }
 
@@ -221,19 +558,48 @@
   font-weight: 400;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .action-tab {
+    transition: color 0.12s ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .script-chevron {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .action-tab.active::after {
+    border-block-end-color: Highlight;
+  }
+
+  .console-command-box,
+  .config-panel,
+  .cmd-summary-card,
+  .grid-card {
+    border-color: CanvasText;
+  }
+}
+
 @media (max-width: 900px) {
+  .migrations-header {
+    flex-wrap: wrap;
+    padding: 4px 10px 6px;
+  }
+
   .main-split {
-    flex-direction: column;
+    grid-template-columns: 1fr;
     overflow-y: auto;
   }
 
-  .config-panel {
-    width: 100%;
-    border-right: 0;
-    border-bottom: 1px solid var(--wb-border-subtle);
+  .config-body {
+    overflow-y: visible;
   }
 
   .output-panel {
-    flex: 0 0 clamp(260px, 45vh, 420px);
+    overflow-y: visible;
+    padding-right: 0;
   }
 }
